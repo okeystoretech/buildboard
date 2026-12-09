@@ -85,8 +85,6 @@ const config: Config = {
       fontFamily: {
         // Fallback dentro do var(): sem ele, --font-* indefinida invalida a
         // declaracao inteira e o texto herda a fonte do ancestral.
-        // shortcut: fontes locais ainda nao estao em public/fonts; ao adicionar
-        // src/lib/fonts.ts as variaveis passam a existir e assumem sozinhas.
         display: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
         headline: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
         title: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
