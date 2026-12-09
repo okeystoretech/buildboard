@@ -4,13 +4,15 @@
 
 ## Status: executado em 09/12/2026, branch `feat/shell-atelierflow`
 
-Tarefas 1 a 5 entregues em 5 commits. `npx tsc --noEmit`, `npm run lint`, `npm run check` (4 checagens) e `npm run build` (10 rotas) passam.
+Tarefas 1 a 5 entregues, nada em aberto. `npx tsc --noEmit`, `npm run lint`, `npm run check` (6 checagens) e `npm run build` (10 rotas) passam.
 
-Três desvios conscientes do plano como escrito:
+Desvios conscientes do plano como escrito:
 
 1. **`shadcn init` não foi rodado.** Ele reescreve `globals.css` com os tokens dele (`--background`, `--border`) e briga com os nossos e com o check de paridade. Os primitivos foram escritos à mão com `cva`; `components.json` ficou pronto para `shadcn add <componente>` pontual.
-2. **Fontes locais pendentes.** Os três `.woff2` não estão em `public/fonts`, então `src/lib/fonts.ts` não existe e as `var(--font-*)` levam fallback de sistema. Único item aberto do plano.
-3. **Sem `ThemeProvider`.** O tema é lido do `<html>` com `useSyncExternalStore` em `src/components/use-tema.ts`; não há segunda cópia do estado nem contexto. O ESLint 10 do Next 16 reprova `setState` dentro de efeito, que era o desenho original.
+2. **Sem `ThemeProvider`.** O tema é lido do `<html>` com `useSyncExternalStore` em `src/components/use-tema.ts`; não há segunda cópia do estado nem contexto. O ESLint 10 do Next 16 reprova `setState` dentro de efeito, que era o desenho original.
+3. **Duas checagens além das planejadas.** `fontes.ts` (arquivo local presente e válido, nada de terceiro em runtime) e `contraste.ts` (WCAG AA dos 60 pares superfície/texto nos dois temas — todos passam).
+4. **Fontes na fatia `latin` (U+0000-00FF)**, que cobre todo acento do pt-BR. Está anotado como `shortcut` em `src/lib/fonts.ts`: se algum dia um nome precisar de caractere fora dela, baixar também `latin-ext` e declarar com `@font-face` + `unicode-range`, porque `next/font/local` não expõe `unicode-range`.
+5. **`tsconfig` exclui `.next/dev/types`.** Os tipos que o Next gera têm variável não usada e reprovavam no `noUnusedLocals` do stack-base. Não é nosso código.
 
 Também: `.dockerignore` não foi criado (não existe Dockerfile ainda), e a gaveta mobile é um `<dialog>` nativo — `Esc`, prisão de foco e `inert` do fundo vêm do navegador em vez de código.
 
