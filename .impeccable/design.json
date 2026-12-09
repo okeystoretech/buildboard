@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T00:00:00Z",
+  "title": "Design System: AtelierFlow",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Verde Floresta", "canonical": "#2d5a3d", "tonalRamp": ["#0C1B11", "#12291A", "#1E422B", "#2d5a3d", "#4A7A58", "#6b8e6b", "#A9C7B1", "#D8E8DC"] },
+      "secondary": { "role": "secondary", "displayName": "Sálvia Sóbria", "canonical": "#3B5E42", "tonalRamp": ["#0F1C13", "#19301F", "#27442F", "#3B5E42", "#5A7F62", "#8FB896", "#C2DCC7", "#E6EFE7"] },
+      "tertiary": { "role": "tertiary", "displayName": "Couro Curtido", "canonical": "#8b4513", "tonalRamp": ["#1a0f0a", "#2B190B", "#4a2c17", "#664022", "#8b4513", "#C08B5C", "#E0B999", "#F5EAE2"] },
+      "error": { "role": "error", "displayName": "Vermelho de Bloqueio", "canonical": "#B4271F", "tonalRamp": ["#2B0404", "#4A0808", "#690003", "#910809", "#B4271F", "#E0564A", "#FFB4AA", "#FFDAD5"] },
+      "surface": { "role": "neutral", "displayName": "Pedra Clara", "canonical": "#F7F5F2", "tonalRamp": ["#1B1E1D", "#222524", "#2B2F2D", "#4a2c17", "#DDD6CE", "#EDEAE4", "#F1EEE9", "#F7F5F2"] },
+      "on-surface": { "role": "neutral", "displayName": "Café Profundo", "canonical": "#1a0f0a", "tonalRamp": ["#0A0504", "#1a0f0a", "#2B190B", "#4a2c17", "#73655C", "#A89C94", "#DDD6CE", "#F7F5F2"] },
+      "outline-variant": { "role": "neutral", "displayName": "Borda Fantasma", "canonical": "#DDD6CE", "tonalRamp": ["#2B2724", "#464D4A", "#73655C", "#A89C94", "#DDD6CE", "#E6E2DC", "#EDEAE4", "#F7F5F2"] },
+      "em-corte": { "role": "tertiary", "displayName": "Couro de Enfesto", "canonical": "#4a2c17", "tonalRamp": ["#1a0f0a", "#2B190B", "#4a2c17", "#664022", "#8b4513", "#D7B89E", "#EFE8E2", "#F5EAE2"] },
+      "em-costura": { "role": "primary", "displayName": "Floresta de Linha", "canonical": "#2d5a3d", "tonalRamp": ["#0C1B11", "#1A3822", "#2D4A36", "#2d5a3d", "#6b8e6b", "#8FB896", "#E6EFE7", "#F0F6F1"] },
+      "acabamento": { "role": "secondary", "displayName": "Sálvia de Passadoria", "canonical": "#3B5E42", "tonalRamp": ["#0F1C13", "#143018", "#334A38", "#3B5E42", "#6F9578", "#A5C4AA", "#DDF0DF", "#EEF8EF"] },
+      "concluido": { "role": "primary", "displayName": "Floresta de Liberação", "canonical": "#2d5a3d", "tonalRamp": ["#0C1B11", "#12381F", "#2D4A36", "#2d5a3d", "#6b8e6b", "#8FB896", "#D9EEDF", "#EDF8F1"] },
+      "atrasado": { "role": "tertiary", "displayName": "Couro de Alerta", "canonical": "#8b4513", "tonalRamp": ["#1a0f0a", "#331F0E", "#4a2c17", "#664022", "#8b4513", "#C08B5C", "#E0B999", "#F5EAE2"] }
+    },
+    "typographyMeta": {
+      "display-lg": { "displayName": "Display", "purpose": "Valor de KPI. Um por cartão, nunca em texto corrido." },
+      "headline-lg": { "displayName": "Título de página", "purpose": "Um por tela." },
+      "headline-md": { "displayName": "Título de seção", "purpose": "Cabeçalho de cartão e de seção." },
+      "title-md": { "displayName": "Título de bloco", "purpose": "Bloco interno e marca na sidebar." },
+      "body-md": { "displayName": "Corpo", "purpose": "Interface, célula de tabela, item de menu." },
+      "body-sm": { "displayName": "Corpo denso", "purpose": "Célula densa e metadado." },
+      "label-lg": { "displayName": "Rótulo de ação", "purpose": "Botão e item de menu ativo." },
+      "label-sm": { "displayName": "Rótulo pequeno", "purpose": "Grupo da sidebar, cabeçalho de tabela, pílula de etapa." },
+      "mono-sm": { "displayName": "Código técnico", "purpose": "OP, SKU, referência de peça, metragem de rolo. Só identificador." }
+    },
+    "themes": {
+      "dark": {
+        "primary": "#8FB896",
+        "on-primary": "#0F2918",
+        "primary-container": "#2d5a3d",
+        "on-primary-container": "#E6EFE7",
+        "secondary": "#A5C4AA",
+        "on-secondary": "#132917",
+        "secondary-container": "#314736",
+        "on-secondary-container": "#E6EFE7",
+        "tertiary": "#E0B999",
+        "on-tertiary": "#331F0E",
+        "tertiary-container": "#5A3D24",
+        "on-tertiary-container": "#F5EAE2",
+        "error": "#FFB4AA",
+        "on-error": "#690003",
+        "error-container": "#910809",
+        "on-error-container": "#FFDAD5",
+        "surface": "#222524",
+        "on-surface": "#F2F4F3",
+        "on-surface-variant": "#C2C9C5",
+        "surface-dim": "#1B1E1D",
+        "surface-bright": "#343936",
+        "surface-container-lowest": "#2B2F2D",
+        "surface-container-low": "#282C2A",
+        "surface-container": "#323735",
+        "surface-container-high": "#3B413E",
+        "surface-container-highest": "#454C49",
+        "outline": "#8C9691",
+        "outline-variant": "#464D4A",
+        "inverse-surface": "#F2F4F3",
+        "inverse-on-surface": "#222524",
+        "em-corte": "#D7B89E",
+        "on-em-corte": "#2B190B",
+        "em-corte-container": "#4A3A2E",
+        "on-em-corte-container": "#F5EAE2",
+        "em-costura": "#8FB896",
+        "on-em-costura": "#0F2918",
+        "em-costura-container": "#2D4A36",
+        "on-em-costura-container": "#E6EFE7",
+        "acabamento": "#A5C4AA",
+        "on-acabamento": "#132917",
+        "acabamento-container": "#334A38",
+        "on-acabamento-container": "#E6EFE7",
+        "concluido": "#8FB896",
+        "on-concluido": "#0F2918",
+        "concluido-container": "#2D4A36",
+        "on-concluido-container": "#E6EFE7",
+        "atrasado": "#E0B999",
+        "on-atrasado": "#331F0E",
+        "atrasado-container": "#664022",
+        "on-atrasado-container": "#F5EAE2"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "state-change", "value": "120ms ease-out", "purpose": "Mudança de estado em botão, item de menu, linha de tabela e campo. Só colors e opacity." },
+      { "name": "surface-enter", "value": "220ms cubic-bezier(0.2, 0, 0, 1)", "purpose": "Entrada de painel, gaveta e popover." },
+      { "name": "surface-exit", "value": "150ms cubic-bezier(0.3, 0, 1, 1)", "purpose": "Saída de painel, gaveta e popover." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ],
+    "notes": [
+      "Os nomes de token não carregam prefixo de tema: o valor claro vive no frontmatter de DESIGN.md e o noturno em extensions.themes.dark. No código, as duas declarações ficam em :root e .dark de src/app/globals.css.",
+      "Sem sombra em todo o sistema: profundidade é camada tonal + borda de 1px em outline-variant.",
+      "Sem fonte ou ícone de terceiro em runtime: next/font/local a partir de public/fonts, ícones de lucide-react."
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal no cabeçalho de página e no rodapé de formulário.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Nova ordem</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: var(--on-primary); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; padding: 10px 16px; border: 0; border-radius: 9999px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-icon { width: 18px; height: 18px; } .ds-btn-primary:hover { background: var(--primary-container); } .ds-btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .ds-btn-primary:active { background: var(--primary-container); } .ds-btn-primary:disabled { background: var(--surface-container-high); color: var(--on-surface-variant); cursor: not-allowed; }"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação de apoio ao lado da principal: exportar, cancelar, filtrar.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Exportar lote</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; padding: 10px 16px; border-radius: 9999px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-secondary:hover { background: var(--surface-container-low); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }"
+    },
+    {
+      "name": "Pílula de etapa",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Etapa da produção em tabela e Kanban. Ponto colorido mais rótulo em texto; o texto é obrigatório.",
+      "html": "<span class=\"ds-pill ds-pill-costura\"><span class=\"ds-pill-dot\" aria-hidden=\"true\"></span>Em costura</span>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; padding: 2px 8px; border-radius: 9999px; white-space: nowrap; } .ds-pill-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.85; } .ds-pill-costura { background: var(--em-costura-container); color: var(--on-em-costura-container); } .ds-pill-corte { background: var(--em-corte-container); color: var(--on-em-corte-container); } .ds-pill-acabamento { background: var(--acabamento-container); color: var(--on-acabamento-container); } .ds-pill-concluido { background: var(--concluido-container); color: var(--on-concluido-container); } .ds-pill-atrasado { background: var(--atrasado-container); color: var(--on-atrasado-container); }"
+    },
+    {
+      "name": "Cartão",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Contêiner de KPI, de tabela e de bloco de formulário. Sem sombra: borda de 1px e camada tonal.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-card-label\">Peças em costura</p><p class=\"ds-card-value\">1.240 pçs</p></div>",
+      "css": ".ds-card { background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 16px; padding: 16px; } .ds-card-label { margin: 0 0 4px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-card-value { margin: 0; font-family: Mulish, system-ui, sans-serif; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Campo de formulário",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Campo da Ficha Técnica. Rótulo acima, nunca placeholder como rótulo; erro com mensagem em texto.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-ref\">Referência da peça</label><input class=\"ds-input\" id=\"ds-ref\" type=\"text\" value=\"REF-VEST-014\"></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; } .ds-field-label { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-input { background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 6px; padding: 8px 12px; min-height: 44px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; line-height: 20px; transition: border-color 120ms ease-out; } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; } .ds-input:disabled { background: var(--surface-container); color: var(--on-surface-variant); } .ds-input[aria-invalid='true'] { border-color: var(--error); }"
+    },
+    {
+      "name": "Item de navegação",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Item da sidebar em repouso e ativo. O ativo leva aria-current='page'.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Navegação principal\"><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\" aria-current=\"page\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z\"/></svg>Painel geral</a><a class=\"ds-nav-item\" href=\"#\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2\"/></svg>Ficha técnica<span class=\"ds-nav-count\">14</span></a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 248px; background: var(--surface-container-low); padding: 8px; } .ds-nav-item { display: flex; align-items: center; gap: 8px; padding: 10px 8px; border-radius: 12px; color: var(--on-surface); text-decoration: none; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; line-height: 20px; transition: background-color 120ms ease-out; } .ds-nav-icon { width: 20px; height: 20px; color: var(--on-surface-variant); flex-shrink: 0; } .ds-nav-item:hover { background: var(--surface-container); } .ds-nav-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .ds-nav-item-active { background: var(--primary); color: var(--on-primary); font-weight: 600; } .ds-nav-item-active .ds-nav-icon { color: var(--on-primary); } .ds-nav-count { margin-left: auto; background: var(--surface-container-high); color: var(--primary); font-size: 12px; font-weight: 500; line-height: 16px; padding: 2px 8px; border-radius: 9999px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Cabeçalho de tabela",
+      "kind": "custom",
+      "refersTo": "table-header",
+      "description": "Tabela de OPs e de fichas: cabeçalho em camada elevada, sem zebra, numérico à direita com tabular-nums.",
+      "html": "<table class=\"ds-table\"><caption class=\"ds-table-caption\">Ordens de produção da semana</caption><thead><tr><th scope=\"col\">OP</th><th scope=\"col\">Modelo</th><th scope=\"col\" class=\"ds-num\">Peças</th></tr></thead><tbody><tr><td class=\"ds-mono\">OP-2048</td><td>Vestido midi plissado</td><td class=\"ds-num\">1.240</td></tr></tbody></table>",
+      "css": ".ds-table { width: 100%; border-collapse: collapse; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; line-height: 20px; color: var(--on-surface); background: var(--surface-container-lowest); } .ds-table-caption { text-align: left; padding: 8px 16px; font-size: 12px; color: var(--on-surface-variant); } .ds-table th { background: var(--surface-container); color: var(--on-surface-variant); font-size: 12px; font-weight: 500; letter-spacing: 0.25px; text-align: left; padding: 8px 16px; } .ds-table td { padding: 12px 16px; border-top: 1px solid var(--outline-variant); } .ds-table tbody tr:hover { background: var(--surface-container-low); } .ds-num { text-align: right; font-variant-numeric: tabular-nums; } .ds-mono { font-family: 'Source Code Pro', ui-monospace, monospace; font-size: 12px; font-weight: 500; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Mesa de Corte Bem Iluminada",
+    "overview": "AtelierFlow se parece com a mesa de corte de um ateliê sério: superfície clara de papel kraft e algodão crú, ferramentas no lugar, nada brilhando sem motivo. A referência material é a oficina — pedra clara, linho, couro, folha de eucalipto — traduzida em superfícies neutras e um verde floresta que só aparece onde há decisão a tomar. É um sistema Operate: a pessoa está executando uma tarefa, e a interface ganha quando desaparece dentro dela.\n\nA densidade é alta e deliberada: quem usa isso olha muitos números. Por isso a hierarquia não vem de tamanho exagerado nem de sombra, e sim de camada tonal — surface sustenta surface-container-low que sustenta o cartão branco — com borda de 1px em baixo contraste. A ausência de sombra é identidade, não economia. O turno de oito horas é o critério: nenhum preto absoluto, nenhum branco estourado, nenhuma animação em loop, nenhuma saturação alta em estado inativo.\n\nA cor obedece a uma divisão rígida: tokens funcionais contam a etapa da produção, e nada mais tem permissão de competir com eles.",
+    "keyCharacteristics": [
+      "Superfície clara em pedra neutra (#F7F5F2) com cartões brancos; noturno em ardósia (#222524), nunca preto",
+      "Verde floresta (#2d5a3d) reservado a ação principal, item ativo e meta no prazo",
+      "Cinco pares de cor funcional, um por etapa de produção, idênticos em significado nos dois temas",
+      "Profundidade por camada tonal + borda de 1px; zero sombra",
+      "Mulish nos títulos e métricas, Instrument Sans na interface, Source Code Pro nos códigos",
+      "tabular-nums em todo número que entra em coluna",
+      "Transições de 120ms em estado, 220ms em superfície; nada além disso"
+    ],
+    "rules": [
+      { "name": "A Regra da Cor Funcional", "body": "Cor saturada pertence às cinco etapas de produção, à ação principal e ao erro. Qualquer outro uso de cor é defeito. Teste: tire as pílulas de etapa da tela; se ainda houver mancha de cor, apague-a.", "section": "colors" },
+      { "name": "A Regra do Par on-", "body": "Nenhum texto ou ícone recebe cor que não seja o on-* da superfície em que está. bg-tertiary-container exige text-on-tertiary-container.", "section": "colors" },
+      { "name": "A Regra dos Dois Temas", "body": "Token novo nasce declarado em :root e em .dark, no mesmo commit. Um token declarado só no claro compila, passa no build e sai sem cor na tela noturna.", "section": "colors" },
+      { "name": "A Regra da Escala Fixa", "body": "Os tamanhos são rem/px fixos, nunca clamp() fluido. A responsividade aqui é estrutural, não tipográfica.", "section": "typography" },
+      { "name": "A Regra do Número Alinhado", "body": "Todo número em coluna, contador, data ou percentual recebe tabular-nums, e alinhamento à direita quando é quantidade.", "section": "typography" },
+      { "name": "A Regra do Mono Escasso", "body": "Source Code Pro só em identificador técnico. Mono em rótulo, botão ou prosa é ruído.", "section": "typography" },
+      { "name": "A Regra Sem Sombra", "body": "box-shadow não entra no sistema, nem em hover, nem em dropdown, nem em modal. Camada acima = superfície mais clara + borda.", "section": "elevation" },
+      { "name": "A Regra da Pílula Reservada", "body": "Raio full pertence à pílula de status e ao campo de busca; botão em pílula só na ação de topo de página.", "section": "shapes" },
+      { "name": "A Regra da Densidade Honesta", "body": "Tabela com muitas linhas e painel com muitos rótulos são bem-vindos. O que não se admite é espaçamento inconsistente entre blocos equivalentes.", "section": "layout" }
+    ],
+    "dos": [
+      "Do nomear o token sem prefixo de tema (bg-surface, text-on-surface) e declarar o par em :root e .dark no mesmo commit.",
+      "Do parear cada superfície com seu on-* correspondente.",
+      "Do aplicar tabular-nums em todo número de coluna, contador, data e percentual.",
+      "Do formatar em pt-BR: 09/12/2026, 1.240 pçs, 94,2%.",
+      "Do usar o vocabulário da confecção nos rótulos: enfesto, facção, aviamento, grade, lote.",
+      "Do entregar os sete estados de todo controle interativo: default, hover, focus-visible, active, disabled, loading, error.",
+      "Do usar skeleton para carregamento de conteúdo, não spinner centralizado.",
+      "Do escrever estado vazio que ensina o próximo passo, com a ação principal dentro dele.",
+      "Do manter a transição em 120ms para estado e 220ms para entrada de superfície, só em colors, opacity e transform."
+    ],
+    "donts": [
+      "Don't usar box-shadow em lugar nenhum — camada tonal e borda de 1px fazem o trabalho.",
+      "Don't usar preto absoluto (#000) nem branco puro como fundo de página em tema noturno.",
+      "Don't usar clamp() em tipografia de interface.",
+      "Don't usar cor saturada fora das cinco etapas, da ação principal e do erro.",
+      "Don't usar Mulish em rótulo, botão ou célula de tabela — ali é Instrument Sans.",
+      "Don't usar Source Code Pro em prosa ou rótulo.",
+      "Don't carregar fonte ou ícone de terceiro em runtime: fonte é next/font/local, ícone é lucide-react.",
+      "Don't tratar tertiary (couro, #8b4513) como erro; erro é error (#B4271F).",
+      "Don't depender só de cor para comunicar etapa ou estado — sempre com rótulo em texto.",
+      "Don't abrir modal como primeira opção; esgote inline e progressivo antes.",
+      "Don't animar em loop, nem orquestrar entrada de página."
+    ]
+  }
+}
