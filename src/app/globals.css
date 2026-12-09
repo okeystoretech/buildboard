@@ -1,49 +1,147 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@media (prefers-color-scheme: dark) {
+/* Terra & Salvia (claro) e Ardosia & Salvia (noturno leve).
+   Os dois blocos declaram EXATAMENTE os mesmos nomes: um token presente em so
+   um tema compila, passa no build e sai sem cor na tela. Verificado por
+   scripts/checks/tokens.ts. Valores normativos: DESIGN.md (claro) e
+   .impeccable/design.json -> extensions.themes.dark (noturno). */
+
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --primary: 141.3 33.3% 26.5%; /* #2d5a3d */
+    --on-primary: 0 0% 100%; /* #FFFFFF */
+    --primary-container: 141.7 37.5% 18.8%; /* #1E422B */
+    --on-primary-container: 135 25.8% 87.8%; /* #D8E8DC */
+    --secondary: 132 22.9% 30%; /* #3B5E42 */
+    --on-secondary: 0 0% 100%; /* #FFFFFF */
+    --secondary-container: 126.7 22% 92%; /* #E6EFE7 */
+    --on-secondary-container: 136 36.6% 16.1%; /* #1A3822 */
+    --tertiary: 25 75.9% 31%; /* #8b4513 */
+    --on-tertiary: 0 0% 100%; /* #FFFFFF */
+    --tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --on-tertiary-container: 24.7 52.6% 19%; /* #4a2c17 */
+    --error: 3.2 70.6% 41.4%; /* #B4271F */
+    --on-error: 0 0% 100%; /* #FFFFFF */
+    --error-container: 7.1 100% 91.8%; /* #FFDAD5 */
+    --on-error-container: 358.3 100% 20.6%; /* #690003 */
+    --surface: 36 23.8% 95.9%; /* #F7F5F2 */
+    --on-surface: 18.8 44.4% 7.1%; /* #1a0f0a */
+    --on-surface-variant: 24.7 52.6% 19%; /* #4a2c17 */
+    --surface-dim: 36.9 20% 87.3%; /* #E5E0D8 */
+    --surface-bright: 0 0% 100%; /* #FFFFFF */
+    --surface-container-lowest: 0 0% 100%; /* #FFFFFF */
+    --surface-container-low: 37.5 22.2% 92.9%; /* #F1EEE9 */
+    --surface-container: 40 20% 91.2%; /* #EDEAE4 */
+    --surface-container-high: 36 16.7% 88.2%; /* #E6E2DC */
+    --surface-container-highest: 32 18.1% 83.7%; /* #DDD6CE */
+    --outline: 23.5 11.1% 40.6%; /* #73655C */
+    --outline-variant: 32 18.1% 83.7%; /* #DDD6CE */
+    --inverse-surface: 18.8 44.4% 7.1%; /* #1a0f0a */
+    --inverse-on-surface: 36 23.8% 95.9%; /* #F7F5F2 */
+    --em-corte: 24.7 52.6% 19%; /* #4a2c17 */
+    --on-em-corte: 0 0% 100%; /* #FFFFFF */
+    --em-corte-container: 27.7 28.9% 91.2%; /* #EFE8E2 */
+    --on-em-corte-container: 18.8 44.4% 7.1%; /* #1a0f0a */
+    --em-costura: 141.3 33.3% 26.5%; /* #2d5a3d */
+    --on-em-costura: 0 0% 100%; /* #FFFFFF */
+    --em-costura-container: 126.7 22% 92%; /* #E6EFE7 */
+    --on-em-costura-container: 136 36.6% 16.1%; /* #1A3822 */
+    --acabamento: 132 22.9% 30%; /* #3B5E42 */
+    --on-acabamento: 0 0% 100%; /* #FFFFFF */
+    --acabamento-container: 126.3 38.8% 90.4%; /* #DDF0DF */
+    --on-acabamento-container: 128.6 41.2% 13.3%; /* #143018 */
+    --concluido: 141.3 33.3% 26.5%; /* #2d5a3d */
+    --on-concluido: 0 0% 100%; /* #FFFFFF */
+    --concluido-container: 137.1 38.2% 89.2%; /* #D9EEDF */
+    --on-concluido-container: 140.5 51.4% 14.5%; /* #12381F */
+    --atrasado: 25 75.9% 31%; /* #8b4513 */
+    --on-atrasado: 0 0% 100%; /* #FFFFFF */
+    --atrasado-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --on-atrasado-container: 24.7 52.6% 19%; /* #4a2c17 */
   }
-}
 
-html {
-  height: 100%;
-}
+  .dark {
+    --primary: 130.2 22.4% 64.1%; /* #8FB896 */
+    --on-primary: 140.8 46.4% 11%; /* #0F2918 */
+    --primary-container: 141.3 33.3% 26.5%; /* #2d5a3d */
+    --on-primary-container: 126.7 22% 92%; /* #E6EFE7 */
+    --secondary: 129.7 20.8% 70.8%; /* #A5C4AA */
+    --on-secondary: 130.9 36.7% 11.8%; /* #132917 */
+    --secondary-container: 133.6 18.3% 23.5%; /* #314736 */
+    --on-secondary-container: 126.7 22% 92%; /* #E6EFE7 */
+    --tertiary: 27 53.4% 73.9%; /* #E0B999 */
+    --on-tertiary: 27.6 56.9% 12.7%; /* #331F0E */
+    --tertiary-container: 27.8 42.9% 24.7%; /* #5A3D24 */
+    --on-tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --error: 7.1 100% 83.3%; /* #FFB4AA */
+    --on-error: 358.3 100% 20.6%; /* #690003 */
+    --error-container: 359.6 89.5% 30%; /* #910809 */
+    --on-error-container: 7.1 100% 91.8%; /* #FFDAD5 */
+    --surface: 160 4.2% 13.9%; /* #222524 */
+    --on-surface: 150 8.3% 95.3%; /* #F2F4F3 */
+    --on-surface-variant: 145.7 6.1% 77.5%; /* #C2C9C5 */
+    --surface-dim: 160 5.3% 11.2%; /* #1B1E1D */
+    --surface-bright: 144 4.6% 21.4%; /* #343936 */
+    --surface-container-lowest: 150 4.4% 17.6%; /* #2B2F2D */
+    --surface-container-low: 150 4.8% 16.5%; /* #282C2A */
+    --surface-container: 156 4.8% 20.6%; /* #323735 */
+    --surface-container-high: 150 4.8% 24.3%; /* #3B413E */
+    --surface-container-highest: 154.3 4.8% 28.4%; /* #454C49 */
+    --outline: 150 4.5% 56.9%; /* #8C9691 */
+    --outline-variant: 154.3 4.8% 28.8%; /* #464D4A */
+    --inverse-surface: 150 8.3% 95.3%; /* #F2F4F3 */
+    --inverse-on-surface: 160 4.2% 13.9%; /* #222524 */
+    --em-corte: 27.4 41.6% 73.1%; /* #D7B89E */
+    --on-em-corte: 26.3 59.3% 10.6%; /* #2B190B */
+    --em-corte-container: 25.7 23.3% 23.5%; /* #4A3A2E */
+    --on-em-corte-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --em-costura: 130.2 22.4% 64.1%; /* #8FB896 */
+    --on-em-costura: 140.8 46.4% 11%; /* #0F2918 */
+    --em-costura-container: 138.6 24.4% 23.3%; /* #2D4A36 */
+    --on-em-costura-container: 126.7 22% 92%; /* #E6EFE7 */
+    --acabamento: 129.7 20.8% 70.8%; /* #A5C4AA */
+    --on-acabamento: 130.9 36.7% 11.8%; /* #132917 */
+    --acabamento-container: 133 18.4% 24.5%; /* #334A38 */
+    --on-acabamento-container: 126.7 22% 92%; /* #E6EFE7 */
+    --concluido: 130.2 22.4% 64.1%; /* #8FB896 */
+    --on-concluido: 140.8 46.4% 11%; /* #0F2918 */
+    --concluido-container: 138.6 24.4% 23.3%; /* #2D4A36 */
+    --on-concluido-container: 126.7 22% 92%; /* #E6EFE7 */
+    --atrasado: 27 53.4% 73.9%; /* #E0B999 */
+    --on-atrasado: 27.6 56.9% 12.7%; /* #331F0E */
+    --atrasado-container: 26.5 50% 26.7%; /* #664022 */
+    --on-atrasado-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+  }
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
+  * {
+    border-color: hsl(var(--outline-variant));
+  }
 
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
   html {
-    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: hsl(var(--surface));
+    color: hsl(var(--on-surface));
+    font-family: var(--font-body), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Numero em coluna, contador, data e percentual leem errado em fonte
+     proporcional: a largura do digito muda e o olho perde a linha. */
+  th,
+  td,
+  output,
+  time,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
   }
 }
