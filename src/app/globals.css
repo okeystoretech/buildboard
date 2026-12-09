@@ -126,7 +126,7 @@
   body {
     background-color: hsl(var(--surface));
     color: hsl(var(--on-surface));
-    font-family: var(--font-body), system-ui, sans-serif;
+    font-family: var(--font-body, ui-sans-serif), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
