@@ -2,6 +2,20 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+## Status: executado em 09/12/2026, branch `feat/shell-atelierflow`
+
+Tarefas 1 a 5 entregues em 5 commits. `npx tsc --noEmit`, `npm run lint`, `npm run check` (4 checagens) e `npm run build` (10 rotas) passam.
+
+Três desvios conscientes do plano como escrito:
+
+1. **`shadcn init` não foi rodado.** Ele reescreve `globals.css` com os tokens dele (`--background`, `--border`) e briga com os nossos e com o check de paridade. Os primitivos foram escritos à mão com `cva`; `components.json` ficou pronto para `shadcn add <componente>` pontual.
+2. **Fontes locais pendentes.** Os três `.woff2` não estão em `public/fonts`, então `src/lib/fonts.ts` não existe e as `var(--font-*)` levam fallback de sistema. Único item aberto do plano.
+3. **Sem `ThemeProvider`.** O tema é lido do `<html>` com `useSyncExternalStore` em `src/components/use-tema.ts`; não há segunda cópia do estado nem contexto. O ESLint 10 do Next 16 reprova `setState` dentro de efeito, que era o desenho original.
+
+Também: `.dockerignore` não foi criado (não existe Dockerfile ainda), e a gaveta mobile é um `<dialog>` nativo — `Esc`, prisão de foco e `inert` do fundo vêm do navegador em vez de código.
+
+---
+
 **Goal:** Entregar o esqueleto navegável do AtelierFlow (tokens de cor nos dois temas, tipografia, shell com sidebar + topbar, primitivos de UI e formatação pt-BR), pronto para receber a primeira ferramenta — Ficha Técnica — como uma página dentro do shell.
 
 **Architecture:** Next.js 16 App Router com um único `layout.tsx` de grupo `(app)` que monta Sidebar + Topbar; todo o resto é página. As cores saem de **variáveis CSS semânticas** (`--surface`, `--on-surface`, `--primary`, `--em-corte-container`…) declaradas duas vezes em `globals.css` (`:root` e `.dark`), e o Tailwind expõe os nomes **sem prefixo de tema** (`bg-surface`, `text-on-surface`). Isso é a divergência deliberada em relação aos mockups, que usam `light-*`/`dark-*` como duas paletas paralelas e exigiriam `dark:` em cada elemento — mesmo resultado visual, metade da marcação, e troca de tema sem reescrever componente.
