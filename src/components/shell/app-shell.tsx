@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Menu, Moon, Sun, X } from "lucide-react";
-import { Nav } from "@/components/shell/nav";
+import { Menu, Moon, Shirt, Sun, X } from "lucide-react";
+import { Nav, NavTopo } from "@/components/shell/nav";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useTema } from "@/components/use-tema";
@@ -22,72 +22,92 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [aberta]);
 
   return (
-    <div className="min-h-screen flex bg-surface text-on-surface">
-      <aside className="hidden lg:flex w-sidebar shrink-0 flex-col bg-surface-container-low border-r border-outline-variant p-gutter-lg">
-        <Nav />
-      </aside>
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface">
+      {/* z-20: os menus da topbar abrem por cima do conteudo. */}
+      <header className="nao-imprime relative z-20 px-gutter-md lg:px-gutter-lg py-gutter-sm bg-primary-container text-on-primary-container flex items-center gap-gutter-md">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Abrir menu"
+          aria-expanded={aberta}
+          onClick={() => setAberta(true)}
+          className="lg:hidden text-on-primary-container hover:bg-on-primary-container/10"
+        >
+          <Menu className="size-5" aria-hidden />
+        </Button>
+
+        <span className="flex items-center gap-gutter-sm shrink-0">
+          <span className="size-9 rounded-md bg-on-primary-container text-primary-container flex items-center justify-center shrink-0">
+            <Shirt className="size-5" aria-hidden />
+          </span>
+          {/* "Planejamento e insumos" e rotulo longo: a 1024px o nome da
+              marca e a primeira coisa que sobra, porque o logo ja identifica. */}
+          <span className="hidden xl:flex flex-col min-w-0">
+            {/* "Board" e a marca; "Build." e prefixo e anda um tom atras. Os
+                dois tons sobre primary-container estao no portao de contraste. */}
+            <span className="font-headline text-title-md leading-tight">
+              <span className="text-on-primary-container-variant">Build.</span>
+              <span className="text-on-primary-container">Board</span>
+            </span>
+            <span className="font-body text-label-sm text-on-primary-container-variant truncate">
+              Gestão de confecção
+            </span>
+          </span>
+        </span>
+
+        <NavTopo />
+
+        <div className="ml-auto flex items-center gap-gutter-sm lg:gap-gutter-md">
+          <SearchInput
+            tom="escuro"
+            rotulo="Buscar OP, modelo ou tecido"
+            placeholder="Buscar OP, modelo ou tecido..."
+            className="hidden md:flex w-full max-w-64"
+          />
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={alternar}
+            aria-label={tema === "claro" ? "Ativar modo noturno" : "Ativar modo claro"}
+            className="text-on-primary-container hover:bg-on-primary-container/10 shrink-0"
+          >
+            {tema === "claro" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
+          </Button>
+
+          <span className="hidden sm:flex items-center gap-gutter-sm shrink-0">
+            <span className="size-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline text-label-lg">
+              CM
+            </span>
+            <span className="hidden xl:flex flex-col min-w-0">
+              <span className="font-body text-label-lg truncate">Camila Mendes</span>
+              <span className="font-body text-label-sm text-on-primary-container-variant truncate">
+                Gerente de produção
+              </span>
+            </span>
+          </span>
+        </div>
+      </header>
 
       <dialog
         ref={gaveta}
         onClose={() => setAberta(false)}
         aria-label="Menu de navegação"
-        className="lg:hidden m-0 h-full max-h-none w-sidebar max-w-[85vw] bg-surface-container-low text-on-surface p-gutter-lg backdrop:bg-inverse-surface/40 open:flex flex-col"
+        className="nao-imprime lg:hidden m-0 h-full max-h-none w-sidebar max-w-[85vw] bg-primary-container text-on-primary-container p-gutter-md backdrop:bg-inverse-surface/40 open:flex flex-col"
       >
         <Button
           variant="ghost"
           size="icon"
           aria-label="Fechar menu"
           onClick={() => setAberta(false)}
-          className="self-end mb-gutter-sm"
+          className="self-end mb-gutter-sm text-on-primary-container hover:bg-on-primary-container/10"
         >
           <X className="size-5" aria-hidden />
         </Button>
         <Nav onNavegar={() => setAberta(false)} />
       </dialog>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="px-gutter-md lg:px-gutter-xl py-gutter-md bg-surface-container-lowest border-b border-outline-variant flex items-center gap-gutter-md">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Abrir menu"
-            aria-expanded={aberta}
-            onClick={() => setAberta(true)}
-            className="lg:hidden"
-          >
-            <Menu className="size-5" aria-hidden />
-          </Button>
-
-          <SearchInput
-            rotulo="Buscar OP, modelo ou tecido"
-            placeholder="Buscar OP, modelo ou tecido..."
-            className="w-full max-w-80"
-          />
-
-          <div className="ml-auto flex items-center gap-gutter-md">
-            <Button
-              variant="icon"
-              size="icon"
-              onClick={alternar}
-              aria-label={tema === "claro" ? "Ativar modo noturno" : "Ativar modo claro"}
-            >
-              {tema === "claro" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
-            </Button>
-
-            <span className="hidden sm:flex items-center gap-gutter-sm pl-gutter-sm border-l border-outline-variant">
-              <span className="size-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline text-label-lg">
-                CM
-              </span>
-              <span className="flex flex-col min-w-0">
-                <span className="font-body text-label-lg text-on-surface truncate">Camila Mendes</span>
-                <span className="font-body text-label-sm text-on-surface-variant truncate">Gerente de produção</span>
-              </span>
-            </span>
-          </div>
-        </header>
-
-        <main className="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg">{children}</main>
-      </div>
+      <main className="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg">{children}</main>
     </div>
   );
 }

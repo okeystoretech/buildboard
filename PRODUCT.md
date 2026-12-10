@@ -31,16 +31,22 @@ Sistema de gestão de produção para confecção de moda feminina: tira a opera
 
 ## Capabilities and Constraints
 
-- **Entrega 1 (em curso):** shell navegável (sidebar 248px, topbar, tema claro/noturno, primitivos) + **Ficha Técnica com cadastro completo** — criar, editar e salvar: grade de tamanhos, medidas, consumo de tecido, aviamentos, fotos. Pede banco, formulário, validação e estados de erro.
+- **Entrega 1 (em curso):** shell navegável (topbar com módulos em menu, tema claro/noturno, primitivos) + **Ficha Técnica com cadastro completo** — criar, editar e salvar: grade de tamanhos, medidas, consumo de tecido, aviamentos, fotos. Pede banco, formulário, validação e estados de erro.
 - Os outros oito itens do menu existem como página placeholder nesta entrega.
 - Toda mudança de schema é migration versionada; `prisma db push` proibido.
 - Arquivo e imagem nunca viram blob no banco: grava-se o caminho, o arquivo mora em volume persistente servido por rota autenticada — nunca de `public/`.
 - Números e datas em pt-BR (`1.240 pçs`, `94,2%`, `09/12/2026`) com `tabular-nums`.
-- **Aberto, aguardando o usuário:** o conteúdo e os campos exatos da Ficha Técnica, e as regras de impressão. Virão no arquivo de referência que o usuário vai mandar. Não inventar campos antes disso.
+- **Recebido (10/12/2026):** a aba 1 da Ficha Técnica, como planilha do Sheets que o usuário usava. Campos modelados em `src/lib/ficha.ts` e guardados por `scripts/checks/ficha.ts`.
+- **Provisório, a substituir:** a Ficha Protótipo é editável em todos os campos e o rascunho fica no `localStorage` do navegador (`src/lib/rascunho.ts` — único arquivo que a troca por banco precisa tocar). Marcas são lista fixa em `src/lib/marcas.ts`, com slug porque a marca é segmento de rota. O croqui entra por colagem, arraste ou arquivo e é reduzido para data URL no mesmo rascunho (`src/lib/imagem.ts`) — serve para trabalhar, não para arquivar.
+- **Anotação do croqui:** quadrados e setas desenhados por arraste sobre a imagem (a forma é escolhida e depois desenhada, como no PowerPoint), com texto interno, cor e tamanho. Coordenadas em percentual para acompanharem o croqui na tela e no A4. Substituíram o campo de texto solto: a correção de prova é apontada, não descrita.
+- **Impressão:** botão com seleção de abas (hoje só a Ficha Protótipo) e saída colorida em A4 deitado, fiel à planilha de origem. O quadro do croqui é fixo em 20,9 × 13,5 cm — a caixa manda no tamanho, não a imagem, senão um croqui alto empurra a Base para a segunda folha. O gate `scripts/checks/impressao.ts` guarda grade, faixa, pauta e o vermelho do valor.
+- **Base:** abre com um tecido e cresce pelo `+`. Campo em branco é pendência, então campo que ninguém pediu é pendência falsa.
+- **Aberto, aguardando o usuário:** as demais abas; a página de cadastro de marcas; o banco de verdade; o armazenamento de arquivo do croqui (hoje ele vive no navegador); e as regras finas de impressão — hoje o padrão é A4 paisagem, preto no branco, por conta da proporção da planilha de referência. Não inventar campos antes disso.
 
 ## Brand Commitments
 
-- Nome: **AtelierFlow**. Tema diurno **Terra & Sálvia**, tema noturno **Ardósia & Sálvia** — ambos aprovados e vinculantes, especificados em `docs/referencias/atelierflow_sistema_de_design.md`.
+- Nome: **Build.Board**, sem espaço, com `Build.` um tom atrás e `Board` em destaque (regra em DESIGN.md → Marca). Os documentos em `docs/referencias/` são anteriores ao rename e guardam o nome antigo, AtelierFlow, como registro.
+- Paleta vigente **Índigo & Sálvia** nos dois temas, normativa em `DESIGN.md` e no sidecar. `docs/referencias/atelierflow_sistema_de_design.md` descreve a direção Terra & Sálvia, que foi substituída.
 - Tipografia vinculante: Mulish (títulos e métricas), Instrument Sans (interface e tabelas), Source Code Pro (códigos de OP e SKU).
 - Copy em sentence case; código de OP em maiúsculas com prefixo (`OP-2048`); rótulo de ação em verbo direto.
 

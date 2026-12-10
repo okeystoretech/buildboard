@@ -1,4 +1,6 @@
 export type Tema = "claro" | "noturno";
+// A chave guarda o prefixo antigo de proposito: trocar por "buildboard:"
+// faria todo mundo voltar ao tema claro no primeiro acesso depois do rename.
 export const CHAVE_TEMA = "atelierflow:tema";
 
 // Roda antes da pintura, no <head>: sem isto a tela pisca no tema errado.

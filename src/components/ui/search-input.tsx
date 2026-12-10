@@ -2,22 +2,39 @@ import { Search } from "lucide-react";
 import type { InputHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-type Props = InputHTMLAttributes<HTMLInputElement> & { rotulo: string; className?: string };
+// "escuro" e para a topbar: as cores do campo claro somem sobre primary-container.
+type Props = InputHTMLAttributes<HTMLInputElement> & {
+  rotulo: string;
+  tom?: "claro" | "escuro";
+  className?: string;
+};
 
-export function SearchInput({ rotulo, className, ...props }: Props) {
+export function SearchInput({ rotulo, tom = "claro", className, ...props }: Props) {
+  const escuro = tom === "escuro";
   return (
     <div
       className={cn(
-        "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full bg-surface-container-low border border-outline-variant focus-within:border-primary transition-colors duration-state-change ease-state-change",
+        "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full border border-transparent transition-colors duration-state-change ease-state-change",
+        escuro
+          ? "bg-on-primary-container/10 focus-within:border-on-primary-container"
+          : "bg-surface-container-low focus-within:border-primary",
         className,
       )}
     >
-      <Search className="size-5 text-on-surface-variant shrink-0" aria-hidden />
+      <Search
+        className={cn("size-5 shrink-0", escuro ? "text-on-primary-container-variant" : "text-on-surface-variant")}
+        aria-hidden
+      />
       <input
         type="search"
         aria-label={rotulo}
         {...props}
-        className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+        className={cn(
+          "w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md focus:outline-none",
+          escuro
+            ? "text-on-primary-container placeholder:text-on-primary-container-variant"
+            : "text-on-surface placeholder:text-on-surface-variant",
+        )}
       />
     </div>
   );

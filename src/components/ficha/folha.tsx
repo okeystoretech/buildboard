@@ -1,0 +1,144 @@
+"use client";
+
+import { useId, type ReactNode } from "react";
+import { paraInputData, deInputData } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+// A folha usa o truque de grade com gap de 1px: o fundo do container aparece
+// entre as celulas e vira o fio. Borda por celula daria fio duplo nos encontros.
+// A classe "fio" nao e do Tailwind: e o gancho que o @media print usa para
+// devolver a cor do fio, que a regra de fundo branco da impressao apagaria.
+export const GRADE_FIO = "fio gap-px bg-outline-variant";
+
+const ENTRADA =
+  // O valor preenchido e vermelho, como na planilha de origem: separa na hora o
+// que a pessoa escreveu do que a folha ja trazia impresso.
+"w-full min-w-0 bg-surface-container-lowest px-gutter-sm py-2 min-h-touch font-body text-body-md text-preenchido " +
+  "placeholder:text-on-surface-variant/70 border-0 focus:outline-none " +
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+
+export function Faixa({
+  children,
+  className,
+  nivel = "h2",
+}: {
+  children: ReactNode;
+  className?: string;
+  nivel?: "h1" | "h2" | "h3";
+}) {
+  const Tag = nivel;
+  return (
+    <Tag
+      className={cn(
+        "faixa bg-surface-container-high text-on-surface font-headline text-title-md text-center px-gutter-sm py-1.5",
+        className,
+      )}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+function Celula({ id, rotulo, children }: { id: string; rotulo: string; children: ReactNode }) {
+  return (
+    <div className={cn("grid grid-cols-[minmax(6.5rem,auto)_1fr]", GRADE_FIO)}>
+      <label
+        htmlFor={id}
+        className="flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface"
+      >
+        {rotulo}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+export function CampoTexto({
+  rotulo,
+  valor,
+  aoMudar,
+  placeholder,
+  inputMode,
+  unidade,
+}: {
+  rotulo: string;
+  valor: string;
+  aoMudar: (v: string) => void;
+  placeholder?: string;
+  inputMode?: "text" | "decimal";
+  unidade?: string;
+}) {
+  const id = useId();
+  return (
+    <Celula id={id} rotulo={rotulo}>
+      <input
+        id={id}
+        type="text"
+        value={valor}
+        placeholder={placeholder}
+        inputMode={inputMode}
+        aria-describedby={unidade ? `${id}-un` : undefined}
+        onChange={(e) => aoMudar(e.target.value)}
+        className={ENTRADA}
+      />
+      {unidade ? (
+        <span id={`${id}-un`} className="sr-only">
+          {unidade}
+        </span>
+      ) : null}
+    </Celula>
+  );
+}
+
+export function CampoData({
+  rotulo,
+  valor,
+  aoMudar,
+}: {
+  rotulo: string;
+  valor: Date | null;
+  aoMudar: (v: Date | null) => void;
+}) {
+  const id = useId();
+  return (
+    <Celula id={id} rotulo={rotulo}>
+      <input
+        id={id}
+        type="date"
+        value={paraInputData(valor)}
+        onChange={(e) => aoMudar(deInputData(e.target.value))}
+        className={ENTRADA}
+      />
+    </Celula>
+  );
+}
+
+export function CampoArea({
+  rotulo,
+  valor,
+  aoMudar,
+  linhas = 7,
+  className,
+}: {
+  rotulo: string;
+  valor: string;
+  aoMudar: (v: string) => void;
+  linhas?: number;
+  className?: string;
+}) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id} className="sr-only">
+        {rotulo}
+      </label>
+      <textarea
+        id={id}
+        rows={linhas}
+        value={valor}
+        onChange={(e) => aoMudar(e.target.value)}
+        className={cn(ENTRADA, "resize-y", className)}
+      />
+    </>
+  );
+}

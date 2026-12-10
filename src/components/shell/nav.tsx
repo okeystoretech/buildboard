@@ -2,59 +2,172 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shirt } from "lucide-react";
-import { NAVEGACAO } from "@/lib/nav";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { NAVEGACAO, ativoNoGrupo, somaContadores } from "@/lib/nav";
 import { BadgeNumeric } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
+/** Navegação horizontal da topbar (>= lg). */
+export function NavTopo() {
+  const pathname = usePathname();
+  const [aberto, setAberto] = useState<string | null>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+
+  // Toque e teclado nao tem "sair com o mouse": sem isto o menu fica preso
+  // aberto por cima do conteudo depois de um toque fora dele.
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => {
+      if (!raiz.current?.contains(e.target as Node)) setAberto(null);
+    };
+    document.addEventListener("pointerdown", fora);
+    return () => document.removeEventListener("pointerdown", fora);
+  }, [aberto]);
+
+  return (
+    <div
+      ref={raiz}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setAberto(null);
+      }}
+      className="hidden lg:flex items-center gap-gutter-xs"
+    >
+      {NAVEGACAO.map((grupo) => {
+        const ativo = ativoNoGrupo(grupo, pathname);
+        const contador = somaContadores(grupo);
+        const gatilho = cn(
+          "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full min-h-touch font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change",
+          ativo
+            ? "bg-on-primary-container text-primary-container"
+            : "text-on-primary-container-variant hover:text-on-primary-container hover:bg-on-primary-container/10",
+        );
+
+        // Modulo de uma ferramenta so vira link direto: menu de uma linha e
+        // atrito fingindo de estrutura.
+        if (grupo.itens.length === 1) {
+          const item = grupo.itens[0];
+          return (
+            <Link
+              key={grupo.grupo}
+              href={item.href}
+              aria-current={ativo ? "page" : undefined}
+              onFocus={() => setAberto(null)}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setAberto(null)}
+              className={gatilho}
+            >
+              {item.rotulo}
+            </Link>
+          );
+        }
+
+        const estaAberto = aberto === grupo.grupo;
+        const idMenu = `menu-${grupo.itens[0].href.slice(1)}`;
+        return (
+          <div
+            key={grupo.grupo}
+            className="relative"
+            onPointerEnter={(e) => e.pointerType === "mouse" && setAberto(grupo.grupo)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setAberto(null)}
+          >
+            <button
+              type="button"
+              aria-haspopup="true"
+              aria-expanded={estaAberto}
+              aria-controls={estaAberto ? idMenu : undefined}
+              onClick={() => setAberto((g) => (g === grupo.grupo ? null : grupo.grupo))}
+              // Tab para outro modulo fecha o menu que ficou para tras; o
+              // proprio modulo aberto mantem o seu.
+              onFocus={() => setAberto((g) => (g === grupo.grupo ? g : null))}
+              className={gatilho}
+            >
+              {grupo.grupo}
+              {contador === undefined ? null : (
+                <BadgeNumeric
+                  valor={contador}
+                  className={ativo ? "bg-primary-container text-on-primary-container" : "bg-on-primary-container text-primary-container"}
+                />
+              )}
+              <ChevronDown
+                className={cn("size-4 shrink-0 transition-transform duration-state-change", estaAberto && "rotate-180")}
+                aria-hidden
+              />
+            </button>
+
+            {estaAberto ? (
+              // Overlay opaco + borda, nunca sombra (DESIGN.md -> Regra Sem Sombra).
+              <div
+                id={idMenu}
+                className="absolute top-full left-0 mt-gutter-xs z-20 min-w-64 flex flex-col p-gutter-xs rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant"
+              >
+                {grupo.itens.map((item) => {
+                  const itemAtivo = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const Icone = item.icone;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={itemAtivo ? "page" : undefined}
+                      onClick={() => setAberto(null)}
+                      className={cn(
+                        "flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change",
+                        itemAtivo
+                          ? "bg-secondary-container text-on-secondary-container"
+                          : "text-on-surface hover:bg-surface-container",
+                      )}
+                    >
+                      <Icone className="size-5 shrink-0" aria-hidden />
+                      <span className="truncate">{item.rotulo}</span>
+                      {item.contador === undefined ? null : (
+                        <BadgeNumeric valor={item.contador} className="ml-auto" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Lista vertical da gaveta (< lg). */
 export function Nav({ onNavegar }: { onNavegar?: () => void }) {
   const pathname = usePathname();
 
   return (
-    <div className="flex flex-col gap-gutter-lg">
-      <div className="flex items-center gap-gutter-sm px-gutter-xs">
-        <span className="size-9 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
-          <Shirt className="size-5" aria-hidden />
-        </span>
-        <span className="flex flex-col min-w-0">
-          <span className="font-headline text-title-md text-on-surface leading-tight">AtelierFlow</span>
-          <span className="font-body text-label-sm text-on-surface-variant truncate">Gestão de confecção</span>
-        </span>
-      </div>
-
-      <nav aria-label="Navegação principal" className="flex flex-col gap-gutter-lg">
-        {NAVEGACAO.map((grupo) => (
-          <div key={grupo.grupo} className="flex flex-col gap-gutter-xs">
-            <span className="font-body text-label-sm text-on-surface-variant px-gutter-sm uppercase tracking-wider">
-              {grupo.grupo}
-            </span>
-            {grupo.itens.map((item) => {
-              const ativo = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const Icone = item.icone;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onNavegar}
-                  aria-current={ativo ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md min-h-touch transition-colors duration-state-change ease-state-change",
-                    ativo
-                      ? "bg-primary text-on-primary font-body text-label-lg"
-                      : "text-on-surface font-body text-body-md hover:bg-surface-container",
-                  )}
-                >
-                  <Icone className={cn("size-5 shrink-0", ativo ? "text-on-primary" : "text-on-surface-variant")} aria-hidden />
-                  <span className="truncate">{item.rotulo}</span>
-                  {item.contador === undefined ? null : (
-                    <BadgeNumeric valor={item.contador} className="ml-auto" />
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-    </div>
+    <nav aria-label="Navegação principal" className="flex flex-col gap-gutter-lg">
+      {NAVEGACAO.map((grupo) => (
+        <div key={grupo.grupo} className="flex flex-col gap-gutter-xs">
+          <span className="font-body text-label-sm text-on-primary-container-variant px-gutter-sm uppercase tracking-wider">
+            {grupo.grupo}
+          </span>
+          {grupo.itens.map((item) => {
+            const ativo = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icone = item.icone;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavegar}
+                aria-current={ativo ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md min-h-touch font-body transition-colors duration-state-change ease-state-change",
+                  ativo
+                    ? "bg-on-primary-container text-primary-container text-label-lg"
+                    : "text-on-primary-container-variant text-body-md hover:bg-on-primary-container/10",
+                )}
+              >
+                <Icone className="size-5 shrink-0" aria-hidden />
+                <span className="truncate">{item.rotulo}</span>
+                {item.contador === undefined ? null : <BadgeNumeric valor={item.contador} className="ml-auto" />}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
   );
 }

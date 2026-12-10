@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { NAVEGACAO, ROTA_INICIAL } from "@/lib/nav";
+import { NAVEGACAO, ROTA_INICIAL, ativoNoGrupo, somaContadores } from "@/lib/nav";
 
 const falhas: string[] = [];
 const grupos = NAVEGACAO.map((g) => g.grupo);
@@ -32,6 +32,27 @@ for (const item of itens) {
 }
 
 if (!vistos.has(ROTA_INICIAL)) falhas.push(`ROTA_INICIAL ${ROTA_INICIAL} nao esta na navegacao`);
+
+// A topbar: modulo de um item so vira link direto, nunca menu de uma linha.
+// Quando um grupo cresce de 1 para 2 itens o componente muda de forma sozinho,
+// e e aqui que se ve que isso aconteceu.
+const diretos = NAVEGACAO.filter((g) => g.itens.length === 1).map((g) => g.grupo);
+console.log(`  topbar: ${diretos.length} modulo(s) como link direto (${diretos.join(", ") || "nenhum"})`);
+
+for (const grupo of NAVEGACAO) {
+  const primeiro = grupo.itens[0].href;
+  if (!ativoNoGrupo(grupo, primeiro)) falhas.push(`${grupo.grupo}: ativoNoGrupo falhou para ${primeiro}`);
+  if (!ativoNoGrupo(grupo, `${primeiro}/123`)) falhas.push(`${grupo.grupo}: ativoNoGrupo ignora rota filha`);
+  if (ativoNoGrupo(grupo, "/rota-que-nao-existe")) falhas.push(`${grupo.grupo}: ativoNoGrupo deu positivo falso`);
+  // Prefixo nao basta: /ordens nao pode acender por causa de /ordens-antigas.
+  if (ativoNoGrupo(grupo, `${primeiro}-outra`)) falhas.push(`${grupo.grupo}: ativoNoGrupo casa prefixo solto`);
+
+  const esperado = grupo.itens.reduce((t, i) => t + (i.contador ?? 0), 0);
+  const soma = somaContadores(grupo);
+  const temContador = grupo.itens.some((i) => i.contador !== undefined);
+  if (temContador && soma !== esperado) falhas.push(`${grupo.grupo}: somaContadores deu ${soma}, esperado ${esperado}`);
+  if (!temContador && soma !== undefined) falhas.push(`${grupo.grupo}: somaContadores devia ser undefined sem contador`);
+}
 
 if (falhas.length) {
   console.error(`nav: ${falhas.length} falha(s)`);

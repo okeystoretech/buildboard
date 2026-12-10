@@ -1,13 +1,19 @@
 import {
   formatarCodigoOP,
   formatarData,
+  deInputData,
+  formatarGrade,
+  paraInputData,
+  formatarMetros,
   formatarPercentual,
   formatarQuantidade,
   SEM_VALOR,
 } from "@/lib/format";
 
 const falhas: string[] = [];
+let conferidos = 0;
 const eq = (rotulo: string, obtido: string, esperado: string) => {
+  conferidos++;
   if (obtido !== esperado) falhas.push(`${rotulo}: obtido "${obtido}", esperado "${esperado}"`);
 };
 
@@ -23,6 +29,29 @@ eq("quantidade grande", formatarQuantidade(1234567), "1.234.567 pçs");
 
 eq("percentual", formatarPercentual(94.2), "94,2%");
 eq("percentual zero", formatarPercentual(0), "0%");
+
+// Metragem da ficha: "0,3m" na planilha vira "0,30 m" aqui, porque consumo
+// com uma casa so esconde centimetro que vira metro no lote.
+eq("metros", formatarMetros(1.44), "1,44 m");
+eq("metros uma casa", formatarMetros(0.3), "0,30 m");
+eq("metros inteiro", formatarMetros(2), "2,00 m");
+eq("metros nulo", formatarMetros(null), SEM_VALOR);
+
+eq("grade", formatarGrade(["36", "38", "40"]), "36/38/40");
+eq("grade um tamanho", formatarGrade(["38"]), "38");
+eq("grade vazia", formatarGrade([]), SEM_VALOR);
+eq("grade nula", formatarGrade(null), SEM_VALOR);
+
+// <input type="date"> e o fuso: a ida e a volta nao podem andar um dia.
+eq("input data", paraInputData(new Date("2026-07-02T12:00:00Z")), "2026-07-02");
+// 00:30 UTC do dia 9 ainda e dia 8 em Sao Paulo — o mesmo caso do formatarData.
+eq("input data vira o dia", paraInputData(new Date("2026-12-09T00:30:00Z")), "2026-12-08");
+eq("input data nula", paraInputData(null), "");
+eq("input data invalida", paraInputData(new Date("nao e data")), "");
+eq("volta do input", formatarData(deInputData("2026-07-02")), "02/07/2026");
+eq("ida e volta", paraInputData(deInputData("2026-12-31")), "2026-12-31");
+eq("input vazio", String(deInputData("")), "null");
+eq("input lixo", String(deInputData("02/07/2026")), "null");
 
 eq("op numero", formatarCodigoOP(2048), "OP-2048");
 eq("op minuscula", formatarCodigoOP("op-2048"), "OP-2048");
@@ -46,5 +75,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("format: 18 asserts pt-BR ok (fuso fixo America/Sao_Paulo).");
+console.log(`format: ${conferidos} asserts pt-BR ok (fuso fixo America/Sao_Paulo).`);
 process.exit(0);

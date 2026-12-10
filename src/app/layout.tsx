@@ -5,7 +5,7 @@ import { SCRIPT_ANTI_FLASH } from "@/lib/tema";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AtelierFlow",
+  title: "Build.Board",
   description: "Gestão de produção para confecção de moda feminina.",
 };
 

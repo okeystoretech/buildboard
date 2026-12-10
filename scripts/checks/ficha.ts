@@ -1,0 +1,248 @@
+// A ficha e contrato (PRODUCT.md): campo vazio e defeito, nao detalhe. Estas
+// asserts guardam as regras que o schema promete — se alguem afrouxar o zod
+// para "fazer salvar", o portao reprova antes de uma ficha mentirosa chegar
+// na faccao.
+import {
+  buscarFicha,
+  FichaTecnicaSchema,
+  MarcacaoSchema,
+  FICHA_EXEMPLO,
+  FICHAS,
+  interpretarGrade,
+  interpretarMetros,
+  ABAS_FICHA,
+  CORES_MARCACAO,
+  ESCALA_MARCACAO,
+  HEX_MARCACAO,
+  MARCACAO_PADRAO,
+  TAMANHOS_MARCACAO,
+  marcacaoDegenerada,
+  marcacaoEm,
+  moverMarcacao,
+  rascunhoDaMarca,
+  RASCUNHO_VAZIO,
+  pendencias,
+  tituloAlteracao,
+} from "@/lib/ficha";
+import { MARCAS, marcaPorSlug } from "@/lib/marcas";
+import { textosIniciais, textosSemTecido } from "@/lib/rascunho";
+import { altDoArquivo, dimensoesReduzidas, ehImagem } from "@/lib/imagem";
+
+const falhas: string[] = [];
+let recusadas = 0;
+const recusa = (rotulo: string, ficha: unknown) => {
+  recusadas++;
+  if (FichaTecnicaSchema.safeParse(ficha).success) falhas.push(`${rotulo}: o schema aceitou e devia recusar`);
+};
+
+const base = FichaTecnicaSchema.safeParse(FICHA_EXEMPLO);
+if (!base.success) falhas.push(`FICHA_EXEMPLO nao passa no schema: ${base.error.issues.map((i) => i.message).join("; ")}`);
+
+recusa("referencia em branco", { ...FICHA_EXEMPLO, referencia: "   " });
+recusa("descricao vazia", { ...FICHA_EXEMPLO, descricao: "" });
+recusa("grade vazia", { ...FICHA_EXEMPLO, grade: [], tamanhoPiloto: "38" });
+recusa("piloto fora da grade", { ...FICHA_EXEMPLO, grade: ["36", "40"], tamanhoPiloto: "38" });
+recusa("sem tecido", { ...FICHA_EXEMPLO, tecidos: [] });
+recusa("consumo zero", {
+  ...FICHA_EXEMPLO,
+  tecidos: [{ ...FICHA_EXEMPLO.tecidos[0], consumoM: 0 }],
+});
+recusa("largura negativa", {
+  ...FICHA_EXEMPLO,
+  tecidos: [{ ...FICHA_EXEMPLO.tecidos[0], larguraM: -1 }],
+});
+
+// Marcacao e porcentagem da caixa do croqui: fora de 0..100 ela imprime fora
+// da folha, e tipo desconhecido viria de rascunho corrompido.
+const qBase = { tipo: "quadrado", ...MARCACAO_PADRAO, x: 10, y: 10, w: 20, h: 10 };
+recusa("marcacao fora da caixa", { ...FICHA_EXEMPLO, marcacoes: [{ ...qBase, x: -5 }] });
+recusa("marcacao acima de 100", { ...FICHA_EXEMPLO, marcacoes: [{ ...qBase, w: 140 }] });
+recusa("tipo de marcacao desconhecido", { ...FICHA_EXEMPLO, marcacoes: [{ ...qBase, tipo: "circulo" }] });
+recusa("cor de marcacao fora da lista", { ...FICHA_EXEMPLO, marcacoes: [{ ...qBase, cor: "rosa-choque" }] });
+recusa("tamanho de marcacao fora da lista", { ...FICHA_EXEMPLO, marcacoes: [{ ...qBase, tamanho: "gg" }] });
+
+// Data em aberto e legitima: a prova pode nao ter sido marcada ainda.
+if (!FichaTecnicaSchema.safeParse({ ...FICHA_EXEMPLO, dataProva: null }).success) {
+  falhas.push("data de prova nula devia ser aceita");
+}
+
+if (tituloAlteracao(0) !== "1ª Alteração") falhas.push(`tituloAlteracao(0) deu "${tituloAlteracao(0)}"`);
+if (tituloAlteracao(2) !== "3ª Alteração") falhas.push(`tituloAlteracao(2) deu "${tituloAlteracao(2)}"`);
+
+// Toda ficha da colecao e contrato valido, e a referencia e a chave da rota:
+// duas fichas com a mesma referencia fariam /ficha-tecnica/X abrir a errada.
+const referencias = new Set<string>();
+for (const f of FICHAS) {
+  const r = FichaTecnicaSchema.safeParse(f);
+  if (!r.success) falhas.push(`FICHAS[${f.referencia}] invalida: ${r.error.issues.map((i) => i.message).join("; ")}`);
+  const chave = f.referencia.toLowerCase();
+  if (referencias.has(chave)) falhas.push(`referencia duplicada em FICHAS: ${f.referencia}`);
+  referencias.add(chave);
+}
+
+if (buscarFicha(FICHA_EXEMPLO.referencia)?.referencia !== FICHA_EXEMPLO.referencia) {
+  falhas.push("buscarFicha nao achou a ficha de exemplo pela referencia exata");
+}
+// A referencia vem da URL: espaco e caixa nao podem virar 404.
+if (buscarFicha(` ${FICHA_EXEMPLO.referencia} `) === undefined) falhas.push("buscarFicha nao tolera espaco na borda");
+if (buscarFicha("nao-existe") !== undefined) falhas.push("buscarFicha devia devolver undefined para referencia desconhecida");
+
+// O rascunho tem que ser recusado: ficha em branco nao vira contrato.
+if (FichaTecnicaSchema.safeParse(RASCUNHO_VAZIO).success) {
+  falhas.push("RASCUNHO_VAZIO passou no schema — rascunho incompleto nao pode ser salvavel");
+}
+if (RASCUNHO_VAZIO.alteracoes.length !== FICHA_EXEMPLO.alteracoes.length) {
+  falhas.push("rascunho e ficha preenchida precisam ter as mesmas pautas de alteracao");
+}
+
+// Quem digita vem da planilha e separa a grade de um jeito diferente cada vez.
+const grade = (t: string) => interpretarGrade(t).join("|");
+if (grade("36/38/40") !== "36|38|40") falhas.push(`grade por barra: ${grade("36/38/40")}`);
+if (grade("36 / 38 / 40") !== "36|38|40") falhas.push(`grade com espaco: ${grade("36 / 38 / 40")}`);
+if (grade("36,38,40") !== "36|38|40") falhas.push(`grade por virgula: ${grade("36,38,40")}`);
+// Digitacao no meio do caminho nao pode inventar tamanho vazio.
+if (grade("36/") !== "36") falhas.push(`grade incompleta: ${grade("36/")}`);
+if (grade("") !== "") falhas.push("grade vazia devia dar lista vazia");
+
+// Metragem em pt-BR entra com virgula; sem isso o consumo do lote sai zerado.
+if (interpretarMetros("1,44") !== 1.44) falhas.push(`metros virgula: ${interpretarMetros("1,44")}`);
+if (interpretarMetros("1.44") !== 1.44) falhas.push(`metros ponto: ${interpretarMetros("1.44")}`);
+if (interpretarMetros(" 0,3 ") !== 0.3) falhas.push(`metros com espaco: ${interpretarMetros(" 0,3 ")}`);
+if (interpretarMetros("abc") !== 0) falhas.push("metros invalido devia dar 0");
+if (interpretarMetros("-2") !== 0) falhas.push("metragem negativa devia dar 0");
+
+// A marca vem da URL: so as cadastradas abrem ficha, e o slug e a chave da
+// rota — dois slugs iguais fariam /nova/<slug> abrir a marca errada.
+const slugs = new Set<string>();
+for (const m of MARCAS) {
+  if (marcaPorSlug(m.slug)?.nome !== m.nome) falhas.push(`marcaPorSlug recusou ${m.slug}`);
+  if (slugs.has(m.slug)) falhas.push(`slug duplicado em MARCAS: ${m.slug}`);
+  slugs.add(m.slug);
+  if (!/^[a-z0-9-]+$/.test(m.slug)) falhas.push(`slug ${m.slug} tem caractere que a URL escaparia`);
+}
+// "Lov Club" e o nome, "lov-club" e o slug: so o segundo abre a rota.
+if (marcaPorSlug("Lov Club") !== null) falhas.push("marcaPorSlug casou pelo nome, devia casar so pelo slug");
+if (marcaPorSlug(" okey ")?.nome !== "OKEY") falhas.push("marcaPorSlug devia tolerar espaco e caixa no slug");
+if (marcaPorSlug("marca-pirata") !== null) falhas.push("marcaPorSlug aceitou marca fora da lista");
+if (marcaPorSlug(null) !== null) falhas.push("marcaPorSlug aceitou null");
+
+// Rascunho novo: a marca escolhida entra e os dois tecidos da planilha abrem.
+for (const m of MARCAS) {
+  const r = rascunhoDaMarca(m);
+  if (r.marca !== m.nome) falhas.push(`rascunhoDaMarca(${m.slug}) nao gravou a marca`);
+  if (r.tecidos.length !== 1) falhas.push(`rascunhoDaMarca(${m.slug}) devia abrir com um tecido so`);
+  if (FichaTecnicaSchema.safeParse(r).success) falhas.push(`rascunhoDaMarca(${m.slug}) nao pode ser salvavel vazio`);
+  // A pendencia fala a lingua da ficha, nao o nome da propriedade.
+  if (!pendencias(r).includes("Referência")) falhas.push(`pendencias(${m.slug}) nao cita Referência`);
+}
+
+// O texto cru da grade e da metragem tem que nascer do valor ja preenchido.
+const textos = textosIniciais(FICHA_EXEMPLO);
+if (textos.grade !== "36/38/40") falhas.push(`textosIniciais grade: ${textos.grade}`);
+if (textos["tecido0.largura"] !== "1,44") falhas.push(`textosIniciais largura: ${textos["tecido0.largura"]}`);
+if (textos["tecido1.consumo"] !== "0,3") falhas.push(`textosIniciais consumo: ${textos["tecido1.consumo"]}`);
+if (textosIniciais(RASCUNHO_VAZIO).grade !== "") falhas.push("rascunho vazio devia nascer com grade em branco");
+
+// Ao remover um tecido do meio, o texto cru dos seguintes tem que subir com
+// eles: senao a largura digitada no tecido 3 aparece no 2.
+const tres = { "tecido0.largura": "1,44", "tecido1.largura": "1,5", "tecido2.largura": "1,6" };
+const semMeio = textosSemTecido(tres, 1, 3);
+if (semMeio["tecido0.largura"] !== "1,44") falhas.push("textosSemTecido mexeu no tecido antes do removido");
+if (semMeio["tecido1.largura"] !== "1,6") falhas.push(`textosSemTecido nao subiu o seguinte: ${semMeio["tecido1.largura"]}`);
+if ("tecido2.largura" in semMeio) falhas.push("textosSemTecido deixou a chave do ultimo tecido para tras");
+
+// A marcacao nunca sai da caixa do croqui, nem arrastada nem pelo teclado.
+const q = { ...marcacaoEm("quadrado", 20, 20), w: 28, h: 18 };
+if (q.tipo !== "quadrado") falhas.push("marcacaoEm nao respeitou o tipo");
+const qEsq = moverMarcacao(q, "mover", -999, -999);
+if (qEsq.tipo === "quadrado" && (qEsq.x !== 0 || qEsq.y !== 0)) falhas.push("quadrado passou da borda esquerda");
+const qDir = moverMarcacao(q, "mover", 999, 999);
+if (qDir.tipo === "quadrado" && qDir.x + qDir.w !== 100) falhas.push("quadrado passou da borda direita");
+const qGrande = moverMarcacao(q, "tamanho", 999, 999);
+if (qGrande.tipo === "quadrado" && (qGrande.x + qGrande.w !== 100 || qGrande.y + qGrande.h !== 100)) {
+  falhas.push("quadrado cresceu para fora da caixa");
+}
+const qMinimo = moverMarcacao(q, "tamanho", -999, -999);
+if (qMinimo.tipo === "quadrado" && (qMinimo.w !== 3 || qMinimo.h !== 3)) falhas.push("quadrado encolheu a zero");
+
+const seta = { ...marcacaoEm("seta", 20, 20), x2: 50, y2: 45 };
+const setaMovida = moverMarcacao(seta, "mover", 999, 0);
+if (setaMovida.tipo === "seta") {
+  const comprimento = setaMovida.x2 - setaMovida.x;
+  if (seta.tipo === "seta" && Math.abs(comprimento - (seta.x2 - seta.x)) > 0.001) {
+    falhas.push("mover a seta inteira mudou o comprimento dela");
+  }
+  if (Math.max(setaMovida.x, setaMovida.x2) !== 100) falhas.push("seta parou antes ou depois da borda");
+}
+const pontaFora = moverMarcacao(seta, "p2", 999, -999);
+if (pontaFora.tipo === "seta" && (pontaFora.x2 !== 100 || pontaFora.y2 !== 0)) falhas.push("ponta da seta saiu da caixa");
+// Desenhar: a forma nasce sem tamanho no ponto do clique e o retangulo cresce
+// para qualquer lado, inclusive para tras, como nas formas do PowerPoint.
+const nova = marcacaoEm("quadrado", 40, 40);
+if (nova.tipo === "quadrado" && (nova.w !== 0 || nova.h !== 0)) falhas.push("marcacaoEm nasceu com tamanho");
+if (!marcacaoDegenerada(nova)) falhas.push("forma de tamanho zero devia ser degenerada e nao sobrar no croqui");
+const paraTras = moverMarcacao(nova, "desenhar", -15, -10);
+if (paraTras.tipo === "quadrado") {
+  if (paraTras.x !== 25 || paraTras.y !== 30) falhas.push(`desenhar para tras nao reancorou: ${paraTras.x},${paraTras.y}`);
+  if (paraTras.w !== 15 || paraTras.h !== 10) falhas.push(`desenhar para tras deu tamanho ${paraTras.w}x${paraTras.h}`);
+  if (marcacaoDegenerada(paraTras)) falhas.push("quadrado desenhado de verdade foi tratado como degenerado");
+}
+const paraFrente = moverMarcacao(nova, "desenhar", 30, 20);
+if (paraFrente.tipo === "quadrado" && (paraFrente.x !== 40 || paraFrente.w !== 30)) {
+  falhas.push("desenhar para frente nao cresceu a partir do clique");
+}
+const estourando = moverMarcacao(marcacaoEm("quadrado", 90, 90), "desenhar", 50, 50);
+if (estourando.tipo === "quadrado" && (estourando.x + estourando.w > 100 || estourando.y + estourando.h > 100)) {
+  falhas.push("quadrado desenhado passou da caixa");
+}
+const setaNova = marcacaoEm("seta", 30, 30);
+if (!marcacaoDegenerada(setaNova)) falhas.push("seta de comprimento zero devia ser degenerada");
+const setaDesenhada = moverMarcacao(setaNova, "desenhar", 25, 15);
+if (setaDesenhada.tipo === "seta" && (setaDesenhada.x2 !== 55 || setaDesenhada.y2 !== 45)) {
+  falhas.push("desenhar a seta nao levou a ponta junto com o ponteiro");
+}
+if (marcacaoDegenerada(setaDesenhada)) falhas.push("seta desenhada de verdade foi tratada como degenerada");
+
+// Formatacao: toda cor e todo tamanho da lista precisam ter valor de desenho,
+// senao a marcacao sai sem cor ou sem traco na tela e no papel.
+for (const c of CORES_MARCACAO) {
+  if (!/^#[0-9A-F]{6}$/i.test(HEX_MARCACAO[c] ?? "")) falhas.push(`cor ${c} sem hex de desenho`);
+}
+for (const t of TAMANHOS_MARCACAO) {
+  const e = ESCALA_MARCACAO[t];
+  if (!e || e.traco <= 0 || e.fonte <= 0) falhas.push(`tamanho ${t} sem traco e fonte`);
+}
+if (!CORES_MARCACAO.includes(MARCACAO_PADRAO.cor)) falhas.push("a cor padrao da marcacao nao esta na lista");
+if (!TAMANHOS_MARCACAO.includes(MARCACAO_PADRAO.tamanho)) falhas.push("o tamanho padrao da marcacao nao esta na lista");
+// A marcacao antiga, gravada antes da formatacao existir, tem que completar.
+const completada = { ...MARCACAO_PADRAO, ...{ tipo: "quadrado", x: 1, y: 1, w: 9, h: 9 } };
+if (!MarcacaoSchema.safeParse(completada).success) falhas.push("marcacao antiga + padrao nao passa no schema");
+
+// O dialogo de impressao lista abas: id duplicado imprimiria a mesma duas vezes.
+// Tipo alargado de proposito: com `as const` de um item o TS sabe o tamanho e
+// reclama da comparacao, mas a regra vale para a lista que vai crescer.
+const abas: readonly { readonly id: string; readonly nome: string }[] = ABAS_FICHA;
+if (abas.length === 0) falhas.push("ABAS_FICHA vazia: o dialogo de impressao nasceria sem nada para marcar");
+if (new Set(abas.map((a) => a.id)).size !== abas.length) falhas.push("id de aba duplicado em ABAS_FICHA");
+for (const a of abas) if (a.nome.trim() === "") falhas.push(`aba ${a.id} sem nome para o dialogo mostrar`);
+
+// Croqui vira data URL no rascunho: sem reduzir, foto de celular estoura a cota.
+if (dimensoesReduzidas(4000, 3000).largura !== 1400) falhas.push("dimensoesReduzidas nao limitou o lado maior");
+if (dimensoesReduzidas(4000, 3000).altura !== 1050) falhas.push("dimensoesReduzidas nao manteve a proporcao");
+if (dimensoesReduzidas(300, 200).largura !== 300) falhas.push("dimensoesReduzidas ampliou imagem pequena");
+if (dimensoesReduzidas(0, 0).largura !== 0) falhas.push("dimensoesReduzidas dividiu por zero");
+if (ehImagem("application/pdf")) falhas.push("ehImagem aceitou PDF no croqui");
+if (!ehImagem("image/webp")) falhas.push("ehImagem recusou webp");
+if (altDoArquivo("vestido_flacon.png") !== "Croqui vestido flacon") falhas.push(`altDoArquivo: ${altDoArquivo("vestido_flacon.png")}`);
+if (altDoArquivo(".png") !== "Croqui anexado") falhas.push("altDoArquivo devia ter texto de reserva");
+
+if (falhas.length) {
+  console.error(`ficha: ${falhas.length} falha(s)`);
+  for (const f of falhas) console.error(`  - ${f}`);
+  process.exit(1);
+}
+const campos = Object.keys(FICHA_EXEMPLO).length;
+console.log(
+  `ficha: ${campos} campos na aba 1, ${FICHAS.length} ficha(s) valida(s), schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa.`,
+);
+process.exit(0);

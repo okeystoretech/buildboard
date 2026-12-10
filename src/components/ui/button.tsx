@@ -3,7 +3,8 @@ import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const button = cva(
+// Exportado para <Link> parecer botao: <button> dentro de <a> e HTML invalido.
+export const estiloBotao = cva(
   "inline-flex items-center justify-center gap-gutter-sm font-body text-label-lg transition-colors duration-state-change ease-state-change disabled:pointer-events-none disabled:bg-surface-container-high disabled:text-on-surface-variant/60",
   {
     variants: {
@@ -12,7 +13,7 @@ const button = cva(
         secondary:
           "bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low",
         ghost: "text-on-surface hover:bg-surface-container",
-        icon: "bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low",
+        icon: "bg-surface-container-low text-on-surface border border-transparent hover:bg-surface-container",
       },
       size: {
         sm: "px-gutter-sm py-1.5 rounded-md min-h-touch",
@@ -25,7 +26,7 @@ const button = cva(
 );
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> &
-  VariantProps<typeof button> & { carregando?: boolean; children?: ReactNode };
+  VariantProps<typeof estiloBotao> & { carregando?: boolean; children?: ReactNode };
 
 export function Button({ className, variant, size, carregando, children, disabled, ...props }: Props) {
   return (
@@ -34,7 +35,7 @@ export function Button({ className, variant, size, carregando, children, disable
       {...props}
       disabled={disabled ?? carregando}
       aria-busy={carregando ? true : undefined}
-      className={cn(button({ variant, size }), className)}
+      className={cn(estiloBotao({ variant, size }), className)}
     >
       {carregando ? <Loader2 className="size-[18px] animate-spin" aria-hidden /> : null}
       {children}

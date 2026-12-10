@@ -45,3 +45,14 @@ export const NAVEGACAO: GrupoNav[] = [
 ];
 
 export const ROTA_INICIAL = "/painel";
+
+// A topbar decide por grupo: qual modulo esta ativo e que numero mostrar na
+// pilula. Vivem aqui, e nao no componente, para scripts/checks/nav.ts conferir.
+export function ativoNoGrupo(grupo: GrupoNav, pathname: string): boolean {
+  return grupo.itens.some((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+}
+
+export function somaContadores(grupo: GrupoNav): number | undefined {
+  const comContador = grupo.itens.filter((i) => i.contador !== undefined);
+  return comContador.length === 0 ? undefined : comContador.reduce((t, i) => t + (i.contador ?? 0), 0);
+}

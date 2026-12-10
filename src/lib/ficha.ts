@@ -1,0 +1,250 @@
+import { z } from "zod";
+import type { Marca } from "@/lib/marcas";
+
+// Campos da aba 1 da Ficha Tecnica, na ordem da planilha que o usuario usava.
+// "A ficha e contrato" (PRODUCT.md): campo vazio e defeito, entao o schema
+// recusa string em branco em vez de aceitar e deixar a faccao adivinhar.
+const texto = z.string().trim().min(1, "Campo obrigatorio da ficha");
+
+// Marcacao sobre o croqui. As coordenadas sao porcentagem da caixa do croqui,
+// nao pixel: a anotacao acompanha a imagem em qualquer largura de tela e no A4.
+const pct = z.number().min(0).max(100);
+
+export const CORES_MARCACAO = ["vermelho", "azul", "verde", "preto", "branco"] as const;
+export const TAMANHOS_MARCACAO = ["p", "m", "g"] as const;
+export type CorMarcacao = (typeof CORES_MARCACAO)[number];
+export type TamanhoMarcacao = (typeof TAMANHOS_MARCACAO)[number];
+
+// Hex cru, nao token do tema: a marcacao fica sobre uma foto e nao pode trocar
+// de cor junto com o modo noturno — a anotacao impressa tem que bater com a da
+// tela, e o fundo dela e a imagem, nao a superficie do sistema.
+export const HEX_MARCACAO: Record<CorMarcacao, string> = {
+  vermelho: "#D92B2B",
+  azul: "#1D6FD0",
+  verde: "#1E8A4C",
+  preto: "#111111",
+  branco: "#FFFFFF",
+};
+
+// Um unico "tamanho" move traco e texto juntos: dois controles separados para
+// a mesma ideia e so mais coisa para a pessoa decidir.
+export const ESCALA_MARCACAO: Record<TamanhoMarcacao, { traco: number; fonte: number }> = {
+  p: { traco: 2, fonte: 11 },
+  m: { traco: 3, fonte: 14 },
+  g: { traco: 4, fonte: 19 },
+};
+
+const formatacao = {
+  texto: z.string(),
+  cor: z.enum(CORES_MARCACAO),
+  tamanho: z.enum(TAMANHOS_MARCACAO),
+};
+
+export const MarcacaoSchema = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("quadrado"), x: pct, y: pct, w: pct, h: pct, ...formatacao }),
+  // A seta e dois pontos, nao ponto mais angulo: girar vira arrastar a ponta.
+  z.object({ tipo: z.literal("seta"), x: pct, y: pct, x2: pct, y2: pct, ...formatacao }),
+]);
+
+export const TecidoSchema = z.object({
+  nome: texto,
+  composicao: texto,
+  larguraM: z.number().positive("Largura precisa ser maior que zero"),
+  consumoM: z.number().positive("Consumo precisa ser maior que zero"),
+});
+
+export const FichaTecnicaSchema = z
+  .object({
+    marca: texto,
+    referencia: texto,
+    descricao: texto,
+    colecao: texto,
+    estilista: texto,
+    pilotista: texto,
+    time: texto,
+    categoria: texto,
+    ticketProducao: texto,
+    grade: z.array(texto).min(1, "A grade precisa de pelo menos um tamanho"),
+    tamanhoPiloto: texto,
+    dataPilotagem: z.date().nullable(),
+    dataProva: z.date().nullable(),
+    croqui: z.object({ url: texto, alt: texto }).nullable(),
+    marcacoes: z.array(MarcacaoSchema),
+    tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
+    // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
+    // para o dia em que a anotacao virar digital.
+    alteracoes: z.array(z.object({ texto: z.string() })),
+  })
+  // A peca piloto e costurada num tamanho da grade; fora dela a ficha mente.
+  .refine((f) => f.grade.includes(f.tamanhoPiloto), {
+    message: "O tamanho piloto precisa estar na grade",
+    path: ["tamanhoPiloto"],
+  });
+
+export type Marcacao = z.infer<typeof MarcacaoSchema>;
+export type Tecido = z.infer<typeof TecidoSchema>;
+export type FichaTecnica = z.infer<typeof FichaTecnicaSchema>;
+
+export function tituloAlteracao(indice: number): string {
+  return `${indice + 1}ª Alteração`;
+}
+
+// Dado de exemplo: a propria planilha do usuario. Sai quando houver banco.
+export const FICHA_EXEMPLO: FichaTecnica = {
+  marca: "OKEY",
+  referencia: "2922026",
+  descricao: "Vestido Flacon",
+  colecao: "1º Dezembro",
+  estilista: "Deliane Trajano",
+  pilotista: "Adriana",
+  time: "Desenvolvimento",
+  categoria: "P3",
+  ticketProducao: "N2 - 22",
+  grade: ["36", "38", "40"],
+  tamanhoPiloto: "38",
+  dataPilotagem: new Date("2026-07-02T12:00:00Z"),
+  dataProva: new Date("2026-07-23T12:00:00Z"),
+  croqui: null,
+  marcacoes: [],
+  tecidos: [
+    { nome: "Alfaiataria Fendi", composicao: "92% Poliéster 8% Elastano", larguraM: 1.44, consumoM: 1.68 },
+    { nome: "Tule Delicado", composicao: "95% Poliamida 5% Elastano", larguraM: 1.54, consumoM: 0.3 },
+  ],
+  alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
+};
+
+// Enquanto nao ha banco, a colecao e esta lista. buscarFicha e o unico ponto
+// que a troca por consulta de verdade vai tocar.
+export const FICHAS: FichaTecnica[] = [FICHA_EXEMPLO];
+
+export function buscarFicha(referencia: string): FichaTecnica | undefined {
+  const alvo = referencia.trim().toLowerCase();
+  return FICHAS.find((f) => f.referencia.toLowerCase() === alvo);
+}
+
+// Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
+// incompleto nao pode virar contrato para a faccao.
+export const RASCUNHO_VAZIO: FichaTecnica = {
+  marca: FICHA_EXEMPLO.marca,
+  referencia: "",
+  descricao: "",
+  colecao: "",
+  estilista: "",
+  pilotista: "",
+  time: "",
+  categoria: "",
+  ticketProducao: "",
+  grade: [],
+  tamanhoPiloto: "",
+  dataPilotagem: null,
+  dataProva: null,
+  croqui: null,
+  marcacoes: [],
+  tecidos: [],
+  alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
+};
+
+// Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
+// de devolver o nome da propriedade.
+export const ROTULOS: Record<string, string> = {
+  marca: "Marca",
+  referencia: "Referência",
+  descricao: "Descrição",
+  colecao: "Coleção",
+  estilista: "Estilista",
+  pilotista: "Pilotista",
+  time: "Time",
+  categoria: "Categoria",
+  ticketProducao: "Ticket de produção",
+  grade: "Grade",
+  tamanhoPiloto: "Tam. piloto",
+  tecidos: "Tecidos",
+};
+
+// "36/38/40", "36 / 38 / 40" e "36,38,40" dao a mesma grade: quem digita vem
+// da planilha e cada um separa de um jeito.
+export function interpretarGrade(texto: string): string[] {
+  return texto
+    .split(/[/,;]/)
+    .map((t) => t.trim())
+    .filter((t) => t !== "");
+}
+
+// Metragem em pt-BR entra com virgula. Sem isto, "1,44" vira NaN e o consumo
+// do lote sai zerado.
+export function interpretarMetros(texto: string): number {
+  const n = Number(texto.trim().replace(",", "."));
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+export const tecidoVazio = (): Tecido => ({ nome: "", composicao: "", larguraM: 0, consumoM: 0 });
+
+// Abre com um tecido so: a maioria das pecas usa um, e o "+" na Base cuida do
+// resto. Dois campos em branco por padrao viram duas pendencias falsas.
+export function rascunhoDaMarca(marca: Marca): FichaTecnica {
+  return { ...RASCUNHO_VAZIO, marca: marca.nome, tecidos: [tecidoVazio()] };
+}
+
+export type ModoArraste = "mover" | "tamanho" | "p1" | "p2" | "desenhar";
+
+const limita = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+// Arrastar com o mouse e mover pelo teclado usam esta mesma conta, e ela
+// prende a marcacao dentro da caixa do croqui: solta, a anotacao sai do papel.
+export function moverMarcacao(m: Marcacao, modo: ModoArraste, dx: number, dy: number): Marcacao {
+  if (m.tipo === "quadrado") {
+    // Desenhando: dx/dy podem ser negativos e o retangulo nasce do canto
+    // oposto, como no PowerPoint, em vez de so crescer para a direita.
+    if (modo === "desenhar") {
+      const x1 = limita(m.x + Math.min(0, dx), 0, 100);
+      const x2 = limita(m.x + Math.max(0, dx), 0, 100);
+      const y1 = limita(m.y + Math.min(0, dy), 0, 100);
+      const y2 = limita(m.y + Math.max(0, dy), 0, 100);
+      return { ...m, x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+    }
+    if (modo === "tamanho") return { ...m, w: limita(m.w + dx, 3, 100 - m.x), h: limita(m.h + dy, 3, 100 - m.y) };
+    return { ...m, x: limita(m.x + dx, 0, 100 - m.w), y: limita(m.y + dy, 0, 100 - m.h) };
+  }
+  if (modo === "p1") return { ...m, x: limita(m.x + dx, 0, 100), y: limita(m.y + dy, 0, 100) };
+  // Desenhar uma seta e arrastar a ponta dela a partir do ponto de origem.
+  if (modo === "p2" || modo === "desenhar") {
+    return { ...m, x2: limita(m.x2 + dx, 0, 100), y2: limita(m.y2 + dy, 0, 100) };
+  }
+  // A seta inteira anda junto: o limite e o ponto que chega na borda primeiro.
+  const lx = limita(dx, -Math.min(m.x, m.x2), 100 - Math.max(m.x, m.x2));
+  const ly = limita(dy, -Math.min(m.y, m.y2), 100 - Math.max(m.y, m.y2));
+  return { ...m, x: m.x + lx, y: m.y + ly, x2: m.x2 + lx, y2: m.y2 + ly };
+}
+
+export const MARCACAO_PADRAO = { texto: "", cor: "vermelho", tamanho: "m" } as const;
+
+// Nasce sem tamanho no ponto onde a pessoa comecou a arrastar: quem escolhe
+// onde e quao grande e ela, nao o sistema.
+export function marcacaoEm(tipo: Marcacao["tipo"], x: number, y: number): Marcacao {
+  return tipo === "quadrado"
+    ? { tipo, ...MARCACAO_PADRAO, x, y, w: 0, h: 0 }
+    : { tipo, ...MARCACAO_PADRAO, x, y, x2: x, y2: y };
+}
+
+// Clique sem arrastar: forma de tamanho zero nao e anotacao, e lixo invisivel
+// que ninguem consegue selecionar depois para apagar.
+export function marcacaoDegenerada(m: Marcacao): boolean {
+  if (m.tipo === "quadrado") return m.w < 2 || m.h < 2;
+  return Math.hypot(m.x2 - m.x, m.y2 - m.y) < 2;
+}
+
+// Hoje a ficha tem uma aba. A lista existe para o dialogo de impressao nascer
+// certo: com a segunda aba muda este dado, nao o componente.
+export const ABAS_FICHA = [{ id: "prototipo", nome: "Ficha Protótipo" }] as const;
+export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
+
+export function pendencias(ficha: FichaTecnica): string[] {
+  const r = FichaTecnicaSchema.safeParse(ficha);
+  if (r.success) return [];
+  const campos = new Set<string>();
+  for (const issue of r.error.issues) {
+    const raiz = String(issue.path[0] ?? "");
+    campos.add(ROTULOS[raiz] ?? raiz);
+  }
+  return [...campos];
+}

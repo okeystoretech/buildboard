@@ -1,13 +1,14 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-// Sem sombra em todo o sistema: a profundidade e camada tonal + borda de 1px.
+// Sem sombra e sem borda: a profundidade e so camada tonal — o cartao sobe
+// um degrau sobre a tela (surface -> surface-container-lowest).
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       {...props}
       className={cn(
-        "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-lg p-gutter-md",
+        "bg-surface-container-lowest text-on-surface rounded-lg p-gutter-lg",
         className,
       )}
     />

@@ -17,6 +17,7 @@ const config: Config = {
         "on-primary": "hsl(var(--on-primary) / <alpha-value>)",
         "primary-container": "hsl(var(--primary-container) / <alpha-value>)",
         "on-primary-container": "hsl(var(--on-primary-container) / <alpha-value>)",
+        "on-primary-container-variant": "hsl(var(--on-primary-container-variant) / <alpha-value>)",
         "secondary": "hsl(var(--secondary) / <alpha-value>)",
         "on-secondary": "hsl(var(--on-secondary) / <alpha-value>)",
         "secondary-container": "hsl(var(--secondary-container) / <alpha-value>)",
@@ -41,6 +42,9 @@ const config: Config = {
         "surface-container-highest": "hsl(var(--surface-container-highest) / <alpha-value>)",
         "outline": "hsl(var(--outline) / <alpha-value>)",
         "outline-variant": "hsl(var(--outline-variant) / <alpha-value>)",
+        // Valor que a pessoa escreveu na ficha, em vermelho como na planilha de
+        // origem: distingue o que foi preenchido do que a folha ja trazia.
+        "preenchido": "hsl(var(--preenchido) / <alpha-value>)",
         "inverse-surface": "hsl(var(--inverse-surface) / <alpha-value>)",
         "inverse-on-surface": "hsl(var(--inverse-on-surface) / <alpha-value>)",
         "em-corte": "hsl(var(--em-corte) / <alpha-value>)",

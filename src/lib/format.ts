@@ -11,6 +11,9 @@ const data = new Intl.DateTimeFormat("pt-BR", {
 });
 const quantidade = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const percentual = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+// Largura de rolo e consumo sempre com duas casas: "0,3m" na planilha e "0,30 m"
+// aqui, porque meio centimetro por peca vira metro no lote.
+const metros = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const numeroInvalido = (n: unknown): boolean => typeof n !== "number" || !Number.isFinite(n);
 
@@ -38,4 +41,39 @@ export function formatarCodigoOP(n: number | string | null | undefined): string 
   const digitos = n.trim().replace(/^op[-\s]?/i, "");
   if (digitos === "") return SEM_VALOR;
   return `OP-${digitos.toUpperCase()}`;
+}
+
+export function formatarMetros(n: number | null | undefined): string {
+  if (numeroInvalido(n)) return SEM_VALOR;
+  return `${metros.format(n as number)} m`;
+}
+
+export function formatarGrade(tamanhos: readonly string[] | null | undefined): string {
+  if (!Array.isArray(tamanhos) || tamanhos.length === 0) return SEM_VALOR;
+  return tamanhos.join("/");
+}
+
+export function textoOuTraco(t: string | null | undefined): string {
+  if (typeof t !== "string") return SEM_VALOR;
+  return t.trim() === "" ? SEM_VALOR : t.trim();
+}
+
+// <input type="date"> fala sempre "AAAA-MM-DD". A conversao fixa o meio-dia em
+// UTC: a meia-noite cairia no dia anterior em Sao Paulo e a data de prova
+// andaria um dia para tras a cada ida e volta pelo formulario.
+export function paraInputData(d: Date | null | undefined): string {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: FUSO,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+  return partes;
+}
+
+export function deInputData(valor: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
+  const d = new Date(`${valor}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
