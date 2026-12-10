@@ -48,15 +48,32 @@ if (alturaLinha !== null && periodo !== null && periodo[2] !== alturaLinha[1]) {
 // tela e medida no papel sao o mesmo quadro: se divergirem, a marcacao feita
 // na tela sai deslocada na folha.
 const proporcao = css.match(/\.croqui-caixa \{\s*\n\s*aspect-ratio: (\d+) \/ (\d+);/);
-const papel = print.match(/\.ficha \.croqui-caixa \{\s*\n\s*width: ([\d.]+)cm;\s*\n\s*height: ([\d.]+)cm;/);
+// No papel o quadro nao tem medida fixa: ele encolhe para a ficha caber numa
+// folha so com qualquer numero de tecidos. O que nao pode mudar e a proporcao,
+// porque a marcacao e gravada em % do quadro — com outra proporcao o quadrado
+// desenhado na tela sai retangulo no papel, fora do lugar que marcava.
+const papel = print.match(/\.ficha \.croqui-caixa \{[\s\S]*?max-width: ([\d.]+)cm;/);
+const tetoAltura = print.match(/\.ficha \.croqui-caixa \{[\s\S]*?max-height: ([\d.]+)cm;/);
 if (proporcao === null) falhas.push("globals.css: .croqui-caixa sem aspect-ratio — a imagem mandaria no tamanho");
-if (papel === null) falhas.push("impressao: .croqui-caixa sem medida em cm");
-if (proporcao !== null && papel !== null) {
-  const naTela = Number(proporcao[1]) / Number(proporcao[2]);
-  const noPapel = Number(papel[1]) / Number(papel[2]);
-  if (Math.abs(naTela - noPapel) > 0.005) {
-    falhas.push(`quadro do croqui: ${naTela.toFixed(3)} na tela e ${noPapel.toFixed(3)} no papel`);
+if (papel === null) falhas.push("impressao: .croqui-caixa sem max-width em cm");
+if (tetoAltura === null) {
+  falhas.push("impressao: .croqui-caixa sem max-height — sobrando espaco o quadro estica so em altura e achata o croqui");
+}
+// Os dois tetos sao o mesmo quadro visto de cada lado: se divergirem da
+// proporcao, o quadro deixa de ser o quadro da tela em algum tamanho.
+if (proporcao !== null && papel !== null && tetoAltura !== null) {
+  const esperado = Number(papel[1]) / (Number(proporcao[1]) / Number(proporcao[2]));
+  if (Math.abs(esperado - Number(tetoAltura[1])) > 0.05) {
+    falhas.push(
+      `tetos do croqui fora da proporcao: ${papel[1]}cm de largura pede ${esperado.toFixed(2)}cm de altura, ` +
+        `nao ${tetoAltura[1]}cm`,
+    );
   }
+}
+if (print.match(/\.ficha \.croqui-caixa \{[\s\S]*?\n\s*height: [\d.]+cm;/)) {
+  falhas.push("quadro do croqui com altura fixa em cm: nao encolhe, e a Base vai para a segunda folha");
+}
+if (proporcao !== null && papel !== null) {
   // A area util sai da margem declarada, nao de um numero escrito aqui: quem
   // mexer na margem do @page move estes limites junto, em vez de deixar a
   // checagem afirmando uma folha que nao existe mais.
@@ -70,8 +87,13 @@ if (proporcao !== null && papel !== null) {
     if (Number(papel[1]) > larguraUtil) {
       falhas.push(`croqui de ${papel[1]}cm nao cabe nos ${larguraUtil.toFixed(1)}cm uteis de largura`);
     }
-    if (Number(papel[2]) > alturaUtil) {
-      falhas.push(`croqui de ${papel[2]}cm nao cabe nos ${alturaUtil.toFixed(1)}cm uteis de altura`);
+    // A folha e cortada nessa altura para repartir o espaco entre as secoes.
+    // Se ela discordar da margem, o croqui encolhe contra uma pagina que nao
+    // existe: ou sobra faixa em branco, ou a Base cai na segunda folha.
+    const util = print.match(/--pagina-util: ([\d.]+)cm;/);
+    if (util === null) falhas.push("globals.css: --pagina-util nao declarada no @media print");
+    else if (Math.abs(Number(util[1]) - alturaUtil) > 0.01) {
+      falhas.push(`--pagina-util e ${util[1]}cm, mas margem de ${m}mm deixa ${alturaUtil.toFixed(1)}cm uteis`);
     }
   }
 }

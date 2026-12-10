@@ -182,6 +182,12 @@
     margin: 6mm;
   }
 
+  /* Altura util da pagina: 210mm do A4 deitado menos as duas margens acima.
+     Os dois valores andam juntos — impressao.ts reprova se divergirem. */
+  .ficha {
+    --pagina-util: 19.8cm;
+  }
+
   .nao-imprime {
     display: none !important;
   }
@@ -218,9 +224,57 @@
     background-color: #000000 !important;
   }
 
+  /* A folha vale exatamente a altura util da pagina e reparte o que tem: o que
+     sobra depois do cabecalho, dos campos e da Base vai para o croqui. E assim
+     que a ficha cabe numa folha com dois, tres ou mais tecidos. */
+  .ficha .folha {
+    height: var(--pagina-util);
+  }
+
+  /* O quadro guarda a PROPORCAO, nao a medida: a marcacao e gravada em % do
+     quadro, entao qualquer tamanho com a mesma proporcao sai no lugar certo.
+     Por isso ele pode encolher quando a Base cresce, em vez de empurrar a
+     ficha para a segunda folha. O piso existe para nao virar uma tarja: abaixo
+     dele a ficha vai para a segunda folha mesmo, que e mais honesto. */
+  /* So o croqui cede. Cabecalho, campos e Base saem inteiros: com o shrink
+     padrao o flex encolhe todo mundo por igual e a Base sai esmagada, que e
+     perder dado de contrato sem ninguem perceber. */
+  .ficha .folha > * {
+    flex-shrink: 0;
+  }
+
+  /* Depois da regra acima de proposito: a linha do croqui e a unica que cede,
+     e e ela que absorve o que sobra da pagina. */
+  .ficha .croqui-linha {
+    flex: 1 1 auto;
+    min-height: 0;
+    /* A linha do grid e "auto" por padrao: cresceria ate o conteudo e
+       transbordaria o container ja encolhido, imprimindo o croqui por cima da
+       Base. O minmax(0, 1fr) prende a linha na altura disponivel. */
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  /* Item de grid nasce com min-height: auto e se recusa a encolher abaixo do
+     conteudo — sem isto a regra acima nao tem efeito. */
+  .ficha .croqui-linha > * {
+    min-height: 0;
+  }
+
+  /* Altura por flex, nao por height: 100% — porcentagem so resolve com altura
+     definida no pai, e aqui a altura vem da distribuicao do flex. Com ela
+     resolvida, o aspect-ratio da classe deriva a largura. */
   .ficha .croqui-caixa {
-    width: 20.9cm;
-    height: 13.5cm;
+    flex: 1 1 auto;
+    width: auto;
+    max-width: 20.9cm;
+    /* Teto de altura = max-width dividido pela proporcao. Sem ele, quando
+       sobra espaco o quadro bate na largura maxima e continua esticando so
+       em altura: o croqui sai achatado e a marcacao, gravada em % do quadro,
+       sai fora do lugar que marcava. impressao.ts reprova se os dois
+       divergirem da proporcao. */
+    max-height: 13.5cm;
+    min-height: 6cm;
+    margin: 0 auto;
   }
 
   .ficha .pauta {
