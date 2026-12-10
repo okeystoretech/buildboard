@@ -64,6 +64,11 @@
     --on-atrasado-container: 24.7 52.6% 19%; /* #4A2C17 */
   }
 
+  /* No papel a ficha sai sempre no tema claro, decisao do produto: o bloco
+     abaixo vale so para tela. Impressa do noturno, a folha sairia com fundo
+     chapado escuro, ilegivel e cara de imprimir. A indentacao do .dark fica
+     como esta — tokens.ts e contraste.ts leem o bloco por ela. */
+  @media screen {
   .dark {
     --primary: 200.2 32% 51%; /* #5A8FAA */
     --on-primary: 204.8 82.1% 11%; /* #052033 */
@@ -118,6 +123,7 @@
     --atrasado-container: 26.5 50% 26.7%; /* #664022 */
     --on-atrasado-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
   }
+  }
 
   * {
     border-color: hsl(var(--outline-variant));
@@ -150,27 +156,12 @@
   }
 }
 
-/* A ficha sai em papel para a faccao (PRODUCT.md). Preto no branco a forca:
-   o token resolve para o tema da tela, e quem imprime no modo noturno levaria
-   uma folha preta. As regras finas de impressao ainda vem do usuario. */
-/* Quadro do croqui: 20,9 x 13,5 cm, o espaco que ele ocupa na folha A4
-   deitada. A caixa manda no tamanho, nao a imagem: sem isto um croqui alto
-   estica a secao e empurra a Base para a segunda folha. Na tela vale a
-   proporcao, que acompanha a largura da coluna; no papel, a medida exata. */
+/* Quadro do croqui. A caixa manda no tamanho, nao a imagem: sem isto um croqui
+   alto estica a secao e empurra a Base para a segunda folha. Aqui so a
+   proporcao, na tela e no papel — no papel ela vem com tetos de tamanho, e o
+   quadro encolhe dentro deles para a ficha caber numa folha so. */
 .croqui-caixa {
   aspect-ratio: 209 / 135;
-}
-
-/* Pauta da alteracao: as linhas que a planilha de origem tinha. O periodo de
-   20px e o line-height de body-md — fora disso o texto nao cai sobre a linha. */
-.pauta {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 19px,
-    hsl(var(--outline-variant)) 19px 20px
-  );
-  background-origin: content-box;
-  background-clip: content-box;
 }
 
 @media print {
@@ -182,12 +173,6 @@
     margin: 6mm;
   }
 
-  /* Altura util da pagina: 210mm do A4 deitado menos as duas margens acima.
-     Os dois valores andam juntos — impressao.ts reprova se divergirem. */
-  .ficha {
-    --pagina-util: 19.8cm;
-  }
-
   .nao-imprime {
     display: none !important;
   }
@@ -196,97 +181,22 @@
     padding: 0 !important;
   }
 
-  /* A folha impressa segue a planilha de origem, nao o tema da tela: cores
-     fixas, para sair igual imprimindo do tema claro ou do noturno. Usa
-     background-color (nao background) para nao apagar a pauta, que e imagem. */
+  /* A folha usa as cores e o desenho da ficha do sistema — mesmos tokens da
+     tela, sem paleta propria de impressao. So isto: mandar o navegador
+     imprimir os fundos, que por padrao ele descarta para poupar tinta, e com
+     eles iriam a faixa de secao e os fios da grade. */
   .ficha,
   .ficha * {
-    background-color: #ffffff !important;
-    color: #000000 !important;
-    border-color: #000000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  .ficha {
-    border: 2px solid #000000 !important;
-  }
-
-  /* Faixa de secao em tan com texto preto, como na origem. Dois nomes de
-     classe batem a regra acima por especificidade, sem precisar de truque. */
-  .ficha .faixa {
-    background-color: #c9a961 !important;
-  }
-
-  /* O fio da grade e o fundo do container (truque do gap de 1px): sem isto a
-     folha sairia sem grade nenhuma. */
-  .ficha .fio {
-    background-color: #000000 !important;
-  }
-
-  /* A folha vale exatamente a altura util da pagina e reparte o que tem: o que
-     sobra depois do cabecalho, dos campos e da Base vai para o croqui. E assim
-     que a ficha cabe numa folha com dois, tres ou mais tecidos. */
-  .ficha .folha {
-    height: var(--pagina-util);
-  }
-
-  /* O quadro guarda a PROPORCAO, nao a medida: a marcacao e gravada em % do
-     quadro, entao qualquer tamanho com a mesma proporcao sai no lugar certo.
-     Por isso ele pode encolher quando a Base cresce, em vez de empurrar a
-     ficha para a segunda folha. O piso existe para nao virar uma tarja: abaixo
-     dele a ficha vai para a segunda folha mesmo, que e mais honesto. */
-  /* So o croqui cede. Cabecalho, campos e Base saem inteiros: com o shrink
-     padrao o flex encolhe todo mundo por igual e a Base sai esmagada, que e
-     perder dado de contrato sem ninguem perceber. */
-  .ficha .folha > * {
-    flex-shrink: 0;
-  }
-
-  /* Depois da regra acima de proposito: a linha do croqui e a unica que cede,
-     e e ela que absorve o que sobra da pagina. */
-  .ficha .croqui-linha {
-    flex: 1 1 auto;
-    min-height: 0;
-    /* A linha do grid e "auto" por padrao: cresceria ate o conteudo e
-       transbordaria o container ja encolhido, imprimindo o croqui por cima da
-       Base. O minmax(0, 1fr) prende a linha na altura disponivel. */
-    grid-auto-rows: minmax(0, 1fr);
-  }
-
-  /* Item de grid nasce com min-height: auto e se recusa a encolher abaixo do
-     conteudo — sem isto a regra acima nao tem efeito. */
-  .ficha .croqui-linha > * {
-    min-height: 0;
-  }
-
-  /* Altura por flex, nao por height: 100% — porcentagem so resolve com altura
-     definida no pai, e aqui a altura vem da distribuicao do flex. Com ela
-     resolvida, o aspect-ratio da classe deriva a largura. */
+  /* O quadro nao tem medida propria no papel: ocupa a largura da coluna e a
+     altura vem do aspect-ratio da classe, o mesmo da tela. A imagem se ajusta
+     dentro dele por object-contain, e a marcacao, gravada em % do quadro, cai
+     no mesmo ponto na tela e na folha. */
   .ficha .croqui-caixa {
-    flex: 1 1 auto;
-    width: auto;
-    max-width: 20.9cm;
-    /* Teto de altura = max-width dividido pela proporcao. Sem ele, quando
-       sobra espaco o quadro bate na largura maxima e continua esticando so
-       em altura: o croqui sai achatado e a marcacao, gravada em % do quadro,
-       sai fora do lugar que marcava. impressao.ts reprova se os dois
-       divergirem da proporcao. */
-    max-height: 13.5cm;
-    min-height: 6cm;
-    margin: 0 auto;
-  }
-
-  .ficha .pauta {
-    background-image: repeating-linear-gradient(to bottom, transparent 0 19px, #b9bec4 19px 20px) !important;
-  }
-
-  /* O que foi preenchido sai em vermelho. Hex fixo em vez do token: imprimir
-     no tema noturno sairia num vermelho palido. Seletor com tipo vence a
-     regra geral acima. */
-  .ficha input,
-  .ficha textarea {
-    color: #cc0000 !important;
+    width: 100%;
   }
 
   .ficha input[type="date"]::-webkit-calendar-picker-indicator {

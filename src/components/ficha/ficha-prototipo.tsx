@@ -132,10 +132,10 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
 
         {/* Na folha a coluna da esquerda e o quadro do croqui (20,9cm) e as
             Alteracoes ficam ao lado, com o que sobra da largura util do A4. */}
-        <div className="croqui-linha grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] print:grid-cols-[auto_1fr] gap-gutter-md print:gap-px items-start print:items-stretch print:flex-1 print:min-h-0">
+        <div className="croqui-linha grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] print:grid-cols-[1fr_minmax(14rem,18rem)] gap-gutter-md print:gap-px items-start print:items-stretch print:flex-1 print:min-h-0">
           <section className="flex flex-col border border-outline-variant">
             <Faixa>Croqui</Faixa>
-            <div className="flex-1 border-t border-outline-variant print:flex print:min-h-0">
+            <div className="flex-1 border-t border-outline-variant print:grid print:min-h-0">
               <Croqui
                 croqui={f.croqui}
                 marcacoes={f.marcacoes}
@@ -155,7 +155,7 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
                 <div className="border-t border-outline-variant print:flex-1 print:min-h-0 print:flex">
                   <CampoArea
                     rotulo={tituloAlteracao(i)}
-                    className="pauta print:h-full print:resize-none"
+                    className="print:h-full print:resize-none"
                     valor={alteracao.texto}
                     aoMudar={(v) =>
                       atualizar((a) => ({
