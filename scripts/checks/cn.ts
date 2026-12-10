@@ -2,11 +2,11 @@
 // tailwind-merge sem configuracao, "text-label-lg" e "text-primary-container"
 // sao a mesma coisa, e o ultimo vence. Esta checagem guarda as duas pontas:
 // a lista de tamanhos bate com o tailwind.config.ts, e cor + tamanho convivem.
-import { readFileSync } from "node:fs";
+import { ler } from "../ler";
 import { cn, TAMANHOS_DE_FONTE } from "@/lib/utils";
 
 const falhas: string[] = [];
-const cfg = readFileSync("tailwind.config.ts", "utf8");
+const cfg = ler("tailwind.config.ts");
 
 const bloco = cfg.match(/fontSize: \{\n([\s\S]*?)\n      \},/);
 if (!bloco) falhas.push("tailwind.config.ts: bloco fontSize nao encontrado");

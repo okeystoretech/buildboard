@@ -1,10 +1,11 @@
 // Paridade dos tokens entre os dois temas, e entre o CSS e a fonte normativa.
 // Um token declarado em so um tema compila, passa no build, e sai sem cor.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { ler } from "../ler";
 import { join } from "node:path";
 
-const css = readFileSync("src/app/globals.css", "utf8");
-const cfg = readFileSync("tailwind.config.ts", "utf8");
+const css = ler("src/app/globals.css");
+const cfg = ler("tailwind.config.ts");
 const falhas: string[] = [];
 
 function bloco(seletor: string): Map<string, string> {
@@ -29,7 +30,7 @@ for (const k of claro.keys()) if (!noturno.has(k)) falhas.push(`--${k} existe no
 for (const k of noturno.keys()) if (!claro.has(k)) falhas.push(`--${k} existe no noturno e falta no claro`);
 
 // Fonte normativa: DESIGN.md (claro) e o sidecar (noturno).
-const design = readFileSync("DESIGN.md", "utf8");
+const design = ler("DESIGN.md");
 const fm = design.slice(0, design.indexOf("\ntypography:"));
 const normClaro = new Map<string, string>();
 for (const linha of fm.split("\n")) {
@@ -37,7 +38,7 @@ for (const linha of fm.split("\n")) {
   if (m) normClaro.set(m[1], m[2]);
 }
 const normNoturno: Record<string, string> = JSON.parse(
-  readFileSync(".impeccable/design.json", "utf8"),
+  ler(".impeccable/design.json"),
 ).extensions.themes.dark;
 
 if (normClaro.size === 0) falhas.push("DESIGN.md: nenhuma cor lida do frontmatter");
@@ -64,7 +65,7 @@ function varrer(dir: string): string[] {
   });
 }
 for (const arquivo of varrer("src")) {
-  const texto = readFileSync(arquivo, "utf8");
+  const texto = ler(arquivo);
   for (const m of texto.matchAll(/\b(?:bg|text|border|ring|fill|stroke|from|to|via)-(light|dark)-[a-z-]+/g)) {
     falhas.push(`${arquivo}: classe com prefixo de tema -> ${m[0]}`);
   }

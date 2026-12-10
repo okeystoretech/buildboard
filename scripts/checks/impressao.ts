@@ -1,10 +1,10 @@
 // A ficha impressa e o documento que vai para a faccao, e ninguem percebe que
 // ela quebrou ate alguem imprimir. Estas asserts guardam o que a folha precisa
 // ter: grade, faixa, valor em vermelho e cor de verdade no papel.
-import { readFileSync } from "node:fs";
+import { ler } from "../ler";
 
-const css = readFileSync("src/app/globals.css", "utf8");
-const cfg = readFileSync("tailwind.config.ts", "utf8");
+const css = ler("src/app/globals.css");
+const cfg = ler("tailwind.config.ts");
 const falhas: string[] = [];
 
 const i = css.indexOf("@media print {");

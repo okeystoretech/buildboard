@@ -1,10 +1,10 @@
 // WCAG AA nos dois temas. Cor bonita reprova com frequencia, e descobrir isso
 // depois significa repintar todos os usos de uma vez.
 // Texto desabilitado nao entra: a WCAG 1.4.3 isenta controle inativo.
-import { readFileSync } from "node:fs";
+import { ler } from "../ler";
 
 const MINIMO_TEXTO = 4.5;
-const css = readFileSync("src/app/globals.css", "utf8");
+const css = ler("src/app/globals.css");
 
 function tema(seletor: string): Record<string, string> {
   const m = css.match(new RegExp(`${seletor} \\{\\n([\\s\\S]*?)\\n  \\}`));

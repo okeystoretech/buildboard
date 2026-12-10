@@ -1,7 +1,8 @@
 // A marca e "Build.Board" e o destaque e sempre de "Board". Regra de marca nao
 // se defende sozinha: quem uniformizar os dois tons, inverter o destaque ou
 // trazer o nome antigo de volta esbarra aqui antes de ir para a tela.
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { ler } from "../ler";
 
 const MARCA = "Build.Board";
 const ANTIGO = "AtelierFlow";
@@ -9,7 +10,7 @@ const PREFIXO_TOM = "text-on-primary-container-variant";
 const DESTAQUE_TOM = "text-on-primary-container";
 
 const falhas: string[] = [];
-const shell = readFileSync("src/components/shell/app-shell.tsx", "utf8");
+const shell = ler("src/components/shell/app-shell.tsx");
 
 // O par de spans e a marca escrita: prefixo e destaque em tons diferentes.
 const tomDe = (texto: string): string | null => {
@@ -29,10 +30,10 @@ if (tomPrefixo !== null && tomDestaque !== null) {
 }
 
 // O nome na aba do navegador e o nome do pacote tambem sao a marca.
-if (!readFileSync("src/app/layout.tsx", "utf8").includes(`title: "${MARCA}"`)) {
+if (!ler("src/app/layout.tsx").includes(`title: "${MARCA}"`)) {
   falhas.push(`src/app/layout.tsx: title devia ser "${MARCA}"`);
 }
-if (!readFileSync("package.json", "utf8").includes('"name": "buildboard"')) {
+if (!ler("package.json").includes('"name": "buildboard"')) {
   falhas.push('package.json: name devia ser "buildboard"');
 }
 
@@ -45,7 +46,7 @@ const fontes = readdirSync("src", { recursive: true, encoding: "utf8" })
   .concat("DESIGN.md", "PRODUCT.md", ".impeccable/design.json");
 
 for (const f of fontes) {
-  const conteudo = readFileSync(f, "utf8");
+  const conteudo = ler(f);
   // A chave do localStorage guarda o prefixo antigo de proposito, com comentario.
   const sobras = conteudo.split("\n").filter((l) => l.includes(ANTIGO) && !l.includes("docs/referencias"));
   if (sobras.length > 0) falhas.push(`${f}: ainda cita ${ANTIGO} (${sobras.length} linha(s))`);

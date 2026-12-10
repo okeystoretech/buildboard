@@ -1,9 +1,10 @@
 // As fontes sao auto-hospedadas. Arquivo faltando quebra a tipografia de todo
 // o app sem quebrar o build, porque o var() tem fallback de sistema.
 import { readFileSync, statSync } from "node:fs";
+import { ler } from "../ler";
 
-const fonts = readFileSync("src/lib/fonts.ts", "utf8");
-const layout = readFileSync("src/app/layout.tsx", "utf8");
+const fonts = ler("src/lib/fonts.ts");
+const layout = ler("src/app/layout.tsx");
 const falhas: string[] = [];
 
 const esperados = [
@@ -44,7 +45,7 @@ const proibidos: [RegExp, string][] = [
 for (const [arquivo, texto] of [
   ["src/lib/fonts.ts", fonts],
   ["src/app/layout.tsx", layout],
-  ["src/app/globals.css", readFileSync("src/app/globals.css", "utf8")],
+  ["src/app/globals.css", ler("src/app/globals.css")],
 ] as const) {
   for (const [padrao, rotulo] of proibidos) {
     if (padrao.test(texto)) falhas.push(`${arquivo}: usa ${rotulo} em runtime`);
