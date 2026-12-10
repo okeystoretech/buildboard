@@ -176,7 +176,10 @@
 @media print {
   @page {
     size: A4 landscape;
-    margin: 8mm;
+    /* 6mm, nao 8mm: a ficha inteira cabe numa folha so, e a diferenca e a
+       folga que absorve um rotulo que quebre em duas linhas. Abaixo disto
+       entra na faixa que muitas impressoras nao imprimem. */
+    margin: 6mm;
   }
 
   .nao-imprime {
@@ -234,6 +237,22 @@
 
   .ficha input[type="date"]::-webkit-calendar-picker-indicator {
     display: none;
+  }
+
+  /* A folha e densa como a planilha de origem. O alvo de toque de 44px e o
+     respiro da tela existem para o dedo e para a leitura em monitor; no papel
+     gastariam metade da pagina e jogariam a Base para a segunda folha. */
+  .ficha label,
+  .ficha input,
+  .ficha textarea {
+    min-height: 0 !important;
+    padding-top: 1px !important;
+    padding-bottom: 1px !important;
+  }
+
+  .ficha .faixa {
+    padding-top: 1px !important;
+    padding-bottom: 1px !important;
   }
 
   .ficha section,

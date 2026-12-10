@@ -72,7 +72,7 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
   const faltando = pendencias(f);
 
   return (
-    <article className="ficha flex flex-col gap-gutter-md">
+    <article className="ficha flex flex-col gap-gutter-md print:gap-px">
       <div className="nao-imprime flex items-center justify-between gap-gutter-sm">
         {/* <button> dentro de <a> e HTML invalido: o link usa o estilo do botao. */}
         <Link href="/ficha-tecnica" className={estiloBotao({ variant: "secondary", size: "sm" })}>
@@ -82,9 +82,9 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         <BotaoImprimir abas={ABAS_FICHA} selecionadas={impressas} aoMudar={setImpressas} />
       </div>
 
-      <div className={cn("flex flex-col gap-gutter-md", !impressas.includes("prototipo") && "print:hidden")}>
+      <div className={cn("flex flex-col gap-gutter-md print:gap-px", !impressas.includes("prototipo") && "print:hidden")}>
         <Faixa nivel="h1" className="flex flex-col">
-          <span className="text-headline-md leading-tight">{textoOuTraco(f.marca)}</span>
+          <span className="text-headline-md print:text-title-md leading-tight">{textoOuTraco(f.marca)}</span>
           <span className="font-body text-label-sm text-on-surface-variant">
             Ficha Protótipo · {textoOuTraco(f.descricao)} · {textoOuTraco(f.referencia)}
           </span>
@@ -100,8 +100,15 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
           </p>
         )}
 
+        {/* print:grid-cols-4 porque os breakpoints medem o viewport, e a caixa de
+            pagina do A4 e mais estreita que xl: sem a variante print a folha cai
+            no layout mobile e a ficha estoura para varias paginas. */}
         <div
-          className={cn("grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4", GRADE_FIO, "border border-outline-variant")}
+          className={cn(
+            "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 print:grid-cols-4",
+            GRADE_FIO,
+            "border border-outline-variant",
+          )}
         >
           <CampoTexto rotulo="Referência" valor={f.referencia} aoMudar={(v) => mudar("referencia", v)} />
           <CampoTexto rotulo="Descrição" valor={f.descricao} aoMudar={(v) => mudar("descricao", v)} />
@@ -123,7 +130,9 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
           />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] gap-gutter-md items-start">
+        {/* Na folha a coluna da esquerda e o quadro do croqui (20,9cm) e as
+            Alteracoes ficam ao lado, com o que sobra da largura util do A4. */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] print:grid-cols-[20.9cm_1fr] gap-gutter-md print:gap-px items-start print:items-stretch">
           <section className="flex flex-col border border-outline-variant">
             <Faixa>Croqui</Faixa>
             <div className="flex-1 border-t border-outline-variant">
@@ -136,14 +145,17 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
             </div>
           </section>
 
-          <aside className="flex flex-col gap-gutter-md">
+          {/* Na folha as Alteracoes preenchem a altura do croqui em vez de
+              ditá-la: sem isto os tres textarea de 7 linhas esticam a linha do
+              grid e o quadro de 13,5cm deixa de mandar no tamanho da pagina. */}
+          <aside className="flex flex-col gap-gutter-md print:gap-px print:h-full">
             {f.alteracoes.map((alteracao, i) => (
-              <section key={i} className="border border-outline-variant">
+              <section key={i} className="border border-outline-variant flex flex-col print:flex-1 print:min-h-0">
                 <Faixa nivel="h3">{tituloAlteracao(i)}</Faixa>
-                <div className="border-t border-outline-variant">
+                <div className="border-t border-outline-variant print:flex-1 print:min-h-0 print:flex">
                   <CampoArea
                     rotulo={tituloAlteracao(i)}
-                    className="pauta"
+                    className="pauta print:h-full print:resize-none"
                     valor={alteracao.texto}
                     aoMudar={(v) =>
                       atualizar((a) => ({
@@ -163,9 +175,21 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
 
         <section className="border border-outline-variant">
           <Faixa>Base</Faixa>
-          <div className={cn("grid grid-cols-1 lg:grid-cols-2", GRADE_FIO, "border-t border-outline-variant")}>
+          <div
+            className={cn("grid grid-cols-1 lg:grid-cols-2 print:grid-cols-2", GRADE_FIO, "border-t border-outline-variant")}
+          >
             {f.tecidos.map((tecido, i) => (
-              <div key={i} className={cn("relative grid grid-cols-1 sm:grid-cols-2", GRADE_FIO)}>
+              // Na folha as duas colunas nao sao iguais: a esquerda leva nome e
+              // composicao por extenso, a direita leva largura e consumo, que sao
+              // numeros curtos. Com colunas iguais a composicao sai cortada no
+              // papel, e composicao cortada e defeito de contrato.
+              // shortcut: composicao acima de ~34 caracteres ainda corta, porque
+              // <input> nao quebra linha; se acontecer, renderizar os valores como
+              // texto na impressao em vez de input.
+              <div
+                key={i}
+                className={cn("relative grid grid-cols-1 sm:grid-cols-2 print:grid-cols-[3fr_2fr]", GRADE_FIO)}
+              >
                 <CampoTexto rotulo={`Tecido ${i + 1}`} valor={tecido.nome} aoMudar={(v) => mudarTecido(i, "nome", v)} />
                 <CampoTexto
                   rotulo="Largura"

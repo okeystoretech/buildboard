@@ -57,9 +57,36 @@ if (proporcao !== null && papel !== null) {
   if (Math.abs(naTela - noPapel) > 0.005) {
     falhas.push(`quadro do croqui: ${naTela.toFixed(3)} na tela e ${noPapel.toFixed(3)} no papel`);
   }
-  // A folha e A4 deitada com 8mm de margem: 28,1 cm uteis de largura.
-  if (Number(papel[1]) > 28.1) falhas.push(`croqui de ${papel[1]}cm nao cabe na largura util da folha`);
-  if (Number(papel[2]) > 19.4) falhas.push(`croqui de ${papel[2]}cm nao cabe na altura util da folha`);
+  // A area util sai da margem declarada, nao de um numero escrito aqui: quem
+  // mexer na margem do @page move estes limites junto, em vez de deixar a
+  // checagem afirmando uma folha que nao existe mais.
+  const margem = print.match(/@page \{[\s\S]*?margin: ([\d.]+)mm;/);
+  if (margem === null) falhas.push("globals.css: @page sem margem declarada");
+  else {
+    const m = Number(margem[1]);
+    const larguraUtil = (297 - 2 * m) / 10;
+    const alturaUtil = (210 - 2 * m) / 10;
+    if (m < 5) falhas.push(`margem de ${m}mm entra na faixa que muitas impressoras nao imprimem`);
+    if (Number(papel[1]) > larguraUtil) {
+      falhas.push(`croqui de ${papel[1]}cm nao cabe nos ${larguraUtil.toFixed(1)}cm uteis de largura`);
+    }
+    if (Number(papel[2]) > alturaUtil) {
+      falhas.push(`croqui de ${papel[2]}cm nao cabe nos ${alturaUtil.toFixed(1)}cm uteis de altura`);
+    }
+  }
+}
+
+// O bug que custou quatro folhas: breakpoint do Tailwind mede o viewport, e a
+// caixa de pagina do A4 e mais estreita que lg/xl. Sem uma variante print: a
+// folha inteira cai no layout mobile — uma celula por linha — e a ficha deixa
+// de caber numa pagina. Toda grade responsiva da ficha precisa dizer o que faz
+// no papel.
+const ficha = ler("src/components/ficha/ficha-prototipo.tsx");
+const responsiva = /\b(?:sm|md|lg|xl|2xl):grid-cols-/;
+for (const [, literal] of ficha.matchAll(/"([^"\n]*grid-cols-[^"\n]*)"/g)) {
+  if (responsiva.test(literal) && !literal.includes("print:grid-cols-")) {
+    falhas.push(`grade responsiva sem contrapartida print:grid-cols — no papel cai no layout mobile: "${literal}"`);
+  }
 }
 
 if (falhas.length) {
