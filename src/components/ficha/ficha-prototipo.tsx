@@ -96,7 +96,9 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         className={cn("folha flex flex-col gap-gutter-md print:gap-px", !impressas.includes("prototipo") && "print:hidden")}
       >
         <Faixa nivel="h1" className="flex flex-col">
-          <span className="font-marca text-headline-md print:text-title-md leading-tight">{textoOuTraco(f.marca)}</span>
+          <span className="font-marca text-headline-md print:text-title-md leading-tight">
+            {textoOuTraco(daMarca?.nome ?? f.marca)}
+          </span>
           <span className="nao-imprime font-body text-label-sm opacity-70">
             Ficha Protótipo · {textoOuTraco(f.descricao)} · {textoOuTraco(f.referencia)}
           </span>

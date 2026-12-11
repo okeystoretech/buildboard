@@ -13,7 +13,7 @@ export type Marca = {
 };
 
 export const MARCAS = [
-  { nome: "OKEY", slug: "okey", faixa: "#F0E6A8", tinta: "#1F1C10" },
+  { nome: "Okey", slug: "okey", faixa: "#F0E6A8", tinta: "#1F1C10" },
   { nome: "Lov Club", slug: "lov-club", faixa: "#F8B4C4", tinta: "#2A1118" },
 ] as const satisfies readonly Marca[];
 

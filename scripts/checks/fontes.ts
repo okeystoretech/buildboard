@@ -59,7 +59,7 @@ const familia = ler("tailwind.config.ts").match(/\n\s*marca: \[([^\]]*)\]/)?.[1]
 if (!familia.includes('"Bauhaus 93"')) falhas.push("tailwind.config.ts: familia marca sem Bauhaus 93");
 if (!familia.includes("var(--font-display")) falhas.push("tailwind.config.ts: familia marca sem queda na display — maquina sem a fonte cai no serif do navegador");
 const ficha = ler("src/components/ficha/ficha-prototipo.tsx");
-if (!/className="font-marca[^"]*"[^>]*>\{textoOuTraco\(f\.marca\)\}/.test(ficha)) {
+if (!/className="font-marca[^"]*"[\s\S]{0,40}textoOuTraco\(daMarca\?\.nome \?\? f\.marca\)/.test(ficha)) {
   falhas.push("o nome da marca no cabecalho da ficha nao usa font-marca");
 }
 

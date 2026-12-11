@@ -3,6 +3,7 @@
 // trazer o nome antigo de volta esbarra aqui antes de ir para a tela.
 import { readdirSync } from "node:fs";
 import { ler } from "../ler";
+import { MARCAS } from "@/lib/marcas";
 
 const MARCA = "Build.Board";
 const ANTIGO = "AtelierFlow";
@@ -50,6 +51,16 @@ for (const f of fontes) {
   // A chave do localStorage guarda o prefixo antigo de proposito, com comentario.
   const sobras = conteudo.split("\n").filter((l) => l.includes(ANTIGO) && !l.includes("docs/referencias"));
   if (sobras.length > 0) falhas.push(`${f}: ainda cita ${ANTIGO} (${sobras.length} linha(s))`);
+}
+
+// A marca do cliente sai na folha que vai para a faccao: a grafia e a dele.
+// Caixa alta era nossa invencao, e o rascunho antigo guarda "OKEY" por dentro.
+for (const m of MARCAS) {
+  if (m.nome === m.nome.toUpperCase()) falhas.push(`marca "${m.nome}" em caixa alta: use a grafia da marca`);
+}
+const prototipo = ler("src/components/ficha/ficha-prototipo.tsx");
+if (/textoOuTraco\(f\.marca\)/.test(prototipo)) {
+  falhas.push("o cabecalho mostra a marca guardada no rascunho: ficha antiga sairia com a grafia velha");
 }
 
 if (falhas.length) {

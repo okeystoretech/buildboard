@@ -91,7 +91,7 @@ export function tituloAlteracao(indice: number): string {
 
 // Dado de exemplo: a propria planilha do usuario. Sai quando houver banco.
 export const FICHA_EXEMPLO: FichaTecnica = {
-  marca: "OKEY",
+  marca: "Okey",
   referencia: "2922026",
   descricao: "Vestido Flacon",
   colecao: "1º Dezembro",

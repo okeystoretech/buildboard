@@ -124,7 +124,7 @@ for (const m of MARCAS) {
 }
 // "Lov Club" e o nome, "lov-club" e o slug: so o segundo abre a rota.
 if (marcaPorSlug("Lov Club") !== null) falhas.push("marcaPorSlug casou pelo nome, devia casar so pelo slug");
-if (marcaPorSlug(" okey ")?.nome !== "OKEY") falhas.push("marcaPorSlug devia tolerar espaco e caixa no slug");
+if (marcaPorSlug(" OKEY ")?.nome !== "Okey") falhas.push("marcaPorSlug devia tolerar espaco e caixa no slug");
 if (marcaPorSlug("marca-pirata") !== null) falhas.push("marcaPorSlug aceitou marca fora da lista");
 if (marcaPorSlug(null) !== null) falhas.push("marcaPorSlug aceitou null");
 
