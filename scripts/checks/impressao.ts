@@ -106,6 +106,14 @@ if (TECIDOS_POR_FOLHA !== 2) falhas.push(`TECIDOS_POR_FOLHA e ${TECIDOS_POR_FOLH
 if (!ficha.includes("tecidosEmFolhas(f.tecidos)")) {
   falhas.push("a Base nao esta dividida em folhas: o terceiro tecido volta a espremer a ficha");
 }
+// A grade da Base pinta o fundo para desenhar os fios de 1px, entao celula
+// vazia nao fica vazia: fica cinza. Com um tecido so na folha, meia pagina
+// sai como bloco cinza — e ficha nova nasce com um tecido, entao era toda
+// ficha nova. Duas colunas so quando ha dois na folha.
+if (!/daFolha\.length > 1 && "lg:grid-cols-2 print:grid-cols-2"/.test(ficha)) {
+  falhas.push("a Base usa duas colunas mesmo com um tecido: a celula vazia sai como bloco cinza no papel");
+}
+
 if (!ficha.includes("print:break-before-page")) {
   falhas.push("sem print:break-before-page: a Base da folha 2 sai grudada na primeira pagina");
 }
@@ -115,5 +123,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui na proporcao, uma pagina.");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui na proporcao, Base sem celula vazia, uma pagina.");
 process.exit(0);

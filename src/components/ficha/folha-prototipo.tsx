@@ -182,9 +182,14 @@ export function FolhaPrototipo({
       {tecidosEmFolhas(f.tecidos).map((daFolha, nf, folhas) => (
         <section key={nf} className={cn("border border-outline-variant", nf > 0 && "print:break-before-page")}>
           <Faixa>{nf === 0 ? "Base" : `Base · folha ${nf + 1}`}</Faixa>
+          {/* Duas colunas so quando ha dois tecidos na folha. Com um, a celula
+              vazia da grade mostra o fundo do container — que e cinza, porque
+              e dele que saem os fios de 1px — e sai um bloco cinza de meia
+              folha. Acontecia em toda ficha nova, que nasce com um tecido. */}
           <div
             className={cn(
-              "grid grid-cols-1 lg:grid-cols-2 print:grid-cols-2",
+              "grid grid-cols-1",
+              daFolha.length > 1 && "lg:grid-cols-2 print:grid-cols-2",
               GRADE_FIO,
               "border-t border-outline-variant",
             )}

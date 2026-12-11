@@ -39,9 +39,28 @@ export function Faixa({
   );
 }
 
-function Celula({ id, rotulo, children }: { id: string; rotulo: string; children: ReactNode }) {
+function Celula({
+  id,
+  rotulo,
+  children,
+  rotuloEstreito = false,
+}: {
+  id: string;
+  rotulo: string;
+  children: ReactNode;
+  rotuloEstreito?: boolean;
+}) {
   return (
-    <div className={cn("grid grid-cols-[minmax(6.5rem,auto)_1fr]", GRADE_FIO)}>
+    <div
+      className={cn(
+        "grid",
+        // 6,5rem e a medida do rotulo por extenso ("Ticket de produção"). Onde
+        // o rotulo e so o numero da chamada, isso rouba largura do texto, que
+        // e o que a pessoa precisa ler.
+        rotuloEstreito ? "grid-cols-[minmax(2.25rem,auto)_1fr]" : "grid-cols-[minmax(6.5rem,auto)_1fr]",
+        GRADE_FIO,
+      )}
+    >
       <label
         htmlFor={id}
         className="flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface"
@@ -60,6 +79,7 @@ export function CampoTexto({
   placeholder,
   inputMode,
   unidade,
+  rotuloEstreito,
 }: {
   rotulo: string;
   valor: string;
@@ -67,10 +87,11 @@ export function CampoTexto({
   placeholder?: string;
   inputMode?: "text" | "decimal";
   unidade?: string;
+  rotuloEstreito?: boolean;
 }) {
   const id = useId();
   return (
-    <Celula id={id} rotulo={rotulo}>
+    <Celula id={id} rotulo={rotulo} rotuloEstreito={rotuloEstreito}>
       <input
         id={id}
         type="text"

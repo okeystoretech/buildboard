@@ -67,6 +67,7 @@ export function FolhaDescritivo({
                 <li key={parte.numero} className="relative bg-surface-container-lowest">
                   <CampoTexto
                     rotulo={String(parte.numero)}
+                    rotuloEstreito
                     valor={parte.nome}
                     placeholder="BUSTO CENTRAL 4X"
                     aoMudar={(v) => renomear(parte.numero, v)}
