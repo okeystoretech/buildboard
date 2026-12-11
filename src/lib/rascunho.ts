@@ -7,6 +7,7 @@ import {
   MATERIA_PRIMA_VAZIA,
   medidaVazia,
   PARTE_MOLDE_VAZIA,
+  PASSO_VAZIO,
   tecidoVazio,
   type FichaTecnica,
   type Marcacao,
@@ -140,6 +141,7 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
       ...m,
       valores: { ...(m.valores ?? {}) },
     }));
+    o.ficha.passos = (o.ficha.passos ?? []).map((p) => ({ ...PASSO_VAZIO, ...p }));
     // Rascunho gravado quando o croqui era data URL no proprio rascunho: a
     // imagem nao existe em disco e o schema a recusaria, travando o salvar
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar

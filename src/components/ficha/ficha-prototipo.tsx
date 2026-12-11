@@ -9,6 +9,7 @@ import { BotaoImprimir } from "@/components/ficha/botao-imprimir";
 import { FolhaDescritivo } from "@/components/ficha/folha-descritivo";
 import { FolhaMedidas } from "@/components/ficha/folha-medidas";
 import { FolhaMedidasMolde } from "@/components/ficha/folha-medidas-molde";
+import { FolhaOperacional } from "@/components/ficha/folha-operacional";
 import { FolhaPreCusto } from "@/components/ficha/folha-pre-custo";
 import { FolhaPrototipo } from "@/components/ficha/folha-prototipo";
 import { Button, estiloBotao } from "@/components/ui/button";
@@ -200,6 +201,16 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         )}
       >
         <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
+      </div>
+
+      <div
+        id="painel-operacional"
+        role="tabpanel"
+        aria-labelledby="aba-operacional"
+        style={coresDaMarca}
+        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("operacional"), quebra("operacional"))}
+      >
+        <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
       </div>
     </article>
   );

@@ -1,0 +1,218 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { CabecalhoFolha, CampoArea, ENTRADA, Faixa, VALOR } from "@/components/ficha/folha";
+import { Button } from "@/components/ui/button";
+import { moverPasso, PASSO_VAZIO, type PassoOperacional } from "@/lib/ficha";
+import { type Rascunho } from "@/lib/rascunho";
+import { cn } from "@/lib/utils";
+
+// Aba 7 da planilha: a ordem em que a peca e costurada. O numero da coluna e
+// a posicao na lista, nunca um campo — gravado, dois passos poderiam alegar
+// ser o 5 depois de alguem mover um deles.
+const CELULA = "border border-outline-variant p-0 align-top";
+const TITULO =
+  "border border-outline-variant bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface text-left";
+
+export function FolhaOperacional({
+  rascunho,
+  atualizar,
+}: {
+  rascunho: Rascunho;
+  atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
+}) {
+  const f = rascunho.ficha;
+
+  const mudarFicha = (muda: (atual: typeof f) => typeof f) =>
+    atualizar((a) => ({ ...a, ficha: muda(a.ficha) }));
+
+  const mudarPasso = (i: number, muda: (p: PassoOperacional) => PassoOperacional) =>
+    mudarFicha((ficha) => ({ ...ficha, passos: ficha.passos.map((p, j) => (j === i ? muda(p) : p)) }));
+
+  const mover = (de: number, para: number) =>
+    mudarFicha((ficha) => ({ ...ficha, passos: moverPasso(ficha.passos, de, para) }));
+
+  return (
+    <>
+      <CabecalhoFolha
+        marca={f.marca}
+        aba="Ficha Operacional"
+        descricao={f.descricao}
+        referencia={f.referencia}
+        identificaNoPapel
+      />
+
+      {/* Os dois textos valem para a sequencia inteira, e a faccao le a
+          margem antes do primeiro passo: por isso vem acima da tabela, como
+          na planilha, e nao numa nota de rodape. */}
+      <div className="grid grid-cols-1 border border-outline-variant lg:grid-cols-2 print:grid-cols-2 print:gap-px">
+        <section className="flex flex-col">
+          <Faixa>Margem de costura</Faixa>
+          <CampoArea
+            rotulo="Margem de costura"
+            valor={f.margemCostura}
+            linhas={2}
+            className={cn(VALOR, "border-t border-outline-variant")}
+            aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, margemCostura: v }))}
+          />
+        </section>
+        <section className="flex flex-col">
+          <Faixa>Observação</Faixa>
+          <CampoArea
+            rotulo="Observação da costura"
+            valor={f.observacaoCostura}
+            linhas={2}
+            className={cn(VALOR, "border-t border-outline-variant")}
+            aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, observacaoCostura: v }))}
+          />
+        </section>
+      </div>
+
+      <section className="flex flex-col border border-outline-variant">
+        <Faixa>Sequência operacional</Faixa>
+        {f.passos.length === 0 ? (
+          <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+            Nenhum passo na sequência. Use “Passo” para criar o primeiro.
+          </p>
+        ) : (
+          <div className="overflow-x-auto print:overflow-visible">
+            <table className="w-full border-collapse">
+              <caption className="sr-only">
+                Sequência operacional: cada passo com a máquina e a informação de costura, na ordem em que a peça é
+                costurada
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={cn(TITULO, "w-[3.5rem] text-right")}>
+                    Nº
+                  </th>
+                  <th scope="col" className={cn(TITULO, "w-[22rem]")}>
+                    Operação
+                  </th>
+                  <th scope="col" className={cn(TITULO, "w-[8rem]")}>
+                    Máquina
+                  </th>
+                  <th scope="col" className={TITULO}>
+                    Informações de costura
+                  </th>
+                  <th scope="col" className="nao-imprime w-24 border border-outline-variant bg-surface-container">
+                    <span className="sr-only">Mover e remover</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {f.passos.map((passo, i) => (
+                  // Esta e a unica folha que passa de uma pagina: 27 passos
+                  // nao cabem em 19,8cm. Sem isto o passo que cai na virada
+                  // sai partido ao meio, com a operacao numa folha e a
+                  // informacao de costura na outra.
+                  <tr key={i} className="print:break-inside-avoid">
+                    {/* O numero e derivado da posicao: e a unica fonte da ordem,
+                        e por isso nao e campo nem entra no banco. */}
+                    <th
+                      scope="row"
+                      className={cn(CELULA, "px-gutter-sm py-2 text-right font-body text-body-md tabular-nums", VALOR)}
+                    >
+                      {i + 1}
+                    </th>
+                    <td className={CELULA}>
+                      <input
+                        type="text"
+                        value={passo.operacao}
+                        placeholder="Fechar laterais, interna e externa"
+                        aria-label={`Operação do passo ${i + 1}`}
+                        onChange={(e) => mudarPasso(i, (p) => ({ ...p, operacao: e.target.value }))}
+                        className={cn(ENTRADA, VALOR)}
+                      />
+                    </td>
+                    <td className={CELULA}>
+                      <input
+                        type="text"
+                        value={passo.maquina}
+                        placeholder="RETA"
+                        aria-label={`Máquina do passo ${i + 1}`}
+                        onChange={(e) => mudarPasso(i, (p) => ({ ...p, maquina: e.target.value }))}
+                        className={cn(ENTRADA, VALOR)}
+                      />
+                    </td>
+                    <td className={CELULA}>
+                      {/* A instrucao e longa e tem de sair inteira no papel: um
+                          campo de altura fixa cortaria o resto em silencio, e e
+                          esta a coluna que a costureira le. O span invisivel
+                          empilhado da a altura do texto a celula, e o campo
+                          preenche o que ele abriu. */}
+                      <div className="grid">
+                        <span
+                          aria-hidden
+                          className="col-start-1 row-start-1 invisible whitespace-pre-wrap px-gutter-sm py-2 font-body text-body-md"
+                        >
+                          {passo.informacao === "" ? " " : `${passo.informacao} `}
+                        </span>
+                        <textarea
+                          rows={1}
+                          value={passo.informacao}
+                          placeholder="Margem de 0,8 cm"
+                          aria-label={`Informação de costura do passo ${i + 1}`}
+                          onChange={(e) => mudarPasso(i, (p) => ({ ...p, informacao: e.target.value }))}
+                          className={cn(ENTRADA, VALOR, "col-start-1 row-start-1 min-h-0 resize-none overflow-hidden")}
+                        />
+                      </div>
+                    </td>
+                    <td className="nao-imprime border border-outline-variant">
+                      <div className="flex items-center justify-center">
+                        {/* Sem arrastar: dois botoes fazem a mesma reordenacao,
+                            funcionam no teclado sem codigo a mais e nao tem como
+                            soltar o passo no lugar errado. */}
+                        <Button
+                          variant="icon"
+                          size="icon"
+                          className="w-8 h-8"
+                          disabled={i === 0}
+                          onClick={() => mover(i, i - 1)}
+                          aria-label={`Subir o passo ${i + 1}${passo.operacao === "" ? "" : `, ${passo.operacao}`}`}
+                        >
+                          <ArrowUp className="size-[16px]" aria-hidden />
+                        </Button>
+                        <Button
+                          variant="icon"
+                          size="icon"
+                          className="w-8 h-8"
+                          disabled={i === f.passos.length - 1}
+                          onClick={() => mover(i, i + 1)}
+                          aria-label={`Descer o passo ${i + 1}${passo.operacao === "" ? "" : `, ${passo.operacao}`}`}
+                        >
+                          <ArrowDown className="size-[16px]" aria-hidden />
+                        </Button>
+                        <Button
+                          variant="icon"
+                          size="icon"
+                          className="w-8 h-8"
+                          onClick={() =>
+                            mudarFicha((ficha) => ({ ...ficha, passos: ficha.passos.filter((_, j) => j !== i) }))
+                          }
+                          aria-label={`Remover o passo ${i + 1}${passo.operacao === "" ? "" : `, ${passo.operacao}`}`}
+                        >
+                          <X className="size-[16px]" aria-hidden />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => mudarFicha((ficha) => ({ ...ficha, passos: [...ficha.passos, { ...PASSO_VAZIO }] }))}
+          >
+            <Plus className="size-[18px]" aria-hidden />
+            Passo
+          </Button>
+        </div>
+      </section>
+    </>
+  );
+}

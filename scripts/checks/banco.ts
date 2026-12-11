@@ -61,8 +61,8 @@ async function main() {
   let lido: LinhaCompleta;
   try {
     await prisma.$transaction(async (tx) => {
-      const { tecidos, partesMolde, materiasPrimas, medidas, ...campos } = paraBanco(MODELO);
-      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas } });
+      const { tecidos, partesMolde, materiasPrimas, medidas, passos, ...campos } = paraBanco(MODELO);
+      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos } });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
         include: {
@@ -70,6 +70,7 @@ async function main() {
           partesMolde: true,
           materiasPrimas: true,
           medidas: true,
+          passos: true,
         },
       });
       throw new Reverter();
@@ -79,7 +80,8 @@ async function main() {
   }
 
   for (const k of ["referencia", "marca", "descricao", "colecao", "estilista", "pilotista",
-                   "time", "categoria", "ticketProducao", "grade", "tamanhoPiloto"] as const) {
+                   "time", "categoria", "ticketProducao", "grade", "tamanhoPiloto",
+                   "margemCostura", "observacaoCostura"] as const) {
     conferir(k, lido![k]);
   }
   conferir("dataPilotagem", lido!.dataPilotagem);
@@ -122,6 +124,12 @@ async function main() {
       valores: m.valores,
       moldeCm: m.moldeCm,
     })));
+
+  // A ordem dos passos e o dado: e ela que diz em que ordem a peca e
+  // costurada. Sem o sort aqui, o Postgres pode devolver a sequencia
+  // embaralhada e a faccao costuraria a peca de tras para a frente.
+  conferir("passos", [...lido!.passos].sort((a, b) => a.ordem - b.ordem)
+    .map(({ operacao, maquina, informacao }) => ({ operacao, maquina, informacao })));
 
   if (porConferir.size > 0) falhas.push(`campo(s) sem conferencia neste portao: ${[...porConferir].join(", ")}`);
 

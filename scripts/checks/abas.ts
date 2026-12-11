@@ -7,6 +7,8 @@ import { readdirSync } from "node:fs";
 import { ler } from "../ler";
 import {
   ABAS_FICHA,
+  moverPasso,
+  PASSO_VAZIO,
   FICHA_EXEMPLO,
   FichaTecnicaSchema,
   RASCUNHO_VAZIO,
@@ -87,6 +89,60 @@ esperar("medidas-molde", completo, "completa", "as onze partes com molde e pilot
 // de onde ler a coluna, entao a diferenca nao existe e a aba nao fecha. E a
 // prova de que o numero nao esta guardado numa segunda coluna.
 esperar("medidas-molde", { ...completo, tamanhoPiloto: "44" }, "parcial", "o tamanho piloto fora da grade");
+
+// A Ficha Operacional fecha quando todo passo diz em que maquina e feito: e
+// isso que a faccao procura na folha. Informacao fica de fora de proposito —
+// 8 dos 27 passos da planilha nao tem uma, e exigi-la deixaria a aba amarela
+// para sempre.
+esperar("operacional", { ...completo, passos: [] }, "vazia", "nenhum passo");
+esperar("operacional", { ...completo, passos: [{ operacao: "Pregar ziper", maquina: "", informacao: "" }] },
+  "parcial", "passo sem maquina");
+esperar("operacional", { ...completo, passos: [{ operacao: "", maquina: "RETA", informacao: "" }] },
+  "parcial", "maquina sem operacao");
+esperar("operacional", { ...completo, passos: [{ operacao: "Pregar ziper", maquina: "RETA", informacao: "" }] },
+  "completa", "passo sem informacao de costura");
+esperar("operacional", completo, "completa", `os ${FICHA_EXEMPLO.passos.length} passos do exemplo`);
+
+// A ordem do passo e a posicao na lista e nada mais: reordenar nao pode
+// perder, duplicar nem reescrever passo nenhum, e o numero que sai na folha e
+// o indice + 1. Sem isto, mover um passo renumeraria a sequencia que a peca e
+// costurada sem ninguem ver.
+const sequencia = FICHA_EXEMPLO.passos;
+const nomes = (ps: readonly { operacao: string }[]) => ps.map((p) => p.operacao);
+const descido = moverPasso(sequencia, 0, 1);
+if (descido[0] !== sequencia[1] || descido[1] !== sequencia[0]) {
+  falhas.push("moverPasso nao trocou o passo 1 com o 2");
+}
+const doFimAoComeco = moverPasso(sequencia, sequencia.length - 1, 0);
+if (doFimAoComeco[0] !== sequencia[sequencia.length - 1]) {
+  falhas.push("moverPasso nao levou o ultimo passo para o comeco");
+}
+for (const [caso, movido] of [
+  ["descer um", descido],
+  ["do fim ao comeco", doFimAoComeco],
+  ["subir o primeiro", moverPasso(sequencia, 0, -1)],
+  ["descer o ultimo", moverPasso(sequencia, sequencia.length - 1, sequencia.length)],
+] as const) {
+  if (movido.length !== sequencia.length) {
+    falhas.push(`moverPasso (${caso}): a sequencia ficou com ${movido.length} passos, eram ${sequencia.length}`);
+  }
+  if ([...nomes(movido)].sort().join("|") !== [...nomes(sequencia)].sort().join("|")) {
+    falhas.push(`moverPasso (${caso}): a sequencia perdeu, duplicou ou reescreveu passo`);
+  }
+}
+// Fora da lista nao mexe em nada: e o que o botao de subir faz no primeiro
+// passo e o de descer no ultimo.
+if (nomes(moverPasso(sequencia, 0, -1)).join("|") !== nomes(sequencia).join("|")) {
+  falhas.push("subir o primeiro passo mudou a sequencia");
+}
+if (nomes(moverPasso(sequencia, sequencia.length - 1, sequencia.length)).join("|") !== nomes(sequencia).join("|")) {
+  falhas.push("descer o ultimo passo mudou a sequencia");
+}
+// O numero nao e campo: o schema nao tem onde guardar um, e por isso dois
+// passos nao podem alegar ser o mesmo numero depois de uma reordenacao.
+if ("ordem" in PASSO_VAZIO || "numero" in PASSO_VAZIO) {
+  falhas.push("o passo guarda o proprio numero: reordenar passaria a deixar dois passos com o mesmo");
+}
 
 // 2. A marca ja vem escolhida quando a ficha nasce: conta-la como
 // preenchimento deixaria toda ficha nova em amarelo no primeiro segundo.

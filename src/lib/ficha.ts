@@ -148,6 +148,20 @@ export const MedidaPecaSchema = z.object({
   moldeCm: z.number().finite().min(0).nullable(),
 });
 
+// Um passo da sequencia operacional, a aba 7. A ordem e a posicao na lista e
+// nao um campo: numerada, a renumeracao depois de mover um passo teria de
+// percorrer a lista inteira de qualquer jeito, e dois passos poderiam alegar
+// ser o 5. O numero que aparece na folha e o indice + 1.
+export const PassoOperacionalSchema = z.object({
+  // Obrigatorio: passo sem operacao nao diz o que fazer.
+  operacao: texto,
+  // Livre, nao lista fechada: a faccao troca de maquina (reta, overloque,
+  // galoneira, travete) e "MANUAL" tambem e resposta valida na planilha.
+  maquina: z.string().trim(),
+  // Vazio e comum: 8 dos 27 passos da planilha nao trazem instrucao.
+  informacao: z.string(),
+});
+
 export const TecidoSchema = z.object({
   nome: texto,
   composicao: texto,
@@ -185,6 +199,11 @@ export const FichaTecnicaSchema = z
     // Duas listas deixariam o nome e o codigo da mesma parte livres para
     // discordar entre as abas.
     medidas: z.array(MedidaPecaSchema),
+    // Aba 7. Os dois textos sao da folha inteira, nao do passo: a planilha os
+    // poe no cabecalho porque valem para toda a sequencia.
+    margemCostura: z.string(),
+    observacaoCostura: z.string(),
+    passos: z.array(PassoOperacionalSchema),
     tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
     // para o dia em que a anotacao virar digital.
@@ -208,7 +227,27 @@ export type Tecido = z.infer<typeof TecidoSchema>;
 export type ParteMolde = z.infer<typeof ParteMoldeSchema>;
 export type MateriaPrima = z.infer<typeof MateriaPrimaSchema>;
 export type MedidaPeca = z.infer<typeof MedidaPecaSchema>;
+export type PassoOperacional = z.infer<typeof PassoOperacionalSchema>;
 export type FichaTecnica = z.infer<typeof FichaTecnicaSchema>;
+
+// Mover um passo e a operacao central desta aba: a sequencia nasce fora de
+// ordem e so faz sentido depois de arrumada. Fora do componente porque e
+// logica pura, e so assim o portao a ve.
+export function moverPasso(
+  passos: readonly PassoOperacional[],
+  de: number,
+  para: number,
+): PassoOperacional[] {
+  // Fora da lista nao mexe em nada: e o que acontece ao subir o primeiro ou
+  // descer o ultimo, e devolver a lista intacta poupa o botao de saber disso.
+  if (de === para || de < 0 || para < 0 || de >= passos.length || para >= passos.length) {
+    return [...passos];
+  }
+  const r = [...passos];
+  const [passo] = r.splice(de, 1);
+  r.splice(para, 0, passo);
+  return r;
+}
 
 export function tituloAlteracao(indice: number): string {
   return `${indice + 1}ª Alteração`;
@@ -324,6 +363,45 @@ export const FICHA_EXEMPLO: FichaTecnica = {
     medidaExemplo("franzido", "", "CENTRO DO BUSTO", null, [9.5, 10, 10.5]),
     medidaExemplo("franzido", "", "LATERAL DO BUSTO", null, [12, 12.5, 13]),
   ],
+  margemCostura:
+    "1 cm (com exceção dos recortes do busto, recortes FT/CT e arco do busto com margem de 0,8 cm. Decote FT/CT com margem de 0,7 cm.)",
+  observacaoCostura: "O pick superior no busto e tule indicam o encaixe para o entremeio.",
+  // Os 27 passos da aba Ficha Operacional da planilha, na ordem em que a
+  // peça é costurada. A máquina é "RETA" em 26 deles e "MANUAL" no de medir
+  // e cortar os fitilhos.
+  passos: [
+    ...[
+      ["Franzir tule do busto", "Franzir com elastex entre os picks que indica o franzido. Ver tabela de medidas para os franzidos."],
+      ["Franzir alça de tule", "Franzir com elastex. Antes de franzir dobrar na indicação. No franzido ajustar o tamanho do elastex puxando, deixar alça com largura de 3 cm pronta."],
+      ["Unir recorte do busto, interno e externo", "Margem de 0,8 cm. Seguir picks de encaixe"],
+      ["Pespontar recortes do busto", "Pesponto de 0,5 cm"],
+      ["Alinhavar tule franzido no busto externo", "Alinhavar todo o contorno do busto. Atenção: o pick superior no busto e tule indicam o encaixe para o entremeio."],
+      ["Unir recortes FT, interno e externo", "Margem de 0,8 cm"],
+      ["Unir recortes CT, interno e externo", "Margem de 0,8 cm"],
+      ["Pespontar recortes FT/CT", "Pesponto de 0,5 cm"],
+      ["Alinhavar alça no arco lateral", "Alinhavar encaixando no picks do arco lateral, livrando 1 cm da margem de costura do decote."],
+    ].map(([operacao, informacao]) => ({ operacao, maquina: "RETA", informacao })),
+    { operacao: "Medir e cortar fitilhos", maquina: "MANUAL", informacao: "Medir e cortar com 35 cm" },
+    ...[
+      ["Fixar fitilho", ""],
+      ["Fechar laterais, interna e externa", "No interno, deixar abertura de embutimento no lado direito e etiqueta de composição no lado esquerdo"],
+      ["Unir busto no arco do vestido, interno e externo", "Margem de 0,8 cm"],
+      ["Passar reta de trava no decote FT/CT, interno e externo", "Em ambas as partes. Margem de 0,6 cm"],
+      ["Unir decote FT/CT", "Margem de 0,7 cm"],
+      ["Pespontar decote FT/CT", "Pesponto de 0,5 cm"],
+      ["Alinhavar margem de costura do arco do busto, interno e externo", ""],
+      ["Fixar laterais do decote", "Fixar com a altura de 3 cm a partir da lateral"],
+      ["Pregar etiqueta", ""],
+      ["Unir centro CT, interno e externo", "Fechar até o pick de altura do zíper"],
+      ["Unir barras FT/CT", ""],
+      ["Pespontar barras FT/CT", "Pesponto de 0,5 cm"],
+      ["Fechar pontas da tapeta", "Margem de 0,5 cm."],
+      ["Alinhavar tapeta", ""],
+      ["Alinhavar tapeta no centro CT", "Alinhavar iniciando nos picks de indicação. A tapeta deve ficar pronta com largura de 0,5 cm"],
+      ["Pregar zíper", ""],
+      ["Fechar abertura de embutimento lateral", ""],
+    ].map(([operacao, informacao]) => ({ operacao, maquina: "RETA", informacao })),
+  ],
 };
 
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
@@ -350,6 +428,9 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   molde: null,
   materiasPrimas: [],
   medidas: [],
+  margemCostura: "",
+  observacaoCostura: "",
+  passos: [],
 };
 
 // Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
@@ -371,6 +452,7 @@ export const ROTULOS: Record<string, string> = {
   molde: "Desenho do molde",
   materiasPrimas: "Matérias-primas",
   medidas: "Medidas",
+  passos: "Sequência operacional",
 };
 
 // "36/38/40", "36 / 38 / 40" e "36,38,40" dao a mesma grade: quem digita vem
@@ -437,6 +519,7 @@ export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: n
 // array, e item sem os campos novos derruba a tela do mesmo jeito.
 export const PARTE_MOLDE_VAZIA: ParteMolde = { numero: 0, nome: "", circulo: null, seta: null };
 export const MATERIA_PRIMA_VAZIA: MateriaPrima = { nome: "", quantidade: 0, valor: 0 };
+export const PASSO_VAZIO: PassoOperacional = { operacao: "", maquina: "", informacao: "" };
 
 // Funcao e nao constante, ao contrario das duas de cima: `valores` e objeto, e
 // uma constante compartilhada daria o mesmo mapa a toda linha nova — digitar a
@@ -542,6 +625,7 @@ export const ABAS_FICHA = [
   { id: "descritivo-molde", nome: "Descritivo do Molde" },
   { id: "medidas", nome: "Medidas" },
   { id: "medidas-molde", nome: "Medidas do Molde" },
+  { id: "operacional", nome: "Ficha Operacional" },
 ] as const;
 export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
 
@@ -614,6 +698,14 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
       // a diferenca que diz se o molde precisa de correcao.
       return partes.every((m) => diferencaDoMolde(m, f.tamanhoPiloto) !== null) ? "completa" : "parcial";
     }
+    case "operacional":
+      // Maquina e o que falta com mais frequencia: a operacao vem da cabeca de
+      // quem modela e a maquina, do chao da fabrica. Sem ela a faccao nao sabe
+      // em que posto o passo e feito, que e para o que a folha serve.
+      // Informacao fica de fora: 8 dos 27 passos da planilha nao tem uma, e
+      // exigi-la deixaria a aba amarela para sempre.
+      if (f.passos.length === 0) return "vazia";
+      return f.passos.every((p) => p.operacao !== "" && p.maquina !== "") ? "completa" : "parcial";
   }
 }
 

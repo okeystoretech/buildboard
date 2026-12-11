@@ -7,7 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 // explicita. A conversao mora aqui nos dois sentidos, para o seed, a leitura
 // e a gravacao usarem a mesma, e nao tres parecidas.
 
-const COM_FILHOS = { tecidos: true, partesMolde: true, materiasPrimas: true, medidas: true } as const;
+const COM_FILHOS = { tecidos: true, partesMolde: true, materiasPrimas: true, medidas: true, passos: true } as const;
 export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
 export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
@@ -46,6 +46,11 @@ export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
     },
     materiasPrimas: { create: f.materiasPrimas.map((m, ordem) => ({ ordem, ...m })) },
     medidas: { create: f.medidas.map((m, ordem) => ({ ordem, ...m })) },
+    margemCostura: f.margemCostura,
+    observacaoCostura: f.observacaoCostura,
+    // ordem vem do indice: a posicao na lista e a sequencia em que a peca e
+    // costurada, e e isso que a aba existe para dizer.
+    passos: { create: f.passos.map((p, ordem) => ({ ordem, ...p })) },
   };
 }
 
@@ -116,6 +121,11 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
           moldeCm: m.moldeCm,
         };
       }),
+    margemCostura: l.margemCostura,
+    observacaoCostura: l.observacaoCostura,
+    passos: [...l.passos]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map(({ operacao, maquina, informacao }) => ({ operacao, maquina, informacao })),
   };
 }
 
@@ -164,11 +174,11 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
 
   // O croqui entra como caminho. O schema so aceita o formato da rota
   // propria, entao nao ha data URL nem endereco de terceiro para filtrar aqui.
-  const { tecidos, partesMolde, materiasPrimas, medidas, ...campos } = paraBanco(r.data);
+  const { tecidos, partesMolde, materiasPrimas, medidas, passos, ...campos } = paraBanco(r.data);
 
   try {
     if (referenciaOriginal === null) {
-      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas } });
+      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos } });
     } else {
       await prisma.ficha.update({
         where: { referencia: referenciaOriginal },
@@ -180,6 +190,7 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
           partesMolde: { deleteMany: {}, ...partesMolde },
           materiasPrimas: { deleteMany: {}, ...materiasPrimas },
           medidas: { deleteMany: {}, ...medidas },
+          passos: { deleteMany: {}, ...passos },
         },
       });
     }

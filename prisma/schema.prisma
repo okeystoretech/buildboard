@@ -41,6 +41,10 @@ model Ficha {
   marcacoes      Json      @default("[]")
   // Pautas da prova, em branco ate alguem escrever. O indice e a ordem na folha.
   alteracoes     String[]
+  // Cabecalho da Ficha Operacional: valem para a sequencia inteira, nao para
+  // um passo, e e assim que a planilha os escreve.
+  margemCostura      String @default("")
+  observacaoCostura  String @default("")
   criadaEm       DateTime  @default(now())
   atualizadaEm   DateTime  @updatedAt
 
@@ -48,6 +52,7 @@ model Ficha {
   partesMolde    ParteMolde[]
   materiasPrimas MateriaPrima[]
   medidas        MedidaPeca[]
+  passos         PassoOperacional[]
 }
 
 model Tecido {
@@ -128,6 +133,21 @@ model MedidaPeca {
   // e a medida da peca pronta no tamanho piloto, logo acima nesta mesma linha,
   // e diferenca e a subtracao das duas.
   moldeCm         Float?
+
+  @@id([fichaReferencia, ordem])
+}
+
+model PassoOperacional {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  // A ordem e o dado: a sequencia operacional e o que diz em que ordem a peca
+  // e costurada. O numero que sai na folha e ordem + 1, nunca uma coluna — um
+  // numero gravado poderia discordar da posicao depois de mover um passo.
+  ordem           Int
+  operacao        String
+  // Livre, nao enum: a faccao troca de maquina e "MANUAL" tambem e resposta.
+  maquina         String
+  informacao      String
 
   @@id([fichaReferencia, ordem])
 }
