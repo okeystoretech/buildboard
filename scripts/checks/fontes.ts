@@ -52,6 +52,17 @@ for (const [arquivo, texto] of [
   }
 }
 
+// A marca do cliente pede Bauhaus 93, que nao e empacotada (licenca). Ela so
+// aparece em quem a tem instalada, entao a queda e obrigatoria: sem ela, a
+// maquina sem a fonte cairia no serif padrao do navegador no meio da ficha.
+const familia = ler("tailwind.config.ts").match(/\n\s*marca: \[([^\]]*)\]/)?.[1] ?? "";
+if (!familia.includes('"Bauhaus 93"')) falhas.push("tailwind.config.ts: familia marca sem Bauhaus 93");
+if (!familia.includes("var(--font-display")) falhas.push("tailwind.config.ts: familia marca sem queda na display — maquina sem a fonte cai no serif do navegador");
+const ficha = ler("src/components/ficha/ficha-prototipo.tsx");
+if (!/className="font-marca[^"]*"[^>]*>\{textoOuTraco\(f\.marca\)\}/.test(ficha)) {
+  falhas.push("o nome da marca no cabecalho da ficha nao usa font-marca");
+}
+
 if (falhas.length) {
   console.error(`fontes: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);

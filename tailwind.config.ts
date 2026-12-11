@@ -90,6 +90,11 @@ const config: Config = {
         // Fallback dentro do var(): sem ele, --font-* indefinida invalida a
         // declaracao inteira e o texto herda a fonte do ancestral.
         display: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
+        // O nome da marca no cabecalho da ficha. A Bauhaus 93 nao e empacotada:
+        // e fonte proprietaria (vem com o Office) e a licenca nao permite
+        // embutir num site. Quem tem a fonte instalada ve a marca nela; quem
+        // nao tem cai na display, e por isso a queda nao pode faltar.
+        marca: ['"Bauhaus 93"', "var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
         headline: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
         title: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
         body: ["var(--font-body, ui-sans-serif)", "system-ui", "sans-serif"],

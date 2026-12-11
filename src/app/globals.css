@@ -164,6 +164,14 @@
   aspect-ratio: 209 / 135;
 }
 
+/* Os blocos da ficha levam a cor da marca. Sem marca conhecida cai no token
+   de sempre, e e por isso que a queda do var() nao pode faltar: ficha de marca
+   nova sairia com faixa transparente e texto solto. */
+.folha .faixa {
+  background-color: var(--faixa-marca, hsl(var(--surface-container-high)));
+  color: var(--tinta-faixa-marca, hsl(var(--on-surface)));
+}
+
 @media print {
   @page {
     size: A4 landscape;

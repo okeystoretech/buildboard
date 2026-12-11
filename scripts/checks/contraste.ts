@@ -2,6 +2,7 @@
 // depois significa repintar todos os usos de uma vez.
 // Texto desabilitado nao entra: a WCAG 1.4.3 isenta controle inativo.
 import { ler } from "../ler";
+import { MARCAS } from "@/lib/marcas";
 
 const MINIMO_TEXTO = 4.5;
 const css = ler("src/app/globals.css");
@@ -69,10 +70,45 @@ for (const nome of ["claro", "noturno"] as const) {
   }
 }
 
+// A faixa da ficha leva a cor da marca nos dois temas, entao o par faixa/tinta
+// nao passa pelos tokens: e aqui que ele e conferido. Marca nova com cor
+// escolhida no olho sai ilegivel na folha que vai para a faccao.
+let marcasConferidas = 0;
+for (const m of MARCAS) {
+  for (const [campo, hex] of [["faixa", m.faixa], ["tinta", m.tinta]] as const) {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) falhas.push(`marca ${m.nome}: ${campo} "${hex}" nao e hex de 6 digitos`);
+  }
+  if (!/^#[0-9A-Fa-f]{6}$/.test(m.faixa) || !/^#[0-9A-Fa-f]{6}$/.test(m.tinta)) continue;
+  const r = razao(m.faixa, m.tinta);
+  if (r < MINIMO_TEXTO) {
+    falhas.push(`marca ${m.nome}: faixa ${m.faixa} + tinta ${m.tinta} = ${r.toFixed(2)}:1, minimo ${MINIMO_TEXTO}:1`);
+  }
+  marcasConferidas++;
+}
+
+// A tinta da faixa e da marca. Cor propria em filho da faixa escapa dela e,
+// no noturno, um on-surface claro cai sobre o tom pastel e some.
+const prototipo = ler("src/components/ficha/ficha-prototipo.tsx");
+for (const [bloco] of prototipo.matchAll(/<Faixa[\s\S]*?<\/Faixa>/g)) {
+  const cor = bloco.match(/\btext-on-[a-z-]+/)?.[0];
+  if (cor) falhas.push(`dentro da Faixa ha ${cor}: no noturno essa cor some sobre o tom da marca`);
+}
+
+// Sem a queda do var() a ficha de uma marca sem cor sai com faixa transparente.
+const regraFaixa = css.match(/\.folha \.faixa \{\n([\s\S]*?)\n\}/)?.[1] ?? "";
+if (!regraFaixa.includes("var(--faixa-marca, hsl(var(--surface-container-high)))")) {
+  falhas.push(".folha .faixa sem queda no token: ficha de marca sem cor sairia com faixa transparente");
+}
+if (!regraFaixa.includes("var(--tinta-faixa-marca, hsl(var(--on-surface)))")) {
+  falhas.push(".folha .faixa sem queda da tinta: ficha de marca sem cor ficaria sem cor de texto");
+}
+
 if (falhas.length) {
   console.error(`contraste: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`contraste: ${conferidos} pares superficie/texto em AA (>= ${MINIMO_TEXTO}:1) nos dois temas.`);
+console.log(
+  `contraste: ${conferidos} pares superficie/texto e ${marcasConferidas} marca(s) em AA (>= ${MINIMO_TEXTO}:1) nos dois temas.`,
+);
 process.exit(0);

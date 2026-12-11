@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { BotaoImprimir } from "@/components/ficha/botao-imprimir";
@@ -19,6 +19,7 @@ import {
   type FichaTecnica,
 } from "@/lib/ficha";
 import { textoOuTraco } from "@/lib/format";
+import { marcaPorNome } from "@/lib/marcas";
 import { textosSemTecido, useRascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,12 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
     }));
 
   const faltando = pendencias(f);
+  // Marca desconhecida (ficha antiga, marca recem-criada) fica sem as duas
+  // variaveis, e a faixa cai no token do tema pela queda do var().
+  const daMarca = marcaPorNome(f.marca);
+  const coresDaMarca = daMarca
+    ? ({ "--faixa-marca": daMarca.faixa, "--tinta-faixa-marca": daMarca.tinta } as CSSProperties)
+    : undefined;
 
   return (
     <article className="ficha flex flex-col gap-gutter-md print:gap-px">
@@ -84,10 +91,13 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         <BotaoImprimir abas={ABAS_FICHA} selecionadas={impressas} aoMudar={setImpressas} />
       </div>
 
-      <div className={cn("folha flex flex-col gap-gutter-md print:gap-px", !impressas.includes("prototipo") && "print:hidden")}>
+      <div
+        style={coresDaMarca}
+        className={cn("folha flex flex-col gap-gutter-md print:gap-px", !impressas.includes("prototipo") && "print:hidden")}
+      >
         <Faixa nivel="h1" className="flex flex-col">
-          <span className="text-headline-md print:text-title-md leading-tight">{textoOuTraco(f.marca)}</span>
-          <span className="nao-imprime font-body text-label-sm text-on-surface-variant">
+          <span className="font-marca text-headline-md print:text-title-md leading-tight">{textoOuTraco(f.marca)}</span>
+          <span className="nao-imprime font-body text-label-sm opacity-70">
             Ficha Protótipo · {textoOuTraco(f.descricao)} · {textoOuTraco(f.referencia)}
           </span>
         </Faixa>
