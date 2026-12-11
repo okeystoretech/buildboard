@@ -7,7 +7,7 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 // mesmo .next-build que o build escreveu, entao nada muda para o deploy.
 // Fase em vez de variavel de ambiente: assim vale em qualquer shell, sem
 // cross-env e sem mudar os scripts do package.json.
-export default (fase: string): NextConfig => ({
+const configPorFase = (fase: string): NextConfig => ({
   distDir: fase === PHASE_DEVELOPMENT_SERVER ? ".next" : ".next-build",
   cacheComponents: true,
   partialPrefetching: true,
@@ -38,3 +38,5 @@ export default (fase: string): NextConfig => ({
     ];
   },
 });
+
+export default configPorFase;
