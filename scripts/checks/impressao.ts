@@ -50,6 +50,14 @@ else {
   }
 }
 
+// As Alteracoes preenchem a altura do croqui em vez de ditá-la. Sem o h-0 as
+// 7 linhas do textarea voltam a esticar a linha do grid, e encolher o croqui
+// para a ficha caber numa folha deixa de ter efeito — custa uma pagina.
+const ficha0 = ler("src/components/ficha/ficha-prototipo.tsx");
+if (!/className="print:h-0[^"]*"/.test(ficha0)) {
+  falhas.push("textarea da alteracao sem print:h-0: as 7 linhas voltam a mandar na altura da folha");
+}
+
 // O bug que custou quatro folhas: breakpoint do Tailwind mede o viewport, e a
 // caixa de pagina do A4 e mais estreita que lg/xl. Sem uma variante print: a
 // folha inteira cai no layout mobile — uma celula por linha — e a ficha deixa
