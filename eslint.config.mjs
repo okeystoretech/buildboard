@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "public/**",
     "prisma/migrations/**",
+    // Codigo gerado pelo prisma: nao e nosso para corrigir, e um padrao novo
+    // numa versao futura travaria o repositorio sem motivo.
+    "src/generated/**",
   ]),
 ]);
 

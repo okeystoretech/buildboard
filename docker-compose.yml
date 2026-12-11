@@ -1,0 +1,24 @@
+# Postgres de desenvolvimento. A senha vem do .env (que nao vai para o git):
+# o compose le esse arquivo sozinho, sem configuracao.
+services:
+  db:
+    image: postgres:18
+    container_name: buildboard-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: buildboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: buildboard
+    # 5433 porque a 5432 e do Postgres 18 instalado na maquina.
+    ports: ["5433:5432"]
+    # /var/lib/postgresql, nao .../data: a imagem 18 guarda os dados em
+    # subpasta por versao maior e recusa subir com o mount no lugar antigo.
+    volumes: ["buildboard-db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buildboard -d buildboard"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  buildboard-db:

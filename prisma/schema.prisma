@@ -1,0 +1,62 @@
+// Espelha src/lib/ficha.ts, que e a fonte de verdade: a aba 1 da planilha que
+// o usuario usava, validada em zod. Mudanca aqui pede mudanca la, e vice-versa.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Ficha {
+  // Identificador natural: e o segmento da rota /ficha-tecnica/[referencia] e
+  // o numero pelo qual a faccao acha a peca. A rota ja o trata como unico no
+  // sistema inteiro; se um dia duas marcas colidirem, e migration.
+  referencia     String    @id
+  marca          String
+  descricao      String
+  colecao        String
+  estilista      String
+  pilotista      String
+  time           String
+  categoria      String
+  ticketProducao String
+  // Array nativo do Postgres: a grade nunca e consultada por tamanho isolado.
+  grade          String[]
+  tamanhoPiloto  String
+  dataPilotagem  DateTime?
+  dataProva      DateTime?
+  // O croqui e caminho, nunca blob: o arquivo mora em disco (stack-base 5).
+  croquiUrl      String?
+  croquiAlt      String?
+  // Uniao discriminada quadrado|seta com coordenadas em %, ja validada por
+  // MarcacaoSchema. Em tabela virariam colunas nulaveis por tipo sem ganho:
+  // nada consulta marcacao fora da ficha que a desenha.
+  marcacoes      Json      @default("[]")
+  // Pautas da prova, em branco ate alguem escrever. O indice e a ordem na folha.
+  alteracoes     String[]
+  criadaEm       DateTime  @default(now())
+  atualizadaEm   DateTime  @updatedAt
+
+  tecidos Tecido[]
+}
+
+model Tecido {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  // O Postgres nao garante ordem de linha e aqui a ordem manda: os dois
+  // primeiros tecidos saem na folha 1 e o resto na folha 2.
+  ordem           Int
+  nome            String
+  composicao      String
+  // Float e nao Decimal: metragem em metros com duas casas, onde a deriva do
+  // ponto flutuante nao chega perto de um centimetro. Preco pediria Decimal.
+  larguraM        Float
+  consumoM        Float
+
+  // Chave composta: (ficha, ordem) ja identifica, nao ha o que um id sintetico
+  // acrescente.
+  @@id([fichaReferencia, ordem])
+}
