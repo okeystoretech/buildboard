@@ -156,13 +156,19 @@
   }
 }
 
-/* O quadro do croqui nao tem proporcao propria: a largura e a da coluna e a
-   altura vem da imagem, na tela e no papel. Antes era o contrario, e a imagem
-   ficava em object-contain dentro de uma caixa de outra proporcao: a marcacao
-   e gravada em % da caixa, entao ela caia nas faixas vazias, ao lado do
-   desenho que marcava. Colada na imagem, a anotacao cai sobre o traco — e a
-   proporcao e a mesma nas duas midias, que e o que mantem a marcacao no lugar
-   ao imprimir. Em troca, croqui alto pode levar a Base para a segunda folha. */
+/* Quadro do croqui: proporcao fixa, como o bloco da planilha de origem, que e
+   uma caixa de altura fechada com a figura inteira dentro. A caixa manda no
+   tamanho e a imagem se ajusta por object-contain — assim croqui alto nao
+   estica a secao nem empurra a Base para a segunda folha, e nada cresce ao
+   imprimir.
+
+   Nao e perda de precisao da marcacao: a imagem fica centrada de forma
+   determinista e a proporcao e a mesma na tela e no papel, entao a marca cai
+   onde foi clicada nas duas. O custo e desenho pequeno quando a imagem e
+   quadrada, porque sobra faixa dos lados. */
+.croqui-caixa {
+  aspect-ratio: 209 / 135;
+}
 
 /* Os blocos da ficha levam a cor da marca. Sem marca conhecida cai no token
    de sempre, e e por isso que a queda do var() nao pode faltar: ficha de marca
@@ -200,8 +206,9 @@
   }
 
   /* O quadro nao tem medida propria no papel: ocupa a largura da coluna e a
-     altura vem da imagem, a mesma da tela. A marcacao, gravada em % do
-     quadro, cai no mesmo ponto nas duas. */
+     altura vem do aspect-ratio da classe, o mesmo da tela. A imagem se ajusta
+     dentro dele por object-contain, e a marcacao, gravada em % do quadro, cai
+     no mesmo ponto na tela e na folha. */
   .ficha .croqui-caixa {
     width: 100%;
   }

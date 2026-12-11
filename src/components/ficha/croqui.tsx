@@ -270,21 +270,16 @@ export function Croqui({
           aria-label={`${rotulo.charAt(0).toUpperCase() + rotulo.slice(1)}: cole, arraste ou escolha uma imagem`}
           className={cn(
             "croqui-caixa relative overflow-hidden grid bg-surface-container-lowest",
-            // Sem imagem a caixa nao tem o que medir: o vazio precisa de altura
-            // para a area de arrastar e colar existir.
-            croqui === null && "min-h-64",
             "focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
             sobrevoando && "outline-2 -outline-offset-2 outline-dashed outline-primary",
           )}
         >
           {croqui ? (
-            // A altura vem da imagem; a largura e a da coluna. Antes a caixa
-            // tinha proporcao propria e a imagem ficava em object-contain dentro
-            // dela, com faixas vazias — e como a marcacao e gravada em % da
-            // CAIXA, ela caia ao lado do desenho que marcava. Colada na imagem,
-            // a anotacao cai sobre o traco.
+            // object-contain: o croqui aparece inteiro dentro do quadro, sem
+            // corte e sem esticar a secao para caber. Quem manda no tamanho e
+            // o quadro, para a ficha inteira continuar cabendo numa folha.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={croqui.url} alt={croqui.alt} className="block w-full h-auto" />
+            <img src={croqui.url} alt={croqui.alt} className="w-full h-full object-contain" />
           ) : (
             <EmptyState
               className="self-center"

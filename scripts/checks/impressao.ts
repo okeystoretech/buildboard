@@ -35,15 +35,15 @@ for (const [, cor] of print.matchAll(/(?:^|\s)(?:background-)?color: (#[0-9a-fA-
   falhas.push(`cor fixa ${cor} no @media print: a folha segue os tokens do sistema, nao uma paleta de impressao`);
 }
 
-// A proporcao do quadro e a da imagem, e isso vale nas duas midias. A
-// marcacao e gravada em % do quadro: se uma delas impuser medida propria, a
-// proporcao passa a diferir e o desenho sai do lugar que marcava — ou na tela
-// ou no papel, e so no papel alguem descobre.
-if (/\.croqui-caixa \{[^}]*aspect-ratio/.test(css)) {
-  falhas.push("globals.css: .croqui-caixa voltou a ter proporcao propria — a imagem deixa de mandar na altura");
-}
-if (!/<img[^>]*className="block w-full h-auto"/.test(ler("src/components/ficha/croqui.tsx"))) {
-  falhas.push("a imagem do croqui nao define mais a altura do quadro");
+// A proporcao do quadro vive num lugar so: o aspect-ratio da classe, que vale
+// na tela e no papel. A caixa manda no tamanho e a imagem se ajusta dentro,
+// senao croqui alto estica a secao, empurra a Base para a segunda folha e
+// cresce ao imprimir. Proporcao diferente entre as duas midias poe a marcacao
+// — gravada em % do quadro — fora do lugar onde foi clicada.
+const proporcao = css.match(/\.croqui-caixa \{\s*\n\s*aspect-ratio: (\d+) \/ (\d+);/);
+if (proporcao === null) falhas.push("globals.css: .croqui-caixa sem aspect-ratio — a imagem mandaria na altura e a ficha estouraria a folha");
+if (!/<img[^>]*className="w-full h-full object-contain"/.test(ler("src/components/ficha/croqui.tsx"))) {
+  falhas.push("a imagem do croqui nao cabe inteira no quadro — object-contain e o que a mostra sem corte");
 }
 
 // No papel o quadro nao tem medida propria: ocupa o que sobra da pagina e a
@@ -133,5 +133,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, quadro colado na imagem nas duas midias, Base sem celula vazia.");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias, Base sem celula vazia, uma pagina.");
 process.exit(0);
