@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
-const nextConfig: NextConfig = {
+// Pasta por fase, nao uma so. next build e next dev disputam .next: um build
+// com o dev ligado deixa o dev servindo erro de prerender que nao existe no
+// codigo, e a pessoa vai depurar codigo que esta certo. next start cai no
+// mesmo .next-build que o build escreveu, entao nada muda para o deploy.
+// Fase em vez de variavel de ambiente: assim vale em qualquer shell, sem
+// cross-env e sem mudar os scripts do package.json.
+export default (fase: string): NextConfig => ({
+  distDir: fase === PHASE_DEVELOPMENT_SERVER ? ".next" : ".next-build",
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
@@ -29,6 +37,4 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-};
-
-export default nextConfig;
+});
