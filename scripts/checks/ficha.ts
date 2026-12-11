@@ -8,6 +8,7 @@ import {
   FICHA_EXEMPLO,
   interpretarGrade,
   interpretarDecimal,
+  saidaDaSeta,
   ABAS_FICHA,
   CORES_MARCACAO,
   ESCALA_MARCACAO,
@@ -25,6 +26,7 @@ import {
   tituloAlteracao,
 } from "@/lib/ficha";
 import { MARCAS, marcaPorSlug } from "@/lib/marcas";
+import { ler } from "../ler";
 import { reviver, textosIniciais, textosSemTecido } from "@/lib/rascunho";
 import { altDoArquivo, ehImagem } from "@/lib/imagem";
 
@@ -328,6 +330,54 @@ if (comItens === null) {
   if (comItens.ficha.partesMolde[0]?.nome !== "ALÇA 2X") {
     falhas.push("o item do rascunho antigo perdeu o que estava digitado");
   }
+}
+
+// A seta presa ao quadrado sai da borda mais perto do alvo, nao do centro: do
+// centro o traco cruzaria a propria anotacao. A conta e uma projecao presa aos
+// limites, e cada lado do retangulo tem que sair pelo seu.
+{
+  const q = { x: 20, y: 20, w: 20, h: 10 }; // de (20,20) a (40,30)
+  const casos: [string, { x: number; y: number }, { x: number; y: number }][] = [
+    ["alvo abaixo sai pela borda de baixo, na altura dele", { x: 30, y: 80 }, { x: 30, y: 30 }],
+    ["alvo acima sai pela de cima", { x: 25, y: 2 }, { x: 25, y: 20 }],
+    ["alvo a direita sai pela lateral direita", { x: 90, y: 24 }, { x: 40, y: 24 }],
+    ["alvo a esquerda sai pela lateral esquerda", { x: 1, y: 28 }, { x: 20, y: 28 }],
+    ["alvo na diagonal sai pelo canto", { x: 95, y: 95 }, { x: 40, y: 30 }],
+    ["alvo dentro do quadrado nao sai da caixa", { x: 30, y: 25 }, { x: 30, y: 25 }],
+  ];
+  for (const [nome, alvoDoCaso, esperado] of casos) {
+    const saida = saidaDaSeta(q, alvoDoCaso);
+    if (saida.x !== esperado.x || saida.y !== esperado.y) {
+      falhas.push(`saidaDaSeta — ${nome}: deu (${saida.x}, ${saida.y}), esperado (${esperado.x}, ${esperado.y})`);
+    }
+  }
+  // Quadrado arrastado da direita para a esquerda tem largura negativa; sem
+  // normalizar, a saida escaparia da caixa.
+  const invertido = saidaDaSeta({ x: 40, y: 30, w: -20, h: -10 }, { x: 90, y: 90 });
+  if (invertido.x !== 40 || invertido.y !== 30) {
+    falhas.push(`saidaDaSeta com largura negativa saiu em (${invertido.x}, ${invertido.y})`);
+  }
+}
+
+// A camada de marcacao precisa receber clique tambem no vazio: e no vazio que
+// se aponta a seta do quadrado. Deixada so com pointer-events nas formas, o
+// ramo de "clique fora de qualquer marcacao" vira codigo morto — o portao
+// passa, o tipo fecha, e nada acontece quando a pessoa clica.
+{
+  const fonte = ler("src/components/ficha/croqui.tsx");
+  if (!/anotavel && croqui !== null[\s\S]{0,80}pointer-events-auto/.test(fonte)) {
+    falhas.push("a camada do croqui nao recebe clique no vazio — a seta do quadrado nunca e criada");
+  }
+}
+
+// Marcacao gravada antes desta seta existir tem que continuar valendo: daBase
+// descarta a lista inteira quando ela nao valida, e com isso iriam todas as
+// anotacoes da ficha.
+{
+  const antiga = { tipo: "quadrado", x: 10, y: 10, w: 20, h: 20, texto: "", cor: "vermelho", tamanho: "m" };
+  const r = MarcacaoSchema.safeParse(antiga);
+  if (!r.success) falhas.push("quadrado gravado antes da seta deixou de validar — a ficha perderia as marcacoes");
+  else if (r.data.tipo === "quadrado" && r.data.seta !== null) falhas.push("quadrado antigo nao reviveu com seta nula");
 }
 
 if (falhas.length) {

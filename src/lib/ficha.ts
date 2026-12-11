@@ -27,6 +27,11 @@ const imagem = z.object({
 });
 export type Imagem = z.infer<typeof imagem>;
 
+// Ponto na caixa, em %. Serve a ponta da seta do quadrado e a chamada do
+// molde: a unidade e a mesma para a anotacao cair no mesmo lugar na tela e no
+// A4, qualquer que seja a largura.
+const ponto = z.object({ x: pct, y: pct });
+
 export const CORES_MARCACAO = ["vermelho", "azul", "verde", "preto", "branco"] as const;
 export const TAMANHOS_MARCACAO = ["p", "m", "g"] as const;
 export type CorMarcacao = (typeof CORES_MARCACAO)[number];
@@ -58,7 +63,11 @@ const formatacao = {
 };
 
 export const MarcacaoSchema = z.discriminatedUnion("tipo", [
-  z.object({ tipo: z.literal("quadrado"), x: pct, y: pct, w: pct, h: pct, ...formatacao }),
+  // A seta do quadrado e presa a ele: so a ponta e guardada, porque a saida se
+  // calcula da borda. default(null) e nao nullable() puro: marcacao gravada
+  // antes desta seta existir falharia a validacao, e daBase descarta a lista
+  // inteira quando ela nao valida — perder-se-iam todas as anotacoes da ficha.
+  z.object({ tipo: z.literal("quadrado"), x: pct, y: pct, w: pct, h: pct, seta: ponto.nullable().default(null), ...formatacao }),
   // A seta e dois pontos, nao ponto mais angulo: girar vira arrastar a ponta.
   z.object({ tipo: z.literal("seta"), x: pct, y: pct, x2: pct, y2: pct, ...formatacao }),
 ]);
@@ -66,10 +75,6 @@ export const MarcacaoSchema = z.discriminatedUnion("tipo", [
 // Uma parte do molde. O numero nao e a ordem na lista: e a chamada desenhada
 // sobre a peca no desenho tecnico, e e por ele que a costureira liga a legenda
 // ao recorte. Mudar o numero muda o que o desenho diz.
-// Onde a chamada fica sobre o desenho, em % da caixa — a mesma unidade da
-// marcacao do croqui, para a anotacao cair no mesmo ponto na tela e no A4.
-const ponto = z.object({ x: pct, y: pct });
-
 export const ParteMoldeSchema = z
   .object({
     numero: z.number().int().positive("A chamada do molde comeca em 1"),
@@ -387,7 +392,9 @@ export function moverMarcacao(m: Marcacao, modo: ModoArraste, dx: number, dy: nu
   return { ...m, x: m.x + lx, y: m.y + ly, x2: m.x2 + lx, y2: m.y2 + ly };
 }
 
-export const MARCACAO_PADRAO = { texto: "", cor: "vermelho", tamanho: "m" } as const;
+// seta: null entra aqui tambem para o rascunho antigo reviver com o campo. Na
+// marcacao do tipo seta ele sobra, e o zod o descarta na validacao.
+export const MARCACAO_PADRAO = { texto: "", cor: "vermelho", tamanho: "m", seta: null } as const;
 
 // Nasce sem tamanho no ponto onde a pessoa comecou a arrastar: quem escolhe
 // onde e quao grande e ela, nao o sistema.
@@ -395,6 +402,20 @@ export function marcacaoEm(tipo: Marcacao["tipo"], x: number, y: number): Marcac
   return tipo === "quadrado"
     ? { tipo, ...MARCACAO_PADRAO, x, y, w: 0, h: 0 }
     : { tipo, ...MARCACAO_PADRAO, x, y, x2: x, y2: y };
+}
+
+// De onde a seta do quadrado sai: o ponto da borda mais perto do alvo. Com o
+// alvo abaixo, sai pela borda de baixo na altura dele; a direita, pela lateral
+// direita; na diagonal, pelo canto. E a projecao do alvo presa aos limites do
+// retangulo, que e a mesma conta de "qual ponto deste retangulo esta mais
+// perto daquele". Sair sempre do centro deixaria o traco cruzando a propria
+// anotacao, que e o que se quer evitar.
+export function saidaDaSeta(q: { x: number; y: number; w: number; h: number }, alvo: { x: number; y: number }) {
+  // min/max e nao x..x+w: a largura e negativa quando o quadrado foi
+  // arrastado da direita para a esquerda.
+  const presa = (valor: number, a: number, b: number) =>
+    Math.min(Math.max(valor, Math.min(a, b)), Math.max(a, b));
+  return { x: presa(alvo.x, q.x, q.x + q.w), y: presa(alvo.y, q.y, q.y + q.h) };
 }
 
 // Clique sem arrastar: forma de tamanho zero nao e anotacao, e lixo invisivel

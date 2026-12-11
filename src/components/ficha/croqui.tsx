@@ -12,6 +12,7 @@ import {
   TAMANHOS_MARCACAO,
   marcacaoDegenerada,
   marcacaoEm,
+  saidaDaSeta,
   moverMarcacao,
   type CorMarcacao,
   type Marcacao,
@@ -66,6 +67,10 @@ export function Croqui({
   const arraste = useRef<Arraste | null>(null);
   const [ferramenta, setFerramenta] = useState<Ferramenta>(null);
   const [selecionada, setSelecionada] = useState<number | null>(null);
+  // Que parte da marcacao escolhida esta na mao: a forma ou a seta presa a
+  // ela. Sem isto o Delete nao teria como saber se apaga a seta ou a anotacao
+  // inteira.
+  const [alvo, setAlvo] = useState<"forma" | "seta">("forma");
   const [sobrevoando, setSobrevoando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -126,9 +131,29 @@ export function Croqui({
       if (ponto !== null) aoClicarNaImagem({ x: ponto.px, y: ponto.py });
       return;
     }
-    const alvo = (e.target as Element).closest("[data-i]");
-    if (!(alvo instanceof Element)) return;
-    const i = Number(alvo.getAttribute("data-i"));
+    const naMarcacao = (e.target as Element).closest("[data-i]");
+    // Clique no vazio com um quadrado escolhido e ainda sem seta: este clique
+    // e a ponta dela. Mesmo gesto das chamadas do Descritivo — escolher a
+    // forma e apontar, sem botao no meio.
+    if (!(naMarcacao instanceof Element)) {
+      const atual = selecionada === null ? undefined : marcacoes[selecionada];
+      const p = emPorcento(e);
+      if (atual?.tipo === "quadrado" && atual.seta === null && p !== null && alvo === "forma") {
+        trocar(selecionada!, { ...atual, seta: { x: p.px, y: p.py } });
+        return;
+      }
+      setSelecionada(null);
+      setAlvo("forma");
+      return;
+    }
+    const i = Number(naMarcacao.getAttribute("data-i"));
+    // A seta presa nao se arrasta: escolher e o que o Delete precisa.
+    if ((e.target as Element).closest('[data-alvo="seta"]') !== null) {
+      setSelecionada(i);
+      setAlvo("seta");
+      return;
+    }
+    setAlvo("forma");
     const modo = ((e.target as Element).getAttribute("data-modo") ?? "mover") as ModoArraste;
     const p = emPorcento(e);
     if (p === null || !marcacoes[i]) return;
@@ -160,6 +185,15 @@ export function Croqui({
   function teclado(i: number, e: KeyboardEvent) {
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
+      const m = marcacoes[i];
+      // Com a seta na mao, Delete apaga so ela e deixa o quadrado escolhido —
+      // que e o estado de onde ela se refaz com um clique no vazio. Apagar a
+      // anotacao inteira aqui custaria o texto junto.
+      if (alvo === "seta" && m?.tipo === "quadrado") {
+        trocar(i, { ...m, seta: null });
+        setAlvo("forma");
+        return;
+      }
       remover(i);
       return;
     }
@@ -196,6 +230,8 @@ export function Croqui({
 
   const sel = selecionada === null ? undefined : marcacoes[selecionada];
   const desenhando = ferramenta !== null;
+  const escolhida = selecionada === null ? undefined : marcacoes[selecionada];
+  const selecionadaEhQuadradoSemSeta = escolhida?.tipo === "quadrado" && escolhida.seta === null && alvo === "forma";
 
   return (
     <div className="flex flex-col">
@@ -245,7 +281,17 @@ export function Croqui({
             onPointerMove={arrastar}
             onPointerUp={soltar}
             onPointerCancel={soltar}
-            className={cn("absolute inset-0 w-full h-full", aoClicarNaImagem === undefined ? "pointer-events-none" : "pointer-events-auto cursor-crosshair")}
+            // A camada tem que receber clique tambem no vazio, nao so sobre
+            // as formas: e no vazio que se aponta a seta do quadrado e a
+            // chamada do molde. Sem isto o ramo de "clique fora de qualquer
+            // marcacao" vira codigo morto e nada acontece.
+            className={cn(
+              "absolute inset-0 w-full h-full",
+              aoClicarNaImagem !== undefined || (anotavel && croqui !== null)
+                ? "pointer-events-auto"
+                : "pointer-events-none",
+              (aoClicarNaImagem !== undefined || selecionadaEhQuadradoSemSeta) && "cursor-crosshair",
+            )}
             aria-label={`${marcacoes.length} marcação(ões) sobre o ${rotulo}`}
           >
             <defs>
@@ -283,18 +329,47 @@ export function Croqui({
                   className={cn("touch-none focus:outline-none", desenhando ? "" : "pointer-events-auto cursor-move")}
                 >
                   {m.tipo === "quadrado" ? (
-                    <rect
-                      x={`${m.x}%`}
-                      y={`${m.y}%`}
-                      width={`${m.w}%`}
-                      height={`${m.h}%`}
-                      rx={3}
-                      fill={hex}
-                      fillOpacity={0.08}
-                      stroke={hex}
-                      strokeWidth={ativa ? escala.traco + 1 : escala.traco}
-                      strokeDasharray={ativa ? "6 4" : undefined}
-                    />
+                    <>
+                      {m.seta === null ? null : (
+                        // Sai da borda mais perto do alvo e nao do centro: do
+                        // centro o traco cruzaria a propria anotacao.
+                        <g data-alvo="seta" className="pointer-events-auto cursor-pointer">
+                          {/* Opacidade quase zero e nao transparente: no SVG
+                              um traco sem pintura nao e alvo de ponteiro, e a
+                              linha larga de acerto nao pegaria nada. */}
+                          <line
+                            x1={`${saidaDaSeta(m, m.seta).x}%`}
+                            y1={`${saidaDaSeta(m, m.seta).y}%`}
+                            x2={`${m.seta.x}%`}
+                            y2={`${m.seta.y}%`}
+                            stroke={hex}
+                            strokeOpacity={0.001}
+                            strokeWidth={16}
+                          />
+                          <line
+                            x1={`${saidaDaSeta(m, m.seta).x}%`}
+                            y1={`${saidaDaSeta(m, m.seta).y}%`}
+                            x2={`${m.seta.x}%`}
+                            y2={`${m.seta.y}%`}
+                            stroke={hex}
+                            strokeWidth={ativa && alvo === "seta" ? escala.traco + 2 : escala.traco}
+                            markerEnd={`url(#seta-${m.cor}-${idSeta})`}
+                          />
+                        </g>
+                      )}
+                      <rect
+                        x={`${m.x}%`}
+                        y={`${m.y}%`}
+                        width={`${m.w}%`}
+                        height={`${m.h}%`}
+                        rx={3}
+                        fill={hex}
+                        fillOpacity={0.08}
+                        stroke={hex}
+                        strokeWidth={ativa && alvo === "forma" ? escala.traco + 1 : escala.traco}
+                        strokeDasharray={ativa && alvo === "forma" ? "6 4" : undefined}
+                      />
+                    </>
                   ) : (
                     <>
                       {/* Linha grossa invisivel: a seta fina e quase impossivel de pegar. */}
@@ -439,7 +514,11 @@ export function Croqui({
               ? `Anexe o ${rotulo} para desenhar quadrados e setas sobre ele.`
               : desenhando
                 ? `Arraste sobre o ${rotulo} para desenhar ${ferramenta === "quadrado" ? "o quadrado" : "a seta"}.`
-                : `Escolha uma forma e arraste sobre o ${rotulo}. Tab e as setas também movem.`}
+                : selecionadaEhQuadradoSemSeta
+                  ? `Clique onde a seta do quadrado ${(selecionada ?? 0) + 1} deve apontar. Ela sai da borda mais perto.`
+                  : alvo === "seta"
+                    ? "Seta selecionada. Delete apaga; depois é só clicar no vazio para refazê-la."
+                    : `Escolha uma forma e arraste sobre o ${rotulo}. Tab e as setas também movem.`}
         </p>
       </div>
 
