@@ -8,6 +8,7 @@ import { AbasFicha } from "@/components/ficha/abas";
 import { BotaoImprimir } from "@/components/ficha/botao-imprimir";
 import { FolhaDescritivo } from "@/components/ficha/folha-descritivo";
 import { FolhaMedidas } from "@/components/ficha/folha-medidas";
+import { FolhaImagens } from "@/components/ficha/folha-imagens";
 import { FolhaMedidasMolde } from "@/components/ficha/folha-medidas-molde";
 import { FolhaOperacional } from "@/components/ficha/folha-operacional";
 import { FolhaPreCusto } from "@/components/ficha/folha-pre-custo";
@@ -211,6 +212,16 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("operacional"), quebra("operacional"))}
       >
         <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
+      </div>
+
+      <div
+        id="painel-imagens"
+        role="tabpanel"
+        aria-labelledby="aba-imagens"
+        style={coresDaMarca}
+        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("imagens"), quebra("imagens"))}
+      >
+        <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
       </div>
     </article>
   );

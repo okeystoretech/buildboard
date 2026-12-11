@@ -7,6 +7,7 @@ import {
   MATERIA_PRIMA_VAZIA,
   medidaVazia,
   PARTE_MOLDE_VAZIA,
+  imagemAuxiliarVazia,
   PASSO_VAZIO,
   tecidoVazio,
   type FichaTecnica,
@@ -142,6 +143,13 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
       valores: { ...(m.valores ?? {}) },
     }));
     o.ficha.passos = (o.ficha.passos ?? []).map((p) => ({ ...PASSO_VAZIO, ...p }));
+    // marcacoes copiadas, nao pela referencia do molde: uma lista so
+    // compartilhada faria anotar numa foto escrever na outra.
+    o.ficha.imagens = (o.ficha.imagens ?? []).map((i) => ({
+      ...imagemAuxiliarVazia(),
+      ...i,
+      marcacoes: [...(i.marcacoes ?? [])].map((m) => ({ ...MARCACAO_PADRAO, ...m }) as Marcacao),
+    }));
     // Rascunho gravado quando o croqui era data URL no proprio rascunho: a
     // imagem nao existe em disco e o schema a recusaria, travando o salvar
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar

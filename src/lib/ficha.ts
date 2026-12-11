@@ -148,6 +148,17 @@ export const MedidaPecaSchema = z.object({
   moldeCm: z.number().finite().min(0).nullable(),
 });
 
+// Uma imagem auxiliar, a aba 8 da planilha ("Imagens auxiliares de medidas").
+// A planilha poe ali a foto do aviamento ou da textura com uma caixa de texto
+// e uma seta apontando o detalhe — que e exatamente a marcacao do croqui.
+export const ImagemAuxiliarSchema = z.object({
+  // O que a foto mostra ("Aviamento / Textura", na planilha). Foto sem
+  // legenda chega na faccao sem dizer de que parte da peca fala.
+  titulo: texto,
+  imagem: imagem.nullable(),
+  marcacoes: z.array(MarcacaoSchema),
+});
+
 // Um passo da sequencia operacional, a aba 7. A ordem e a posicao na lista e
 // nao um campo: numerada, a renumeracao depois de mover um passo teria de
 // percorrer a lista inteira de qualquer jeito, e dois passos poderiam alegar
@@ -204,6 +215,9 @@ export const FichaTecnicaSchema = z
     margemCostura: z.string(),
     observacaoCostura: z.string(),
     passos: z.array(PassoOperacionalSchema),
+    // Aba 8. Lista e nao dois campos como croqui e molde: a planilha poe
+    // quantas fotos a peca precisar, e nada aqui sabe de antemao quantas sao.
+    imagens: z.array(ImagemAuxiliarSchema),
     tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
     // para o dia em que a anotacao virar digital.
@@ -228,6 +242,7 @@ export type ParteMolde = z.infer<typeof ParteMoldeSchema>;
 export type MateriaPrima = z.infer<typeof MateriaPrimaSchema>;
 export type MedidaPeca = z.infer<typeof MedidaPecaSchema>;
 export type PassoOperacional = z.infer<typeof PassoOperacionalSchema>;
+export type ImagemAuxiliar = z.infer<typeof ImagemAuxiliarSchema>;
 export type FichaTecnica = z.infer<typeof FichaTecnicaSchema>;
 
 // Mover um passo e a operacao central desta aba: a sequencia nasce fora de
@@ -402,6 +417,10 @@ export const FICHA_EXEMPLO: FichaTecnica = {
       ["Fechar abertura de embutimento lateral", ""],
     ].map(([operacao, informacao]) => ({ operacao, maquina: "RETA", informacao })),
   ],
+  // A planilha traz uma foto auxiliar com legenda. O arquivo nao vem no
+  // exemplo, como o croqui e o desenho do molde tambem nao vem: imagem e
+  // upload, nao dado de semente.
+  imagens: [{ titulo: "Aviamento / Textura", imagem: null, marcacoes: [] }],
 };
 
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
@@ -431,6 +450,7 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   margemCostura: "",
   observacaoCostura: "",
   passos: [],
+  imagens: [],
 };
 
 // Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
@@ -453,6 +473,7 @@ export const ROTULOS: Record<string, string> = {
   materiasPrimas: "Matérias-primas",
   medidas: "Medidas",
   passos: "Sequência operacional",
+  imagens: "Imagens auxiliares",
 };
 
 // "36/38/40", "36 / 38 / 40" e "36,38,40" dao a mesma grade: quem digita vem
@@ -520,6 +541,11 @@ export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: n
 export const PARTE_MOLDE_VAZIA: ParteMolde = { numero: 0, nome: "", circulo: null, seta: null };
 export const MATERIA_PRIMA_VAZIA: MateriaPrima = { nome: "", quantidade: 0, valor: 0 };
 export const PASSO_VAZIO: PassoOperacional = { operacao: "", maquina: "", informacao: "" };
+
+// Funcao e nao constante, pela mesma razao de medidaVazia: marcacoes e lista,
+// e uma constante compartilhada daria a mesma lista a toda imagem nova —
+// anotar uma escreveria na outra.
+export const imagemAuxiliarVazia = (): ImagemAuxiliar => ({ titulo: "", imagem: null, marcacoes: [] });
 
 // Funcao e nao constante, ao contrario das duas de cima: `valores` e objeto, e
 // uma constante compartilhada daria o mesmo mapa a toda linha nova — digitar a
@@ -626,6 +652,7 @@ export const ABAS_FICHA = [
   { id: "medidas", nome: "Medidas" },
   { id: "medidas-molde", nome: "Medidas do Molde" },
   { id: "operacional", nome: "Ficha Operacional" },
+  { id: "imagens", nome: "Imagens" },
 ] as const;
 export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
 
@@ -706,6 +733,12 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
       // exigi-la deixaria a aba amarela para sempre.
       if (f.passos.length === 0) return "vazia";
       return f.passos.every((p) => p.operacao !== "" && p.maquina !== "") ? "completa" : "parcial";
+    case "imagens":
+      // Legenda e arquivo: foto sem legenda nao diz de que parte da peca
+      // fala, e legenda sem foto e so uma promessa. Marcacao fica de fora —
+      // ha foto que se explica sozinha.
+      if (f.imagens.length === 0) return "vazia";
+      return f.imagens.every((i) => i.titulo !== "" && i.imagem !== null) ? "completa" : "parcial";
   }
 }
 

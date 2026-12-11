@@ -80,10 +80,13 @@ export function Croqui({
   const [sobrevoando, setSobrevoando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Maiuscula na primeira letra: o rotulo chega em minuscula ("croqui") porque
+  // o alt do arquivo o usa no meio de uma frase.
+  const Rotulo = rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
 
   async function receber(arquivo: File | null) {
     if (arquivo === null) {
-      setErro(`Só imagem entra no ${rotulo} (PNG, JPG ou WEBP).`);
+      setErro("Só imagem entra aqui (PNG, JPG ou WEBP).");
       return;
     }
     // A imagem sobe inteira e o servidor devolve o caminho em disco. Sem o
@@ -314,17 +317,17 @@ export function Croqui({
         <p className="font-body text-label-sm text-on-surface-variant">
           {!anotavel
             ? croqui === null
-              ? `Anexe o ${rotulo}.`
+              ? "Anexe uma imagem."
               : ""
             : croqui === null
-              ? `Anexe o ${rotulo} para anotar pontos dele.`
+              ? "Anexe uma imagem para anotar pontos dela."
               : desenhando
-                ? `Arraste sobre o ${rotulo} para marcar ${ferramenta === "quadrado" ? "a nota" : "a seta"}.`
+                ? `Arraste sobre a imagem para marcar ${ferramenta === "quadrado" ? "a nota" : "a seta"}.`
                 : selecionadaEhQuadradoSemSeta
                   ? `Clique onde a seta da nota ${(selecionada ?? 0) + 1} deve apontar. Ela sai da borda mais perto.`
                   : alvo === "seta"
                     ? "Seta selecionada. Delete apaga; depois é só clicar no vazio para refazê-la."
-                    : `Use “Adicionar nota” e arraste sobre o ${rotulo}. Tab e as setas também movem.`}
+                    : "Use “Adicionar nota” e arraste sobre a imagem. Tab e as setas também movem."}
         </p>
       </div>
 
@@ -350,7 +353,7 @@ export function Croqui({
           }}
           tabIndex={0}
           role="group"
-          aria-label={`${rotulo.charAt(0).toUpperCase() + rotulo.slice(1)}: cole, arraste ou escolha uma imagem`}
+          aria-label={`${Rotulo}: cole, arraste ou escolha uma imagem`}
           className={cn(
             // grid-rows-[minmax(0,1fr)]: sem uma linha de altura propria, a
             // linha mede a imagem e o h-full dela nao tem contra o que
@@ -370,7 +373,7 @@ export function Croqui({
           ) : (
             <EmptyState
               className="self-center"
-              titulo={`Sem ${rotulo} anexado`}
+              titulo="Nada anexado"
               descricao="Arraste uma imagem para cá, clique nesta área e cole (Ctrl+V) ou use “Escolher imagem”. A imagem fica neste navegador junto com o rascunho."
             />
           )}
@@ -393,7 +396,7 @@ export function Croqui({
                   : "pointer-events-none",
                 (aoClicarNaImagem !== undefined || selecionadaEhQuadradoSemSeta) && "cursor-crosshair",
               )}
-              aria-label={`${marcacoes.length} marcação(ões) sobre o ${rotulo}`}
+              aria-label={`${Rotulo}: ${marcacoes.length} marcação(ões)`}
             >
               <defs>
                 {CORES_MARCACAO.map((c) => (
@@ -630,7 +633,7 @@ export function Croqui({
           role="status"
           className="nao-imprime border-t border-outline-variant bg-secondary-container text-on-secondary-container px-gutter-sm py-2 font-body text-body-sm"
         >
-          Enviando o {rotulo}…
+          Enviando a imagem…
         </p>
       )}
 

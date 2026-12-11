@@ -7,7 +7,7 @@
 // Prisma so toca nos campos que recebe, entao um campo esquecido deixaria o
 // valor antigo e correto na coluna e este portao passaria verificando nada.
 // A transacao sempre reverte, entao o portao nao deixa residuo nem se morrer.
-import { FICHA_EXEMPLO, type FichaTecnica } from "@/lib/ficha";
+import { FICHA_EXEMPLO, marcacaoEm, type FichaTecnica } from "@/lib/ficha";
 import { acharFicha, daBase, paraBanco, type LinhaCompleta } from "@/lib/ficha-db";
 import { prisma } from "@/lib/db";
 
@@ -33,6 +33,13 @@ const MODELO: FichaTecnica = {
         ? { ...pm, circulo: { x: 70, y: 15 }, seta: null }
         : pm,
   ),
+  // Duas fotos: uma com arquivo e marcacao, outra so com legenda. Com uma so,
+  // as colunas de arquivo e o JSONB da marcacao comparariam null com null e
+  // lista vazia com lista vazia — passariam provando nada.
+  imagens: [
+    { titulo: "Aviamento / Textura", imagem: IMAGEM("c"), marcacoes: [marcacaoEm("quadrado", 20, 30)] },
+    { titulo: "Textura do tule", imagem: null, marcacoes: [] },
+  ],
 };
 
 const falhas: string[] = [];
@@ -40,10 +47,20 @@ const falhas: string[] = [];
 // schema sem linha neste portao derruba o portao, em vez de passar batido.
 const porConferir = new Set(Object.keys(MODELO));
 
+// Chaves em ordem alfabetica dos dois lados: o que volta do JSONB vem com a
+// ordem do Postgres, que nao e a do literal deste arquivo. Sem isto a
+// conferencia acusaria diferenca onde os dois objetos sao iguais.
+const estavel = (v: unknown) =>
+  JSON.stringify(v, (_, valor) =>
+    valor !== null && typeof valor === "object" && !Array.isArray(valor)
+      ? Object.fromEntries(Object.entries(valor as Record<string, unknown>).sort(([x], [y]) => x.localeCompare(y)))
+      : valor,
+  );
+
 function conferir<K extends keyof FichaTecnica>(chave: K, lido: unknown) {
   porConferir.delete(chave as string);
-  const a = JSON.stringify(lido);
-  const b = JSON.stringify(MODELO[chave]);
+  const a = estavel(lido);
+  const b = estavel(MODELO[chave]);
   if (a !== b) falhas.push(`${String(chave)}: banco devolveu ${a}, a ficha tem ${b}`);
 }
 
@@ -61,8 +78,8 @@ async function main() {
   let lido: LinhaCompleta;
   try {
     await prisma.$transaction(async (tx) => {
-      const { tecidos, partesMolde, materiasPrimas, medidas, passos, ...campos } = paraBanco(MODELO);
-      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos } });
+      const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, ...campos } = paraBanco(MODELO);
+      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens } });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
         include: {
@@ -71,6 +88,7 @@ async function main() {
           materiasPrimas: true,
           medidas: true,
           passos: true,
+          imagens: true,
         },
       });
       throw new Reverter();
@@ -130,6 +148,17 @@ async function main() {
   // embaralhada e a faccao costuraria a peca de tras para a frente.
   conferir("passos", [...lido!.passos].sort((a, b) => a.ordem - b.ordem)
     .map(({ operacao, maquina, informacao }) => ({ operacao, maquina, informacao })));
+
+  // Imagem e marcacao fazem a volta por tres formas diferentes: duas colunas
+  // nulaveis para o arquivo, JSONB para a marcacao e a ordem como coluna. O
+  // modelo leva foto com marcacao e foto sem nenhuma — com uma so, a
+  // conferencia compararia lista vazia com lista vazia e provaria nada.
+  conferir("imagens", [...lido!.imagens].sort((a, b) => a.ordem - b.ordem)
+    .map((i) => ({
+      titulo: i.titulo,
+      imagem: i.url === null ? null : { url: i.url, alt: i.alt },
+      marcacoes: i.marcacoes,
+    })));
 
   if (porConferir.size > 0) falhas.push(`campo(s) sem conferencia neste portao: ${[...porConferir].join(", ")}`);
 

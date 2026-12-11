@@ -7,7 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 // explicita. A conversao mora aqui nos dois sentidos, para o seed, a leitura
 // e a gravacao usarem a mesma, e nao tres parecidas.
 
-const COM_FILHOS = { tecidos: true, partesMolde: true, materiasPrimas: true, medidas: true, passos: true } as const;
+const COM_FILHOS = { tecidos: true, partesMolde: true, materiasPrimas: true, medidas: true, passos: true, imagens: true } as const;
 export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
 export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
@@ -51,6 +51,17 @@ export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
     // ordem vem do indice: a posicao na lista e a sequencia em que a peca e
     // costurada, e e isso que a aba existe para dizer.
     passos: { create: f.passos.map((p, ordem) => ({ ordem, ...p })) },
+    // Imagem vira duas colunas e a marcacao vira JSONB, como no croqui: a
+    // folha so precisa do caminho, e o arquivo mora em disco.
+    imagens: {
+      create: f.imagens.map((i, ordem) => ({
+        ordem,
+        titulo: i.titulo,
+        url: i.imagem?.url ?? null,
+        alt: i.imagem?.alt ?? null,
+        marcacoes: i.marcacoes,
+      })),
+    },
   };
 }
 
@@ -126,6 +137,22 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
     passos: [...l.passos]
       .sort((a, b) => a.ordem - b.ordem)
       .map(({ operacao, maquina, informacao }) => ({ operacao, maquina, informacao })),
+    imagens: [...l.imagens]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((i) => {
+        // JSONB sem tipo em runtime, como as marcacoes do croqui. Aqui a
+        // conferencia e por imagem: marcacao estranha numa foto nao pode
+        // levar as outras fotos embora.
+        const marcacoes = MarcacaoSchema.array().safeParse(i.marcacoes);
+        if (!marcacoes.success) {
+          console.error(`ficha ${l.referencia}: marcacoes invalidas na imagem ${i.ordem}, ignoradas.`);
+        }
+        return {
+          titulo: i.titulo,
+          imagem: i.url === null ? null : { url: i.url, alt: i.alt ?? "" },
+          marcacoes: marcacoes.success ? marcacoes.data : [],
+        };
+      }),
   };
 }
 
@@ -174,11 +201,11 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
 
   // O croqui entra como caminho. O schema so aceita o formato da rota
   // propria, entao nao ha data URL nem endereco de terceiro para filtrar aqui.
-  const { tecidos, partesMolde, materiasPrimas, medidas, passos, ...campos } = paraBanco(r.data);
+  const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, ...campos } = paraBanco(r.data);
 
   try {
     if (referenciaOriginal === null) {
-      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos } });
+      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens } });
     } else {
       await prisma.ficha.update({
         where: { referencia: referenciaOriginal },
@@ -191,6 +218,7 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
           materiasPrimas: { deleteMany: {}, ...materiasPrimas },
           medidas: { deleteMany: {}, ...medidas },
           passos: { deleteMany: {}, ...passos },
+          imagens: { deleteMany: {}, ...imagens },
         },
       });
     }

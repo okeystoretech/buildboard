@@ -7,6 +7,8 @@ import { readdirSync } from "node:fs";
 import { ler } from "../ler";
 import {
   ABAS_FICHA,
+  imagemAuxiliarVazia,
+  marcacaoEm,
   moverPasso,
   PASSO_VAZIO,
   FICHA_EXEMPLO,
@@ -102,6 +104,34 @@ esperar("operacional", { ...completo, passos: [{ operacao: "", maquina: "RETA", 
 esperar("operacional", { ...completo, passos: [{ operacao: "Pregar ziper", maquina: "RETA", informacao: "" }] },
   "completa", "passo sem informacao de costura");
 esperar("operacional", completo, "completa", `os ${FICHA_EXEMPLO.passos.length} passos do exemplo`);
+
+// A folha de imagens fecha com legenda e arquivo: foto sem legenda chega na
+// faccao sem dizer de que parte da peca fala, e legenda sem foto e so uma
+// promessa. Marcacao fica de fora — ha foto que se explica sozinha, e
+// exigi-la deixaria a aba amarela para sempre.
+const FOTO = { url: `/croqui/${"c".repeat(64)}.webp`, alt: "Aviamento" };
+esperar("imagens", { ...completo, imagens: [] }, "vazia", "nenhuma imagem");
+esperar("imagens", { ...completo, imagens: [{ titulo: "Aviamento", imagem: null, marcacoes: [] }] },
+  "parcial", "legenda sem arquivo");
+esperar("imagens", { ...completo, imagens: [{ titulo: "", imagem: FOTO, marcacoes: [] }] },
+  "parcial", "arquivo sem legenda");
+esperar("imagens", { ...completo, imagens: [{ titulo: "Aviamento", imagem: FOTO, marcacoes: [] }] },
+  "completa", "foto com legenda e sem marcacao");
+esperar("imagens",
+  { ...completo, imagens: [{ titulo: "Aviamento", imagem: FOTO, marcacoes: [] }, { titulo: "Tule", imagem: null, marcacoes: [] }] },
+  "parcial", "uma foto pronta e outra sem arquivo");
+// O exemplo traz a legenda da planilha sem arquivo: imagem e upload, nao dado
+// de semente, e por isso a aba nasce amarela como a do Descritivo.
+esperar("imagens", completo, "parcial", "a legenda do exemplo sem o arquivo");
+
+// Cada imagem tem a lista de marcacao dela. Uma lista so compartilhada entre
+// as fotos faria anotar numa escrever na outra — o mesmo motivo pelo qual a
+// linha de medida nasce de uma funcao e nao de uma constante.
+const umaFoto = imagemAuxiliarVazia();
+umaFoto.marcacoes.push(marcacaoEm("quadrado", 10, 10));
+if (imagemAuxiliarVazia().marcacoes.length !== 0) {
+  falhas.push("as imagens auxiliares compartilham a mesma lista de marcacao: anotar numa escreve na outra");
+}
 
 // A ordem do passo e a posicao na lista e nada mais: reordenar nao pode
 // perder, duplicar nem reescrever passo nenhum, e o numero que sai na folha e

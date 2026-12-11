@@ -138,6 +138,13 @@ if (!/linhas\.length === 0 && "print:hidden"/.test(ficha)) {
   falhas.push("tabela de medida vazia volta a imprimir: gasta 2,1cm da folha para dizer que esta vazia");
 }
 
+// A folha de imagens vazia so tem a frase que manda usar um botao que o papel
+// nao tem. Fora de imprimir, ela ainda ocupa a folha inteira do A4.
+const imagensTsx = ler("src/components/ficha/folha-imagens.tsx");
+if (!/nao-imprime[^"]*"\s*>\s*\n\s*Nenhuma imagem auxiliar/.test(imagensTsx)) {
+  falhas.push("aviso de folha de imagens vazia sem nao-imprime: o papel sai mandando clicar num botao");
+}
+
 if (!ficha.includes("print:break-before-page")) {
   falhas.push("sem print:break-before-page: a Base da folha 2 sai grudada na primeira pagina");
 }
