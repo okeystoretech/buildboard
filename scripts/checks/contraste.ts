@@ -95,18 +95,12 @@ for (const [bloco] of prototipo.matchAll(/<Faixa[\s\S]*?<\/Faixa>/g)) {
 }
 
 // Sem a queda do var() a ficha de uma marca sem cor sai com faixa transparente.
-for (const [seletor, queda] of [
-  [".faixa", "surface-container-high"],
-  [".rotulo", "surface-container"],
-] as const) {
-  const regra = css.match(new RegExp(`\\.folha \\${seletor} \\{\\n([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
-  if (!regra) falhas.push(`globals.css sem a regra .folha ${seletor}: o bloco nao pega a cor da marca`);
-  if (!regra.includes(`var(--faixa-marca, hsl(var(--${queda})))`)) {
-    falhas.push(`.folha ${seletor} sem queda em ${queda}: ficha de marca sem cor sairia com bloco transparente`);
-  }
-  if (!regra.includes("var(--tinta-faixa-marca, hsl(var(--on-surface)))")) {
-    falhas.push(`.folha ${seletor} sem queda da tinta: ficha de marca sem cor ficaria sem cor de texto`);
-  }
+const regraFaixa = css.match(/\.folha \.faixa \{\n([\s\S]*?)\n\}/)?.[1] ?? "";
+if (!regraFaixa.includes("var(--faixa-marca, hsl(var(--surface-container-high)))")) {
+  falhas.push(".folha .faixa sem queda no token: ficha de marca sem cor sairia com faixa transparente");
+}
+if (!regraFaixa.includes("var(--tinta-faixa-marca, hsl(var(--on-surface)))")) {
+  falhas.push(".folha .faixa sem queda da tinta: ficha de marca sem cor ficaria sem cor de texto");
 }
 
 if (falhas.length) {

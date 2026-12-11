@@ -172,15 +172,6 @@
   color: var(--tinta-faixa-marca, hsl(var(--on-surface)));
 }
 
-/* O rotulo do campo e o outro bloco pintado da folha, e leva o mesmo tom: na
-   planilha de origem os dois sao uma cor so, e o que separa cabecalho de
-   rotulo e o alinhamento, nao a tinta. A queda e o token mais claro, porque
-   fora da marca o rotulo continua um degrau abaixo da faixa. */
-.folha .rotulo {
-  background-color: var(--faixa-marca, hsl(var(--surface-container)));
-  color: var(--tinta-faixa-marca, hsl(var(--on-surface)));
-}
-
 @media print {
   @page {
     size: A4 landscape;
