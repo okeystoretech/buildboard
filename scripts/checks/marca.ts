@@ -1,7 +1,7 @@
 // A marca e "Build.Board" e o destaque e sempre de "Board". Regra de marca nao
 // se defende sozinha: quem uniformizar os dois tons, inverter o destaque ou
 // trazer o nome antigo de volta esbarra aqui antes de ir para a tela.
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { ler } from "../ler";
 import { MARCAS } from "@/lib/marcas";
 
@@ -29,6 +29,21 @@ if (tomPrefixo !== null && tomDestaque !== null) {
   if (tomPrefixo !== PREFIXO_TOM) falhas.push(`"Build." devia usar ${PREFIXO_TOM}, usa "${tomPrefixo}"`);
   if (tomDestaque !== DESTAQUE_TOM) falhas.push(`"Board" devia usar ${DESTAQUE_TOM}, usa "${tomDestaque}"`);
 }
+
+// O logo e arquivo, nao mais icone de biblioteca: caminho errado ou arquivo
+// apagado nao quebram o build, so deixam a marca como imagem quebrada.
+const logo = shell.match(/<Image\s[^>]*src="(\/[^"]+)"/);
+if (logo === null) {
+  falhas.push("a topbar nao desenha a marca com <Image>");
+} else if (!existsSync(`public${logo[1]}`)) {
+  falhas.push(`a topbar aponta para ${logo[1]}, que nao existe em public/`);
+}
+
+// A documentacao do Next descreve favicon.ico e icon.png como convencoes
+// separadas e nao diz qual vence. Dois arquivos para a mesma aba e ambiguo:
+// mantemos um so, e este portao avisa se o outro voltar.
+if (!existsSync("src/app/icon.png")) falhas.push("src/app/icon.png sumiu: a aba fica sem o icone da marca");
+if (existsSync("src/app/favicon.ico")) falhas.push("favicon.ico e icon.png juntos: dois icones para a mesma aba");
 
 // O nome na aba do navegador e o nome do pacote tambem sao a marca.
 if (!ler("src/app/layout.tsx").includes(`title: "${MARCA}"`)) {
@@ -68,5 +83,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`marca: ${MARCA} escrita em dois tons, "Board" em destaque, nome antigo fora do codigo.`);
+console.log(`marca: ${MARCA} escrita em dois tons, "Board" em destaque, logo e icone presentes, nome antigo fora do codigo.`);
 process.exit(0);

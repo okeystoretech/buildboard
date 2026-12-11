@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Menu, Moon, Shirt, Sun, X } from "lucide-react";
+import Image from "next/image";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { Nav, NavTopo } from "@/components/shell/nav";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { Button } from "@/components/ui/button";
@@ -53,15 +54,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Button>
 
         <span className="flex items-center gap-gutter-sm shrink-0">
-          <span className="size-9 rounded-md bg-on-primary-container text-primary-container flex items-center justify-center shrink-0">
-            <Shirt className="size-5" aria-hidden />
-          </span>
+          {/* A marca traz o proprio creme de fundo e nao segue o tema: bordo e
+              dourado saem iguais no claro e no noturno, como ja vale para a cor
+              das marcas na ficha. Sobre o navy do topbar os dois temas leem. */}
+          <Image
+            src="/marca-buildboard.png"
+            alt="Build.Board"
+            width={36}
+            height={36}
+            priority
+            className="size-9 rounded-md shrink-0"
+          />
           {/* "Planejamento e insumos" e rotulo longo: a 1024px o nome da
               marca e a primeira coisa que sobra, porque o logo ja identifica. */}
           <span className="hidden xl:flex flex-col min-w-0">
             {/* "Board" e a marca; "Build." e prefixo e anda um tom atras. Os
                 dois tons sobre primary-container estao no portao de contraste. */}
-            <span className="font-headline text-title-md leading-tight">
+            <span className="font-headline text-title-md leading-tight" aria-hidden>
               <span className="text-on-primary-container-variant">Build.</span>
               <span className="text-on-primary-container">Board</span>
             </span>
