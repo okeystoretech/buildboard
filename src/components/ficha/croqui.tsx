@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowUpRight, ImagePlus, Square, Trash2 } from "lucide-react";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -39,6 +39,8 @@ export function Croqui({
   aoTrocarImagem,
   aoMudarMarcacoes,
   rotulo = "croqui",
+  chamadas,
+  aoClicarNaImagem,
 }: {
   croqui: Imagem;
   marcacoes?: Marcacao[];
@@ -48,6 +50,14 @@ export function Croqui({
   // prova. Duplicar o componente so por isso seria duplicar o upload inteiro.
   aoMudarMarcacoes?: (m: Marcacao[]) => void;
   rotulo?: string;
+  // Camada propria por cima da imagem, dentro do mesmo <svg>: assim ela herda
+  // a caixa e as coordenadas em %, e cai no mesmo ponto na tela e no papel.
+  // E como as chamadas do Descritivo moram aqui sem este componente precisar
+  // saber o que e uma parte do molde.
+  chamadas?: ReactNode;
+  // Clique sobre a imagem quando nao ha ferramenta de marcacao armada, em %
+  // da caixa. E o que coloca o circulo e a ponta da seta la.
+  aoClicarNaImagem?: (ponto: { x: number; y: number }) => void;
 }) {
   const anotavel = aoMudarMarcacoes !== undefined;
   const mudarMarcacoes = aoMudarMarcacoes ?? (() => {});
@@ -111,6 +121,11 @@ export function Croqui({
 
   function pegar(e: PointerEvent) {
     if (ferramenta !== null) return;
+    if (aoClicarNaImagem !== undefined) {
+      const ponto = emPorcento(e);
+      if (ponto !== null) aoClicarNaImagem({ x: ponto.px, y: ponto.py });
+      return;
+    }
     const alvo = (e.target as Element).closest("[data-i]");
     if (!(alvo instanceof Element)) return;
     const i = Number(alvo.getAttribute("data-i"));
@@ -223,14 +238,14 @@ export function Croqui({
           />
         )}
 
-        {croqui === null && marcacoes.length === 0 ? null : (
+        {croqui === null && marcacoes.length === 0 && chamadas === undefined ? null : (
           <svg
             ref={svgRef}
             onPointerDown={pegar}
             onPointerMove={arrastar}
             onPointerUp={soltar}
             onPointerCancel={soltar}
-            className="absolute inset-0 w-full h-full pointer-events-none"
+            className={cn("absolute inset-0 w-full h-full", aoClicarNaImagem === undefined ? "pointer-events-none" : "pointer-events-auto cursor-crosshair")}
             aria-label={`${marcacoes.length} marcação(ões) sobre o ${rotulo}`}
           >
             <defs>
@@ -361,6 +376,7 @@ export function Croqui({
                 className="pointer-events-auto touch-none cursor-crosshair"
               />
             ) : null}
+            {chamadas}
           </svg>
         )}
       </div>

@@ -296,6 +296,40 @@ if (revivido === null) {
   if (revivido.textos.grade !== "36/38") falhas.push("o rascunho antigo perdeu a grade que estava digitada");
 }
 
+// E os ITENS das listas, nao so os campos do topo: a mescla de topo troca a
+// lista inteira ou mantem a antiga, mas nao alcanca dentro dela. Item gravado
+// antes de um campo existir chega sem ele e derruba a tela igual — foi assim
+// que ela quebrou pela segunda vez, um nivel abaixo da primeira correcao.
+const magro = JSON.stringify({
+  ficha: {
+    ...FICHA_EXEMPLO,
+    tecidos: [{ nome: "Alfaiataria Fendi" }],
+    partesMolde: [{ numero: 1, nome: "ALÇA 2X" }],
+    materiasPrimas: [{ nome: "PERLON" }],
+  },
+  textos: {},
+});
+const comItens = reviver(magro, FICHA_EXEMPLO);
+if (comItens === null) {
+  falhas.push("rascunho com itens de versao anterior foi descartado inteiro");
+} else {
+  const listas = [
+    ["tecidos", comItens.ficha.tecidos, FICHA_EXEMPLO.tecidos[0]],
+    ["partesMolde", comItens.ficha.partesMolde, FICHA_EXEMPLO.partesMolde[0]],
+    ["materiasPrimas", comItens.ficha.materiasPrimas, FICHA_EXEMPLO.materiasPrimas[0]],
+  ] as const;
+  for (const [nome, revividos, molde] of listas) {
+    for (const chave of Object.keys(molde)) {
+      if ((revividos[0] as Record<string, unknown>)?.[chave] === undefined) {
+        falhas.push(`${nome}: item de versao anterior revive sem ${chave} — a tela quebra no primeiro uso`);
+      }
+    }
+  }
+  if (comItens.ficha.partesMolde[0]?.nome !== "ALÇA 2X") {
+    falhas.push("o item do rascunho antigo perdeu o que estava digitado");
+  }
+}
+
 if (falhas.length) {
   console.error(`ficha: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);

@@ -22,6 +22,17 @@ const MODELO: FichaTecnica = {
   referencia: SENTINELA,
   croqui: IMAGEM("a"),
   molde: IMAGEM("b"),
+  // Com circulo e seta posicionados nas duas primeiras partes, nao como
+  // FICHA_EXEMPLO as tem. Sem valor, as quatro colunas da chamada comparariam
+  // null com null — passariam provando nada, que foi o que ja aconteceu com a
+  // coluna do croqui.
+  partesMolde: FICHA_EXEMPLO.partesMolde.map((pm, i) =>
+    i === 0
+      ? { ...pm, circulo: { x: 12.5, y: 30.25 }, seta: { x: 48, y: 61.75 } }
+      : i === 1
+        ? { ...pm, circulo: { x: 70, y: 15 }, seta: null }
+        : pm,
+  ),
 };
 
 const falhas: string[] = [];
@@ -79,7 +90,12 @@ async function main() {
   // Por numero e nao por ordem de linha: o numero e a chamada do desenho, e o
   // Postgres nao promete devolver as linhas na ordem em que entraram.
   conferir("partesMolde", [...lido!.partesMolde].sort((a, b) => a.numero - b.numero)
-    .map(({ numero, nome }) => ({ numero, nome })));
+    .map((pm) => ({
+      numero: pm.numero,
+      nome: pm.nome,
+      circulo: pm.circuloX === null || pm.circuloY === null ? null : { x: pm.circuloX, y: pm.circuloY },
+      seta: pm.setaX === null || pm.setaY === null ? null : { x: pm.setaX, y: pm.setaY },
+    })));
   // Decimal volta como objeto do Prisma, nao number: sem o toNumber a
   // comparacao acusaria diferenca que nao existe — e, pior, daBase entregaria
   // um Decimal onde a ficha promete number, e a multiplicacao do total

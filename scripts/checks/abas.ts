@@ -70,8 +70,8 @@ for (const aba of ABAS_FICHA) {
 const repetido = FichaTecnicaSchema.safeParse({
   ...completo,
   partesMolde: [
-    { numero: 3, nome: "BUSTO CENTRAL 4X" },
-    { numero: 3, nome: "ALÇA 2X" },
+    { numero: 3, nome: "BUSTO CENTRAL 4X", circulo: null, seta: null },
+    { numero: 3, nome: "ALÇA 2X", circulo: null, seta: null },
   ],
 });
 if (repetido.success) falhas.push("o schema aceitou duas partes do molde com o mesmo numero");
@@ -133,9 +133,38 @@ if (/^\s*total\w*\s+(Decimal|Float|Int|String|BigInt)/im.test(ler("prisma/schema
   falhas.push("MateriaPrima ganhou coluna de total — o total e derivado");
 }
 
+// 10c. A chamada do desenho. Seta sem circulo nao tem de onde sair, e o
+// corpo chega pela Server Action, nao so pela tela.
+const comParte = (parte: object) => FichaTecnicaSchema.safeParse({ ...completo, partesMolde: [parte] }).success;
+if (comParte({ numero: 1, nome: "ALÇA 2X", circulo: null, seta: { x: 10, y: 10 } })) {
+  falhas.push("o schema aceitou seta sem circulo");
+}
+if (!comParte({ numero: 1, nome: "ALÇA 2X", circulo: { x: 10, y: 10 }, seta: { x: 40, y: 50 } })) {
+  falhas.push("o schema recusou uma chamada completa");
+}
+if (!comParte({ numero: 1, nome: "ALÇA 2X", circulo: null, seta: null })) {
+  falhas.push("o schema exigiu circulo — a legenda vale sem o desenho posicionado");
+}
+for (const fora of [{ x: -1, y: 10 }, { x: 10, y: 101 }]) {
+  if (comParte({ numero: 1, nome: "ALÇA 2X", circulo: fora, seta: null })) {
+    falhas.push(`o schema aceitou circulo fora da caixa: ${JSON.stringify(fora)}`);
+  }
+}
+
+// 10d. A chamada fica sobre um desenho, nao sobre a superficie do sistema:
+// cor de tema a faria sumir no modo noturno e divergir do papel. Hex cru,
+// como a marcacao do croqui ja faz.
+const descritivo = ler("src/components/ficha/folha-descritivo.tsx");
+if (!/const TINTA = HEX_MARCACAO\.vermelho;/.test(descritivo)) {
+  falhas.push("a tinta da chamada saiu do hex cru da marcacao — no escuro ela troca de cor e o papel discorda");
+}
+if (/(stroke|fill)=\{?["`]?(hsl\(var|text-|bg-)/.test(descritivo)) {
+  falhas.push("a chamada usa token de tema para pintar sobre o desenho");
+}
+
 // 11. Linha em branco e defeito, nao rascunho silencioso: ela vira pendencia
 // em vez de chegar vazia na faccao.
-if (pendencias({ ...completo, partesMolde: [...completo.partesMolde, { numero: 99, nome: "" }] }).length === 0) {
+if (pendencias({ ...completo, partesMolde: [...completo.partesMolde, { numero: 99, nome: "", circulo: null, seta: null }] }).length === 0) {
   falhas.push("parte do molde em branco nao vira pendencia");
 }
 

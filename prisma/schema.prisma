@@ -74,6 +74,12 @@ model ParteMolde {
   // tecnico. Renumerar aqui faz a legenda apontar para a peca errada.
   numero          Int
   nome            String
+  // A chamada sobre o desenho, em % da caixa. Quatro colunas e nao um Json:
+  // sao quatro numeros de forma fixa, e coluna deixa o banco conferir.
+  circuloX        Float?
+  circuloY        Float?
+  setaX           Float?
+  setaY           Float?
 
   @@id([fichaReferencia, numero])
 }

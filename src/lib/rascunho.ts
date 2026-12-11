@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { CAMINHO_CROQUI, MARCACAO_PADRAO, type FichaTecnica, type Marcacao } from "@/lib/ficha";
+import {
+  CAMINHO_CROQUI,
+  MARCACAO_PADRAO,
+  MATERIA_PRIMA_VAZIA,
+  PARTE_MOLDE_VAZIA,
+  tecidoVazio,
+  type FichaTecnica,
+  type Marcacao,
+} from "@/lib/ficha";
 import { formatarGrade } from "@/lib/format";
 
 // Prefixo antigo mantido no rename: trocar orfanaria todo rascunho ja gravado
@@ -89,6 +97,12 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     // Rascunho gravado antes de existir marcacao no croqui, ou antes dela ter
     // texto e cor: sem completar, o schema recusaria o que a pessoa ja criou.
     o.ficha.marcacoes = (o.ficha.marcacoes ?? []).map((m) => ({ ...MARCACAO_PADRAO, ...m }) as Marcacao);
+    // O mesmo um nivel abaixo: a mescla de topo troca a lista inteira ou
+    // mantem a antiga, mas nao alcanca dentro dela. Item gravado antes de um
+    // campo existir chega sem ele e derruba a tela no primeiro uso.
+    o.ficha.tecidos = (o.ficha.tecidos ?? []).map((t) => ({ ...tecidoVazio(), ...t }));
+    o.ficha.partesMolde = (o.ficha.partesMolde ?? []).map((pm) => ({ ...PARTE_MOLDE_VAZIA, ...pm }));
+    o.ficha.materiasPrimas = (o.ficha.materiasPrimas ?? []).map((m) => ({ ...MATERIA_PRIMA_VAZIA, ...m }));
     // Rascunho gravado quando o croqui era data URL no proprio rascunho: a
     // imagem nao existe em disco e o schema a recusaria, travando o salvar
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar

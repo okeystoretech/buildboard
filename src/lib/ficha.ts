@@ -66,10 +66,25 @@ export const MarcacaoSchema = z.discriminatedUnion("tipo", [
 // Uma parte do molde. O numero nao e a ordem na lista: e a chamada desenhada
 // sobre a peca no desenho tecnico, e e por ele que a costureira liga a legenda
 // ao recorte. Mudar o numero muda o que o desenho diz.
-export const ParteMoldeSchema = z.object({
-  numero: z.number().int().positive("A chamada do molde comeca em 1"),
-  nome: texto,
-});
+// Onde a chamada fica sobre o desenho, em % da caixa — a mesma unidade da
+// marcacao do croqui, para a anotacao cair no mesmo ponto na tela e no A4.
+const ponto = z.object({ x: pct, y: pct });
+
+export const ParteMoldeSchema = z
+  .object({
+    numero: z.number().int().positive("A chamada do molde comeca em 1"),
+    nome: texto,
+    // Nulo enquanto ninguem posicionou: a legenda vale sem o circulo, e as
+    // partes que ja existiam nao nascem todas empilhadas num canto.
+    circulo: ponto.nullable(),
+    // Ponta da seta; a cauda e o proprio circulo. Separada do circulo porque
+    // nem toda chamada precisa apontar: peca grande o circulo em cima resolve.
+    seta: ponto.nullable(),
+  })
+  .refine((p) => p.seta === null || p.circulo !== null, {
+    message: "A seta precisa de um círculo de onde sair",
+    path: ["seta"],
+  });
 
 // Uma linha do pre-custo. O total nao e campo: e quantidade vezes valor, e
 // guardar o produto deixaria tres numeros que podem discordar entre si.
@@ -192,7 +207,7 @@ export const FICHA_EXEMPLO: FichaTecnica = {
     "PICK DE ENCAIXE COSTAS",
     "PICK DA TAPETA",
     "PICK DO ZIPER",
-  ].map((nome, i) => ({ numero: i + 1, nome })),
+  ].map((nome, i) => ({ numero: i + 1, nome, circulo: null, seta: null })),
   molde: null,
   // As dez linhas do pre-custo da planilha. FENDI e TULE DELICATO sao os dois
   // tecidos da aba 1, mas com quantidade maior que o consumo (1,83 contra
@@ -274,6 +289,12 @@ export function interpretarDecimal(texto: string): number {
 }
 
 export const tecidoVazio = (): Tecido => ({ nome: "", composicao: "", larguraM: 0, consumoM: 0 });
+
+// Itens vazios das outras listas. Servem de molde para completar rascunho
+// gravado por uma versao anterior: a mescla de topo nao alcanca dentro de um
+// array, e item sem os campos novos derruba a tela do mesmo jeito.
+export const PARTE_MOLDE_VAZIA: ParteMolde = { numero: 0, nome: "", circulo: null, seta: null };
+export const MATERIA_PRIMA_VAZIA: MateriaPrima = { nome: "", quantidade: 0, valor: 0 };
 
 // Dois tecidos por folha, e os que sobram vao para a proxima. Espremer um
 // terceiro na mesma folha encolhia o croqui e as alteracoes para todo mundo,

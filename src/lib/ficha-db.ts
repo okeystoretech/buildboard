@@ -34,7 +34,16 @@ export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
     tecidos: { create: f.tecidos.map((t, ordem) => ({ ordem, ...t })) },
     // numero vem da parte, nao do indice: e a chamada do desenho, e uma
     // lista sem a parte 7 continua tendo a parte 8.
-    partesMolde: { create: f.partesMolde.map((pm) => ({ numero: pm.numero, nome: pm.nome })) },
+    partesMolde: {
+      create: f.partesMolde.map((pm) => ({
+        numero: pm.numero,
+        nome: pm.nome,
+        circuloX: pm.circulo?.x ?? null,
+        circuloY: pm.circulo?.y ?? null,
+        setaX: pm.seta?.x ?? null,
+        setaY: pm.seta?.y ?? null,
+      })),
+    },
     materiasPrimas: { create: f.materiasPrimas.map((m, ordem) => ({ ordem, ...m })) },
   };
 }
@@ -71,7 +80,12 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
       .map(({ nome, composicao, larguraM, consumoM }) => ({ nome, composicao, larguraM, consumoM })),
     partesMolde: [...l.partesMolde]
       .sort((a, b) => a.numero - b.numero)
-      .map(({ numero, nome }) => ({ numero, nome })),
+      .map((pm) => ({
+        numero: pm.numero,
+        nome: pm.nome,
+        circulo: pm.circuloX === null || pm.circuloY === null ? null : { x: pm.circuloX, y: pm.circuloY },
+        seta: pm.setaX === null || pm.setaY === null ? null : { x: pm.setaX, y: pm.setaY },
+      })),
     // toNumber porque a coluna e Decimal: exata no banco, number no dominio,
     // onde a conta e multiplicar e somar dez linhas.
     materiasPrimas: [...l.materiasPrimas]
