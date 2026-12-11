@@ -10,6 +10,12 @@ const texto = z.string().trim().min(1, "Campo obrigatorio da ficha");
 // nao pixel: a anotacao acompanha a imagem em qualquer largura de tela e no A4.
 const pct = z.number().min(0).max(100);
 
+// O url do croqui vai direto para o src de uma <img>. Restringi-lo ao formato
+// da rota propria e o que impede qualquer valor vindo do cliente — data:,
+// javascript:, endereco de terceiro — de chegar ao atributo. O nome e o
+// sha256 do conteudo, escrito por salvarCroqui.
+export const CAMINHO_CROQUI = /^\/croqui\/[0-9a-f]{64}\.webp$/;
+
 export const CORES_MARCACAO = ["vermelho", "azul", "verde", "preto", "branco"] as const;
 export const TAMANHOS_MARCACAO = ["p", "m", "g"] as const;
 export type CorMarcacao = (typeof CORES_MARCACAO)[number];
@@ -68,7 +74,9 @@ export const FichaTecnicaSchema = z
     tamanhoPiloto: texto,
     dataPilotagem: z.date().nullable(),
     dataProva: z.date().nullable(),
-    croqui: z.object({ url: texto, alt: texto }).nullable(),
+    croqui: z
+      .object({ url: z.string().regex(CAMINHO_CROQUI, "O croqui precisa ser um arquivo enviado ao sistema"), alt: texto })
+      .nullable(),
     marcacoes: z.array(MarcacaoSchema),
     tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo

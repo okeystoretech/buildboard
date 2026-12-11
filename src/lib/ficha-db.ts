@@ -75,11 +75,13 @@ export async function acharFicha(referencia: string): Promise<FichaTecnica | nul
   return l === null ? null : daBase(l);
 }
 
-// So referencia e descricao: o card nao mostra mais nada, e a imagem continua
-// vindo do rascunho no navegador ate o croqui ter lugar em disco.
-export function listarResumos(): Promise<{ referencia: string; descricao: string }[]> {
+// O card mostra referencia, descricao e o croqui — que agora vem do banco
+// como caminho, e nao mais do localStorage de cada navegador.
+export function listarResumos(): Promise<
+  { referencia: string; descricao: string; croquiUrl: string | null; croquiAlt: string | null }[]
+> {
   return prisma.ficha.findMany({
-    select: { referencia: true, descricao: true },
+    select: { referencia: true, descricao: true, croquiUrl: true, croquiAlt: true },
     orderBy: { atualizadaEm: "desc" },
   });
 }
@@ -105,14 +107,9 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
     };
   }
 
+  // O croqui entra como caminho. O schema so aceita o formato da rota
+  // propria, entao nao ha data URL nem endereco de terceiro para filtrar aqui.
   const { tecidos, ...campos } = paraBanco(r.data);
-  // shortcut: o croqui fica de fora da gravacao e continua no localStorage, a
-  // trocar quando o item 9 lhe der lugar em disco. Gravar o data URL aqui
-  // poria a imagem como blob no banco, que e justamente o proibido.
-  // undefined e nao null de proposito: no create o Postgres aplica o default,
-  // e no update o Prisma nao encosta na coluna.
-  campos.croquiUrl = undefined;
-  campos.croquiAlt = undefined;
 
   try {
     if (referenciaOriginal === null) {

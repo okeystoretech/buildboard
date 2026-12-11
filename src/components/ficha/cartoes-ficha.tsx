@@ -9,12 +9,16 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { filtrarFichas, paginar, totalDePaginas } from "@/lib/busca";
 import { textoOuTraco } from "@/lib/format";
-import { useCroquisDosRascunhos } from "@/lib/rascunho";
 
-export type ResumoFicha = { readonly referencia: string; readonly descricao: string };
+export type ResumoFicha = {
+  readonly referencia: string;
+  readonly descricao: string;
+  readonly croquiUrl: string | null;
+  readonly croquiAlt: string | null;
+};
 
-// Cliente por um motivo so: a imagem da peca esta no rascunho do navegador,
-// que o servidor nao ve. O resto do card e dado estatico vindo da pagina.
+// Cliente por causa da busca e da paginacao. O croqui deixou de ser lido do
+// localStorage: agora e caminho em disco e vem da pagina junto com o resto.
 export function CartoesFicha({ fichas }: { fichas: readonly ResumoFicha[] }) {
   const { termo } = useBusca();
   const [pagina, setPagina] = useState(1);
@@ -25,7 +29,6 @@ export function CartoesFicha({ fichas }: { fichas: readonly ResumoFicha[] }) {
   // que sobrou da busca anterior anunciaria "3 de 1" com a tela vazia.
   const atual = Math.min(pagina, paginas);
   const visiveis = paginar(encontradas, atual);
-  const croquis = useCroquisDosRascunhos(visiveis.map((f) => `ficha:${f.referencia}`));
 
   if (encontradas.length === 0) {
     return (
@@ -43,8 +46,7 @@ export function CartoesFicha({ fichas }: { fichas: readonly ResumoFicha[] }) {
       {/* Cinco por linha e o limite: a sexta coluna deixaria o croqui pequeno
           demais para reconhecer a peca, que e para isso que o card existe. */}
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-gutter-md">
-        {visiveis.map((ficha, i) => {
-          const croqui = croquis[i];
+        {visiveis.map((ficha) => {
           return (
             <li key={ficha.referencia} className="flex">
               <Link
@@ -54,11 +56,11 @@ export function CartoesFicha({ fichas }: { fichas: readonly ResumoFicha[] }) {
                 <Card className="h-full p-0 overflow-hidden flex flex-col hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
                   {/* object-contain, nao cover: croqui e desenho, cortar a peca
                       pela metade tira justamente o que se quer reconhecer. */}
-                  {croqui ? (
+                  {ficha.croquiUrl !== null ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={croqui.url}
-                      alt={croqui.alt}
+                      src={ficha.croquiUrl}
+                      alt={ficha.croquiAlt ?? "Croqui anexado"}
                       className="aspect-[3/4] w-full object-contain bg-surface-container-low"
                     />
                   ) : (

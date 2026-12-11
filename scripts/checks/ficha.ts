@@ -26,7 +26,7 @@ import {
 } from "@/lib/ficha";
 import { MARCAS, marcaPorSlug } from "@/lib/marcas";
 import { textosIniciais, textosSemTecido } from "@/lib/rascunho";
-import { altDoArquivo, dimensoesReduzidas, ehImagem } from "@/lib/imagem";
+import { altDoArquivo, ehImagem } from "@/lib/imagem";
 
 const falhas: string[] = [];
 let recusadas = 0;
@@ -218,10 +218,8 @@ if (new Set(abas.map((a) => a.id)).size !== abas.length) falhas.push("id de aba 
 for (const a of abas) if (a.nome.trim() === "") falhas.push(`aba ${a.id} sem nome para o dialogo mostrar`);
 
 // Croqui vira data URL no rascunho: sem reduzir, foto de celular estoura a cota.
-if (dimensoesReduzidas(4000, 3000).largura !== 1400) falhas.push("dimensoesReduzidas nao limitou o lado maior");
-if (dimensoesReduzidas(4000, 3000).altura !== 1050) falhas.push("dimensoesReduzidas nao manteve a proporcao");
-if (dimensoesReduzidas(300, 200).largura !== 300) falhas.push("dimensoesReduzidas ampliou imagem pequena");
-if (dimensoesReduzidas(0, 0).largura !== 0) falhas.push("dimensoesReduzidas dividiu por zero");
+// Redimensionar virou trabalho do sharp no servidor; quem prova e o portao
+// do croqui, contra imagem de verdade em vez de uma conta reimplementada.
 if (ehImagem("application/pdf")) falhas.push("ehImagem aceitou PDF no croqui");
 if (!ehImagem("image/webp")) falhas.push("ehImagem recusou webp");
 if (altDoArquivo("vestido_flacon.png") !== "Croqui vestido flacon") falhas.push(`altDoArquivo: ${altDoArquivo("vestido_flacon.png")}`);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { MARCACAO_PADRAO, type FichaTecnica, type Marcacao } from "@/lib/ficha";
+import { CAMINHO_CROQUI, MARCACAO_PADRAO, type FichaTecnica, type Marcacao } from "@/lib/ficha";
 import { formatarGrade } from "@/lib/format";
 
 // Prefixo antigo mantido no rename: trocar orfanaria todo rascunho ja gravado
@@ -43,17 +43,10 @@ export function textosSemTecido(
 }
 
 const ouvintes = new Set<() => void>();
-// Contador de gravacoes: e o que faz a lista de fichas buscar a imagem nova.
-// Sem ele, outra aba avisaria e o snapshot continuaria igual.
-let versao = 0;
-
 function assinar(aviso: () => void) {
   ouvintes.add(aviso);
   // Outra aba editando a mesma ficha tambem conta.
-  const externo = () => {
-    versao++;
-    aviso();
-  };
+  const externo = () => aviso();
   window.addEventListener("storage", externo);
   return () => {
     ouvintes.delete(aviso);
@@ -82,6 +75,11 @@ function reviver(bruto: string): Rascunho | null {
     // Rascunho gravado antes de existir marcacao no croqui, ou antes dela ter
     // texto e cor: sem completar, o schema recusaria o que a pessoa ja criou.
     o.ficha.marcacoes = (o.ficha.marcacoes ?? []).map((m) => ({ ...MARCACAO_PADRAO, ...m }) as Marcacao);
+    // Rascunho gravado quando o croqui era data URL no proprio rascunho: a
+    // imagem nao existe em disco e o schema a recusaria, travando o salvar
+    // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar
+    // de novo, agora para valer.
+    if (o.ficha.croqui !== null && !CAMINHO_CROQUI.test(o.ficha.croqui?.url ?? "")) o.ficha.croqui = null;
     return { ficha: o.ficha, textos: o.textos ?? {} };
   } catch {
     // Rascunho corrompido nao pode derrubar a pagina: perde-se o rascunho,
@@ -113,7 +111,6 @@ export function useRascunho(chave: string, fichaInicial: FichaTecnica) {
       } catch {
         // Cota cheia: nada a fazer alem de nao quebrar.
       }
-      versao++;
       for (const aviso of ouvintes) aviso();
     },
     [chave],
@@ -127,23 +124,6 @@ export function useRascunho(chave: string, fichaInicial: FichaTecnica) {
   return [rascunho, atualizar] as const;
 }
 
-// So o croqui, sem montar o rascunho inteiro: o card da lista quer a imagem e
-// nada mais. Rascunho inexistente ou corrompido devolve null, nao erro.
-export function croquiDoRascunho(chave: string): FichaTecnica["croqui"] {
-  const bruto = ler(chave);
-  return bruto === null ? null : (reviver(bruto)?.ficha.croqui ?? null);
-}
-
-export function useCroquisDosRascunhos(chaves: readonly string[]): FichaTecnica["croqui"][] {
-  const versaoLida = useSyncExternalStore(
-    assinar,
-    () => versao,
-    // -1 marca a hidratacao: ainda sem localStorage, igual ao que o servidor
-    // mandou. Ler storage antes disso daria divergencia de hidratacao.
-    () => -1,
-  );
-  return chaves.map((chave) => (versaoLida < 0 ? null : croquiDoRascunho(chave)));
-}
 
 // Chamado so depois de gravar ficha nova: sem isto o rascunho da marca fica no
 // navegador e a proxima ficha daquela marca abriria com a anterior dentro.
@@ -153,6 +133,5 @@ export function limparRascunho(chave: string) {
   } catch {
     // Storage bloqueado: nao ha rascunho para limpar.
   }
-  versao++;
   for (const aviso of ouvintes) aviso();
 }

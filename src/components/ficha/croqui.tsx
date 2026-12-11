@@ -18,7 +18,8 @@ import {
   type ModoArraste,
   type TamanhoMarcacao,
 } from "@/lib/ficha";
-import { lerCroqui, primeiraImagem } from "@/lib/imagem";
+import { enviarCroqui } from "@/lib/acoes-croqui";
+import { altDoArquivo, primeiraImagem } from "@/lib/imagem";
 import { cn } from "@/lib/utils";
 
 type Imagem = { url: string; alt: string } | null;
@@ -50,17 +51,27 @@ export function Croqui({
   const [selecionada, setSelecionada] = useState<number | null>(null);
   const [sobrevoando, setSobrevoando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
   async function receber(arquivo: File | null) {
     if (arquivo === null) {
       setErro("Só imagem entra no croqui (PNG, JPG ou WEBP).");
       return;
     }
+    // A imagem sobe inteira e o servidor devolve o caminho em disco. Sem o
+    // estado de envio a pessoa nao ve nada acontecer e anexa de novo.
+    setEnviando(true);
+    setErro(null);
     try {
-      aoTrocarImagem(await lerCroqui(arquivo));
-      setErro(null);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível ler a imagem.");
+      const dados = new FormData();
+      dados.append("croqui", arquivo);
+      const r = await enviarCroqui(dados);
+      if (!r.ok) setErro(r.erro);
+      else aoTrocarImagem({ url: r.url, alt: altDoArquivo(arquivo.name) });
+    } catch {
+      setErro("Não foi possível enviar a imagem para o servidor.");
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -456,6 +467,15 @@ export function Croqui({
             Remover
           </Button>
         </div>
+      )}
+
+      {!enviando ? null : (
+        <p
+          role="status"
+          className="nao-imprime border-t border-outline-variant bg-secondary-container text-on-secondary-container px-gutter-sm py-2 font-body text-body-sm"
+        >
+          Enviando o croqui…
+        </p>
       )}
 
       {erro === null ? null : (
