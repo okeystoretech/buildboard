@@ -49,6 +49,7 @@ export function FolhaDescritivo({
         aba="Descritivo do Molde"
         descricao={f.descricao}
         referencia={f.referencia}
+        identificaNoPapel
       />
 
       {/* Mesma divisao da planilha: a legenda estreita a esquerda e o desenho

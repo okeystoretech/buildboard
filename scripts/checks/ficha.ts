@@ -7,7 +7,7 @@ import {
   MarcacaoSchema,
   FICHA_EXEMPLO,
   interpretarGrade,
-  interpretarMetros,
+  interpretarDecimal,
   ABAS_FICHA,
   CORES_MARCACAO,
   ESCALA_MARCACAO,
@@ -25,7 +25,7 @@ import {
   tituloAlteracao,
 } from "@/lib/ficha";
 import { MARCAS, marcaPorSlug } from "@/lib/marcas";
-import { textosIniciais, textosSemTecido } from "@/lib/rascunho";
+import { reviver, textosIniciais, textosSemTecido } from "@/lib/rascunho";
 import { altDoArquivo, ehImagem } from "@/lib/imagem";
 
 const falhas: string[] = [];
@@ -96,11 +96,11 @@ if (grade("36/") !== "36") falhas.push(`grade incompleta: ${grade("36/")}`);
 if (grade("") !== "") falhas.push("grade vazia devia dar lista vazia");
 
 // Metragem em pt-BR entra com virgula; sem isso o consumo do lote sai zerado.
-if (interpretarMetros("1,44") !== 1.44) falhas.push(`metros virgula: ${interpretarMetros("1,44")}`);
-if (interpretarMetros("1.44") !== 1.44) falhas.push(`metros ponto: ${interpretarMetros("1.44")}`);
-if (interpretarMetros(" 0,3 ") !== 0.3) falhas.push(`metros com espaco: ${interpretarMetros(" 0,3 ")}`);
-if (interpretarMetros("abc") !== 0) falhas.push("metros invalido devia dar 0");
-if (interpretarMetros("-2") !== 0) falhas.push("metragem negativa devia dar 0");
+if (interpretarDecimal("1,44") !== 1.44) falhas.push(`metros virgula: ${interpretarDecimal("1,44")}`);
+if (interpretarDecimal("1.44") !== 1.44) falhas.push(`metros ponto: ${interpretarDecimal("1.44")}`);
+if (interpretarDecimal(" 0,3 ") !== 0.3) falhas.push(`metros com espaco: ${interpretarDecimal(" 0,3 ")}`);
+if (interpretarDecimal("abc") !== 0) falhas.push("metros invalido devia dar 0");
+if (interpretarDecimal("-2") !== 0) falhas.push("metragem negativa devia dar 0");
 
 // A marca vem da URL: so as cadastradas abrem ficha, e o slug e a chave da
 // rota — dois slugs iguais fariam /nova/<slug> abrir a marca errada.
@@ -243,6 +243,59 @@ for (const n of [0, 1, 2, 3, 4, 7, 10]) {
   }
 }
 
+// A tela le o texto digitado, nao o numero da ficha: sem semear os textos, uma
+// ficha vinda do banco abre com as colunas numericas em branco, e o primeiro
+// Salvar grava zero por cima do que estava la. A ida e volta tambem pega
+// semeadura com ponto no lugar da virgula.
+const voltaIgual = (chave: string, n: number) => {
+  const t = textos[chave];
+  if (t === undefined || t === "") {
+    falhas.push(`${chave}: sem texto inicial — o campo abriria em branco com dado no banco`);
+    return;
+  }
+  if (interpretarDecimal(t) !== n) {
+    falhas.push(`${chave}: o texto "${t}" volta como ${interpretarDecimal(t)}, nao ${n}`);
+  }
+};
+FICHA_EXEMPLO.tecidos.forEach((t, i) => {
+  voltaIgual(`tecido${i}.largura`, t.larguraM);
+  voltaIgual(`tecido${i}.consumo`, t.consumoM);
+});
+FICHA_EXEMPLO.materiasPrimas.forEach((m, i) => {
+  voltaIgual(`materia${i}.quantidade`, m.quantidade);
+  voltaIgual(`materia${i}.valor`, m.valor);
+});
+
+// Rascunho gravado por uma versao anterior do sistema, sem os campos que
+// vieram depois. Sem completar pela ficha do servidor, a tela quebra no
+// primeiro .length de um array que ainda nao existia quando ele foi gravado —
+// e o que a pessoa ve e uma pagina em branco, sem rascunho e sem explicacao.
+const deOntem = JSON.stringify({
+  ficha: { referencia: "2922026", descricao: "Vestido Flacon", tecidos: [] },
+  textos: { grade: "36/38" },
+});
+const revivido = reviver(deOntem, FICHA_EXEMPLO);
+if (revivido === null) {
+  falhas.push("rascunho de versao anterior foi descartado inteiro");
+} else {
+  for (const chave of Object.keys(FICHA_EXEMPLO) as (keyof typeof FICHA_EXEMPLO)[]) {
+    if (revivido.ficha[chave] === undefined) {
+      falhas.push(`rascunho antigo revive sem ${String(chave)} — a tela quebra no primeiro uso do campo`);
+    }
+  }
+  // O que a pessoa digitou continua sendo dela: completar nao e sobrescrever.
+  if (revivido.ficha.referencia !== "2922026") falhas.push("o rascunho antigo perdeu o que estava digitado");
+  if (revivido.ficha.tecidos.length !== 0) falhas.push("o rascunho antigo teve a lista vazia trocada pela do exemplo");
+  // E os textos junto: sem eles a coluna numerica abre vazia mostrando o
+  // placeholder, que se le como valor preenchido e nao e.
+  revivido.ficha.materiasPrimas.forEach((m, i) => {
+    if (m.valor > 0 && (revivido.textos[`materia${i}.valor`] ?? "") === "") {
+      falhas.push(`rascunho antigo revive sem o texto de materia${i}.valor — a coluna abre no placeholder`);
+    }
+  });
+  if (revivido.textos.grade !== "36/38") falhas.push("o rascunho antigo perdeu a grade que estava digitada");
+}
+
 if (falhas.length) {
   console.error(`ficha: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
@@ -250,6 +303,6 @@ if (falhas.length) {
 }
 const campos = Object.keys(FICHA_EXEMPLO).length;
 console.log(
-  `ficha: ${campos} campos na aba 1, exemplo valido, schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa.`,
+  `ficha: ${campos} campos na aba 1, exemplo valido, schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa, numeros voltam do texto inteiros, rascunho de versao anterior revive inteiro.`,
 );
 process.exit(0);

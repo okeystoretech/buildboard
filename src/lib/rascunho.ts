@@ -15,11 +15,19 @@ const PREFIXO = "atelierflow:ficha:";
 export type Rascunho = { ficha: FichaTecnica; textos: Record<string, string> };
 
 export function textosIniciais(f: FichaTecnica): Record<string, string> {
-  const metro = (n: number) => (n === 0 ? "" : String(n).replace(".", ","));
+  // Zero vira campo vazio, nao "0": numero que ninguem digitou nao deve
+  // aparecer escrito na folha.
+  const comVirgula = (n: number) => (n === 0 ? "" : String(n).replace(".", ","));
   const t: Record<string, string> = { grade: f.grade.length === 0 ? "" : formatarGrade(f.grade) };
   f.tecidos.forEach((tecido, i) => {
-    t[`tecido${i}.largura`] = metro(tecido.larguraM);
-    t[`tecido${i}.consumo`] = metro(tecido.consumoM);
+    t[`tecido${i}.largura`] = comVirgula(tecido.larguraM);
+    t[`tecido${i}.consumo`] = comVirgula(tecido.consumoM);
+  });
+  // Sem isto, a ficha vinda do banco abre com as colunas de numero em branco:
+  // a tela le o texto digitado, nao o numero, e o texto nasce vazio.
+  f.materiasPrimas.forEach((materia, i) => {
+    t[`materia${i}.quantidade`] = comVirgula(materia.quantidade);
+    t[`materia${i}.valor`] = comVirgula(materia.valor);
   });
   return t;
 }
@@ -63,10 +71,16 @@ function ler(chave: string): string | null {
   }
 }
 
-function reviver(bruto: string): Rascunho | null {
+// `base` e a ficha que o servidor mandou. Rascunho gravado por uma versao
+// anterior nao tem os campos que vieram depois, e a tela quebra no primeiro
+// .length de um array que ainda nao existia — tela branca, rascunho perdido,
+// e nada na interface explicando. Completar pela base fecha a classe inteira:
+// campo novo no schema nao exige lembrar de uma linha aqui.
+export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
   try {
     const o = JSON.parse(bruto) as Rascunho;
-    if (typeof o !== "object" || o === null || typeof o.ficha !== "object") return null;
+    if (typeof o !== "object" || o === null || typeof o.ficha !== "object" || o.ficha === null) return null;
+    o.ficha = { ...base, ...o.ficha };
     // Date nao sobrevive ao JSON: volta como string ISO.
     for (const campo of ["dataPilotagem", "dataProva"] as const) {
       const v = o.ficha[campo] as unknown;
@@ -80,7 +94,11 @@ function reviver(bruto: string): Rascunho | null {
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar
     // de novo, agora para valer.
     if (o.ficha.croqui !== null && !CAMINHO_CROQUI.test(o.ficha.croqui?.url ?? "")) o.ficha.croqui = null;
-    return { ficha: o.ficha, textos: o.textos ?? {} };
+    // Os textos tambem: a tela le o que foi digitado, nao o numero da ficha,
+    // e um rascunho sem as chaves novas abre os campos vazios — mostrando o
+    // placeholder, que parece dado preenchido e nao e. O digitado ganha do
+    // semeado, inclusive campo que a pessoa apagou de proposito.
+    return { ficha: o.ficha, textos: { ...textosIniciais(o.ficha), ...(o.textos ?? {}) } };
   } catch {
     // Rascunho corrompido nao pode derrubar a pagina: perde-se o rascunho,
     // nao o acesso a ficha.
@@ -102,7 +120,7 @@ export function useRascunho(chave: string, fichaInicial: FichaTecnica) {
     () => null,
   );
 
-  const rascunho = useMemo(() => (bruto === null ? inicial : (reviver(bruto) ?? inicial)), [bruto, inicial]);
+  const rascunho = useMemo(() => (bruto === null ? inicial : (reviver(bruto, inicial.ficha) ?? inicial)), [bruto, inicial]);
 
   const gravar = useCallback(
     (proximo: Rascunho) => {

@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   interpretarGrade,
-  interpretarMetros,
+  interpretarDecimal,
   TECIDOS_POR_FOLHA,
   tecidosEmFolhas,
   tecidoVazio,
@@ -73,7 +73,7 @@ export function FolhaPrototipo({
       ficha: {
         ...a.ficha,
         tecidos: a.ficha.tecidos.map((t, j) =>
-          j === i ? { ...t, [campo]: interpretarMetros(v) } : t,
+          j === i ? { ...t, [campo]: interpretarDecimal(v) } : t,
         ),
       },
     }));

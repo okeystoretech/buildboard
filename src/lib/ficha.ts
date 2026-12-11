@@ -71,6 +71,18 @@ export const ParteMoldeSchema = z.object({
   nome: texto,
 });
 
+// Uma linha do pre-custo. O total nao e campo: e quantidade vezes valor, e
+// guardar o produto deixaria tres numeros que podem discordar entre si.
+// Zero e aceito nos dois numeros de proposito: a lista nasce com os materiais
+// e os precos chegam depois, conforme as cotacoes. Quem diz que falta preco e
+// a cor da aba, nao um erro que travaria a ficha inteira — o nome, esse sim,
+// e obrigatorio: linha sem nome nao diz do que e o custo.
+export const MateriaPrimaSchema = z.object({
+  nome: texto,
+  quantidade: z.number().min(0, "Quantidade nao pode ser negativa"),
+  valor: z.number().min(0, "Valor nao pode ser negativo"),
+});
+
 export const TecidoSchema = z.object({
   nome: texto,
   composicao: texto,
@@ -100,6 +112,8 @@ export const FichaTecnicaSchema = z
     // digitar o molde. Quem decide se a aba 2 esta pronta e completudeDaAba.
     partesMolde: z.array(ParteMoldeSchema),
     molde: imagem.nullable(),
+    // Aba 3. Mesma regra: vazio e valido, cada aba fecha sozinha.
+    materiasPrimas: z.array(MateriaPrimaSchema),
     tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
     // para o dia em que a anotacao virar digital.
@@ -121,6 +135,7 @@ export const FichaTecnicaSchema = z
 export type Marcacao = z.infer<typeof MarcacaoSchema>;
 export type Tecido = z.infer<typeof TecidoSchema>;
 export type ParteMolde = z.infer<typeof ParteMoldeSchema>;
+export type MateriaPrima = z.infer<typeof MateriaPrimaSchema>;
 export type FichaTecnica = z.infer<typeof FichaTecnicaSchema>;
 
 export function tituloAlteracao(indice: number): string {
@@ -179,6 +194,22 @@ export const FICHA_EXEMPLO: FichaTecnica = {
     "PICK DO ZIPER",
   ].map((nome, i) => ({ numero: i + 1, nome })),
   molde: null,
+  // As dez linhas do pre-custo da planilha. FENDI e TULE DELICATO sao os dois
+  // tecidos da aba 1, mas com quantidade maior que o consumo (1,83 contra
+  // 1,68): o pre-custo ja conta a perda do encaixe. Por isso uma aba nao
+  // deriva da outra, e digitar as duas e o certo, nao duplicacao.
+  materiasPrimas: [
+    { nome: "FENDI", quantidade: 1.83, valor: 24 },
+    { nome: "TULE DELICATO", quantidade: 0.45, valor: 12 },
+    { nome: "PERLON", quantidade: 1.74, valor: 8 },
+    { nome: "ZÍPER COMUM", quantidade: 1, valor: 3 },
+    { nome: "ETIQ. + SACO", quantidade: 1, valor: 1.25 },
+    { nome: "LINHA", quantidade: 1, valor: 1.5 },
+    { nome: "COSTURA", quantidade: 1, valor: 22 },
+    { nome: "ATRIBUTOS", quantidade: 1, valor: 1 },
+    { nome: "ELASTEX", quantidade: 0.3, valor: 0.03 },
+    { nome: "FITILHO", quantidade: 0.7, valor: 1.82 },
+  ],
 };
 
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
@@ -203,6 +234,7 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
   partesMolde: [],
   molde: null,
+  materiasPrimas: [],
 };
 
 // Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
@@ -222,6 +254,7 @@ export const ROTULOS: Record<string, string> = {
   tecidos: "Tecidos",
   partesMolde: "Partes do molde",
   molde: "Desenho do molde",
+  materiasPrimas: "Matérias-primas",
 };
 
 // "36/38/40", "36 / 38 / 40" e "36,38,40" dao a mesma grade: quem digita vem
@@ -233,9 +266,9 @@ export function interpretarGrade(texto: string): string[] {
     .filter((t) => t !== "");
 }
 
-// Metragem em pt-BR entra com virgula. Sem isto, "1,44" vira NaN e o consumo
-// do lote sai zerado.
-export function interpretarMetros(texto: string): number {
+// Numero em pt-BR entra com virgula — metragem, quantidade, preco. Sem isto,
+// "1,44" vira NaN e o consumo do lote sai zerado.
+export function interpretarDecimal(texto: string): number {
   const n = Number(texto.trim().replace(",", "."));
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
@@ -313,6 +346,7 @@ export function marcacaoDegenerada(m: Marcacao): boolean {
 // abas e o dialogo de impressao: aba nova entra aqui, nao nos componentes.
 export const ABAS_FICHA = [
   { id: "prototipo", nome: "Ficha Protótipo" },
+  { id: "pre-custo", nome: "Pré Custo" },
   { id: "descritivo-molde", nome: "Descritivo do Molde" },
 ] as const;
 export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
@@ -356,6 +390,11 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
     case "prototipo":
       if (pendencias(f).length === 0) return "completa";
       return prototipoTocado(f) ? "parcial" : "vazia";
+    case "pre-custo":
+      // Listado sem preco e o meio do caminho de verdade deste trabalho: os
+      // materiais entram todos de uma vez e as cotacoes chegam uma a uma.
+      if (f.materiasPrimas.length === 0) return "vazia";
+      return f.materiasPrimas.every((m) => m.quantidade > 0 && m.valor > 0) ? "completa" : "parcial";
     case "descritivo-molde": {
       // A legenda sem o desenho nao diz a que recorte cada numero se refere, e
       // o desenho sem a legenda tem chamadas sem nome: so os dois juntos fecham.
@@ -375,4 +414,14 @@ export function pendencias(ficha: FichaTecnica): string[] {
     campos.add(ROTULOS[raiz] ?? raiz);
   }
   return [...campos];
+}
+
+// O total da linha e da ficha sao derivados, nunca colunas: tres numeros que
+// podem discordar entre si e pior que uma multiplicacao repetida.
+export function totalDaLinha(m: MateriaPrima): number {
+  return m.quantidade * m.valor;
+}
+
+export function preCustoTotal(materias: readonly MateriaPrima[]): number {
+  return materias.reduce((soma, m) => soma + totalDaLinha(m), 0);
 }

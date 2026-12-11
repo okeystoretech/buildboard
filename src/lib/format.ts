@@ -14,6 +14,15 @@ const percentual = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 // Largura de rolo e consumo sempre com duas casas: "0,3m" na planilha e "0,30 m"
 // aqui, porque meio centimetro por peca vira metro no lote.
 const metros = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Ate tres casas, nao duas: no pre-custo ha linha de R$ 0,009 (30 cm de
+// elastex a 3 centavos) e o total da planilha e 93,273. Arredondar para
+// centavo mudaria o numero que o usuario confere contra a planilha dele.
+const reais = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 3,
+});
 
 const numeroInvalido = (n: unknown): boolean => typeof n !== "number" || !Number.isFinite(n);
 
@@ -46,6 +55,11 @@ export function formatarCodigoOP(n: number | string | null | undefined): string 
 export function formatarMetros(n: number | null | undefined): string {
   if (numeroInvalido(n)) return SEM_VALOR;
   return `${metros.format(n as number)} m`;
+}
+
+export function formatarReais(n: number | null | undefined): string {
+  if (numeroInvalido(n)) return SEM_VALOR;
+  return reais.format(n as number);
 }
 
 export function formatarGrade(tamanhos: readonly string[] | null | undefined): string {

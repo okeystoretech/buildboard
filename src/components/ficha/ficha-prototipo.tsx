@@ -7,6 +7,7 @@ import { ArrowLeft, Save } from "lucide-react";
 import { AbasFicha } from "@/components/ficha/abas";
 import { BotaoImprimir } from "@/components/ficha/botao-imprimir";
 import { FolhaDescritivo } from "@/components/ficha/folha-descritivo";
+import { FolhaPreCusto } from "@/components/ficha/folha-pre-custo";
 import { FolhaPrototipo } from "@/components/ficha/folha-prototipo";
 import { Button, estiloBotao } from "@/components/ui/button";
 import {
@@ -142,6 +143,20 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("prototipo"))}
       >
         <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
+      </div>
+
+      <div
+        id="painel-pre-custo"
+        role="tabpanel"
+        aria-labelledby="aba-pre-custo"
+        style={coresDaMarca}
+        className={cn(
+          "folha flex-col gap-gutter-md print:gap-px",
+          visibilidade("pre-custo"),
+          quebra("pre-custo"),
+        )}
+      >
+        <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
       </div>
 
       <div

@@ -50,11 +50,11 @@ async function main() {
   let lido: LinhaCompleta;
   try {
     await prisma.$transaction(async (tx) => {
-      const { tecidos, partesMolde, ...campos } = paraBanco(MODELO);
-      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde } });
+      const { tecidos, partesMolde, materiasPrimas, ...campos } = paraBanco(MODELO);
+      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas } });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
-        include: { tecidos: { orderBy: { ordem: "asc" } }, partesMolde: true },
+        include: { tecidos: { orderBy: { ordem: "asc" } }, partesMolde: true, materiasPrimas: true },
       });
       throw new Reverter();
     });
@@ -80,6 +80,12 @@ async function main() {
   // Postgres nao promete devolver as linhas na ordem em que entraram.
   conferir("partesMolde", [...lido!.partesMolde].sort((a, b) => a.numero - b.numero)
     .map(({ numero, nome }) => ({ numero, nome })));
+  // Decimal volta como objeto do Prisma, nao number: sem o toNumber a
+  // comparacao acusaria diferenca que nao existe — e, pior, daBase entregaria
+  // um Decimal onde a ficha promete number, e a multiplicacao do total
+  // viraria concatenacao silenciosa.
+  conferir("materiasPrimas", [...lido!.materiasPrimas].sort((a, b) => a.ordem - b.ordem)
+    .map(({ nome, quantidade, valor }) => ({ nome, quantidade: quantidade.toNumber(), valor: valor.toNumber() })));
 
   if (porConferir.size > 0) falhas.push(`campo(s) sem conferencia neste portao: ${[...porConferir].join(", ")}`);
 
@@ -115,7 +121,7 @@ async function main() {
     for (const x of falhas) console.error(`  - ${x}`);
     process.exit(1);
   }
-  console.log(`banco: paraBanco grava e le de volta os ${Object.keys(MODELO).length} campos, ${lido!.tecidos.length} tecidos em ordem e ${lido!.partesMolde.length} partes do molde por numero, sem residuo.`);
+  console.log(`banco: paraBanco grava e le de volta os ${Object.keys(MODELO).length} campos, ${lido!.tecidos.length} tecidos em ordem e ${lido!.partesMolde.length} partes do molde por numero, ${lido!.materiasPrimas.length} materias-primas em ordem, sem residuo.`);
 }
 
 main()

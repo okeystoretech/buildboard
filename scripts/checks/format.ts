@@ -8,6 +8,7 @@ import {
   formatarPercentual,
   formatarQuantidade,
   SEM_VALOR,
+  formatarReais,
 } from "@/lib/format";
 
 const falhas: string[] = [];
@@ -69,6 +70,26 @@ eq("data invalida", formatarData(new Date("nao e data")), SEM_VALOR);
 eq("data null", formatarData(null), SEM_VALOR);
 eq("op null", formatarCodigoOP(null), SEM_VALOR);
 eq("op vazia", formatarCodigoOP("  "), SEM_VALOR);
+
+// Dinheiro em pt-BR, com tres casas no maximo: o pre-custo do usuario tem
+// linha de R$ 0,009 e total de R$ 93,273. Cortar em duas casas mudaria o
+// numero que ele confere contra a planilha dele, e 0,009 viraria R$ 0,01.
+// O separador de milhar e o espaco antes do R$ sao os do Intl pt-BR: compara-
+// se por normalizacao porque o espaco e NBSP, nao espaco comum.
+const reais = (n: number) => formatarReais(n).replace(/\u00A0/g, " ");
+eq("reais inteiro", reais(22), "R$ 22,00");
+eq("reais com centavos", reais(13.92), "R$ 13,92");
+eq("reais sub-centavo", reais(0.009), "R$ 0,009");
+eq("reais total da planilha", reais(93.273), "R$ 93,273");
+eq("reais milhar", reais(1234.5), "R$ 1.234,50");
+eq("reais zero", reais(0), "R$ 0,00");
+for (const [rotulo, valor] of [
+  ["NaN", NaN],
+  ["null", null],
+  ["undefined", undefined],
+] as const) {
+  eq(`reais ${rotulo}`, formatarReais(valor), SEM_VALOR);
+}
 
 if (falhas.length) {
   console.error(`format: ${falhas.length} falha(s)`);

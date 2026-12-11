@@ -44,8 +44,9 @@ model Ficha {
   criadaEm       DateTime  @default(now())
   atualizadaEm   DateTime  @updatedAt
 
-  tecidos     Tecido[]
-  partesMolde ParteMolde[]
+  tecidos        Tecido[]
+  partesMolde    ParteMolde[]
+  materiasPrimas MateriaPrima[]
 }
 
 model Tecido {
@@ -75,4 +76,21 @@ model ParteMolde {
   nome            String
 
   @@id([fichaReferencia, numero])
+}
+
+model MateriaPrima {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  ordem           Int
+  nome            String
+  // Decimal e nao Float, porque isto e dinheiro: 1.82 guardado como double
+  // nao e 1.82, e o pre-custo alimenta decisao de preco. O dominio le como
+  // number — dez linhas de multiplicacao e soma nao chegam perto de errar a
+  // terceira casa — mas a coluna nao pode mentir sobre o que foi digitado.
+  quantidade      Decimal @db.Decimal(12, 4)
+  valor           Decimal @db.Decimal(12, 4)
+
+  // Total nao e coluna: e quantidade * valor. Guardado, viraria um terceiro
+  // numero livre para discordar dos outros dois.
+  @@id([fichaReferencia, ordem])
 }

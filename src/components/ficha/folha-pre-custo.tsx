@@ -1,0 +1,200 @@
+"use client";
+
+import { Plus, X } from "lucide-react";
+import { CabecalhoFolha, ENTRADA, Faixa } from "@/components/ficha/folha";
+import { Button } from "@/components/ui/button";
+import { interpretarDecimal, preCustoTotal, totalDaLinha } from "@/lib/ficha";
+import { formatarReais } from "@/lib/format";
+import type { Rascunho } from "@/lib/rascunho";
+import { cn } from "@/lib/utils";
+
+// Aba 3 da planilha. Tabela de verdade e nao a grade de celulas rotuladas do
+// resto da ficha: aqui sao quatro colunas iguais em dez ou mais linhas, e com
+// rotulo repetido em cada celula a folha nao caberia no A4 — alem de o leitor
+// de tela passar a anunciar "Valor" quarenta vezes em vez de dizer a coluna.
+const CELULA = "border border-outline-variant p-0 align-middle";
+const TITULO = "border border-outline-variant bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface text-left";
+
+export function FolhaPreCusto({
+  rascunho,
+  atualizar,
+}: {
+  rascunho: Rascunho;
+  atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
+}) {
+  const f = rascunho.ficha;
+  const texto = (k: string) => rascunho.textos[k] ?? "";
+
+  const mudarNome = (i: number, v: string) =>
+    atualizar((a) => ({
+      ...a,
+      ficha: {
+        ...a.ficha,
+        materiasPrimas: a.ficha.materiasPrimas.map((m, j) => (j === i ? { ...m, nome: v } : m)),
+      },
+    }));
+
+  // O que foi digitado e o numero interpretado andam juntos: sem guardar o
+  // texto, "1," some da tela no instante em que a pessoa digita a virgula.
+  const mudarNumero = (i: number, campo: "quantidade" | "valor", v: string) =>
+    atualizar((a) => ({
+      ...a,
+      textos: { ...a.textos, [`materia${i}.${campo}`]: v },
+      ficha: {
+        ...a.ficha,
+        materiasPrimas: a.ficha.materiasPrimas.map((m, j) =>
+          j === i ? { ...m, [campo]: interpretarDecimal(v) } : m,
+        ),
+      },
+    }));
+
+  const adicionar = () =>
+    atualizar((a) => ({
+      ...a,
+      ficha: { ...a.ficha, materiasPrimas: [...a.ficha.materiasPrimas, { nome: "", quantidade: 0, valor: 0 }] },
+    }));
+
+  // Os textos das linhas seguintes andam uma casa para tras junto com elas,
+  // senao quem remove a linha 3 ve o que digitou nela reaparecer na 4.
+  const remover = (i: number) =>
+    atualizar((a) => {
+      const textos = { ...a.textos };
+      for (let j = i; j < a.ficha.materiasPrimas.length; j++) {
+        for (const campo of ["quantidade", "valor"] as const) {
+          const seguinte = textos[`materia${j + 1}.${campo}`];
+          if (seguinte === undefined) delete textos[`materia${j}.${campo}`];
+          else textos[`materia${j}.${campo}`] = seguinte;
+        }
+      }
+      return {
+        ...a,
+        textos,
+        ficha: { ...a.ficha, materiasPrimas: a.ficha.materiasPrimas.filter((_, j) => j !== i) },
+      };
+    });
+
+  const total = preCustoTotal(f.materiasPrimas);
+
+  return (
+    <>
+      <CabecalhoFolha
+        marca={f.marca}
+        aba="Pré Custo"
+        descricao={f.descricao}
+        referencia={f.referencia}
+        identificaNoPapel
+      />
+
+      <section className="flex flex-col border border-outline-variant">
+        <Faixa>Matérias-primas</Faixa>
+        {f.materiasPrimas.length === 0 ? (
+          <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+            Nenhuma matéria-prima listada. O total da peça sai da soma destas linhas.
+          </p>
+        ) : (
+          <div className="overflow-x-auto print:overflow-visible">
+            <table className="w-full border-collapse">
+              <caption className="sr-only">
+                Matérias-primas do pré-custo: quantidade, valor unitário e total por linha
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={TITULO}>
+                    Matéria-prima
+                  </th>
+                  <th scope="col" className={cn(TITULO, "w-[9rem]")}>
+                    Quantidade
+                  </th>
+                  <th scope="col" className={cn(TITULO, "w-[9rem]")}>
+                    Valor
+                  </th>
+                  <th scope="col" className={cn(TITULO, "w-[9rem]")}>
+                    Total
+                  </th>
+                  <th scope="col" className="nao-imprime w-10 border border-outline-variant bg-surface-container">
+                    <span className="sr-only">Remover</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {f.materiasPrimas.map((materia, i) => (
+                  <tr key={i}>
+                    <td className={CELULA}>
+                      <input
+                        type="text"
+                        value={materia.nome}
+                        placeholder="PERLON"
+                        aria-label={`Matéria-prima da linha ${i + 1}`}
+                        onChange={(e) => mudarNome(i, e.target.value)}
+                        className={ENTRADA}
+                      />
+                    </td>
+                    <td className={CELULA}>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={texto(`materia${i}.quantidade`)}
+                        placeholder="1,74"
+                        aria-label={`Quantidade da linha ${i + 1}`}
+                        onChange={(e) => mudarNumero(i, "quantidade", e.target.value)}
+                        className={cn(ENTRADA, "text-right tabular-nums")}
+                      />
+                    </td>
+                    <td className={CELULA}>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={texto(`materia${i}.valor`)}
+                        placeholder="8,00"
+                        aria-label={`Valor unitário da linha ${i + 1}, em reais`}
+                        onChange={(e) => mudarNumero(i, "valor", e.target.value)}
+                        className={cn(ENTRADA, "text-right tabular-nums")}
+                      />
+                    </td>
+                    {/* Saida, nao entrada: o total e quantidade vezes valor, e
+                        um input aqui convidaria a digitar por cima da conta. */}
+                    <td className={cn(CELULA, "px-gutter-sm py-2 text-right")}>
+                      <output className="font-body text-body-md text-preenchido tabular-nums">
+                        {formatarReais(totalDaLinha(materia))}
+                      </output>
+                    </td>
+                    <td className="nao-imprime border border-outline-variant text-center">
+                      <Button
+                        variant="icon"
+                        size="icon"
+                        className="w-8 h-8"
+                        onClick={() => remover(i)}
+                        aria-label={`Remover a linha ${i + 1}${materia.nome === "" ? "" : `, ${materia.nome}`}`}
+                      >
+                        <X className="size-[16px]" aria-hidden />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colSpan={3} className={cn(TITULO, "text-right")}>
+                    Pré Custo Total
+                  </th>
+                  <td className={cn(CELULA, "px-gutter-sm py-2 text-right bg-surface-container-lowest")}>
+                    <output className="font-body text-body-md font-semibold text-preenchido tabular-nums">
+                      {formatarReais(total)}
+                    </output>
+                  </td>
+                  <td className="nao-imprime border border-outline-variant" />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+        <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
+          <Button variant="secondary" size="sm" onClick={adicionar}>
+            <Plus className="size-[18px]" aria-hidden />
+            Matéria-prima
+          </Button>
+        </div>
+      </section>
+    </>
+  );
+}

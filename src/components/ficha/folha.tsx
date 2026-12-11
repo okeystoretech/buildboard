@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // devolver a cor do fio, que a regra de fundo branco da impressao apagaria.
 export const GRADE_FIO = "fio gap-px bg-outline-variant";
 
-const ENTRADA =
+export const ENTRADA =
   // O valor preenchido e vermelho, como na planilha de origem: separa na hora o
 // que a pessoa escreveu do que a folha ja trazia impresso.
 "w-full min-w-0 bg-surface-container-lowest px-gutter-sm py-2 min-h-touch font-body text-body-md text-preenchido " +
@@ -150,11 +150,17 @@ export function CabecalhoFolha({
   aba,
   descricao,
   referencia,
+  identificaNoPapel = false,
 }: {
   marca: string;
   aba: string;
   descricao: string;
   referencia: string;
+  // Folha que nao tem os campos de identificacao precisa dize-los no topo: na
+  // faccao as folhas se separam, e folha solta sem referencia nao diz de que
+  // peca fala. A aba 1 ja traz referencia e descricao na primeira linha de
+  // campos, e repetir ali so gastaria altura da pagina.
+  identificaNoPapel?: boolean;
 }) {
   return (
     <Faixa nivel="h1" className="flex flex-col">
@@ -162,6 +168,27 @@ export function CabecalhoFolha({
       <span className="nao-imprime font-body text-label-sm opacity-70">
         {aba} · {textoOuTraco(descricao)} · {textoOuTraco(referencia)}
       </span>
+      {!identificaNoPapel ? null : (
+        <span className="hidden print:block font-body text-label-sm">
+          {aba} · {textoOuTraco(descricao)} · {textoOuTraco(referencia)}
+        </span>
+      )}
     </Faixa>
+  );
+}
+
+// Valor que a folha mostra mas nao edita: o total de uma linha do pre-custo e
+// quantidade vezes valor, e um <input> ali convidaria a digitar por cima de
+// uma conta.
+export function CampoCalculado({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className={cn("grid grid-cols-[minmax(6.5rem,auto)_1fr]", GRADE_FIO)}>
+      <span className="flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface">
+        {rotulo}
+      </span>
+      <output className="flex items-center bg-surface-container-lowest px-gutter-sm py-2 font-body text-body-md text-preenchido tabular-nums">
+        {valor}
+      </output>
+    </div>
   );
 }

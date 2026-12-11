@@ -12,6 +12,8 @@ import {
   RASCUNHO_VAZIO,
   completudeDaAba,
   pendencias,
+  preCustoTotal,
+  totalDaLinha,
   type AbaFicha,
   type Completude,
   type FichaTecnica,
@@ -34,6 +36,13 @@ const completo: FichaTecnica = { ...FICHA_EXEMPLO, croqui: CROQUI, molde: CROQUI
 esperar("prototipo", RASCUNHO_VAZIO, "vazia", "o rascunho recem-criado");
 esperar("prototipo", { ...RASCUNHO_VAZIO, descricao: "Vestido" }, "parcial", "um campo digitado");
 esperar("prototipo", completo, "completa", "a ficha de exemplo inteira");
+
+esperar("pre-custo", { ...completo, materiasPrimas: [] }, "vazia", "nenhuma materia-prima");
+esperar("pre-custo", { ...completo, materiasPrimas: [{ nome: "PERLON", quantidade: 1.74, valor: 0 }] },
+  "parcial", "materia listada sem preco");
+esperar("pre-custo", { ...completo, materiasPrimas: [{ nome: "PERLON", quantidade: 0, valor: 8 }] },
+  "parcial", "preco sem quantidade");
+esperar("pre-custo", completo, "completa", "as dez materias com quantidade e preco");
 
 esperar("descritivo-molde", { ...completo, partesMolde: [], molde: null }, "vazia", "nem partes nem desenho");
 esperar("descritivo-molde", { ...completo, molde: null }, "parcial", "partes sem desenho");
@@ -102,6 +111,28 @@ if (!/print:flex[\s\S]*print:hidden|print:hidden[\s\S]*print:flex/.test(shell)) 
   falhas.push("a visibilidade da folha nao separa tela de impressao");
 }
 
+// 10b. O total da ficha de exemplo tem que bater com a planilha do usuario.
+// E a conta inteira de ponta a ponta: dez linhas, quantidade vezes valor,
+// somadas. A planilha fecha em 93,273 — e 93,27 nao e "quase": significa que
+// alguem arredondou por linha, e o usuario veria um numero diferente do dele.
+const totalExemplo = preCustoTotal(FICHA_EXEMPLO.materiasPrimas);
+if (totalExemplo.toFixed(3) !== "93.273") {
+  falhas.push(`o pre-custo da ficha de exemplo deu ${totalExemplo.toFixed(3)}, a planilha fecha em 93,273`);
+}
+// Linha de menos de um centavo existe de verdade (30 cm de elastex a R$ 0,03)
+// e nao pode virar zero no caminho.
+const elastex = FICHA_EXEMPLO.materiasPrimas.find((m) => m.nome === "ELASTEX");
+if (elastex === undefined || totalDaLinha(elastex).toFixed(3) !== "0.009") {
+  falhas.push("a linha de menos de um centavo do pre-custo nao sobreviveu a conta");
+}
+// E o total nunca e coluna: gravado, viraria um terceiro numero livre para
+// discordar dos outros dois.
+// Declaracao de campo, nao a palavra solta: a primeira versao desta assert
+// casava com o proprio comentario do schema que diz que total nao e coluna.
+if (/^\s*total\w*\s+(Decimal|Float|Int|String|BigInt)/im.test(ler("prisma/schema.prisma").split("model MateriaPrima")[1] ?? "")) {
+  falhas.push("MateriaPrima ganhou coluna de total — o total e derivado");
+}
+
 // 11. Linha em branco e defeito, nao rascunho silencioso: ela vira pendencia
 // em vez de chegar vazia na faccao.
 if (pendencias({ ...completo, partesMolde: [...completo.partesMolde, { numero: 99, nome: "" }] }).length === 0) {
@@ -124,5 +155,5 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `abas: ${ABAS_FICHA.length} abas, os tres estados alcancaveis em cada uma, vazio oco, estado tambem em texto, cada aba com seu painel, e o schema recusa numero de parte repetido.`,
+  `abas: ${ABAS_FICHA.length} abas, pre-custo de exemplo em R$ ${totalExemplo.toFixed(3)} como na planilha, os tres estados alcancaveis em cada uma, vazio oco, estado tambem em texto, cada aba com seu painel, e o schema recusa numero de parte repetido.`,
 );
