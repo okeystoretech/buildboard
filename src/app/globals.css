@@ -203,6 +203,20 @@
     display: none;
   }
 
+  /* A dica cinza e ajuda de tela. No papel ela vira dado: "92% Poliester 8%
+     Elastano" impresso num campo vazio le-se como o tecido escolhido. Campo
+     sem resposta sai em branco, que e a verdade. */
+  .ficha input::placeholder,
+  .ficha textarea::placeholder {
+    color: transparent !important;
+  }
+
+  /* O canto de arrastar do textarea e um controle de tela; na folha ele sai
+     como tres pontinhos soltos dentro do quadro da alteracao. */
+  .ficha textarea {
+    resize: none !important;
+  }
+
   /* A folha e densa como a planilha de origem. O alvo de toque de 44px e o
      respiro da tela existem para o dedo e para a leitura em monitor; no papel
      gastariam metade da pagina e jogariam a Base para a segunda folha. */

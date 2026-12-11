@@ -14,6 +14,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { tema, alternar } = useTema();
   const { termo, definirTermo } = useBusca();
 
+  // A mesma barra em dois lugares: ao lado do perfil no desktop e numa faixa
+  // propria no celular, onde nao ha largura para ela dividir a linha com o
+  // logo e o menu. Uma so, escondida no celular, deixava o telefone sem busca.
+  const barraBusca = (extra: string) => (
+    <SearchInput
+      tom="escuro"
+      rotulo="Buscar referência ou nome da ficha"
+      placeholder="Buscar referência ou ficha..."
+      value={termo}
+      onChange={(e) => definirTermo(e.target.value)}
+      className={extra}
+    />
+  );
+
   // <dialog> nativo: o Esc, a prisao de foco e o inert do fundo vem do
   // navegador. Uma gaveta a mao precisaria reimplementar os tres.
   useEffect(() => {
@@ -60,14 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NavTopo />
 
         <div className="ml-auto flex items-center gap-gutter-sm lg:gap-gutter-md">
-          <SearchInput
-            tom="escuro"
-            rotulo="Buscar referência ou nome da ficha"
-            placeholder="Buscar referência ou ficha..."
-            value={termo}
-            onChange={(e) => definirTermo(e.target.value)}
-            className="hidden md:flex w-full max-w-64"
-          />
+          {barraBusca("hidden md:flex w-full max-w-64")}
 
           <Button
             variant="ghost"
@@ -92,6 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </div>
       </header>
+
+      <div className="nao-imprime md:hidden bg-primary-container px-gutter-md pb-gutter-sm">{barraBusca("w-full")}</div>
 
       <dialog
         ref={gaveta}

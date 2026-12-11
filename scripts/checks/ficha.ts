@@ -22,6 +22,8 @@ import {
   rascunhoDaMarca,
   RASCUNHO_VAZIO,
   pendencias,
+  TECIDOS_POR_FOLHA,
+  tecidosEmFolhas,
   tituloAlteracao,
 } from "@/lib/ficha";
 import { MARCAS, marcaPorSlug } from "@/lib/marcas";
@@ -235,6 +237,24 @@ if (ehImagem("application/pdf")) falhas.push("ehImagem aceitou PDF no croqui");
 if (!ehImagem("image/webp")) falhas.push("ehImagem recusou webp");
 if (altDoArquivo("vestido_flacon.png") !== "Croqui vestido flacon") falhas.push(`altDoArquivo: ${altDoArquivo("vestido_flacon.png")}`);
 if (altDoArquivo(".png") !== "Croqui anexado") falhas.push("altDoArquivo devia ter texto de reserva");
+
+// Tecidos em folhas de dois: o que sobra vai para a proxima folha, e nenhum
+// tecido pode sumir nem aparecer duas vezes no caminho.
+const folhasDe = (n: number) => tecidosEmFolhas(Array.from({ length: n }, (_, k) => k));
+const comoTexto = (v: unknown) => JSON.stringify(v);
+if (comoTexto(folhasDe(0)) !== comoTexto([[]])) falhas.push("ficha sem tecido perdeu a secao Base");
+if (comoTexto(folhasDe(2)) !== comoTexto([[0, 1]])) falhas.push("dois tecidos deviam caber numa folha");
+if (comoTexto(folhasDe(3)) !== comoTexto([[0, 1], [2]])) falhas.push("o terceiro tecido devia ir para a folha 2");
+if (comoTexto(folhasDe(5)) !== comoTexto([[0, 1], [2, 3], [4]])) falhas.push("cinco tecidos deviam dar tres folhas");
+for (const n of [0, 1, 2, 3, 4, 7, 10]) {
+  const juntos = folhasDe(n).flat();
+  if (comoTexto(juntos) !== comoTexto(Array.from({ length: n }, (_, k) => k))) {
+    falhas.push(`com ${n} tecidos as folhas somadas nao devolvem a lista original: ${comoTexto(juntos)}`);
+  }
+  for (const folha of folhasDe(n)) {
+    if (folha.length > TECIDOS_POR_FOLHA) falhas.push(`com ${n} tecidos uma folha levou ${folha.length}, acima de ${TECIDOS_POR_FOLHA}`);
+  }
+}
 
 if (falhas.length) {
   console.error(`ficha: ${falhas.length} falha(s)`);

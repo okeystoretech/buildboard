@@ -67,6 +67,12 @@ if (!barra) falhas.push("app-shell: SearchInput da topbar nao encontrado");
 if (!barra.includes("value={termo}")) falhas.push("app-shell: a barra da topbar nao mostra o termo da busca");
 if (!barra.includes("definirTermo")) falhas.push("app-shell: digitar na barra da topbar nao muda a busca");
 
+// Escondida atras de "hidden md:", a busca nao existe no celular. Precisa
+// haver pelo menos um lugar onde ela aparece sem esse hidden.
+const lugares = [...shell.matchAll(/barraBusca\("([^"]*)"\)/g)].map((m) => m[1]);
+if (lugares.length === 0) falhas.push("app-shell: a barra nao e mais montada por barraBusca(); ajuste esta checagem");
+if (!lugares.some((c) => !c.includes("hidden"))) falhas.push("app-shell: a busca so aparece a partir de md — no celular nao ha como procurar");
+
 if (falhas.length) {
   console.error(`busca: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);

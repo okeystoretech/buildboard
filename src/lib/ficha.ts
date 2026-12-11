@@ -179,6 +179,19 @@ export function interpretarMetros(texto: string): number {
 
 export const tecidoVazio = (): Tecido => ({ nome: "", composicao: "", larguraM: 0, consumoM: 0 });
 
+// Dois tecidos por folha, e os que sobram vao para a proxima. Espremer um
+// terceiro na mesma folha encolhia o croqui e as alteracoes para todo mundo,
+// inclusive para a ficha de dois tecidos, que e a maioria.
+export const TECIDOS_POR_FOLHA = 2;
+
+export function tecidosEmFolhas<T>(tecidos: readonly T[], porFolha = TECIDOS_POR_FOLHA): readonly (readonly T[])[] {
+  // Ficha sem tecido ainda precisa de uma folha, senao a secao Base some.
+  if (tecidos.length === 0) return [[]];
+  const folhas: T[][] = [];
+  for (let i = 0; i < tecidos.length; i += porFolha) folhas.push(tecidos.slice(i, i + porFolha));
+  return folhas;
+}
+
 // Abre com um tecido so: a maioria das pecas usa um, e o "+" na Base cuida do
 // resto. Dois campos em branco por padrao viram duas pendencias falsas.
 export function rascunhoDaMarca(marca: Marca): FichaTecnica {

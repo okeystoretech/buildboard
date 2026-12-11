@@ -2,6 +2,7 @@
 // ela quebrou ate alguem imprimir. Estas asserts guardam o que a folha precisa
 // ter: o desenho do sistema, cor de verdade no papel e uma pagina so.
 import { ler } from "../ler";
+import { TECIDOS_POR_FOLHA } from "@/lib/ficha";
 
 const css = ler("src/app/globals.css");
 const falhas: string[] = [];
@@ -58,6 +59,13 @@ if (!/className="print:h-0[^"]*"/.test(ficha0)) {
   falhas.push("textarea da alteracao sem print:h-0: as 7 linhas voltam a mandar na altura da folha");
 }
 
+// E o flex da alteracao precisa ser em coluna: em linha o flex-1 da textarea
+// cresce para o lado, a altura fica nos 2px do padding e o texto digitado sai
+// cortado da folha — com a barra de rolagem impressa no canto.
+if (!/print:flex print:flex-1 print:min-h-0 print:flex-col/.test(ficha0)) {
+  falhas.push("quadro da alteracao sem print:flex-col: a textarea fica com 2px de altura e o texto nao sai na folha");
+}
+
 // O bug que custou quatro folhas: breakpoint do Tailwind mede o viewport, e a
 // caixa de pagina do A4 e mais estreita que lg/xl. Sem uma variante print: a
 // folha inteira cai no layout mobile — uma celula por linha — e a ficha deixa
@@ -69,6 +77,33 @@ for (const [, literal] of ficha.matchAll(/"([^"\n]*grid-cols-[^"\n]*)"/g)) {
   if (responsiva.test(literal) && !literal.includes("print:grid-cols-")) {
     falhas.push(`grade responsiva sem contrapartida print:grid-cols — no papel cai no layout mobile: "${literal}"`);
   }
+}
+
+// A dica cinza do campo vazio e ajuda de tela. Impressa, ela se le como dado:
+// um campo em branco sai com "92% Poliester 8% Elastano" dentro.
+if (!/\.ficha input::placeholder[\s\S]{0,120}color: transparent/.test(print)) {
+  falhas.push("placeholder visivel no papel: campo vazio sai parecendo preenchido");
+}
+
+// O canto de arrastar do textarea vira tres pontinhos soltos dentro do quadro.
+if (!/\.ficha textarea \{\s*\n\s*resize: none/.test(print)) {
+  falhas.push("textarea sem resize: none no papel: o canto de arrastar sai impresso");
+}
+
+// O subtitulo repete marca, descricao e referencia, que a folha ja traz na
+// faixa e na primeira linha de campos. Na folha ele so gasta altura.
+if (!/className="nao-imprime[^"]*"\s*>\s*\n\s*Ficha Protótipo/.test(ficha)) {
+  falhas.push("subtitulo 'Ficha Protótipo · ...' sem nao-imprime: repete na folha o que ja esta nos campos");
+}
+
+// Dois tecidos por folha: o terceiro vai para a proxima em vez de encolher a
+// ficha inteira. Sem a quebra, o terceiro bloco volta a espremer todo mundo.
+if (TECIDOS_POR_FOLHA !== 2) falhas.push(`TECIDOS_POR_FOLHA e ${TECIDOS_POR_FOLHA}: o combinado sao 2 tecidos por folha`);
+if (!ficha.includes("tecidosEmFolhas(f.tecidos)")) {
+  falhas.push("a Base nao esta dividida em folhas: o terceiro tecido volta a espremer a ficha");
+}
+if (!ficha.includes("print:break-before-page")) {
+  falhas.push("sem print:break-before-page: a Base da folha 2 sai grudada na primeira pagina");
 }
 
 if (falhas.length) {

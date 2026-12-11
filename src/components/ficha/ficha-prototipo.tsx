@@ -12,6 +12,8 @@ import {
   interpretarGrade,
   interpretarMetros,
   pendencias,
+  TECIDOS_POR_FOLHA,
+  tecidosEmFolhas,
   tecidoVazio,
   tituloAlteracao,
   type FichaTecnica,
@@ -85,7 +87,7 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
       <div className={cn("folha flex flex-col gap-gutter-md print:gap-px", !impressas.includes("prototipo") && "print:hidden")}>
         <Faixa nivel="h1" className="flex flex-col">
           <span className="text-headline-md print:text-title-md leading-tight">{textoOuTraco(f.marca)}</span>
-          <span className="font-body text-label-sm text-on-surface-variant">
+          <span className="nao-imprime font-body text-label-sm text-on-surface-variant">
             Ficha Protótipo · {textoOuTraco(f.descricao)} · {textoOuTraco(f.referencia)}
           </span>
         </Faixa>
@@ -132,7 +134,7 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
 
         {/* Na folha a coluna da esquerda e o quadro do croqui (20,9cm) e as
             Alteracoes ficam ao lado, com o que sobra da largura util do A4. */}
-        <div className="croqui-linha grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] print:grid-cols-[1fr_22rem] gap-gutter-md print:gap-px items-start print:items-stretch print:flex-1 print:min-h-0">
+        <div className="croqui-linha grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] print:grid-cols-[1fr_18rem] gap-gutter-md print:gap-px items-start print:items-stretch print:flex-1 print:min-h-0">
           <section className="flex flex-col border border-outline-variant">
             <Faixa>Croqui</Faixa>
             <div className="flex-1 border-t border-outline-variant print:grid print:min-h-0">
@@ -153,7 +155,7 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
             {f.alteracoes.map((alteracao, i) => (
               <section key={i} className="border border-outline-variant flex flex-col print:flex-1 print:min-h-0">
                 <Faixa nivel="h3">{tituloAlteracao(i)}</Faixa>
-                <div className="border-t border-outline-variant print:flex-1 print:min-h-0 print:flex">
+                <div className="border-t border-outline-variant print:flex print:flex-1 print:min-h-0 print:flex-col">
                   <CampoArea
                     rotulo={tituloAlteracao(i)}
                     className="print:h-0 print:min-h-0 print:flex-1 print:resize-none"
@@ -174,69 +176,84 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
           </aside>
         </div>
 
-        <section className="border border-outline-variant">
-          <Faixa>Base</Faixa>
-          <div
-            className={cn("grid grid-cols-1 lg:grid-cols-2 print:grid-cols-2", GRADE_FIO, "border-t border-outline-variant")}
-          >
-            {f.tecidos.map((tecido, i) => (
-              // Na folha as duas colunas nao sao iguais: a esquerda leva nome e
-              // composicao por extenso, a direita leva largura e consumo, que sao
-              // numeros curtos. Com colunas iguais a composicao sai cortada no
-              // papel, e composicao cortada e defeito de contrato.
-              // shortcut: composicao acima de ~34 caracteres ainda corta, porque
-              // <input> nao quebra linha; se acontecer, renderizar os valores como
-              // texto na impressao em vez de input.
-              <div
-                key={i}
-                className={cn("relative grid grid-cols-1 sm:grid-cols-2 print:grid-cols-[3fr_2fr]", GRADE_FIO)}
-              >
-                <CampoTexto rotulo={`Tecido ${i + 1}`} valor={tecido.nome} aoMudar={(v) => mudarTecido(i, "nome", v)} />
-                <CampoTexto
-                  rotulo="Largura"
-                  valor={texto(`tecido${i}.largura`)}
-                  placeholder="1,44"
-                  inputMode="decimal"
-                  unidade="em metros"
-                  aoMudar={(v) => mudarMetros(i, "larguraM", `tecido${i}.largura`, v)}
-                />
-                <CampoTexto
-                  rotulo="Composição"
-                  valor={tecido.composicao}
-                  placeholder="92% Poliéster 8% Elastano"
-                  aoMudar={(v) => mudarTecido(i, "composicao", v)}
-                />
-                <CampoTexto
-                  rotulo="Consumo"
-                  valor={texto(`tecido${i}.consumo`)}
-                  placeholder="0,30"
-                  inputMode="decimal"
-                  unidade="em metros"
-                  aoMudar={(v) => mudarMetros(i, "consumoM", `tecido${i}.consumo`, v)}
-                />
-                {/* Tecido em branco por engano vira pendencia que nao fecha; por
-                  isso todo tecido alem do primeiro tem como sair. */}
-                {i === 0 ? null : (
-                  <Button
-                    variant="icon"
-                    size="icon"
-                    className="nao-imprime absolute right-1 top-1 w-8 h-8"
-                    onClick={() => removerTecido(i)}
-                    aria-label={`Remover tecido ${i + 1}`}
+        {/* Uma secao de Base por folha: do terceiro tecido em diante a folha
+            seguinte leva o resto, em vez de a ficha inteira encolher para
+            caber tudo numa pagina so. */}
+        {tecidosEmFolhas(f.tecidos).map((daFolha, nf, folhas) => (
+          <section key={nf} className={cn("border border-outline-variant", nf > 0 && "print:break-before-page")}>
+            <Faixa>{nf === 0 ? "Base" : `Base · folha ${nf + 1}`}</Faixa>
+            <div
+              className={cn(
+                "grid grid-cols-1 lg:grid-cols-2 print:grid-cols-2",
+                GRADE_FIO,
+                "border-t border-outline-variant",
+              )}
+            >
+              {daFolha.map((tecido, j) => {
+                // O indice global: e por ele que o tecido e editado e removido.
+                const i = nf * TECIDOS_POR_FOLHA + j;
+                return (
+                  // Na folha as duas colunas nao sao iguais: a esquerda leva nome e
+                  // composicao por extenso, a direita leva largura e consumo, que sao
+                  // numeros curtos. Com colunas iguais a composicao sai cortada no
+                  // papel, e composicao cortada e defeito de contrato.
+                  // shortcut: composicao acima de ~34 caracteres ainda corta, porque
+                  // <input> nao quebra linha; se acontecer, renderizar os valores como
+                  // texto na impressao em vez de input.
+                  <div
+                    key={i}
+                    className={cn("relative grid grid-cols-1 sm:grid-cols-2 print:grid-cols-[3fr_2fr]", GRADE_FIO)}
                   >
-                    <X className="size-[16px]" aria-hidden />
-                  </Button>
-                )}
+                    <CampoTexto rotulo={`Tecido ${i + 1}`} valor={tecido.nome} aoMudar={(v) => mudarTecido(i, "nome", v)} />
+                    <CampoTexto
+                      rotulo="Largura"
+                      valor={texto(`tecido${i}.largura`)}
+                      placeholder="1,44"
+                      inputMode="decimal"
+                      unidade="em metros"
+                      aoMudar={(v) => mudarMetros(i, "larguraM", `tecido${i}.largura`, v)}
+                    />
+                    <CampoTexto
+                      rotulo="Composição"
+                      valor={tecido.composicao}
+                      placeholder="92% Poliéster 8% Elastano"
+                      aoMudar={(v) => mudarTecido(i, "composicao", v)}
+                    />
+                    <CampoTexto
+                      rotulo="Consumo"
+                      valor={texto(`tecido${i}.consumo`)}
+                      placeholder="0,30"
+                      inputMode="decimal"
+                      unidade="em metros"
+                      aoMudar={(v) => mudarMetros(i, "consumoM", `tecido${i}.consumo`, v)}
+                    />
+                    {/* Tecido em branco por engano vira pendencia que nao fecha; por
+                      isso todo tecido alem do primeiro tem como sair. */}
+                    {i === 0 ? null : (
+                      <Button
+                        variant="icon"
+                        size="icon"
+                        className="nao-imprime absolute right-1 top-1 w-8 h-8"
+                        onClick={() => removerTecido(i)}
+                        aria-label={`Remover tecido ${i + 1}`}
+                      >
+                        <X className="size-[16px]" aria-hidden />
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {nf === folhas.length - 1 ? (
+              <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
+                <Button variant="secondary" size="sm" onClick={adicionarTecido}>
+                  <Plus className="size-[18px]" aria-hidden />
+                  Tecido
+                </Button>
               </div>
-            ))}
-          </div>
-          <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
-            <Button variant="secondary" size="sm" onClick={adicionarTecido}>
-              <Plus className="size-[18px]" aria-hidden />
-              Tecido
-            </Button>
-          </div>
-        </section>
+            ) : null}
+          </section>
+        ))}
       </div>
     </article>
   );
