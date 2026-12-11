@@ -1,0 +1,76 @@
+// A busca e a paginacao sao contas puras, e o que se perde nelas e silencioso:
+// uma ficha que o acento esconde, ou um card que cai entre duas paginas. Esta
+// checagem fecha as duas, e guarda os dois limites que o usuario pediu: cinco
+// cards por linha, quinze por pagina, e a barra da topbar ligada de verdade.
+import { ler } from "../ler";
+import { CARDS_POR_PAGINA, filtrarFichas, normalizar, paginar, totalDePaginas } from "@/lib/busca";
+
+const falhas: string[] = [];
+const igual = (achado: unknown, esperado: unknown, o_que: string) => {
+  const a = JSON.stringify(achado);
+  const e = JSON.stringify(esperado);
+  if (a !== e) falhas.push(`${o_que}: esperava ${e}, veio ${a}`);
+};
+
+// --- normalizar: acento e caixa nao podem esconder ficha ---
+igual(normalizar("Coleção"), "colecao", 'normalizar("Coleção")');
+igual(normalizar("  VESTIDO Flacon "), "vestido flacon", "normalizar apara e abaixa a caixa");
+
+// --- filtrar: pela referencia ou pelo nome, nas duas direcoes do acento ---
+const FICHAS = [
+  { referencia: "REF-001", descricao: "Vestido Flacon" },
+  { referencia: "REF-002", descricao: "Camisa Coleção Verão" },
+  { referencia: "ABC-010", descricao: "Calça Reta" },
+] as const;
+const refs = (termo: string) => filtrarFichas(FICHAS, termo).map((f) => f.referencia);
+
+igual(refs(""), ["REF-001", "REF-002", "ABC-010"], "termo vazio nao filtra");
+igual(refs("   "), ["REF-001", "REF-002", "ABC-010"], "termo em branco nao filtra");
+igual(refs("ref-00"), ["REF-001", "REF-002"], "acha pela referencia, ignorando a caixa");
+igual(refs("flacon"), ["REF-001"], "acha pelo nome da ficha");
+igual(refs("colecao"), ["REF-002"], "quem digita sem acento acha com acento");
+igual(refs("CALÇA"), ["ABC-010"], "quem digita com acento acha tambem");
+igual(refs("vestido longo"), [], "termo que nao casa devolve lista vazia");
+
+// --- paginas: o limite pedido e a conta de quantas ---
+igual(CARDS_POR_PAGINA, 15, "o pedido era 15 cards por pagina");
+igual(totalDePaginas(0), 1, "lista vazia ainda e uma pagina");
+igual(totalDePaginas(15), 1, "15 cabem numa pagina");
+igual(totalDePaginas(16), 2, "o 16o abre a segunda pagina");
+igual(totalDePaginas(45), 3, "45 dao exatamente tres paginas");
+
+// --- paginar: nenhum card se perde nem aparece duas vezes ---
+const itens = Array.from({ length: 38 }, (_, i) => i);
+igual(paginar(itens, 1).length, 15, "primeira pagina cheia");
+igual(paginar(itens, 3), [30, 31, 32, 33, 34, 35, 36, 37], "ultima pagina leva o resto");
+
+const juntas = [1, 2, 3].flatMap((p) => paginar(itens, p));
+igual(juntas, itens, "as paginas somadas reconstroem a lista, na ordem");
+
+// Pagina fora do intervalo: a tela nao pode ficar vazia com cards existindo.
+igual(paginar(itens, 9), paginar(itens, 3), "pagina alem da ultima cai na ultima");
+igual(paginar(itens, 0), paginar(itens, 1), "pagina zero cai na primeira");
+igual(paginar(itens, -4), paginar(itens, 1), "pagina negativa cai na primeira");
+igual(paginar(itens, Number.NaN), paginar(itens, 1), "pagina invalida cai na primeira");
+igual(paginar([], 1), [], "lista vazia nao inventa item");
+
+// --- a tela: os dois limites e a ligacao da barra ---
+const cartoes = ler("src/components/ficha/cartoes-ficha.tsx");
+if (!cartoes.includes("xl:grid-cols-5")) falhas.push("cartoes-ficha: o pedido era chegar a 5 cards por linha");
+const colunas = [...cartoes.matchAll(/grid-cols-(\d+)/g)].map((m) => Number(m[1]));
+for (const n of colunas) if (n > 5) falhas.push(`cartoes-ficha: ${n} colunas passam do limite de 5 por linha`);
+
+// Sem value/onChange a barra volta a ser enfeite, e a busca morre sem erro.
+const shell = ler("src/components/shell/app-shell.tsx");
+const barra = shell.match(/<SearchInput[\s\S]*?\/>/)?.[0] ?? "";
+if (!barra) falhas.push("app-shell: SearchInput da topbar nao encontrado");
+if (!barra.includes("value={termo}")) falhas.push("app-shell: a barra da topbar nao mostra o termo da busca");
+if (!barra.includes("definirTermo")) falhas.push("app-shell: digitar na barra da topbar nao muda a busca");
+
+if (falhas.length) {
+  console.error(`busca: ${falhas.length} falha(s)`);
+  for (const f of falhas) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} por pagina, paginas sem perder card, barra ligada.`);
+process.exit(0);

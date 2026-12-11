@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu, Moon, Shirt, Sun, X } from "lucide-react";
 import { Nav, NavTopo } from "@/components/shell/nav";
+import { useBusca } from "@/components/shell/contexto-busca";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useTema } from "@/components/use-tema";
@@ -11,6 +12,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [aberta, setAberta] = useState(false);
   const gaveta = useRef<HTMLDialogElement>(null);
   const { tema, alternar } = useTema();
+  const { termo, definirTermo } = useBusca();
 
   // <dialog> nativo: o Esc, a prisao de foco e o inert do fundo vem do
   // navegador. Uma gaveta a mao precisaria reimplementar os tres.
@@ -60,8 +62,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="ml-auto flex items-center gap-gutter-sm lg:gap-gutter-md">
           <SearchInput
             tom="escuro"
-            rotulo="Buscar OP, modelo ou tecido"
-            placeholder="Buscar OP, modelo ou tecido..."
+            rotulo="Buscar referência ou nome da ficha"
+            placeholder="Buscar referência ou ficha..."
+            value={termo}
+            onChange={(e) => definirTermo(e.target.value)}
             className="hidden md:flex w-full max-w-64"
           />
 
