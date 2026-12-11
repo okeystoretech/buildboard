@@ -9,9 +9,12 @@ export function ehImagem(tipo: string): boolean {
 
 // Nome do arquivo sem extensao vira o alt. Nao e descricao de verdade, mas e
 // melhor que alt vazio para quem usa leitor de tela.
-export function altDoArquivo(nome: string): string {
+export function altDoArquivo(nome: string, rotulo = "croqui"): string {
   const limpo = nome.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
-  return limpo === "" ? "Croqui anexado" : `Croqui ${limpo}`;
+  // Maiuscula na primeira letra: o alt e frase, e o rotulo vem em minuscula
+  // porque tambem entra no meio das dicas da barra.
+  const inicio = rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
+  return limpo === "" ? `${inicio} anexado` : `${inicio} ${limpo}`;
 }
 
 // Colagem e arrastar entregam lista de itens; pega a primeira imagem de cada.

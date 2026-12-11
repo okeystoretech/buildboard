@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { paraInputData, deInputData } from "@/lib/format";
+import { paraInputData, deInputData, textoOuTraco } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // A folha usa o truque de grade com gap de 1px: o fundo do container aparece
@@ -140,5 +140,28 @@ export function CampoArea({
         className={cn(ENTRADA, "resize-y", className)}
       />
     </>
+  );
+}
+
+// Toda aba imprime a mesma identificacao no topo: na faccao as folhas se
+// separam, e folha solta sem referencia nao diz de que peca fala.
+export function CabecalhoFolha({
+  marca,
+  aba,
+  descricao,
+  referencia,
+}: {
+  marca: string;
+  aba: string;
+  descricao: string;
+  referencia: string;
+}) {
+  return (
+    <Faixa nivel="h1" className="flex flex-col">
+      <span className="font-marca text-headline-md print:text-title-md leading-tight">{textoOuTraco(marca)}</span>
+      <span className="nao-imprime font-body text-label-sm opacity-70">
+        {aba} · {textoOuTraco(descricao)} · {textoOuTraco(referencia)}
+      </span>
+    </Faixa>
   );
 }

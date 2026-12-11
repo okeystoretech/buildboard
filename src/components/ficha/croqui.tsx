@@ -35,15 +35,22 @@ const halo = (cor: CorMarcacao) => (cor === "branco" ? "#111111" : "#FFFFFF");
 
 export function Croqui({
   croqui,
-  marcacoes,
+  marcacoes = [],
   aoTrocarImagem,
   aoMudarMarcacoes,
+  rotulo = "croqui",
 }: {
   croqui: Imagem;
-  marcacoes: Marcacao[];
+  marcacoes?: Marcacao[];
   aoTrocarImagem: (c: Imagem) => void;
-  aoMudarMarcacoes: (m: Marcacao[]) => void;
+  // Sem este callback a imagem nao e anotavel e as ferramentas somem: o
+  // desenho do molde usa o mesmo envio, mas quem marca nele e o CAD, nao a
+  // prova. Duplicar o componente so por isso seria duplicar o upload inteiro.
+  aoMudarMarcacoes?: (m: Marcacao[]) => void;
+  rotulo?: string;
 }) {
+  const anotavel = aoMudarMarcacoes !== undefined;
+  const mudarMarcacoes = aoMudarMarcacoes ?? (() => {});
   const idSeta = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const arraste = useRef<Arraste | null>(null);
@@ -55,7 +62,7 @@ export function Croqui({
 
   async function receber(arquivo: File | null) {
     if (arquivo === null) {
-      setErro("Só imagem entra no croqui (PNG, JPG ou WEBP).");
+      setErro(`Só imagem entra no ${rotulo} (PNG, JPG ou WEBP).`);
       return;
     }
     // A imagem sobe inteira e o servidor devolve o caminho em disco. Sem o
@@ -67,7 +74,7 @@ export function Croqui({
       dados.append("croqui", arquivo);
       const r = await enviarCroqui(dados);
       if (!r.ok) setErro(r.erro);
-      else aoTrocarImagem({ url: r.url, alt: altDoArquivo(arquivo.name) });
+      else aoTrocarImagem({ url: r.url, alt: altDoArquivo(arquivo.name, rotulo) });
     } catch {
       setErro("Não foi possível enviar a imagem para o servidor.");
     } finally {
@@ -75,10 +82,10 @@ export function Croqui({
     }
   }
 
-  const trocar = (i: number, m: Marcacao) => aoMudarMarcacoes(marcacoes.map((o, j) => (j === i ? m : o)));
+  const trocar = (i: number, m: Marcacao) => mudarMarcacoes(marcacoes.map((o, j) => (j === i ? m : o)));
 
   const remover = (i: number) => {
-    aoMudarMarcacoes(marcacoes.filter((_, j) => j !== i));
+    mudarMarcacoes(marcacoes.filter((_, j) => j !== i));
     setSelecionada(null);
   };
 
@@ -96,7 +103,7 @@ export function Croqui({
     if (p === null || ferramenta === null) return;
     const nova = marcacaoEm(ferramenta, p.px, p.py);
     const i = marcacoes.length;
-    aoMudarMarcacoes([...marcacoes, nova]);
+    mudarMarcacoes([...marcacoes, nova]);
     setSelecionada(i);
     arraste.current = { i, modo: "desenhar", ...p, inicial: nova };
     svgRef.current?.setPointerCapture(e.pointerId);
@@ -167,7 +174,7 @@ export function Croqui({
       tipo === "quadrado"
         ? { ...marcacaoEm(tipo, 36, 40), w: 28, h: 20 }
         : { ...marcacaoEm(tipo, 30, 30), x2: 60, y2: 55 };
-    aoMudarMarcacoes([...marcacoes, centro]);
+    mudarMarcacoes([...marcacoes, centro]);
     setSelecionada(marcacoes.length);
     setFerramenta(null);
   }
@@ -196,7 +203,7 @@ export function Croqui({
         }}
         tabIndex={0}
         role="group"
-        aria-label="Croqui: cole, arraste ou escolha uma imagem"
+        aria-label={`${rotulo.charAt(0).toUpperCase() + rotulo.slice(1)}: cole, arraste ou escolha uma imagem`}
         className={cn(
           "croqui-caixa relative overflow-hidden grid bg-surface-container-lowest",
           "focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
@@ -211,7 +218,7 @@ export function Croqui({
         ) : (
           <EmptyState
             className="self-center"
-            titulo="Sem croqui anexado"
+            titulo={`Sem ${rotulo} anexado`}
             descricao="Arraste uma imagem para cá, clique nesta área e cole (Ctrl+V) ou use “Escolher imagem”. A imagem fica neste navegador junto com o rascunho."
           />
         )}
@@ -224,7 +231,7 @@ export function Croqui({
             onPointerUp={soltar}
             onPointerCancel={soltar}
             className="absolute inset-0 w-full h-full pointer-events-none"
-            aria-label={`${marcacoes.length} marcação(ões) sobre o croqui`}
+            aria-label={`${marcacoes.length} marcação(ões) sobre o ${rotulo}`}
           >
             <defs>
               {CORES_MARCACAO.map((c) => (
@@ -373,7 +380,9 @@ export function Croqui({
           />
         </label>
 
-        {(["quadrado", "seta"] as const).map((tipo) => (
+        {!anotavel
+          ? null
+          : (["quadrado", "seta"] as const).map((tipo) => (
           <Button
             key={tipo}
             variant={ferramenta === tipo ? "primary" : "secondary"}
@@ -387,9 +396,9 @@ export function Croqui({
             ) : (
               <ArrowUpRight className="size-[18px]" aria-hidden />
             )}
-            {NOME_TIPO[tipo]}
-          </Button>
-        ))}
+              {NOME_TIPO[tipo]}
+            </Button>
+          ))}
 
         {croqui === null ? null : (
           <Button
@@ -406,11 +415,15 @@ export function Croqui({
         )}
 
         <p className="font-body text-label-sm text-on-surface-variant">
-          {croqui === null
-            ? "Anexe o croqui para desenhar quadrados e setas sobre ele."
-            : desenhando
-              ? `Arraste sobre o croqui para desenhar ${ferramenta === "quadrado" ? "o quadrado" : "a seta"}.`
-              : "Escolha uma forma e arraste sobre o croqui. Tab e as setas também movem."}
+          {!anotavel
+            ? croqui === null
+              ? `Anexe o ${rotulo}.`
+              : ""
+            : croqui === null
+              ? `Anexe o ${rotulo} para desenhar quadrados e setas sobre ele.`
+              : desenhando
+                ? `Arraste sobre o ${rotulo} para desenhar ${ferramenta === "quadrado" ? "o quadrado" : "a seta"}.`
+                : `Escolha uma forma e arraste sobre o ${rotulo}. Tab e as setas também movem.`}
         </p>
       </div>
 
@@ -474,7 +487,7 @@ export function Croqui({
           role="status"
           className="nao-imprime border-t border-outline-variant bg-secondary-container text-on-secondary-container px-gutter-sm py-2 font-body text-body-sm"
         >
-          Enviando o croqui…
+          Enviando o {rotulo}…
         </p>
       )}
 

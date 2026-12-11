@@ -8,11 +8,21 @@
 // valor antigo e correto na coluna e este portao passaria verificando nada.
 // A transacao sempre reverte, entao o portao nao deixa residuo nem se morrer.
 import { FICHA_EXEMPLO, type FichaTecnica } from "@/lib/ficha";
-import { acharFicha, paraBanco } from "@/lib/ficha-db";
+import { acharFicha, daBase, paraBanco, type LinhaCompleta } from "@/lib/ficha-db";
 import { prisma } from "@/lib/db";
 
 const SENTINELA = "__portao_banco__";
-const MODELO: FichaTecnica = { ...FICHA_EXEMPLO, referencia: SENTINELA };
+// Com croqui e molde preenchidos, nao como FICHA_EXEMPLO os tem. O exemplo
+// nasce sem imagem porque o arquivo nao existiria num clone novo; aqui a linha
+// e gravada e revertida na mesma transacao, e sem valor as duas conferencias
+// comparariam null com null — passariam provando nada sobre as colunas.
+const IMAGEM = (n: string) => ({ url: `/croqui/${n.repeat(64)}.webp`, alt: `Imagem ${n}` });
+const MODELO: FichaTecnica = {
+  ...FICHA_EXEMPLO,
+  referencia: SENTINELA,
+  croqui: IMAGEM("a"),
+  molde: IMAGEM("b"),
+};
 
 const falhas: string[] = [];
 // Toda chave da ficha tem que ser conferida por alguem aqui. Campo novo no
@@ -35,14 +45,16 @@ async function main() {
     process.exit(1);
   }
 
-  let lido: Awaited<ReturnType<typeof prisma.ficha.findUniqueOrThrow>> & { tecidos: { nome: string; composicao: string; larguraM: number; consumoM: number }[] };
+  // O tipo do proprio mapeador: quem confere daBase tem que receber o que
+  // daBase recebe, senao o portao testa uma forma que o sistema nao usa.
+  let lido: LinhaCompleta;
   try {
     await prisma.$transaction(async (tx) => {
-      const { tecidos, ...campos } = paraBanco(MODELO);
-      await tx.ficha.create({ data: { ...campos, tecidos } });
+      const { tecidos, partesMolde, ...campos } = paraBanco(MODELO);
+      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde } });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
-        include: { tecidos: { orderBy: { ordem: "asc" } } },
+        include: { tecidos: { orderBy: { ordem: "asc" } }, partesMolde: true },
       });
       throw new Reverter();
     });
@@ -63,6 +75,11 @@ async function main() {
   // A ordem e coluna, nao sorte: sem ela os tecidos trocariam de folha.
   conferir("tecidos", lido!.tecidos.map(({ nome, composicao, larguraM, consumoM }) =>
     ({ nome, composicao, larguraM, consumoM })));
+  conferir("molde", lido!.moldeUrl === null ? null : { url: lido!.moldeUrl, alt: lido!.moldeAlt });
+  // Por numero e nao por ordem de linha: o numero e a chamada do desenho, e o
+  // Postgres nao promete devolver as linhas na ordem em que entraram.
+  conferir("partesMolde", [...lido!.partesMolde].sort((a, b) => a.numero - b.numero)
+    .map(({ numero, nome }) => ({ numero, nome })));
 
   if (porConferir.size > 0) falhas.push(`campo(s) sem conferencia neste portao: ${[...porConferir].join(", ")}`);
 
@@ -81,8 +98,11 @@ async function main() {
     v && typeof v === "object" && !Array.isArray(v)
       ? Object.fromEntries(Object.entries(v as object).sort(([a], [b]) => a.localeCompare(b)))
       : v);
-  if (exata !== null && estavel(exata) !== estavel(FICHA_EXEMPLO)) {
-    falhas.push("daBase nao reconstroi a ficha de exemplo como ela foi semeada");
+  // Contra a linha que este portao gravou, nao contra a ficha semeada: editar
+  // a 2922026 pela tela e uso normal do sistema, e um portao que quebra com
+  // isso ensina a equipe a ignorar portao quebrado.
+  if (estavel(daBase(lido!)) !== estavel(MODELO)) {
+    falhas.push("daBase nao reconstroi a ficha que paraBanco gravou");
   }
 
   // A transacao reverteu mesmo?
@@ -95,7 +115,7 @@ async function main() {
     for (const x of falhas) console.error(`  - ${x}`);
     process.exit(1);
   }
-  console.log(`banco: paraBanco grava e le de volta os ${Object.keys(MODELO).length} campos e ${lido!.tecidos.length} tecidos em ordem, sem residuo.`);
+  console.log(`banco: paraBanco grava e le de volta os ${Object.keys(MODELO).length} campos, ${lido!.tecidos.length} tecidos em ordem e ${lido!.partesMolde.length} partes do molde por numero, sem residuo.`);
 }
 
 main()

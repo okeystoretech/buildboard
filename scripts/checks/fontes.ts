@@ -1,6 +1,7 @@
 // As fontes sao auto-hospedadas. Arquivo faltando quebra a tipografia de todo
 // o app sem quebrar o build, porque o var() tem fallback de sistema.
 import { readFileSync, statSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { ler } from "../ler";
 
 const fonts = ler("src/lib/fonts.ts");
@@ -58,9 +59,18 @@ for (const [arquivo, texto] of [
 const familia = ler("tailwind.config.ts").match(/\n\s*marca: \[([^\]]*)\]/)?.[1] ?? "";
 if (!familia.includes('"Bauhaus 93"')) falhas.push("tailwind.config.ts: familia marca sem Bauhaus 93");
 if (!familia.includes("var(--font-display")) falhas.push("tailwind.config.ts: familia marca sem queda na display — maquina sem a fonte cai no serif do navegador");
-const ficha = ler("src/components/ficha/ficha-prototipo.tsx");
-if (!/className="font-marca[^"]*"[\s\S]{0,40}textoOuTraco\(daMarca\?\.nome \?\? f\.marca\)/.test(ficha)) {
+// O cabecalho e um so para as oito abas desde que a ficha ganhou folhas: a
+// conferencia e nele, e depois em quem o usa — folha que monte o proprio topo
+// escapa da fonte da marca sem ninguem notar.
+const folha = ler("src/components/ficha/folha.tsx");
+if (!/className="font-marca[^"]*"[\s\S]{0,40}textoOuTraco\(marca\)/.test(folha)) {
   falhas.push("o nome da marca no cabecalho da ficha nao usa font-marca");
+}
+
+for (const arquivo of readdirSync("src/components/ficha").filter((f) => f.startsWith("folha-"))) {
+  if (!ler(`src/components/ficha/${arquivo}`).includes("<CabecalhoFolha")) {
+    falhas.push(`${arquivo} monta o proprio topo em vez de usar CabecalhoFolha — o nome da marca escapa da fonte`);
+  }
 }
 
 if (falhas.length) {

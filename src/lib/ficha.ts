@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { Marca } from "@/lib/marcas";
 
-// Campos da aba 1 da Ficha Tecnica, na ordem da planilha que o usuario usava.
+// Os campos da ficha, na ordem da planilha que o usuario usava. Um registro so
+// cobre todas as abas: elas sao secoes da mesma peca, nao fichas separadas, e
+// repetem referencia e descricao no cabecalho de cada folha.
 // "A ficha e contrato" (PRODUCT.md): campo vazio e defeito, entao o schema
 // recusa string em branco em vez de aceitar e deixar a faccao adivinhar.
 const texto = z.string().trim().min(1, "Campo obrigatorio da ficha");
@@ -15,6 +17,15 @@ const pct = z.number().min(0).max(100);
 // javascript:, endereco de terceiro — de chegar ao atributo. O nome e o
 // sha256 do conteudo, escrito por salvarCroqui.
 export const CAMINHO_CROQUI = /^\/croqui\/[0-9a-f]{64}\.webp$/;
+
+// Croqui e desenho do molde guardam a mesma coisa — um arquivo do cofre mais o
+// texto alternativo — e correm o mesmo risco, porque os dois vao para o src de
+// uma <img>. Um schema so para os dois mantem a regra num lugar unico.
+const imagem = z.object({
+  url: z.string().regex(CAMINHO_CROQUI, "A imagem precisa ser um arquivo enviado ao sistema"),
+  alt: texto,
+});
+export type Imagem = z.infer<typeof imagem>;
 
 export const CORES_MARCACAO = ["vermelho", "azul", "verde", "preto", "branco"] as const;
 export const TAMANHOS_MARCACAO = ["p", "m", "g"] as const;
@@ -52,6 +63,14 @@ export const MarcacaoSchema = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("seta"), x: pct, y: pct, x2: pct, y2: pct, ...formatacao }),
 ]);
 
+// Uma parte do molde. O numero nao e a ordem na lista: e a chamada desenhada
+// sobre a peca no desenho tecnico, e e por ele que a costureira liga a legenda
+// ao recorte. Mudar o numero muda o que o desenho diz.
+export const ParteMoldeSchema = z.object({
+  numero: z.number().int().positive("A chamada do molde comeca em 1"),
+  nome: texto,
+});
+
 export const TecidoSchema = z.object({
   nome: texto,
   composicao: texto,
@@ -74,10 +93,13 @@ export const FichaTecnicaSchema = z
     tamanhoPiloto: texto,
     dataPilotagem: z.date().nullable(),
     dataProva: z.date().nullable(),
-    croqui: z
-      .object({ url: z.string().regex(CAMINHO_CROQUI, "O croqui precisa ser um arquivo enviado ao sistema"), alt: texto })
-      .nullable(),
+    croqui: imagem.nullable(),
     marcacoes: z.array(MarcacaoSchema),
+    // Aba 2. Vazio e valido aqui de proposito: cada aba fecha por conta
+    // propria, senao a Protótipo deixaria de poder ser salva ate alguem
+    // digitar o molde. Quem decide se a aba 2 esta pronta e completudeDaAba.
+    partesMolde: z.array(ParteMoldeSchema),
+    molde: imagem.nullable(),
     tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
     // para o dia em que a anotacao virar digital.
@@ -87,10 +109,18 @@ export const FichaTecnicaSchema = z
   .refine((f) => f.grade.includes(f.tamanhoPiloto), {
     message: "O tamanho piloto precisa estar na grade",
     path: ["tamanhoPiloto"],
+  })
+  // (ficha, numero) e a chave da parte no banco. Sem esta conferencia um
+  // numero repetido chegaria la e voltaria como P2002, que nao diz nada a
+  // quem digitou — e a Server Action aceita qualquer corpo, nao so a tela.
+  .refine((f) => new Set(f.partesMolde.map((p) => p.numero)).size === f.partesMolde.length, {
+    message: "Cada parte do molde precisa de um número diferente",
+    path: ["partesMolde"],
   });
 
 export type Marcacao = z.infer<typeof MarcacaoSchema>;
 export type Tecido = z.infer<typeof TecidoSchema>;
+export type ParteMolde = z.infer<typeof ParteMoldeSchema>;
 export type FichaTecnica = z.infer<typeof FichaTecnicaSchema>;
 
 export function tituloAlteracao(indice: number): string {
@@ -119,6 +149,36 @@ export const FICHA_EXEMPLO: FichaTecnica = {
     { nome: "Tule Delicado", composicao: "95% Poliamida 5% Elastano", larguraM: 1.54, consumoM: 0.3 },
   ],
   alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
+  // As 25 chamadas do desenho de molde da planilha, na ordem em que o CAD as
+  // numerou. A planilha reserva ate 30 linhas; as 5 em branco nao viram dado.
+  partesMolde: [
+    "BUSTO CENTRAL 4X",
+    "BUSTO LATERAL 4X",
+    "BUSTO EXTERNO 2X",
+    "ALÇA 2X",
+    "FRENTE CENTRAL 2X",
+    "FRENTE LATERAL 4X",
+    "COSTAS LATERAL 4X",
+    "COSTAS CENTRAL 4X",
+    "TAPETA 1X",
+    "PERLON BUSTO CENTRAL 4X",
+    "PERLON BUSTO LATERAL 4X",
+    "PERLON FRENTE CENTRAL 2X",
+    "PERLON FRENTE LATERAL 4X",
+    "PERLON COSTAS LATERAL 4X",
+    "PERLON COSTAS CENTRAL 4X",
+    "PERLON TAPETA 1X",
+    "PICK DE ENCAIXE BUSTO FT",
+    "PICK DE INDICAÇÃO FRENTE",
+    "PICK DE ENCAIXE BUSTO",
+    "PICK DO FRANZIDO",
+    "PICK DE TRANSPASSE ALÇA",
+    "PICK DO MEIO DA ALÇA",
+    "PICK DE ENCAIXE COSTAS",
+    "PICK DA TAPETA",
+    "PICK DO ZIPER",
+  ].map((nome, i) => ({ numero: i + 1, nome })),
+  molde: null,
 };
 
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
@@ -141,6 +201,8 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   marcacoes: [],
   tecidos: [],
   alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
+  partesMolde: [],
+  molde: null,
 };
 
 // Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
@@ -158,6 +220,8 @@ export const ROTULOS: Record<string, string> = {
   grade: "Grade",
   tamanhoPiloto: "Tam. piloto",
   tecidos: "Tecidos",
+  partesMolde: "Partes do molde",
+  molde: "Desenho do molde",
 };
 
 // "36/38/40", "36 / 38 / 40" e "36,38,40" dao a mesma grade: quem digita vem
@@ -245,10 +309,62 @@ export function marcacaoDegenerada(m: Marcacao): boolean {
   return Math.hypot(m.x2 - m.x, m.y2 - m.y) < 2;
 }
 
-// Hoje a ficha tem uma aba. A lista existe para o dialogo de impressao nascer
-// certo: com a segunda aba muda este dado, nao o componente.
-export const ABAS_FICHA = [{ id: "prototipo", nome: "Ficha Protótipo" }] as const;
+// As abas da ficha, na ordem da planilha. Esta lista alimenta o seletor de
+// abas e o dialogo de impressao: aba nova entra aqui, nao nos componentes.
+export const ABAS_FICHA = [
+  { id: "prototipo", nome: "Ficha Protótipo" },
+  { id: "descritivo-molde", nome: "Descritivo do Molde" },
+] as const;
 export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
+
+export type Completude = "vazia" | "parcial" | "completa";
+
+// Lista explicita em vez de comparar a ficha com RASCUNHO_VAZIO: JSON.stringify
+// depende da ordem das chaves, e daBase monta a ficha noutra ordem que o
+// literal deste arquivo — a comparacao daria "tocada" numa ficha intacta.
+// marca fica de fora: ja vem escolhida quando a ficha nasce, e contar isso como
+// preenchimento deixaria toda ficha nova em amarelo.
+function prototipoTocado(f: FichaTecnica): boolean {
+  return (
+    [
+      f.referencia,
+      f.descricao,
+      f.colecao,
+      f.estilista,
+      f.pilotista,
+      f.time,
+      f.categoria,
+      f.ticketProducao,
+      f.tamanhoPiloto,
+    ].some((t) => t.trim() !== "") ||
+    f.grade.length > 0 ||
+    f.tecidos.length > 0 ||
+    f.croqui !== null ||
+    f.dataPilotagem !== null ||
+    f.dataProva !== null ||
+    f.alteracoes.some((a) => a.texto.trim() !== "")
+  );
+}
+
+// A cor da aba. Verde e o schema da aba passando, nao "todo campo tem alguma
+// coisa": a aba so fecha quando vira contrato para a faccao. Vazia e nada
+// digitado, para a ficha recem-criada nao abrir com oito avisos de uma vez.
+// switch e nao if: com a aba 3 isto para de compilar ate alguem dizer como ela
+// conta, que e exatamente a hora de decidir.
+export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
+  switch (aba) {
+    case "prototipo":
+      if (pendencias(f).length === 0) return "completa";
+      return prototipoTocado(f) ? "parcial" : "vazia";
+    case "descritivo-molde": {
+      // A legenda sem o desenho nao diz a que recorte cada numero se refere, e
+      // o desenho sem a legenda tem chamadas sem nome: so os dois juntos fecham.
+      const temPartes = f.partesMolde.length > 0;
+      if (temPartes && f.molde !== null) return "completa";
+      return temPartes || f.molde !== null ? "parcial" : "vazia";
+    }
+  }
+}
 
 export function pendencias(ficha: FichaTecnica): string[] {
   const r = FichaTecnicaSchema.safeParse(ficha);

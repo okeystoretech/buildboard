@@ -7,7 +7,8 @@ import type { Prisma } from "@/generated/prisma/client";
 // explicita. A conversao mora aqui nos dois sentidos, para o seed, a leitura
 // e a gravacao usarem a mesma, e nao tres parecidas.
 
-type LinhaCompleta = Prisma.FichaGetPayload<{ include: { tecidos: true } }>;
+const COM_FILHOS = { tecidos: true, partesMolde: true } as const;
+export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
 export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
   return {
@@ -26,9 +27,14 @@ export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
     dataProva: f.dataProva,
     croquiUrl: f.croqui?.url ?? null,
     croquiAlt: f.croqui?.alt ?? null,
+    moldeUrl: f.molde?.url ?? null,
+    moldeAlt: f.molde?.alt ?? null,
     marcacoes: f.marcacoes,
     alteracoes: f.alteracoes.map((a) => a.texto),
     tecidos: { create: f.tecidos.map((t, ordem) => ({ ordem, ...t })) },
+    // numero vem da parte, nao do indice: e a chamada do desenho, e uma
+    // lista sem a parte 7 continua tendo a parte 8.
+    partesMolde: { create: f.partesMolde.map((pm) => ({ numero: pm.numero, nome: pm.nome })) },
   };
 }
 
@@ -56,11 +62,15 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
     dataPilotagem: l.dataPilotagem,
     dataProva: l.dataProva,
     croqui: l.croquiUrl === null ? null : { url: l.croquiUrl, alt: l.croquiAlt ?? "" },
+    molde: l.moldeUrl === null ? null : { url: l.moldeUrl, alt: l.moldeAlt ?? "" },
     marcacoes: marcacoes.success ? marcacoes.data : [],
     alteracoes: l.alteracoes.map((texto) => ({ texto })),
     tecidos: [...l.tecidos]
       .sort((a, b) => a.ordem - b.ordem)
       .map(({ nome, composicao, larguraM, consumoM }) => ({ nome, composicao, larguraM, consumoM })),
+    partesMolde: [...l.partesMolde]
+      .sort((a, b) => a.numero - b.numero)
+      .map(({ numero, nome }) => ({ numero, nome })),
   };
 }
 
@@ -70,7 +80,7 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
 export async function acharFicha(referencia: string): Promise<FichaTecnica | null> {
   const l = await prisma.ficha.findFirst({
     where: { referencia: { equals: referencia.trim(), mode: "insensitive" } },
-    include: { tecidos: true },
+    include: COM_FILHOS,
   });
   return l === null ? null : daBase(l);
 }
@@ -109,17 +119,21 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
 
   // O croqui entra como caminho. O schema so aceita o formato da rota
   // propria, entao nao ha data URL nem endereco de terceiro para filtrar aqui.
-  const { tecidos, ...campos } = paraBanco(r.data);
+  const { tecidos, partesMolde, ...campos } = paraBanco(r.data);
 
   try {
     if (referenciaOriginal === null) {
-      await prisma.ficha.create({ data: { ...campos, tecidos } });
+      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde } });
     } else {
       await prisma.ficha.update({
         where: { referencia: referenciaOriginal },
         // Os tecidos saem e voltam: sao identificados por (ficha, ordem), e um
         // update parcial deixaria sobra se a ficha encolher de tres para dois.
-        data: { ...campos, tecidos: { deleteMany: {}, ...tecidos } },
+        data: {
+          ...campos,
+          tecidos: { deleteMany: {}, ...tecidos },
+          partesMolde: { deleteMany: {}, ...partesMolde },
+        },
       });
     }
   } catch (erro) {

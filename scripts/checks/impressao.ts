@@ -1,6 +1,7 @@
 // A ficha impressa e o documento que vai para a faccao, e ninguem percebe que
 // ela quebrou ate alguem imprimir. Estas asserts guardam o que a folha precisa
 // ter: o desenho do sistema, cor de verdade no papel e uma pagina so.
+import { readdirSync } from "node:fs";
 import { ler } from "../ler";
 import { TECIDOS_POR_FOLHA } from "@/lib/ficha";
 
@@ -54,7 +55,10 @@ else {
 // As Alteracoes preenchem a altura do croqui em vez de ditá-la. Sem o h-0 as
 // 7 linhas do textarea voltam a esticar a linha do grid, e encolher o croqui
 // para a ficha caber numa folha deixa de ter efeito — custa uma pagina.
-const ficha0 = ler("src/components/ficha/ficha-prototipo.tsx");
+// A ficha virou varias folhas. O portao le todas de uma vez: aba nova que
+// entre sem contrapartida de impressao tem que esbarrar aqui, nao no papel.
+const folhas = ["ficha-prototipo.tsx", ...readdirSync("src/components/ficha").filter((f) => f.startsWith("folha"))];
+const ficha0 = folhas.map((f) => ler(`src/components/ficha/${f}`)).join("\n");
 if (!/className="print:h-0[^"]*"/.test(ficha0)) {
   falhas.push("textarea da alteracao sem print:h-0: as 7 linhas voltam a mandar na altura da folha");
 }
@@ -71,7 +75,7 @@ if (!/print:flex print:flex-1 print:min-h-0 print:flex-col/.test(ficha0)) {
 // folha inteira cai no layout mobile — uma celula por linha — e a ficha deixa
 // de caber numa pagina. Toda grade responsiva da ficha precisa dizer o que faz
 // no papel.
-const ficha = ler("src/components/ficha/ficha-prototipo.tsx");
+const ficha = ficha0;
 const responsiva = /\b(?:sm|md|lg|xl|2xl):grid-cols-/;
 for (const [, literal] of ficha.matchAll(/"([^"\n]*grid-cols-[^"\n]*)"/g)) {
   if (responsiva.test(literal) && !literal.includes("print:grid-cols-")) {
@@ -92,7 +96,7 @@ if (!/\.ficha textarea \{\s*\n\s*resize: none/.test(print)) {
 
 // O subtitulo repete marca, descricao e referencia, que a folha ja traz na
 // faixa e na primeira linha de campos. Na folha ele so gasta altura.
-if (!/className="nao-imprime[^"]*"\s*>\s*\n\s*Ficha Protótipo/.test(ficha)) {
+if (!/className="nao-imprime[^"]*"\s*>\s*\n\s*\{aba\} ·/.test(ficha)) {
   falhas.push("subtitulo 'Ficha Protótipo · ...' sem nao-imprime: repete na folha o que ja esta nos campos");
 }
 

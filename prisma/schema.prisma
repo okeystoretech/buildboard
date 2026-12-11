@@ -31,6 +31,10 @@ model Ficha {
   // O croqui e caminho, nunca blob: o arquivo mora em disco (stack-base 5).
   croquiUrl      String?
   croquiAlt      String?
+  // Desenho tecnico do molde, da aba 2. Mesmo cofre do croqui: caminho aqui,
+  // arquivo em disco.
+  moldeUrl       String?
+  moldeAlt       String?
   // Uniao discriminada quadrado|seta com coordenadas em %, ja validada por
   // MarcacaoSchema. Em tabela virariam colunas nulaveis por tipo sem ganho:
   // nada consulta marcacao fora da ficha que a desenha.
@@ -40,7 +44,8 @@ model Ficha {
   criadaEm       DateTime  @default(now())
   atualizadaEm   DateTime  @updatedAt
 
-  tecidos Tecido[]
+  tecidos     Tecido[]
+  partesMolde ParteMolde[]
 }
 
 model Tecido {
@@ -59,4 +64,15 @@ model Tecido {
   // Chave composta: (ficha, ordem) ja identifica, nao ha o que um id sintetico
   // acrescente.
   @@id([fichaReferencia, ordem])
+}
+
+model ParteMolde {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  // Nao e ordem de exibicao: e a chamada escrita sobre o recorte no desenho
+  // tecnico. Renumerar aqui faz a legenda apontar para a peca errada.
+  numero          Int
+  nome            String
+
+  @@id([fichaReferencia, numero])
 }
