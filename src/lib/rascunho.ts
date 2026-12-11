@@ -144,3 +144,15 @@ export function useCroquisDosRascunhos(chaves: readonly string[]): FichaTecnica[
   );
   return chaves.map((chave) => (versaoLida < 0 ? null : croquiDoRascunho(chave)));
 }
+
+// Chamado so depois de gravar ficha nova: sem isto o rascunho da marca fica no
+// navegador e a proxima ficha daquela marca abriria com a anterior dentro.
+export function limparRascunho(chave: string) {
+  try {
+    window.localStorage.removeItem(PREFIXO + chave);
+  } catch {
+    // Storage bloqueado: nao ha rascunho para limpar.
+  }
+  versao++;
+  for (const aviso of ouvintes) aviso();
+}

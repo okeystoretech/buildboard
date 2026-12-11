@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Plus, Save, X } from "lucide-react";
 import { BotaoImprimir } from "@/components/ficha/botao-imprimir";
 import { Croqui } from "@/components/ficha/croqui";
 import { CampoArea, CampoData, CampoTexto, Faixa, GRADE_FIO } from "@/components/ficha/folha";
@@ -20,7 +21,8 @@ import {
 } from "@/lib/ficha";
 import { textoOuTraco } from "@/lib/format";
 import { marcaPorNome } from "@/lib/marcas";
-import { textosSemTecido, useRascunho } from "@/lib/rascunho";
+import { salvarFicha } from "@/lib/acoes-ficha";
+import { limparRascunho, textosSemTecido, useRascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
 export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: FichaTecnica }) {
@@ -73,6 +75,32 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
     }));
 
   const faltando = pendencias(f);
+
+  const router = useRouter();
+  const [salvando, iniciarGravacao] = useTransition();
+  const [erros, setErros] = useState<string[]>([]);
+  // Instantaneo do que foi gravado, em vez de um booleano: assim o aviso de
+  // "salva" some sozinho na primeira tecla, sem ninguem ter que apaga-lo.
+  const [gravado, setGravado] = useState<string | null>(null);
+  const salvo = gravado !== null && gravado === JSON.stringify(f);
+
+  // "ficha:REF" e edicao e "rascunho:SLUG" e ficha nova. A referencia original
+  // separa criar de atualizar, e deixa corrigir a propria referencia sem que
+  // isso vire uma segunda ficha.
+  const referenciaOriginal = chave.startsWith("ficha:") ? chave.slice("ficha:".length) : null;
+
+  const salvar = () =>
+    iniciarGravacao(async () => {
+      const r = await salvarFicha(f, referenciaOriginal);
+      setErros(r.ok ? [] : r.erros);
+      setGravado(r.ok ? JSON.stringify(f) : null);
+      if (r.ok && referenciaOriginal === null) {
+        // O rascunho da marca sai antes de navegar, senao a proxima ficha
+        // daquela marca abriria com esta dentro.
+        limparRascunho(chave);
+        router.push(`/ficha-tecnica/${r.referencia}`);
+      }
+    });
   // Marca desconhecida (ficha antiga, marca recem-criada) fica sem as duas
   // variaveis, e a faixa cai no token do tema pela queda do var().
   const daMarca = marcaPorNome(f.marca);
@@ -88,7 +116,13 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
           <ArrowLeft className="size-[18px]" aria-hidden />
           Voltar
         </Link>
-        <BotaoImprimir abas={ABAS_FICHA} selecionadas={impressas} aoMudar={setImpressas} />
+        <span className="flex items-center gap-gutter-sm">
+          <BotaoImprimir abas={ABAS_FICHA} selecionadas={impressas} aoMudar={setImpressas} />
+          <Button size="sm" onClick={salvar} disabled={salvando || faltando.length > 0} carregando={salvando}>
+            {salvando ? null : <Save className="size-[18px]" aria-hidden />}
+            {salvando ? "Salvando…" : "Salvar"}
+          </Button>
+        </span>
       </div>
 
       <div
@@ -110,7 +144,26 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
             className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
           >
             <strong className="font-semibold">Faltam {faltando.length} campo(s)</strong> para a ficha virar contrato:{" "}
-            {faltando.join(", ")}. O rascunho fica guardado neste navegador enquanto não há banco.
+            {faltando.join(", ")}. O rascunho fica neste navegador até você salvar.
+          </p>
+        )}
+
+        {erros.length === 0 ? null : (
+          <p
+            role="alert"
+            className="nao-imprime rounded-md bg-error-container text-on-error-container px-gutter-md py-gutter-sm font-body text-body-md"
+          >
+            <strong className="font-semibold">Não foi possível salvar.</strong> {erros.join(" ")}
+          </p>
+        )}
+
+        {!salvo ? null : (
+          <p
+            role="status"
+            className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
+          >
+            <strong className="font-semibold">Ficha salva.</strong>
+            {f.croqui === null ? "" : " O croqui ainda não vai para o banco: ele continua só neste navegador."}
           </p>
         )}
 

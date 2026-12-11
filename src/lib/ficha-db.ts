@@ -1,4 +1,4 @@
-import { MarcacaoSchema, type FichaTecnica } from "@/lib/ficha";
+import { FichaTecnicaSchema, MarcacaoSchema, ROTULOS, type FichaTecnica } from "@/lib/ficha";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -82,4 +82,56 @@ export function listarResumos(): Promise<{ referencia: string; descricao: string
     select: { referencia: true, descricao: true },
     orderBy: { atualizadaEm: "desc" },
   });
+}
+
+export type Resultado = { ok: true; referencia: string } | { ok: false; erros: string[] };
+
+// referenciaOriginal null significa ficha nova. A distincao nao e detalhe: um
+// upsert pela referencia sobrescreveria em silencio a ficha de outra pessoa se
+// quem digita repetisse um numero ja usado, e a ficha e contrato.
+// Preenchida, ela tambem permite corrigir a propria referencia — o update
+// renomeia a chave e o cascade leva os tecidos junto.
+export async function gravarFicha(entrada: unknown, referenciaOriginal: string | null): Promise<Resultado> {
+  // A entrada chega de uma Server Action, que e endpoint publico: nada aqui
+  // confia no cliente. O mesmo schema da tela recusa a ficha incompleta.
+  const r = FichaTecnicaSchema.safeParse(entrada);
+  if (!r.success) {
+    return {
+      ok: false,
+      erros: r.error.issues.map((i) => {
+        const raiz = String(i.path[0] ?? "");
+        return `${ROTULOS[raiz] ?? raiz}: ${i.message}`;
+      }),
+    };
+  }
+
+  const { tecidos, ...campos } = paraBanco(r.data);
+  // shortcut: o croqui fica de fora da gravacao e continua no localStorage, a
+  // trocar quando o item 9 lhe der lugar em disco. Gravar o data URL aqui
+  // poria a imagem como blob no banco, que e justamente o proibido.
+  // undefined e nao null de proposito: no create o Postgres aplica o default,
+  // e no update o Prisma nao encosta na coluna.
+  campos.croquiUrl = undefined;
+  campos.croquiAlt = undefined;
+
+  try {
+    if (referenciaOriginal === null) {
+      await prisma.ficha.create({ data: { ...campos, tecidos } });
+    } else {
+      await prisma.ficha.update({
+        where: { referencia: referenciaOriginal },
+        // Os tecidos saem e voltam: sao identificados por (ficha, ordem), e um
+        // update parcial deixaria sobra se a ficha encolher de tres para dois.
+        data: { ...campos, tecidos: { deleteMany: {}, ...tecidos } },
+      });
+    }
+  } catch (erro) {
+    // P2002 e a violacao de chave unica: a referencia ja esta em uso.
+    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      return { ok: false, erros: [`Já existe uma ficha com a referência ${r.data.referencia}.`] };
+    }
+    throw erro;
+  }
+
+  return { ok: true, referencia: r.data.referencia };
 }
