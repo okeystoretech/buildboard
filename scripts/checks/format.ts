@@ -1,5 +1,7 @@
 import {
+  formatarCm,
   formatarCodigoOP,
+  formatarDiferencaCm,
   formatarData,
   deInputData,
   formatarGrade,
@@ -89,6 +91,27 @@ for (const [rotulo, valor] of [
   ["undefined", undefined],
 ] as const) {
   eq(`reais ${rotulo}`, formatarReais(valor), SEM_VALOR);
+}
+
+// Centimetro da ficha. Sem casa minima de proposito: a planilha escreve "17 CM"
+// e "4,5 CM", e "17,00 cm" sugere uma precisao que a fita metrica nao tem.
+eq("cm inteiro", formatarCm(17), "17 cm");
+eq("cm com meia casa", formatarCm(4.5), "4,5 cm");
+eq("cm com um decimo", formatarCm(18.2), "18,2 cm");
+eq("cm zero", formatarCm(0), "0 cm");
+
+// A diferenca entre molde e piloto leva sinal sempre, menos no zero: "0,7" e
+// "-0,7" sao erros opostos de modelagem e sem o sinal se leem igual. O zero
+// sai sem "+" porque zero nao e uma direcao.
+eq("diferenca negativa", formatarDiferencaCm(-0.2), "-0,2 cm");
+eq("diferenca positiva", formatarDiferencaCm(0.7), "+0,7 cm");
+eq("diferenca zero", formatarDiferencaCm(0), "0 cm");
+// A subtracao em ponto flutuante nao da exatamente -0,2: o formatador e que
+// arredonda para o que a folha mostra.
+eq("diferenca de ponto flutuante", formatarDiferencaCm(18 - 18.2), "-0,2 cm");
+for (const [rotulo, valor] of [["NaN", NaN], ["null", null], ["undefined", undefined]] as const) {
+  eq(`cm ${rotulo}`, formatarCm(valor), SEM_VALOR);
+  eq(`diferenca ${rotulo}`, formatarDiferencaCm(valor), SEM_VALOR);
 }
 
 if (falhas.length) {

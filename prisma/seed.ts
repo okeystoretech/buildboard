@@ -4,13 +4,13 @@ import { prisma } from "@/lib/db";
 
 // Funcao em vez de await no topo: o tsx compila para CJS, que nao o aceita.
 async function semear() {
-  const { tecidos, partesMolde, materiasPrimas, ...campos } = paraBanco(FICHA_EXEMPLO);
+  const { tecidos, partesMolde, materiasPrimas, medidas, ...campos } = paraBanco(FICHA_EXEMPLO);
 
   // upsert e nao deleteMany: o seed roda tambem contra base que ja tem ficha
   // digitada, e um seed que limpa a tabela apagaria o trabalho de alguem.
   await prisma.ficha.upsert({
     where: { referencia: FICHA_EXEMPLO.referencia },
-    create: { ...campos, tecidos, partesMolde, materiasPrimas },
+    create: { ...campos, tecidos, partesMolde, materiasPrimas, medidas },
     // Os tecidos saem e voltam: sao identificados por (ficha, ordem) e um
     // update parcial deixaria sobra se a ficha de exemplo encolher.
     update: {
@@ -18,6 +18,7 @@ async function semear() {
       tecidos: { deleteMany: {}, ...tecidos },
       partesMolde: { deleteMany: {}, ...partesMolde },
       materiasPrimas: { deleteMany: {}, ...materiasPrimas },
+      medidas: { deleteMany: {}, ...medidas },
     },
   });
 

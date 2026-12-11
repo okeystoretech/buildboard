@@ -103,6 +103,51 @@ export const MateriaPrimaSchema = z.object({
   valor: z.number().min(0, "Valor nao pode ser negativo"),
 });
 
+// As quatro tabelas da aba de Medidas. A planilha poe as quatro na mesma
+// folha e elas tem a mesma forma: uma parte, uma tolerancia e um valor por
+// tamanho da grade. Quatro modelos seriam quatro vezes o mesmo codigo, entao
+// o grupo e um campo e a tabela e a mesma renderizada quatro vezes.
+export const GRUPOS_MEDIDA = ["pronta", "cortada", "aviamento", "franzido"] as const;
+export type GrupoMedida = (typeof GRUPOS_MEDIDA)[number];
+
+// Record e nao lista de objetos: grupo novo em GRUPOS_MEDIDA para de compilar
+// aqui ate alguem dizer como a tabela dele se chama e que colunas tem — a
+// mesma razao do switch em completudeDaAba.
+export const TABELAS_MEDIDA: Record<
+  GrupoMedida,
+  { titulo: string; codigo: boolean; tolerancia: boolean }
+> = {
+  // Só a peça pronta tem código: é ele que liga a medida à mesma parte na aba
+  // do molde, e as outras três tabelas da planilha vêm sem essa coluna.
+  pronta: { titulo: "Medidas da peça pronta", codigo: true, tolerancia: true },
+  cortada: { titulo: "Medidas cortadas", codigo: false, tolerancia: true },
+  aviamento: { titulo: "Medidas para cortar aviamentos", codigo: false, tolerancia: false },
+  franzido: { titulo: "Franzido", codigo: false, tolerancia: false },
+};
+
+// Uma linha medida. O valor e por tamanho, e o mapa e indexado pelo nome do
+// tamanho e nao pela posicao na grade: alinhado por indice, inserir "34" no
+// comeco da grade faria toda medida da peca escorregar um tamanho em silencio.
+// Tamanho que saiu da grade fica guardado de proposito — devolve-lo a grade
+// traz as medidas de volta, e editar a grade deixa de ser destrutivo.
+export const MedidaPecaSchema = z.object({
+  grupo: z.enum(GRUPOS_MEDIDA),
+  // Codigo da planilha ("8", "95"): texto porque e identificador, nao numero
+  // — nada o soma e "8.0" e "8" sao o mesmo codigo. Vazio e valido: tres das
+  // quatro tabelas nao tem essa coluna.
+  codigo: z.string().trim(),
+  // Obrigatorio: linha sem nome nao diz o que foi medido.
+  nome: texto,
+  // Nulo e o "X" da planilha, que quer dizer medida sem tolerancia — nao
+  // tolerancia zero, que exigiria o valor exato.
+  toleranciaCm: z.number().finite().min(0).nullable(),
+  valores: z.record(z.string(), z.number().finite().min(0)),
+  // A medida da mesma parte tirada no molde, da aba Medidas do Molde. Mora
+  // aqui e nao numa lista propria porque e a mesma parte: a planilha repete as
+  // onze linhas em duas folhas porque uma folha nao enxerga a outra.
+  moldeCm: z.number().finite().min(0).nullable(),
+});
+
 export const TecidoSchema = z.object({
   nome: texto,
   composicao: texto,
@@ -134,6 +179,12 @@ export const FichaTecnicaSchema = z
     molde: imagem.nullable(),
     // Aba 3. Mesma regra: vazio e valido, cada aba fecha sozinha.
     materiasPrimas: z.array(MateriaPrimaSchema),
+    // Abas 5 e 6 numa lista so. As duas folhas da planilha medem as mesmas
+    // partes — uma na peca costurada, outra no molde — e a coluna "Piloto" da
+    // segunda e, linha por linha, a coluna do tamanho piloto da primeira.
+    // Duas listas deixariam o nome e o codigo da mesma parte livres para
+    // discordar entre as abas.
+    medidas: z.array(MedidaPecaSchema),
     tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
     // para o dia em que a anotacao virar digital.
@@ -156,11 +207,31 @@ export type Marcacao = z.infer<typeof MarcacaoSchema>;
 export type Tecido = z.infer<typeof TecidoSchema>;
 export type ParteMolde = z.infer<typeof ParteMoldeSchema>;
 export type MateriaPrima = z.infer<typeof MateriaPrimaSchema>;
+export type MedidaPeca = z.infer<typeof MedidaPecaSchema>;
 export type FichaTecnica = z.infer<typeof FichaTecnicaSchema>;
 
 export function tituloAlteracao(indice: number): string {
   return `${indice + 1}ª Alteração`;
 }
+
+// Monta uma linha medida nos tres tamanhos da grade do exemplo. So para o
+// dado de exemplo abaixo: quinze literais completos seriam quarenta linhas
+// dizendo a mesma coisa.
+const medidaExemplo = (
+  grupo: GrupoMedida,
+  codigo: string,
+  nome: string,
+  toleranciaCm: number | null,
+  [t36, t38, t40]: [number, number, number],
+  moldeCm: number | null = null,
+): MedidaPeca => ({
+  grupo,
+  codigo,
+  nome,
+  toleranciaCm,
+  valores: { "36": t36, "38": t38, "40": t40 },
+  moldeCm,
+});
 
 // Dado de exemplo: a propria planilha do usuario. Sai quando houver banco.
 export const FICHA_EXEMPLO: FichaTecnica = {
@@ -230,6 +301,29 @@ export const FICHA_EXEMPLO: FichaTecnica = {
     { nome: "ELASTEX", quantidade: 0.3, valor: 0.03 },
     { nome: "FITILHO", quantidade: 0.7, valor: 1.82 },
   ],
+  // As quatro tabelas de medida da planilha, com os numeros do usuario. A
+  // coluna "Piloto" da folha Medidas do Molde nao esta aqui de proposito: ela
+  // e a coluna TAM 38 desta tabela, linha por linha — foi conferido nas onze
+  // linhas — e o portao refaz essa conferencia contra a diferenca da planilha.
+  // A tabela de aviamentos vem vazia porque na planilha ela esta vazia: tem
+  // cabecalho e nenhuma linha.
+  medidas: [
+    medidaExemplo("pronta", "8", "DECOTE DO BUSTO (medir por dentro)", 0.5, [17, 18, 19], 18.2),
+    medidaExemplo("pronta", "10", "DECOTE COSTAS", 0.5, [20, 21, 22], 21.7),
+    medidaExemplo("pronta", "95", "RECORTE LATERAL DO BUSTO", 0.5, [4.5, 4.5, 4.5], 4.5),
+    medidaExemplo("pronta", "16", "LARGURA DO ENTREMEIO", null, [3.5, 3.5, 3.5], 4),
+    medidaExemplo("pronta", "37", "LATERAL", 1, [59.5, 59.5, 61], 59.5),
+    medidaExemplo("pronta", "86", "COMPRIMENTO DA ALÇA 1/2", 0.5, [14.5, 15.5, 16.5], 15.5),
+    medidaExemplo("pronta", "62", "COMPRIMENTO DO CENTRO COSTAS", 1, [57, 57, 58.5], 57.4),
+    medidaExemplo("pronta", "80", "ALTURA DO ZÍPER", null, [35, 35, 35], 35),
+    medidaExemplo("pronta", "107", "COMPRIMENTO DA TAPETA", null, [34, 34, 34], 34),
+    medidaExemplo("pronta", "67", "BARRA FRENTE 1/2", 0.5, [24.5, 25.5, 26.5], 25.3),
+    medidaExemplo("pronta", "68", "BARRA COSTAS 1/2", 0.5, [23.5, 24.5, 25.5], 23.8),
+    medidaExemplo("cortada", "", "FITILHO 2 X", null, [35, 35, 35]),
+    medidaExemplo("franzido", "", "ALÇA", null, [3, 3, 3]),
+    medidaExemplo("franzido", "", "CENTRO DO BUSTO", null, [9.5, 10, 10.5]),
+    medidaExemplo("franzido", "", "LATERAL DO BUSTO", null, [12, 12.5, 13]),
+  ],
 };
 
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
@@ -255,6 +349,7 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   partesMolde: [],
   molde: null,
   materiasPrimas: [],
+  medidas: [],
 };
 
 // Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
@@ -275,6 +370,7 @@ export const ROTULOS: Record<string, string> = {
   partesMolde: "Partes do molde",
   molde: "Desenho do molde",
   materiasPrimas: "Matérias-primas",
+  medidas: "Medidas",
 };
 
 // "36/38/40", "36 / 38 / 40" e "36,38,40" dao a mesma grade: quem digita vem
@@ -341,6 +437,19 @@ export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: n
 // array, e item sem os campos novos derruba a tela do mesmo jeito.
 export const PARTE_MOLDE_VAZIA: ParteMolde = { numero: 0, nome: "", circulo: null, seta: null };
 export const MATERIA_PRIMA_VAZIA: MateriaPrima = { nome: "", quantidade: 0, valor: 0 };
+
+// Funcao e nao constante, ao contrario das duas de cima: `valores` e objeto, e
+// uma constante compartilhada daria o mesmo mapa a toda linha nova — digitar a
+// medida de uma escreveria na outra. O grupo padrao serve ao reviver, que
+// completa linha gravada antes do campo existir.
+export const medidaVazia = (): MedidaPeca => ({
+  grupo: "pronta",
+  codigo: "",
+  nome: "",
+  toleranciaCm: null,
+  valores: {},
+  moldeCm: null,
+});
 
 // Dois tecidos por folha, e os que sobram vao para a proxima. Espremer um
 // terceiro na mesma folha encolhia o croqui e as alteracoes para todo mundo,
@@ -431,6 +540,8 @@ export const ABAS_FICHA = [
   { id: "prototipo", nome: "Ficha Protótipo" },
   { id: "pre-custo", nome: "Pré Custo" },
   { id: "descritivo-molde", nome: "Descritivo do Molde" },
+  { id: "medidas", nome: "Medidas" },
+  { id: "medidas-molde", nome: "Medidas do Molde" },
 ] as const;
 export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
 
@@ -485,6 +596,24 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
       if (temPartes && f.molde !== null) return "completa";
       return temPartes || f.molde !== null ? "parcial" : "vazia";
     }
+    case "medidas":
+      // Verde e toda linha medida em todo tamanho da grade: medida que falta
+      // num tamanho e a peca daquele tamanho sem conferencia na prova.
+      // A grade vazia nao fecha a aba — sem tamanho nenhum, "medida em todos
+      // os tamanhos" seria verdade sem haver uma medida sequer.
+      if (f.medidas.length === 0) return "vazia";
+      return f.grade.length > 0 && f.medidas.every((m) => f.grade.every((t) => (m.valores[t] ?? 0) > 0))
+        ? "completa"
+        : "parcial";
+    case "medidas-molde": {
+      // So a peca pronta tem molde: as outras tres tabelas sao medida de corte
+      // e de franzido, que nao existem como parte do molde.
+      const partes = f.medidas.filter((m) => m.grupo === "pronta");
+      if (partes.length === 0 || partes.every((m) => m.moldeCm === null)) return "vazia";
+      // Piloto e derivado da aba Medidas: sem ele a diferenca nao fecha, e e
+      // a diferenca que diz se o molde precisa de correcao.
+      return partes.every((m) => diferencaDoMolde(m, f.tamanhoPiloto) !== null) ? "completa" : "parcial";
+    }
   }
 }
 
@@ -507,4 +636,36 @@ export function totalDaLinha(m: MateriaPrima): number {
 
 export function preCustoTotal(materias: readonly MateriaPrima[]): number {
   return materias.reduce((soma, m) => soma + totalDaLinha(m), 0);
+}
+
+// O "Piloto" da aba Medidas do Molde nao e campo: e a medida da peca pronta no
+// tamanho piloto, que a aba Medidas ja guarda. Guardado de novo, seria um
+// terceiro numero livre para discordar da coluna de onde a costureira o le —
+// a mesma regra do total do pre-custo.
+// Zero conta como em branco: medida de 0 cm nao existe, e o campo nasce assim.
+export function medidaDoPiloto(m: MedidaPeca, tamanhoPiloto: string): number | null {
+  const v = m.valores[tamanhoPiloto];
+  return v === undefined || v === 0 ? null : v;
+}
+
+// Piloto menos molde, como na planilha: negativo quer dizer molde maior que a
+// peca costurada. Sem os dois numeros nao ha diferenca — com o molde em branco
+// a subtracao daria a medida inteira como se fosse erro de modelagem.
+// A planilha pinta a diferenca por sinal: molde maior que a peca em vermelho,
+// menor em azul, igual em cinza. Quem decide e o sinal e nao a tolerancia —
+// na planilha o -0,2 de uma parte com tolerancia de 0,5 tambem sai vermelho,
+// ainda que esteja liberado.
+// Arredonda para as duas casas que a folha mostra: 18 - 18,2 em ponto
+// flutuante nao da -0,2 exato, e uma subtracao que mostra "0 cm" nao pode sair
+// pintada de vermelho por causa de um residuo de 1e-15.
+export function sinalDaDiferenca(cm: number | null): "negativa" | "zero" | "positiva" {
+  if (cm === null) return "zero";
+  const n = Math.round(cm * 100) / 100;
+  return n < 0 ? "negativa" : n > 0 ? "positiva" : "zero";
+}
+
+export function diferencaDoMolde(m: MedidaPeca, tamanhoPiloto: string): number | null {
+  const piloto = medidaDoPiloto(m, tamanhoPiloto);
+  if (piloto === null || m.moldeCm === null) return null;
+  return piloto - m.moldeCm;
 }

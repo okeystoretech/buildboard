@@ -12,7 +12,10 @@ import {
   RASCUNHO_VAZIO,
   cliqueNoDesenho,
   completudeDaAba,
+  diferencaDoMolde,
+  medidaDoPiloto,
   pendencias,
+  sinalDaDiferenca,
   preCustoTotal,
   totalDaLinha,
   type AbaFicha,
@@ -20,6 +23,7 @@ import {
   type FichaTecnica,
   type ParteMolde,
 } from "@/lib/ficha";
+import { textosSemMedida } from "@/lib/rascunho";
 
 const falhas: string[] = [];
 const abas = ler("src/components/ficha/abas.tsx");
@@ -50,6 +54,39 @@ esperar("descritivo-molde", { ...completo, partesMolde: [], molde: null }, "vazi
 esperar("descritivo-molde", { ...completo, molde: null }, "parcial", "partes sem desenho");
 esperar("descritivo-molde", { ...completo, partesMolde: [] }, "parcial", "desenho sem partes");
 esperar("descritivo-molde", completo, "completa", "partes e desenho");
+
+esperar("medidas", { ...completo, medidas: [] }, "vazia", "nenhuma medida");
+esperar("medidas", completo, "completa", "as quinze medidas do exemplo nos tres tamanhos");
+// Medida que falta num tamanho e a peca daquele tamanho sem conferencia na
+// prova: a aba nao fecha enquanto a grade inteira nao estiver medida.
+esperar(
+  "medidas",
+  { ...completo, medidas: [{ ...completo.medidas[0]!, valores: { "36": 17 } }] },
+  "parcial",
+  "medida so num dos tres tamanhos",
+);
+// A medida mora sob o nome do tamanho, nao sob a posicao na grade. Alinhada
+// por indice, trocar a grade de ordem faria toda medida da peca escorregar um
+// tamanho — e ninguem ve isso antes da prova.
+esperar("medidas", { ...completo, grade: ["40", "38", "36"] }, "completa", "a grade na ordem inversa");
+// Sem grade nao ha tamanho para medir, e "medida em todos os tamanhos" seria
+// verdade sem haver medida nenhuma.
+esperar("medidas", { ...completo, grade: [], tamanhoPiloto: "" }, "parcial", "medidas com a grade vazia");
+
+const semMolde = completo.medidas.map((m) => ({ ...m, moldeCm: null }));
+esperar("medidas-molde", { ...completo, medidas: [] }, "vazia", "nenhuma parte medida");
+esperar("medidas-molde", { ...completo, medidas: semMolde }, "vazia", "partes sem nenhuma medida de molde");
+esperar(
+  "medidas-molde",
+  { ...completo, medidas: completo.medidas.map((m, i) => (i === 0 ? m : { ...m, moldeCm: null })) },
+  "parcial",
+  "uma parte so com medida de molde",
+);
+esperar("medidas-molde", completo, "completa", "as onze partes com molde e piloto");
+// Piloto e derivado da aba Medidas: com o tamanho piloto fora da grade nao ha
+// de onde ler a coluna, entao a diferenca nao existe e a aba nao fecha. E a
+// prova de que o numero nao esta guardado numa segunda coluna.
+esperar("medidas-molde", { ...completo, tamanhoPiloto: "44" }, "parcial", "o tamanho piloto fora da grade");
 
 // 2. A marca ja vem escolhida quando a ficha nasce: conta-la como
 // preenchimento deixaria toda ficha nova em amarelo no primeiro segundo.
@@ -133,6 +170,147 @@ if (elastex === undefined || totalDaLinha(elastex).toFixed(3) !== "0.009") {
 // casava com o proprio comentario do schema que diz que total nao e coluna.
 if (/^\s*total\w*\s+(Decimal|Float|Int|String|BigInt)/im.test(ler("prisma/schema.prisma").split("model MateriaPrima")[1] ?? "")) {
   falhas.push("MateriaPrima ganhou coluna de total — o total e derivado");
+}
+
+// 10e. A folha Medidas do Molde da planilha do usuario, coluna por coluna:
+// molde, piloto e diferenca das onze partes. Piloto e diferenca nao estao
+// guardados em lugar nenhum — saem da coluna TAM 38 da folha Medidas, onde a
+// planilha os repete a mao — entao esta tabela confere de ponta a ponta que a
+// derivacao devolve os numeros que o usuario ve na planilha dele.
+const PLANILHA_MOLDE: [string, number, number, number][] = [
+  ["8", 18.2, 18, -0.2],
+  ["10", 21.7, 21, -0.7],
+  ["95", 4.5, 4.5, 0],
+  ["16", 4, 3.5, -0.5],
+  ["37", 59.5, 59.5, 0],
+  ["86", 15.5, 15.5, 0],
+  ["62", 57.4, 57, -0.4],
+  ["80", 35, 35, 0],
+  ["107", 34, 34, 0],
+  ["67", 25.3, 25.5, 0.2],
+  ["68", 23.8, 24.5, 0.7],
+];
+const prontas = FICHA_EXEMPLO.medidas.filter((m) => m.grupo === "pronta");
+if (prontas.length !== PLANILHA_MOLDE.length) {
+  falhas.push(`o exemplo tem ${prontas.length} partes medidas, a planilha tem ${PLANILHA_MOLDE.length}`);
+}
+for (const [codigo, molde, piloto, diferenca] of PLANILHA_MOLDE) {
+  const m = prontas.find((x) => x.codigo === codigo);
+  if (m === undefined) {
+    falhas.push(`a parte de codigo ${codigo} saiu da ficha de exemplo`);
+    continue;
+  }
+  if (m.moldeCm !== molde) falhas.push(`codigo ${codigo}: molde ${m.moldeCm}, a planilha tem ${molde}`);
+  const lido = medidaDoPiloto(m, FICHA_EXEMPLO.tamanhoPiloto);
+  if (lido !== piloto) falhas.push(`codigo ${codigo}: piloto derivado ${lido}, a planilha tem ${piloto}`);
+  const d = diferencaDoMolde(m, FICHA_EXEMPLO.tamanhoPiloto);
+  // toFixed porque 18 - 18,2 nao da exatamente -0,2 em ponto flutuante, e o
+  // que a folha mostra e uma casa decimal.
+  if (d === null || d.toFixed(1) !== diferenca.toFixed(1)) {
+    falhas.push(`codigo ${codigo}: diferenca ${d}, a planilha tem ${diferenca}`);
+  }
+}
+// Molde em branco nao vira diferenca: a subtracao daria a medida inteira da
+// peca como se fosse erro de modelagem.
+if (diferencaDoMolde({ ...prontas[0]!, moldeCm: null }, FICHA_EXEMPLO.tamanhoPiloto) !== null) {
+  falhas.push("sem medida de molde a diferenca deixou de ser nula");
+}
+// E os dois nunca viram coluna, pela mesma razao do total do pre-custo.
+// Declaracao de campo e nao a palavra solta: a assert do total ja casou uma
+// vez com o proprio comentario que dizia que total nao e coluna.
+if (/^\s*(piloto|diferenca)\w*\s+(Decimal|Float|Int|String|BigInt)/im.test(
+  ler("prisma/schema.prisma").split("model MedidaPeca")[1] ?? "",
+)) {
+  falhas.push("MedidaPeca ganhou coluna de piloto ou de diferenca — os dois sao derivados");
+}
+
+// 10e-bis. A cor da planilha. Vermelho la nao quer dizer "preenchido": marca
+// o que identifica a peca — referencia, descricao, colecao, os tecidos, as
+// partes do molde. Nas duas folhas de medida nenhuma medida e vermelha; so a
+// identificacao repetida do topo, que aqui vive na faixa da marca. A excecao e
+// a diferenca do molde, que e um semaforo por sinal.
+const folhaMedidas = ler("src/components/ficha/folha-medidas.tsx");
+const folhaMolde = ler("src/components/ficha/folha-medidas-molde.tsx");
+if (folhaMedidas.includes("text-preenchido")) {
+  falhas.push("a folha de Medidas voltou a pintar medida de vermelho — na planilha vermelho identifica a peca, nao mede");
+}
+// Uma unica vez, dentro do semaforo: molde e piloto sao pretos como na planilha.
+if ((folhaMolde.match(/text-preenchido/g) ?? []).length !== 1) {
+  falhas.push("a folha Medidas do Molde usa o vermelho fora do semaforo da diferenca");
+}
+for (const [sinal, tinta] of [
+  ["negativa", "text-preenchido"],
+  ["zero", "text-on-surface-variant"],
+  ["positiva", "text-primary"],
+] as const) {
+  if (!new RegExp(`${sinal}: "${tinta}"`).test(folhaMolde)) {
+    falhas.push(`o semaforo da diferenca perdeu a tinta de ${sinal} (${tinta})`);
+  }
+}
+// O Pre Custo tambem nao tem vermelho na planilha: custo nao identifica a
+// peca. Protótipo e Descritivo continuam vermelhos la, e aqui tambem, pela
+// classe ENTRADA — por isso a conferencia e por folha e nao global.
+if (ler("src/components/ficha/folha-pre-custo.tsx").includes("text-preenchido")) {
+  falhas.push("o Pre Custo voltou a pintar valor de vermelho — na planilha a folha inteira e preta");
+}
+
+// Valor que a folha calcula e ninguem digita sai em negrito, para se destacar
+// do que foi digitado ao lado: diferenca do molde, piloto, total da linha,
+// total da peca. Conferido por contagem, entao <output> novo sem RESULTADO
+// esbarra aqui em vez de sair igual ao resto no papel.
+for (const arquivo of readdirSync("src/components/ficha").filter((f) => f.startsWith("folha"))) {
+  // Sem as linhas de import nem a propria declaracao: nelas o nome aparece
+  // sem pintar nada.
+  const texto = ler(`src/components/ficha/${arquivo}`)
+    .replace(/^import [\s\S]*?;$/gm, "")
+    .replace(/^export const RESULTADO.*$/gm, "");
+  const saidas = (texto.match(/<output/g) ?? []).length;
+  const negritos = (texto.match(/RESULTADO/g) ?? []).length;
+  if (saidas !== negritos) {
+    falhas.push(`${arquivo}: ${saidas} valor(es) calculado(s) e ${negritos} em negrito — resultado sem destaque`);
+  }
+}
+
+// E as onze linhas da planilha, com a cor que ela da a cada uma: quatro
+// vermelhas, cinco cinzas e duas azuis.
+{
+  const contagem = { negativa: 0, zero: 0, positiva: 0 };
+  for (const [codigo] of PLANILHA_MOLDE) {
+    const m = prontas.find((x) => x.codigo === codigo);
+    if (m === undefined) continue;
+    contagem[sinalDaDiferenca(diferencaDoMolde(m, FICHA_EXEMPLO.tamanhoPiloto))]++;
+  }
+  const esperado = { negativa: 4, zero: 5, positiva: 2 };
+  for (const k of ["negativa", "zero", "positiva"] as const) {
+    if (contagem[k] !== esperado[k]) {
+      falhas.push(`diferencas ${k}: ${contagem[k]}, a planilha pinta ${esperado[k]}`);
+    }
+  }
+}
+// Residuo de ponto flutuante nao pode pintar de vermelho um numero que a folha
+// mostra como "0 cm".
+if (sinalDaDiferenca(-1e-15) !== "zero") falhas.push("um residuo de ponto flutuante virou diferenca negativa");
+if (sinalDaDiferenca(18 - 18.2) !== "negativa") falhas.push("a diferenca de -0,2 deixou de ser negativa");
+if (sinalDaDiferenca(null) !== "zero") falhas.push("diferenca inexistente deveria ficar neutra, nao colorida");
+
+// 10f. Remover uma linha de medida leva o texto digitado dela junto, e as
+// seguintes descem uma casa. Sem isso o que foi digitado na linha 3 reaparece
+// na 4 — ja aconteceu com a largura do tecido, e aqui uma das chaves e por
+// tamanho da grade, que muda.
+{
+  const antes = {
+    grade: "36/38/40",
+    "medida0.tam.36": "17",
+    "medida1.tam.36": "20",
+    "medida1.molde": "21,7",
+    "medida2.tam.38": "4,5",
+  };
+  const depois = textosSemMedida(antes, 1);
+  if (depois["medida1.tam.38"] !== "4,5") falhas.push("a medida da linha seguinte nao desceu uma casa");
+  if (depois["medida1.molde"] !== undefined) falhas.push("o molde da linha removida ficou para tras");
+  if (depois["medida0.tam.36"] !== "17") falhas.push("a linha anterior a removida mudou de lugar");
+  if (depois["medida2.tam.38"] !== undefined) falhas.push("a ultima chave de texto nao saiu");
+  if (depois.grade !== "36/38/40") falhas.push("remover uma medida mexeu no texto da grade");
 }
 
 // 10c. A chamada do desenho. Seta sem circulo nao tem de onde sair, e o
@@ -247,5 +425,5 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `abas: ${ABAS_FICHA.length} abas, pre-custo de exemplo em R$ ${totalExemplo.toFixed(3)} como na planilha, os tres estados alcancaveis em cada uma, vazio oco, estado tambem em texto, cada aba com seu painel, e o schema recusa numero de parte repetido.`,
+  `abas: ${ABAS_FICHA.length} abas, pre-custo de exemplo em R$ ${totalExemplo.toFixed(3)} e as ${PLANILHA_MOLDE.length} diferencas de molde como na planilha, piloto e diferenca derivados, medida presa ao nome do tamanho, os tres estados alcancaveis em cada aba, vazio oco, estado tambem em texto, cada aba com seu painel, e o schema recusa numero de parte repetido.`,
 );

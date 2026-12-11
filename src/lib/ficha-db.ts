@@ -1,4 +1,4 @@
-import { FichaTecnicaSchema, MarcacaoSchema, ROTULOS, type FichaTecnica } from "@/lib/ficha";
+import { FichaTecnicaSchema, MarcacaoSchema, MedidaPecaSchema, ROTULOS, type FichaTecnica } from "@/lib/ficha";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -7,7 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 // explicita. A conversao mora aqui nos dois sentidos, para o seed, a leitura
 // e a gravacao usarem a mesma, e nao tres parecidas.
 
-const COM_FILHOS = { tecidos: true, partesMolde: true, materiasPrimas: true } as const;
+const COM_FILHOS = { tecidos: true, partesMolde: true, materiasPrimas: true, medidas: true } as const;
 export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
 export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
@@ -45,6 +45,7 @@ export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
       })),
     },
     materiasPrimas: { create: f.materiasPrimas.map((m, ordem) => ({ ordem, ...m })) },
+    medidas: { create: f.medidas.map((m, ordem) => ({ ordem, ...m })) },
   };
 }
 
@@ -91,6 +92,30 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
     materiasPrimas: [...l.materiasPrimas]
       .sort((a, b) => a.ordem - b.ordem)
       .map(({ nome, quantidade, valor }) => ({ nome, quantidade: quantidade.toNumber(), valor: valor.toNumber() })),
+    medidas: [...l.medidas]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((m) => {
+        // Duas colunas sem tipo em runtime: grupo e texto livre e valores e
+        // JSONB. Aqui a conferencia e por linha, nao pela lista toda como nas
+        // marcacoes: uma linha estranha nao pode levar as outras catorze
+        // medidas embora, que e a prova da peca inteira.
+        const grupo = MedidaPecaSchema.shape.grupo.safeParse(m.grupo);
+        const valores = MedidaPecaSchema.shape.valores.safeParse(m.valores);
+        if (!grupo.success) {
+          console.error(`ficha ${l.referencia}: medida ${m.ordem} com grupo "${m.grupo}" desconhecido, lida como peca pronta.`);
+        }
+        if (!valores.success) {
+          console.error(`ficha ${l.referencia}: medida ${m.ordem} com valores invalidos no banco, lida sem medida.`);
+        }
+        return {
+          grupo: grupo.success ? grupo.data : "pronta",
+          codigo: m.codigo,
+          nome: m.nome,
+          toleranciaCm: m.toleranciaCm,
+          valores: valores.success ? valores.data : {},
+          moldeCm: m.moldeCm,
+        };
+      }),
   };
 }
 
@@ -139,11 +164,11 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
 
   // O croqui entra como caminho. O schema so aceita o formato da rota
   // propria, entao nao ha data URL nem endereco de terceiro para filtrar aqui.
-  const { tecidos, partesMolde, materiasPrimas, ...campos } = paraBanco(r.data);
+  const { tecidos, partesMolde, materiasPrimas, medidas, ...campos } = paraBanco(r.data);
 
   try {
     if (referenciaOriginal === null) {
-      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas } });
+      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas } });
     } else {
       await prisma.ficha.update({
         where: { referencia: referenciaOriginal },
@@ -154,6 +179,7 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
           tecidos: { deleteMany: {}, ...tecidos },
           partesMolde: { deleteMany: {}, ...partesMolde },
           materiasPrimas: { deleteMany: {}, ...materiasPrimas },
+          medidas: { deleteMany: {}, ...medidas },
         },
       });
     }

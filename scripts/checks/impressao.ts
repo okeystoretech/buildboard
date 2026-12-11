@@ -124,6 +124,13 @@ if (!/daFolha\.length > 1 && "lg:grid-cols-2 print:grid-cols-2"/.test(ficha)) {
   falhas.push("a Base usa duas colunas mesmo com um tecido: a celula vazia sai como bloco cinza no papel");
 }
 
+// Tabela de medida sem linha nenhuma gasta 2,1cm da folha — mais que tres
+// linhas de medida — para imprimir um cabecalho e a frase de que esta vazia.
+// A folha de Medidas cabe numa pagina com 2,4cm de sobra; sem isto, com 0,3cm.
+if (!/linhas\.length === 0 && "print:hidden"/.test(ficha)) {
+  falhas.push("tabela de medida vazia volta a imprimir: gasta 2,1cm da folha para dizer que esta vazia");
+}
+
 if (!ficha.includes("print:break-before-page")) {
   falhas.push("sem print:break-before-page: a Base da folha 2 sai grudada na primeira pagina");
 }

@@ -1,13 +1,16 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { CabecalhoFolha, ENTRADA, Faixa } from "@/components/ficha/folha";
+import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { interpretarDecimal, preCustoTotal, totalDaLinha } from "@/lib/ficha";
 import { formatarReais } from "@/lib/format";
 import type { Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
+// A folha nao tem vermelho: na planilha do usuario o Pre Custo inteiro e
+// preto — o vermelho dela marca o que identifica a peca, e custo nao
+// identifica. Os dois totais saem em negrito por serem conta, nao digitacao.
 // Aba 3 da planilha. Tabela de verdade e nao a grade de celulas rotuladas do
 // resto da ficha: aqui sao quatro colunas iguais em dez ou mais linhas, e com
 // rotulo repetido em cada celula a folha nao caberia no A4 — alem de o leitor
@@ -126,7 +129,7 @@ export function FolhaPreCusto({
                         placeholder="PERLON"
                         aria-label={`Matéria-prima da linha ${i + 1}`}
                         onChange={(e) => mudarNome(i, e.target.value)}
-                        className={ENTRADA}
+                        className={cn(ENTRADA, VALOR)}
                       />
                     </td>
                     <td className={CELULA}>
@@ -137,7 +140,7 @@ export function FolhaPreCusto({
                         placeholder="1,74"
                         aria-label={`Quantidade da linha ${i + 1}`}
                         onChange={(e) => mudarNumero(i, "quantidade", e.target.value)}
-                        className={cn(ENTRADA, "text-right tabular-nums")}
+                        className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
                       />
                     </td>
                     <td className={CELULA}>
@@ -148,13 +151,13 @@ export function FolhaPreCusto({
                         placeholder="8,00"
                         aria-label={`Valor unitário da linha ${i + 1}, em reais`}
                         onChange={(e) => mudarNumero(i, "valor", e.target.value)}
-                        className={cn(ENTRADA, "text-right tabular-nums")}
+                        className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
                       />
                     </td>
                     {/* Saida, nao entrada: o total e quantidade vezes valor, e
                         um input aqui convidaria a digitar por cima da conta. */}
                     <td className={cn(CELULA, "px-gutter-sm py-2 text-right")}>
-                      <output className="font-body text-body-md text-preenchido tabular-nums">
+                      <output className={cn("font-body text-body-md tabular-nums", VALOR, RESULTADO)}>
                         {formatarReais(totalDaLinha(materia))}
                       </output>
                     </td>
@@ -178,7 +181,7 @@ export function FolhaPreCusto({
                     Pré Custo Total
                   </th>
                   <td className={cn(CELULA, "px-gutter-sm py-2 text-right bg-surface-container-lowest")}>
-                    <output className="font-body text-body-md font-semibold text-preenchido tabular-nums">
+                    <output className={cn("font-body text-body-md tabular-nums", VALOR, RESULTADO)}>
                       {formatarReais(total)}
                     </output>
                   </td>

@@ -61,11 +61,16 @@ async function main() {
   let lido: LinhaCompleta;
   try {
     await prisma.$transaction(async (tx) => {
-      const { tecidos, partesMolde, materiasPrimas, ...campos } = paraBanco(MODELO);
-      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas } });
+      const { tecidos, partesMolde, materiasPrimas, medidas, ...campos } = paraBanco(MODELO);
+      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas } });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
-        include: { tecidos: { orderBy: { ordem: "asc" } }, partesMolde: true, materiasPrimas: true },
+        include: {
+          tecidos: { orderBy: { ordem: "asc" } },
+          partesMolde: true,
+          materiasPrimas: true,
+          medidas: true,
+        },
       });
       throw new Reverter();
     });
@@ -102,6 +107,21 @@ async function main() {
   // viraria concatenacao silenciosa.
   conferir("materiasPrimas", [...lido!.materiasPrimas].sort((a, b) => a.ordem - b.ordem)
     .map(({ nome, quantidade, valor }) => ({ nome, quantidade: quantidade.toNumber(), valor: valor.toNumber() })));
+
+  // A medida e a unica linha com um Json dentro: o mapa de tamanho para
+  // centimetro passa por JSONB e volta sem tipo. E com tolerancia e molde
+  // preenchidos em algumas linhas e nulos noutras — as quatro tabelas do
+  // exemplo cobrem os dois casos, senao a conferencia compararia null com
+  // null nas duas colunas e passaria provando nada.
+  conferir("medidas", [...lido!.medidas].sort((a, b) => a.ordem - b.ordem)
+    .map((m) => ({
+      grupo: m.grupo,
+      codigo: m.codigo,
+      nome: m.nome,
+      toleranciaCm: m.toleranciaCm,
+      valores: m.valores,
+      moldeCm: m.moldeCm,
+    })));
 
   if (porConferir.size > 0) falhas.push(`campo(s) sem conferencia neste portao: ${[...porConferir].join(", ")}`);
 

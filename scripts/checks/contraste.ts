@@ -51,6 +51,11 @@ pares.push(["primary-container", "on-primary-container-variant"]);
 // O valor preenchido da ficha e vermelho sobre a celula branca: e o texto que
 // a faccao mais precisa ler, entao nao fica de fora do portao.
 pares.push(["surface-container-lowest", "preenchido"]);
+// O semaforo da diferenca do molde, na folha Medidas do Molde: vermelho,
+// cinza e azul sobre a celula branca. O azul e texto de verdade e entra aqui —
+// primary nasceu como cor de fundo de botao, e nunca tinha sido conferido
+// como tinta sobre superficie.
+pares.push(["surface-container-lowest", "primary"]);
 
 const falhas: string[] = [];
 let conferidos = 0;

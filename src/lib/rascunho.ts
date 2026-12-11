@@ -5,6 +5,7 @@ import {
   CAMINHO_CROQUI,
   MARCACAO_PADRAO,
   MATERIA_PRIMA_VAZIA,
+  medidaVazia,
   PARTE_MOLDE_VAZIA,
   tecidoVazio,
   type FichaTecnica,
@@ -37,6 +38,16 @@ export function textosIniciais(f: FichaTecnica): Record<string, string> {
     t[`materia${i}.quantidade`] = comVirgula(materia.quantidade);
     t[`materia${i}.valor`] = comVirgula(materia.valor);
   });
+  // A medida e por tamanho, entao a chave leva o nome do tamanho. Prefixo
+  // "tam." de proposito: sem ele uma grade com tamanho chamado "molde" ou
+  // "tolerancia" sobrescreveria a coluna do molde da mesma linha.
+  f.medidas.forEach((medida, i) => {
+    t[`medida${i}.tolerancia`] = medida.toleranciaCm === null ? "" : comVirgula(medida.toleranciaCm);
+    t[`medida${i}.molde`] = medida.moldeCm === null ? "" : comVirgula(medida.moldeCm);
+    for (const [tamanho, cm] of Object.entries(medida.valores)) {
+      t[`medida${i}.tam.${tamanho}`] = comVirgula(cm);
+    }
+  });
   return t;
 }
 
@@ -55,6 +66,25 @@ export function textosSemTecido(
   }
   delete r[`tecido${total - 1}.largura`];
   delete r[`tecido${total - 1}.consumo`];
+  return r;
+}
+
+// O mesmo para as medidas, que precisam varrer por prefixo em vez de listar os
+// campos: um deles e por tamanho da grade, e a grade muda. Listados a mao, a
+// medida de um tamanho recem-criado ficaria para tras e reapareceria na linha
+// seguinte — foi o que ja aconteceu com a largura do tecido.
+export function textosSemMedida(textos: Record<string, string>, removido: number): Record<string, string> {
+  const r: Record<string, string> = {};
+  for (const [chave, valor] of Object.entries(textos)) {
+    const parte = /^medida(\d+)\.(.+)$/.exec(chave);
+    if (parte === null) {
+      r[chave] = valor;
+      continue;
+    }
+    const i = Number(parte[1]);
+    if (i === removido) continue;
+    r[i > removido ? `medida${i - 1}.${parte[2]}` : chave] = valor;
+  }
   return r;
 }
 
@@ -103,6 +133,13 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     o.ficha.tecidos = (o.ficha.tecidos ?? []).map((t) => ({ ...tecidoVazio(), ...t }));
     o.ficha.partesMolde = (o.ficha.partesMolde ?? []).map((pm) => ({ ...PARTE_MOLDE_VAZIA, ...pm }));
     o.ficha.materiasPrimas = (o.ficha.materiasPrimas ?? []).map((m) => ({ ...MATERIA_PRIMA_VAZIA, ...m }));
+    // valores vem copiado, nao pela referencia do molde: um mapa so
+    // compartilhado entre as linhas faria digitar numa escrever na outra.
+    o.ficha.medidas = (o.ficha.medidas ?? []).map((m) => ({
+      ...medidaVazia(),
+      ...m,
+      valores: { ...(m.valores ?? {}) },
+    }));
     // Rascunho gravado quando o croqui era data URL no proprio rascunho: a
     // imagem nao existe em disco e o schema a recusaria, travando o salvar
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar

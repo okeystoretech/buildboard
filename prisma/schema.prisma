@@ -47,6 +47,7 @@ model Ficha {
   tecidos        Tecido[]
   partesMolde    ParteMolde[]
   materiasPrimas MateriaPrima[]
+  medidas        MedidaPeca[]
 }
 
 model Tecido {
@@ -98,5 +99,35 @@ model MateriaPrima {
 
   // Total nao e coluna: e quantidade * valor. Guardado, viraria um terceiro
   // numero livre para discordar dos outros dois.
+  @@id([fichaReferencia, ordem])
+}
+
+// Uma linha medida, das abas Medidas e Medidas do Molde. As duas folhas da
+// planilha medem as mesmas partes — uma na peca costurada, outra no molde —
+// entao sao uma tabela com uma coluna de molde, e nao duas tabelas onde o nome
+// e o codigo da mesma parte poderiam discordar.
+model MedidaPeca {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  // Qual das quatro tabelas da folha: pronta, cortada, aviamento, franzido.
+  // Rotulo e nao chave: a ordem e unica na ficha inteira, como nas materias.
+  grupo           String
+  ordem           Int
+  // Texto: e identificador da parte na planilha, nao numero. Nada o soma, e
+  // "8.0" e "8" sao o mesmo codigo. Vazio nas tabelas que nao tem a coluna.
+  codigo          String
+  nome            String
+  // Nulo e o "X" da planilha: medida sem tolerancia, nao tolerancia zero.
+  toleranciaCm    Float?
+  // Mapa tamanho -> centimetros. Json e nao array alinhado a grade: por
+  // indice, inserir um tamanho no comeco da grade escorregaria toda medida da
+  // peca em silencio. Em tabela seriam tres linhas por medida para algo que
+  // nada consulta por tamanho isolado — a mesma razao da coluna grade.
+  valores         Json   @default("{}")
+  // A mesma parte medida no molde. Piloto e diferenca nao sao colunas: piloto
+  // e a medida da peca pronta no tamanho piloto, logo acima nesta mesma linha,
+  // e diferenca e a subtracao das duas.
+  moldeCm         Float?
+
   @@id([fichaReferencia, ordem])
 }

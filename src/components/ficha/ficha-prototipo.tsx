@@ -7,6 +7,8 @@ import { ArrowLeft, Save } from "lucide-react";
 import { AbasFicha } from "@/components/ficha/abas";
 import { BotaoImprimir } from "@/components/ficha/botao-imprimir";
 import { FolhaDescritivo } from "@/components/ficha/folha-descritivo";
+import { FolhaMedidas } from "@/components/ficha/folha-medidas";
+import { FolhaMedidasMolde } from "@/components/ficha/folha-medidas-molde";
 import { FolhaPreCusto } from "@/components/ficha/folha-pre-custo";
 import { FolhaPrototipo } from "@/components/ficha/folha-prototipo";
 import { Button, estiloBotao } from "@/components/ui/button";
@@ -174,6 +176,30 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
           f={f}
           mudar={(campo, valor) => atualizar((a) => ({ ...a, ficha: { ...a.ficha, [campo]: valor } }))}
         />
+      </div>
+
+      <div
+        id="painel-medidas"
+        role="tabpanel"
+        aria-labelledby="aba-medidas"
+        style={coresDaMarca}
+        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("medidas"), quebra("medidas"))}
+      >
+        <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
+      </div>
+
+      <div
+        id="painel-medidas-molde"
+        role="tabpanel"
+        aria-labelledby="aba-medidas-molde"
+        style={coresDaMarca}
+        className={cn(
+          "folha flex-col gap-gutter-md print:gap-px",
+          visibilidade("medidas-molde"),
+          quebra("medidas-molde"),
+        )}
+      >
+        <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
       </div>
     </article>
   );

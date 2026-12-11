@@ -17,6 +17,19 @@ export const ENTRADA =
   "placeholder:text-on-surface-variant/70 border-0 focus:outline-none " +
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 
+// A tinta dos valores da folha. Na planilha de origem o vermelho marca o que
+// identifica a peca — referencia, descricao, colecao, os tecidos, as partes do
+// molde —, e nao "campo preenchido": medida e custo sao pretos la. Aqui a
+// identificacao vive na faixa da marca, entao a folha que so tem numero de
+// trabalho fica preta inteira.
+export const VALOR = "text-on-surface";
+
+// Valor que a folha calcula e ninguem digita: a diferenca do molde, o total da
+// linha, o total da peca. Negrito porque e o numero que a pessoa veio ler — na
+// planilha a Diferenca e o Piloto, que sao as duas colunas derivadas da folha
+// do molde, tambem saem em negrito, e a coluna digitada ao lado delas nao.
+export const RESULTADO = "font-semibold";
+
 export function Faixa({
   children,
   className,
@@ -207,7 +220,13 @@ export function CampoCalculado({ rotulo, valor }: { rotulo: string; valor: strin
       <span className="flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface">
         {rotulo}
       </span>
-      <output className="flex items-center bg-surface-container-lowest px-gutter-sm py-2 font-body text-body-md text-preenchido tabular-nums">
+      <output
+        className={cn(
+          "flex items-center bg-surface-container-lowest px-gutter-sm py-2 font-body text-body-md tabular-nums",
+          VALOR,
+          RESULTADO,
+        )}
+      >
         {valor}
       </output>
     </div>

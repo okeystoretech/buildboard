@@ -24,6 +24,12 @@ const reais = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 3,
 });
 
+// Centimetro com ate duas casas e nenhuma obrigatoria: a medida da peca vem
+// com meio centimetro ("4,5") e a do molde com um decimo ("18,2"), e o inteiro
+// sai inteiro.
+const centimetros = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+const diferenca = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+
 const numeroInvalido = (n: unknown): boolean => typeof n !== "number" || !Number.isFinite(n);
 
 export function formatarData(d: Date | null | undefined): string {
@@ -60,6 +66,20 @@ export function formatarMetros(n: number | null | undefined): string {
 export function formatarReais(n: number | null | undefined): string {
   if (numeroInvalido(n)) return SEM_VALOR;
   return reais.format(n as number);
+}
+
+// Medida de peca em centimetros. Sem casa minima: a planilha escreve "17 CM"
+// e "4,5 CM", e "17,0 cm" sugere uma precisao que a fita metrica nao tem.
+export function formatarCm(n: number | null | undefined): string {
+  if (numeroInvalido(n)) return SEM_VALOR;
+  return `${centimetros.format(n as number)} cm`;
+}
+
+// A diferenca entre molde e piloto leva sinal sempre, menos no zero: "0,7" e
+// "-0,7" sao erros opostos de modelagem, e sem o sinal os dois se leem igual.
+export function formatarDiferencaCm(n: number | null | undefined): string {
+  if (numeroInvalido(n)) return SEM_VALOR;
+  return `${diferenca.format(n as number)} cm`;
 }
 
 export function formatarGrade(tamanhos: readonly string[] | null | undefined): string {
