@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Menu, Moon, Sun, X } from "lucide-react";
-import { Nav, NavTopo } from "@/components/shell/nav";
+import { Nav, NavSemAtivo, NavTopo, NavTopoSemAtivo } from "@/components/shell/nav";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
@@ -80,7 +80,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </span>
 
-        <NavTopo />
+        <Suspense fallback={<NavTopoSemAtivo />}>
+          <NavTopo />
+        </Suspense>
 
         <div className="ml-auto flex items-center gap-gutter-sm lg:gap-gutter-md">
           {barraBusca("hidden md:flex w-full max-w-64")}
@@ -126,7 +128,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <X className="size-5" aria-hidden />
         </Button>
-        <Nav onNavegar={() => setAberta(false)} />
+        <Suspense fallback={<NavSemAtivo onNavegar={() => setAberta(false)} />}>
+          <Nav onNavegar={() => setAberta(false)} />
+        </Suspense>
       </dialog>
 
       <main className="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg">{children}</main>

@@ -3,11 +3,9 @@
 // para "fazer salvar", o portao reprova antes de uma ficha mentirosa chegar
 // na faccao.
 import {
-  buscarFicha,
   FichaTecnicaSchema,
   MarcacaoSchema,
   FICHA_EXEMPLO,
-  FICHAS,
   interpretarGrade,
   interpretarMetros,
   ABAS_FICHA,
@@ -71,23 +69,14 @@ if (!FichaTecnicaSchema.safeParse({ ...FICHA_EXEMPLO, dataProva: null }).success
 if (tituloAlteracao(0) !== "1ª Alteração") falhas.push(`tituloAlteracao(0) deu "${tituloAlteracao(0)}"`);
 if (tituloAlteracao(2) !== "3ª Alteração") falhas.push(`tituloAlteracao(2) deu "${tituloAlteracao(2)}"`);
 
-// Toda ficha da colecao e contrato valido, e a referencia e a chave da rota:
-// duas fichas com a mesma referencia fariam /ficha-tecnica/X abrir a errada.
-const referencias = new Set<string>();
-for (const f of FICHAS) {
-  const r = FichaTecnicaSchema.safeParse(f);
-  if (!r.success) falhas.push(`FICHAS[${f.referencia}] invalida: ${r.error.issues.map((i) => i.message).join("; ")}`);
-  const chave = f.referencia.toLowerCase();
-  if (referencias.has(chave)) falhas.push(`referencia duplicada em FICHAS: ${f.referencia}`);
-  referencias.add(chave);
+// A ficha de exemplo e o que o seed grava: invalida aqui, invalida no banco.
+// A unicidade da referencia nao e mais assunto deste portao — virou chave
+// primaria, e o Postgres recusa a duplicata. A tolerancia a espaco e caixa na
+// busca tambem saiu: agora e consulta, e quem a testa e o portao do banco.
+{
+  const r = FichaTecnicaSchema.safeParse(FICHA_EXEMPLO);
+  if (!r.success) falhas.push(`FICHA_EXEMPLO invalida: ${r.error.issues.map((i) => i.message).join("; ")}`);
 }
-
-if (buscarFicha(FICHA_EXEMPLO.referencia)?.referencia !== FICHA_EXEMPLO.referencia) {
-  falhas.push("buscarFicha nao achou a ficha de exemplo pela referencia exata");
-}
-// A referencia vem da URL: espaco e caixa nao podem virar 404.
-if (buscarFicha(` ${FICHA_EXEMPLO.referencia} `) === undefined) falhas.push("buscarFicha nao tolera espaco na borda");
-if (buscarFicha("nao-existe") !== undefined) falhas.push("buscarFicha devia devolver undefined para referencia desconhecida");
 
 // O rascunho tem que ser recusado: ficha em branco nao vira contrato.
 if (FichaTecnicaSchema.safeParse(RASCUNHO_VAZIO).success) {
@@ -263,6 +252,6 @@ if (falhas.length) {
 }
 const campos = Object.keys(FICHA_EXEMPLO).length;
 console.log(
-  `ficha: ${campos} campos na aba 1, ${FICHAS.length} ficha(s) valida(s), schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa.`,
+  `ficha: ${campos} campos na aba 1, exemplo valido, schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa.`,
 );
 process.exit(0);

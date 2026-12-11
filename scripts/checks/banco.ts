@@ -8,7 +8,7 @@
 // valor antigo e correto na coluna e este portao passaria verificando nada.
 // A transacao sempre reverte, entao o portao nao deixa residuo nem se morrer.
 import { FICHA_EXEMPLO, type FichaTecnica } from "@/lib/ficha";
-import { paraBanco } from "@/lib/ficha-db";
+import { acharFicha, paraBanco } from "@/lib/ficha-db";
 import { prisma } from "@/lib/db";
 
 const SENTINELA = "__portao_banco__";
@@ -65,6 +65,25 @@ async function main() {
     ({ nome, composicao, larguraM, consumoM })));
 
   if (porConferir.size > 0) falhas.push(`campo(s) sem conferencia neste portao: ${[...porConferir].join(", ")}`);
+
+  // A referencia vem da URL e acharFicha tem que tolerar o que o antigo
+  // buscarFicha tolerava: espaco na borda e caixa diferente nao sao 404.
+  const exata = await acharFicha(FICHA_EXEMPLO.referencia);
+  if (exata?.referencia !== FICHA_EXEMPLO.referencia) falhas.push("acharFicha nao achou a ficha pela referencia exata");
+  if ((await acharFicha(` ${FICHA_EXEMPLO.referencia} `)) === null) falhas.push("acharFicha nao tolera espaco na borda");
+  if ((await acharFicha(FICHA_EXEMPLO.referencia.toUpperCase())) === null) falhas.push("acharFicha nao tolera caixa diferente");
+  if ((await acharFicha("nao-existe")) !== null) falhas.push("acharFicha devia devolver null para referencia desconhecida");
+
+  // Ida e volta pelo par paraBanco/daBase: o que entra tem que voltar igual.
+  // Chaves ordenadas: daBase monta na ordem do schema e FICHA_EXEMPLO na
+  // ordem da planilha, e so a ordem nunca foi diferenca de dado.
+  const estavel = (o: unknown) => JSON.stringify(o, (_k, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as object).sort(([a], [b]) => a.localeCompare(b)))
+      : v);
+  if (exata !== null && estavel(exata) !== estavel(FICHA_EXEMPLO)) {
+    falhas.push("daBase nao reconstroi a ficha de exemplo como ela foi semeada");
+  }
 
   // A transacao reverteu mesmo?
   if (await prisma.ficha.findUnique({ where: { referencia: SENTINELA } })) {

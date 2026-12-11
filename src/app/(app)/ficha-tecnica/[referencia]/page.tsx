@@ -1,14 +1,33 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FichaPrototipo } from "@/components/ficha/ficha-prototipo";
-import { buscarFicha, FICHAS } from "@/lib/ficha";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { acharFicha } from "@/lib/ficha-db";
 
-export function generateStaticParams() {
-  return FICHAS.map((f) => ({ referencia: f.referencia }));
-}
+// Sem generateStaticParams: a ficha muda, e prerenderizar no build entregaria
+// a versao do deploy para sempre. Alem disso exigiria DATABASE_URL no build.
 
-export default async function Pagina({ params }: { params: Promise<{ referencia: string }> }) {
+async function Folha({ params }: { params: Promise<{ referencia: string }> }) {
   const { referencia } = await params;
-  const ficha = buscarFicha(referencia);
+  const ficha = await acharFicha(referencia);
   if (!ficha) notFound();
   return <FichaPrototipo chave={`ficha:${ficha.referencia}`} inicial={ficha} />;
+}
+
+// A promessa de params desce inteira para dentro do Suspense em vez de ser
+// resolvida aqui: com cacheComponents, ler params acima da fronteira e dado
+// de runtime e impede a casca de prerenderizar (blocking-prerender-runtime).
+export default function Pagina({ params }: { params: Promise<{ referencia: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <Card>
+          <EmptyState titulo="Abrindo a ficha…" descricao="Buscando a especificação no banco." />
+        </Card>
+      }
+    >
+      <Folha params={params} />
+    </Suspense>
+  );
 }

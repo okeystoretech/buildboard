@@ -113,15 +113,6 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
 };
 
-// Enquanto nao ha banco, a colecao e esta lista. buscarFicha e o unico ponto
-// que a troca por consulta de verdade vai tocar.
-export const FICHAS: FichaTecnica[] = [FICHA_EXEMPLO];
-
-export function buscarFicha(referencia: string): FichaTecnica | undefined {
-  const alvo = referencia.trim().toLowerCase();
-  return FICHAS.find((f) => f.referencia.toLowerCase() === alvo);
-}
-
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
 // incompleto nao pode virar contrato para a faccao.
 export const RASCUNHO_VAZIO: FichaTecnica = {

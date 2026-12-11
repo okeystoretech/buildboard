@@ -9,8 +9,7 @@ import { BadgeNumeric } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 /** Navegação horizontal da topbar (>= lg). */
-export function NavTopo() {
-  const pathname = usePathname();
+function NavTopoConteudo({ pathname }: { pathname: string }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
 
@@ -133,9 +132,21 @@ export function NavTopo() {
   );
 }
 
+// O pathname e dado da URL e nao existe durante o prerender de rota com
+// parametro dinamico, como /ficha-tecnica/[referencia]. O Next exige um
+// fallback para a casca estatica (blocking-prerender-client-hook). Estes dois
+// desenham a MESMA barra sem item ativo, entao o que chega depois e so o
+// destaque — a barra nao pisca.
+export function NavTopo() {
+  return <NavTopoConteudo pathname={usePathname()} />;
+}
+
+export function NavTopoSemAtivo() {
+  return <NavTopoConteudo pathname="" />;
+}
+
 /** Lista vertical da gaveta (< lg). */
-export function Nav({ onNavegar }: { onNavegar?: () => void }) {
-  const pathname = usePathname();
+function NavConteudo({ pathname, onNavegar }: { pathname: string; onNavegar?: () => void }) {
 
   return (
     <nav aria-label="Navegação principal" className="flex flex-col gap-gutter-lg">
@@ -170,4 +181,12 @@ export function Nav({ onNavegar }: { onNavegar?: () => void }) {
       ))}
     </nav>
   );
+}
+
+export function Nav({ onNavegar }: { onNavegar?: () => void }) {
+  return <NavConteudo pathname={usePathname()} onNavegar={onNavegar} />;
+}
+
+export function NavSemAtivo({ onNavegar }: { onNavegar?: () => void }) {
+  return <NavConteudo pathname="" onNavegar={onNavegar} />;
 }
