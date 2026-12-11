@@ -10,6 +10,7 @@ import {
   FICHA_EXEMPLO,
   FichaTecnicaSchema,
   RASCUNHO_VAZIO,
+  cliqueNoDesenho,
   completudeDaAba,
   pendencias,
   preCustoTotal,
@@ -17,6 +18,7 @@ import {
   type AbaFicha,
   type Completude,
   type FichaTecnica,
+  type ParteMolde,
 } from "@/lib/ficha";
 
 const falhas: string[] = [];
@@ -149,6 +151,67 @@ for (const fora of [{ x: -1, y: 10 }, { x: 10, y: 101 }]) {
   if (comParte({ numero: 1, nome: "ALÇA 2X", circulo: fora, seta: null })) {
     falhas.push(`o schema aceitou circulo fora da caixa: ${JSON.stringify(fora)}`);
   }
+}
+
+// 10c-bis. A maquina de estados do clique no desenho. Quatro regras que se
+// contradizem com facilidade, e nenhuma delas tem botao proprio: errar uma
+// so aparece com o mouse na mao.
+{
+  const P = (x: number, y: number) => ({ x, y });
+  const vazio = { partes: [] as ParteMolde[], selecao: null, colocando: true };
+
+  // 1. Com a ferramenta armada o clique cria a chamada numerada e ja deixa ela
+  // escolhida — e o que faz o proximo clique virar seta sem botao no meio.
+  const nasceu = cliqueNoDesenho(vazio, P(10, 20));
+  if (nasceu.partes.length !== 1 || nasceu.partes[0]?.numero !== 1) falhas.push("o clique armado nao criou a chamada 1");
+  if (nasceu.partes[0]?.circulo?.x !== 10) falhas.push("a chamada nasceu fora do ponto do clique");
+  if (nasceu.partes[0]?.seta !== null) falhas.push("a chamada nasceu com seta");
+  if (nasceu.selecao?.numero !== 1 || nasceu.selecao.alvo !== "circulo") falhas.push("a chamada nova nao ficou escolhida");
+  if (nasceu.colocando) falhas.push("a ferramenta continuou armada e o proximo clique criaria outra chamada");
+
+  // 2. O clique seguinte no vazio e a ponta da seta, sem passar por botao.
+  const comSeta = cliqueNoDesenho(nasceu, P(60, 70));
+  if (comSeta.partes[0]?.seta?.x !== 60) falhas.push("o clique seguinte nao virou a seta da chamada");
+  if (comSeta.selecao !== null) falhas.push("a chamada continuou escolhida depois de ganhar a seta");
+
+  // 3. Chamada que ja tem seta nao a move sozinha: clique no vazio perto dela
+  // seria arrastar a seta sem querer.
+  const depois = cliqueNoDesenho({ ...comSeta, selecao: { numero: 1, alvo: "circulo" } }, P(5, 5));
+  if (depois.partes[0]?.seta?.x !== 60) falhas.push("um clique no vazio mudou a seta de uma chamada que ja tinha uma");
+
+  // 4. Seta apagada e circulo de pe: escolher o circulo e clicar no vazio
+  // refaz a seta. E o caminho de refazer, sem botao de adicionar seta.
+  const semSeta = { partes: comSeta.partes.map((p) => ({ ...p, seta: null })), selecao: null, colocando: false };
+  const refeita = cliqueNoDesenho({ ...semSeta, selecao: { numero: 1, alvo: "circulo" } }, P(33, 44));
+  if (refeita.partes[0]?.seta?.y !== 44) falhas.push("nao da para refazer a seta escolhendo o circulo e clicando no vazio");
+
+  // 5. Sem nada escolhido, clique no vazio so limpa a selecao.
+  const nada = cliqueNoDesenho({ ...semSeta, selecao: null }, P(1, 2));
+  if (nada.partes !== semSeta.partes) falhas.push("clique no vazio sem selecao mexeu nas partes");
+
+  // 6. A numeracao continua do maior, nao do tamanho da lista: tirar a parte 7
+  // nao pode fazer a proxima nascer 7 e apontar para o recorte errado.
+  const salteadas = { partes: [{ numero: 9, nome: "x", circulo: P(1, 1), seta: null }], selecao: null, colocando: true };
+  if (cliqueNoDesenho(salteadas, P(2, 2)).partes[1]?.numero !== 10) {
+    falhas.push("a chamada nova nao continuou do maior numero");
+  }
+}
+
+// 10c-ter. Os atalhos e o que saiu da tela. Sem botao de adicionar seta e sem
+// botao de adicionar parte: descricao so nasce pelo desenho, com circulo.
+const tela = ler("src/components/ficha/folha-descritivo.tsx");
+if (/Adicionar seta|>\s*Seta\s*</.test(tela)) falhas.push("voltou um botao de adicionar seta");
+if (/>\s*Parte\s*</.test(tela)) falhas.push("voltou um botao de adicionar parte avulsa na lista");
+if (!/e\.key === "Delete"/.test(tela)) falhas.push("Delete deixou de apagar a seta escolhida");
+// Sem isto a seta nao recebe clique: no padrao do SVG um traco transparente
+// nao e alvo de ponteiro, e a linha larga de acerto nao pega nada — entao nao
+// da para escolher a seta, e o Delete fica sem o que apagar.
+if (!/pointerEvents="stroke"/.test(tela)) falhas.push("a area de acerto da seta nao testa o traco — a seta deixa de ser clicavel");
+if (!/ctrlKey \|\| e\.metaKey/.test(tela) || !/"z"/.test(tela)) falhas.push("Ctrl+Z deixou de desfazer");
+// Atalho que rouba o Delete e o desfazer de dentro de um campo de texto e
+// defeito pior que nao ter atalho.
+if (!/HTMLInputElement|HTMLTextAreaElement/.test(tela)) {
+  falhas.push("os atalhos nao poupam os campos de texto — Ctrl+Z tomaria o desfazer do navegador");
 }
 
 // 10d. A chamada fica sobre um desenho, nao sobre a superficie do sistema:

@@ -290,6 +290,47 @@ export function interpretarDecimal(texto: string): number {
 
 export const tecidoVazio = (): Tecido => ({ nome: "", composicao: "", larguraM: 0, consumoM: 0 });
 
+export type AlvoChamada = "circulo" | "seta";
+export type SelecaoChamada = { numero: number; alvo: AlvoChamada } | null;
+
+export type EstadoChamadas = {
+  partes: readonly ParteMolde[];
+  selecao: SelecaoChamada;
+  colocando: boolean;
+};
+
+// O que um clique no espaco vazio do desenho faz, dado o estado atual. Pura e
+// fora do componente porque sao quatro regras que se contradizem com
+// facilidade, e o portao precisa exercita-las sem navegador.
+export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: number }): EstadoChamadas {
+  if (estado.colocando) {
+    const numero = Math.max(0, ...estado.partes.map((p) => p.numero)) + 1;
+    return {
+      partes: [...estado.partes, { numero, nome: "", circulo: ponto, seta: null }],
+      // Nasce selecionado e sem seta: o proximo clique no vazio ja e a ponta
+      // dela, sem botao nenhum no meio.
+      selecao: { numero, alvo: "circulo" },
+      colocando: false,
+    };
+  }
+  // Circulo selecionado e ainda sem seta — tanto o que acabou de nascer
+  // quanto um antigo que teve a seta apagada e foi clicado de novo.
+  const aguardando =
+    estado.selecao?.alvo === "circulo"
+      ? estado.partes.find((p) => p.numero === estado.selecao!.numero)
+      : undefined;
+  if (aguardando?.circulo != null && aguardando.seta === null) {
+    return {
+      partes: estado.partes.map((p) => (p.numero === aguardando.numero ? { ...p, seta: ponto } : p)),
+      selecao: null,
+      colocando: false,
+    };
+  }
+  // Parte que ja tem seta nao a move sozinha: clique no vazio perto dela seria
+  // arrastar a seta sem querer. Para mudar, apaga e refaz.
+  return { partes: estado.partes, selecao: null, colocando: false };
+}
+
 // Itens vazios das outras listas. Servem de molde para completar rascunho
 // gravado por uma versao anterior: a mescla de topo nao alcanca dentro de um
 // array, e item sem os campos novos derruba a tela do mesmo jeito.
