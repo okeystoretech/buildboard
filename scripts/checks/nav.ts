@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { ler } from "../ler";
 import { NAVEGACAO, ROTA_INICIAL, ativoNoGrupo, somaContadores } from "@/lib/nav";
 
 const falhas: string[] = [];
@@ -52,6 +53,18 @@ for (const grupo of NAVEGACAO) {
   const temContador = grupo.itens.some((i) => i.contador !== undefined);
   if (temContador && soma !== esperado) falhas.push(`${grupo.grupo}: somaContadores deu ${soma}, esperado ${esperado}`);
   if (!temContador && soma !== undefined) falhas.push(`${grupo.grupo}: somaContadores devia ser undefined sem contador`);
+}
+
+// O respiro entre o gatilho e o menu do modulo tem que ser padding de um
+// involucro, nunca margem. Como margem ele vira faixa morta: descendo para
+// escolher, o ponteiro passa por um pedaco que nao e o botao nem o menu, o
+// grupo recebe pointerleave e o menu fecha na cara de quem ia clicar.
+const fonteNav = ler("src/components/shell/nav.tsx");
+if (/absolute top-full[^"]*\bmt-/.test(fonteNav)) {
+  falhas.push("o menu do modulo abre com margem: o vao vira faixa morta e o menu some ao descer");
+}
+if (!/absolute top-full[^"]*\bpt-/.test(fonteNav)) {
+  falhas.push("o menu do modulo nao cobre o vao do gatilho ate o primeiro item");
 }
 
 if (falhas.length) {

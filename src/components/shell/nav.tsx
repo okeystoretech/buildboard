@@ -94,35 +94,43 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
             </button>
 
             {estaAberto ? (
-              // Overlay opaco + borda, nunca sombra (DESIGN.md -> Regra Sem Sombra).
-              <div
-                id={idMenu}
-                className="absolute top-full left-0 mt-gutter-xs z-20 min-w-64 flex flex-col p-gutter-xs rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant"
-              >
-                {grupo.itens.map((item) => {
-                  const itemAtivo = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                  const Icone = item.icone;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={itemAtivo ? "page" : undefined}
-                      onClick={() => setAberto(null)}
-                      className={cn(
-                        "flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change",
-                        itemAtivo
-                          ? "bg-secondary-container text-on-secondary-container"
-                          : "text-on-surface hover:bg-surface-container",
-                      )}
-                    >
-                      <Icone className="size-5 shrink-0" aria-hidden />
-                      <span className="truncate">{item.rotulo}</span>
-                      {item.contador === undefined ? null : (
-                        <BadgeNumeric valor={item.contador} className="ml-auto" />
-                      )}
-                    </Link>
-                  );
-                })}
+              // O respiro entre o gatilho e o menu e padding de um involucro
+              // transparente, nunca margem. Como margem ele vira faixa morta:
+              // ao descer para escolher, o ponteiro passa por um pedaco que
+              // nao e o botao nem o menu, o grupo recebe pointerleave e o menu
+              // fecha na cara de quem ia clicar. Com padding, o caminho inteiro
+              // do botao ate o primeiro item fica dentro do grupo.
+              <div className="absolute top-full left-0 z-20 pt-gutter-xs">
+                {/* Overlay opaco + borda, nunca sombra (DESIGN.md -> Regra Sem Sombra). */}
+                <div
+                  id={idMenu}
+                  className="min-w-64 flex flex-col p-gutter-xs rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant"
+                >
+                  {grupo.itens.map((item) => {
+                    const itemAtivo = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    const Icone = item.icone;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={itemAtivo ? "page" : undefined}
+                        onClick={() => setAberto(null)}
+                        className={cn(
+                          "flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change",
+                          itemAtivo
+                            ? "bg-secondary-container text-on-secondary-container"
+                            : "text-on-surface hover:bg-surface-container",
+                        )}
+                      >
+                        <Icone className="size-5 shrink-0" aria-hidden />
+                        <span className="truncate">{item.rotulo}</span>
+                        {item.contador === undefined ? null : (
+                          <BadgeNumeric valor={item.contador} className="ml-auto" />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             ) : null}
           </div>
