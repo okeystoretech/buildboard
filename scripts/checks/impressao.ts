@@ -35,11 +35,16 @@ for (const [, cor] of print.matchAll(/(?:^|\s)(?:background-)?color: (#[0-9a-fA-
   falhas.push(`cor fixa ${cor} no @media print: a folha segue os tokens do sistema, nao uma paleta de impressao`);
 }
 
-// A proporcao do quadro vive num lugar so: o aspect-ratio da classe, que vale
-// na tela e no papel. A marcacao e gravada em % do quadro, entao proporcao
-// diferente entre os dois poe o desenho fora do lugar que marcava.
-const proporcao = css.match(/\.croqui-caixa \{\s*\n\s*aspect-ratio: (\d+) \/ (\d+);/);
-if (proporcao === null) falhas.push("globals.css: .croqui-caixa sem aspect-ratio — a imagem mandaria no tamanho");
+// A proporcao do quadro e a da imagem, e isso vale nas duas midias. A
+// marcacao e gravada em % do quadro: se uma delas impuser medida propria, a
+// proporcao passa a diferir e o desenho sai do lugar que marcava — ou na tela
+// ou no papel, e so no papel alguem descobre.
+if (/\.croqui-caixa \{[^}]*aspect-ratio/.test(css)) {
+  falhas.push("globals.css: .croqui-caixa voltou a ter proporcao propria — a imagem deixa de mandar na altura");
+}
+if (!/<img[^>]*className="block w-full h-auto"/.test(ler("src/components/ficha/croqui.tsx"))) {
+  falhas.push("a imagem do croqui nao define mais a altura do quadro");
+}
 
 // No papel o quadro nao tem medida propria: ocupa o que sobra da pagina e a
 // imagem se ajusta dentro dele. Medida em cm aqui volta a esticar a secao e a
@@ -49,6 +54,11 @@ if (quadroNoPapel === null) falhas.push("impressao: .ficha .croqui-caixa sem reg
 else {
   for (const [, prop, valor] of quadroNoPapel[1].matchAll(/\s*([a-z-]+): ([^;]*\d(?:cm|mm|in|pt)[^;]*);/g)) {
     falhas.push(`quadro do croqui com ${prop}: ${valor} — no papel ele acompanha o espaco que sobra, sem medida propria`);
+  }
+  // Altura ou proporcao so no papel muda a caixa em relacao a tela, e a
+  // marcacao, que e % da caixa, deixa de cair sobre o traco que marcava.
+  for (const [, prop] of quadroNoPapel[1].matchAll(/\s*(aspect-ratio|height|max-height): /g)) {
+    falhas.push(`quadro do croqui com ${prop} so no papel: a marcacao sai do lugar ao imprimir`);
   }
 }
 
@@ -123,5 +133,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui na proporcao, Base sem celula vazia, uma pagina.");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, quadro colado na imagem nas duas midias, Base sem celula vazia.");
 process.exit(0);

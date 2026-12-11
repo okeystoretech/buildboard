@@ -370,6 +370,25 @@ if (comItens === null) {
   }
 }
 
+// As ferramentas de cor e tamanho ficam coladas na forma escolhida. No rodape
+// do componente elas ficavam longe do que se editava — com croqui alto, a cor
+// escolhida so aparecia depois de rolar a pagina de volta.
+{
+  const fonte = ler("src/components/ficha/croqui.tsx");
+  if (!/ancora === null \? null/.test(fonte) || !/style=\{\{ left: `\$\{Math\.min\(ancora\.x/.test(fonte)) {
+    falhas.push("o painel de cor e tamanho deixou de ser ancorado na forma escolhida");
+  }
+  // Fora de qualquer caixa que corte: ancorado numa forma perto da borda de
+  // baixo, o painel sai da area da imagem e sumiria.
+  if (!/O involucro nao corta/.test(fonte)) {
+    falhas.push("o painel ancorado perdeu o involucro que o deixa sair da caixa da imagem");
+  }
+  // A seta deixou de ser forma avulsa; o botao dela nao pode voltar.
+  if (/\["quadrado", "seta"\] as const/.test(fonte)) {
+    falhas.push("voltou o botao de seta avulsa na Ficha Protótipo");
+  }
+}
+
 // Marcacao gravada antes desta seta existir tem que continuar valendo: daBase
 // descarta a lista inteira quando ela nao valida, e com isso iriam todas as
 // anotacoes da ficha.

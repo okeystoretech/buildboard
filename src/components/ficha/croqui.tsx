@@ -233,226 +233,307 @@ export function Croqui({
   const escolhida = selecionada === null ? undefined : marcacoes[selecionada];
   const selecionadaEhQuadradoSemSeta = escolhida?.tipo === "quadrado" && escolhida.seta === null && alvo === "forma";
 
+  // Canto inferior esquerdo da forma escolhida, em % da caixa: e dali que o
+  // painel de formato desce. min/max porque o quadrado pode ter sido
+  // arrastado para tras, e a seta nao tem "canto".
+  const ancora =
+    escolhida === undefined
+      ? null
+      : escolhida.tipo === "quadrado"
+        ? { x: Math.min(escolhida.x, escolhida.x + escolhida.w), y: Math.max(escolhida.y, escolhida.y + escolhida.h) }
+        : { x: Math.min(escolhida.x, escolhida.x2), y: Math.max(escolhida.y, escolhida.y2) };
+
   return (
     <div className="flex flex-col">
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setSobrevoando(true);
-        }}
-        onDragLeave={() => setSobrevoando(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setSobrevoando(false);
-          void receber(primeiraImagem(e.dataTransfer.files));
-        }}
-        onPaste={(e) => {
-          const img = primeiraImagem(e.clipboardData.files);
-          if (img === null) return;
-          e.preventDefault();
-          void receber(img);
-        }}
-        tabIndex={0}
-        role="group"
-        aria-label={`${rotulo.charAt(0).toUpperCase() + rotulo.slice(1)}: cole, arraste ou escolha uma imagem`}
-        className={cn(
-          "croqui-caixa relative overflow-hidden grid bg-surface-container-lowest",
-          "focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-          sobrevoando && "outline-2 -outline-offset-2 outline-dashed outline-primary",
-        )}
-      >
-        {croqui ? (
-          // object-contain: o croqui aparece inteiro dentro do quadro, sem
-          // corte e sem esticar a secao para caber.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={croqui.url} alt={croqui.alt} className="w-full h-full object-contain" />
-        ) : (
-          <EmptyState
-            className="self-center"
-            titulo={`Sem ${rotulo} anexado`}
-            descricao="Arraste uma imagem para cá, clique nesta área e cole (Ctrl+V) ou use “Escolher imagem”. A imagem fica neste navegador junto com o rascunho."
-          />
-        )}
+      {/* O involucro nao corta: o painel de formato e ancorado ao
+          quadrado e, perto da borda de baixo, ele sai da caixa. */}
+      <div className="relative">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setSobrevoando(true);
+          }}
+          onDragLeave={() => setSobrevoando(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setSobrevoando(false);
+            void receber(primeiraImagem(e.dataTransfer.files));
+          }}
+          onPaste={(e) => {
+            const img = primeiraImagem(e.clipboardData.files);
+            if (img === null) return;
+            e.preventDefault();
+            void receber(img);
+          }}
+          tabIndex={0}
+          role="group"
+          aria-label={`${rotulo.charAt(0).toUpperCase() + rotulo.slice(1)}: cole, arraste ou escolha uma imagem`}
+          className={cn(
+            "croqui-caixa relative overflow-hidden grid bg-surface-container-lowest",
+            // Sem imagem a caixa nao tem o que medir: o vazio precisa de altura
+            // para a area de arrastar e colar existir.
+            croqui === null && "min-h-64",
+            "focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+            sobrevoando && "outline-2 -outline-offset-2 outline-dashed outline-primary",
+          )}
+        >
+          {croqui ? (
+            // A altura vem da imagem; a largura e a da coluna. Antes a caixa
+            // tinha proporcao propria e a imagem ficava em object-contain dentro
+            // dela, com faixas vazias — e como a marcacao e gravada em % da
+            // CAIXA, ela caia ao lado do desenho que marcava. Colada na imagem,
+            // a anotacao cai sobre o traco.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={croqui.url} alt={croqui.alt} className="block w-full h-auto" />
+          ) : (
+            <EmptyState
+              className="self-center"
+              titulo={`Sem ${rotulo} anexado`}
+              descricao="Arraste uma imagem para cá, clique nesta área e cole (Ctrl+V) ou use “Escolher imagem”. A imagem fica neste navegador junto com o rascunho."
+            />
+          )}
 
-        {croqui === null && marcacoes.length === 0 && chamadas === undefined ? null : (
-          <svg
-            ref={svgRef}
-            onPointerDown={pegar}
-            onPointerMove={arrastar}
-            onPointerUp={soltar}
-            onPointerCancel={soltar}
-            // A camada tem que receber clique tambem no vazio, nao so sobre
-            // as formas: e no vazio que se aponta a seta do quadrado e a
-            // chamada do molde. Sem isto o ramo de "clique fora de qualquer
-            // marcacao" vira codigo morto e nada acontece.
-            className={cn(
-              "absolute inset-0 w-full h-full",
-              aoClicarNaImagem !== undefined || (anotavel && croqui !== null)
-                ? "pointer-events-auto"
-                : "pointer-events-none",
-              (aoClicarNaImagem !== undefined || selecionadaEhQuadradoSemSeta) && "cursor-crosshair",
-            )}
-            aria-label={`${marcacoes.length} marcação(ões) sobre o ${rotulo}`}
-          >
-            <defs>
-              {CORES_MARCACAO.map((c) => (
-                <marker
-                  key={c}
-                  id={`seta-${c}-${idSeta}`}
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="5"
-                  markerHeight="5"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill={HEX_MARCACAO[c]} />
-                </marker>
-              ))}
-            </defs>
+          {croqui === null && marcacoes.length === 0 && chamadas === undefined ? null : (
+            <svg
+              ref={svgRef}
+              onPointerDown={pegar}
+              onPointerMove={arrastar}
+              onPointerUp={soltar}
+              onPointerCancel={soltar}
+              // A camada tem que receber clique tambem no vazio, nao so sobre
+              // as formas: e no vazio que se aponta a seta do quadrado e a
+              // chamada do molde. Sem isto o ramo de "clique fora de qualquer
+              // marcacao" vira codigo morto e nada acontece.
+              className={cn(
+                "absolute inset-0 w-full h-full",
+                aoClicarNaImagem !== undefined || (anotavel && croqui !== null)
+                  ? "pointer-events-auto"
+                  : "pointer-events-none",
+                (aoClicarNaImagem !== undefined || selecionadaEhQuadradoSemSeta) && "cursor-crosshair",
+              )}
+              aria-label={`${marcacoes.length} marcação(ões) sobre o ${rotulo}`}
+            >
+              <defs>
+                {CORES_MARCACAO.map((c) => (
+                  <marker
+                    key={c}
+                    id={`seta-${c}-${idSeta}`}
+                    viewBox="0 0 10 10"
+                    refX="8"
+                    refY="5"
+                    markerWidth="5"
+                    markerHeight="5"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill={HEX_MARCACAO[c]} />
+                  </marker>
+                ))}
+              </defs>
 
-            {marcacoes.map((m, i) => {
-              const hex = HEX_MARCACAO[m.cor];
-              const escala = ESCALA_MARCACAO[m.tamanho];
-              const ativa = selecionada === i;
-              const tx = m.tipo === "quadrado" ? m.x + m.w / 2 : (m.x + m.x2) / 2;
-              const ty = m.tipo === "quadrado" ? m.y + m.h / 2 : (m.y + m.y2) / 2;
-              return (
-                <g
-                  key={i}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${NOME_TIPO[m.tipo]} ${i + 1}${m.texto === "" ? "" : `: ${m.texto}`}. Setas movem, Alt+setas ajustam, Delete remove.`}
-                  onFocus={() => setSelecionada(i)}
-                  onKeyDown={(e) => teclado(i, e)}
-                  data-i={i}
-                  className={cn("touch-none focus:outline-none", desenhando ? "" : "pointer-events-auto cursor-move")}
-                >
-                  {m.tipo === "quadrado" ? (
-                    <>
-                      {m.seta === null ? null : (
-                        // Sai da borda mais perto do alvo e nao do centro: do
-                        // centro o traco cruzaria a propria anotacao.
-                        <g data-alvo="seta" className="pointer-events-auto cursor-pointer">
-                          {/* Opacidade quase zero e nao transparente: no SVG
-                              um traco sem pintura nao e alvo de ponteiro, e a
-                              linha larga de acerto nao pegaria nada. */}
-                          <line
-                            x1={`${saidaDaSeta(m, m.seta).x}%`}
-                            y1={`${saidaDaSeta(m, m.seta).y}%`}
-                            x2={`${m.seta.x}%`}
-                            y2={`${m.seta.y}%`}
-                            stroke={hex}
-                            strokeOpacity={0.001}
-                            strokeWidth={16}
-                          />
-                          <line
-                            x1={`${saidaDaSeta(m, m.seta).x}%`}
-                            y1={`${saidaDaSeta(m, m.seta).y}%`}
-                            x2={`${m.seta.x}%`}
-                            y2={`${m.seta.y}%`}
-                            stroke={hex}
-                            strokeWidth={ativa && alvo === "seta" ? escala.traco + 2 : escala.traco}
-                            markerEnd={`url(#seta-${m.cor}-${idSeta})`}
-                          />
-                        </g>
-                      )}
-                      <rect
-                        x={`${m.x}%`}
-                        y={`${m.y}%`}
-                        width={`${m.w}%`}
-                        height={`${m.h}%`}
-                        rx={3}
-                        fill={hex}
-                        fillOpacity={0.08}
-                        stroke={hex}
-                        strokeWidth={ativa && alvo === "forma" ? escala.traco + 1 : escala.traco}
-                        strokeDasharray={ativa && alvo === "forma" ? "6 4" : undefined}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      {/* Linha grossa invisivel: a seta fina e quase impossivel de pegar. */}
-                      <line
-                        x1={`${m.x}%`}
-                        y1={`${m.y}%`}
-                        x2={`${m.x2}%`}
-                        y2={`${m.y2}%`}
-                        stroke={hex}
-                        strokeOpacity={0.001}
-                        strokeWidth={16}
-                      />
-                      <line
-                        x1={`${m.x}%`}
-                        y1={`${m.y}%`}
-                        x2={`${m.x2}%`}
-                        y2={`${m.y2}%`}
-                        stroke={hex}
-                        strokeWidth={ativa ? escala.traco + 1 : escala.traco}
-                        markerEnd={`url(#seta-${m.cor}-${idSeta})`}
-                      />
-                    </>
-                  )}
-
-                  {m.texto === "" ? null : (
-                    <text
-                      x={`${tx}%`}
-                      y={`${ty}%`}
-                      dy={m.tipo === "quadrado" ? 0 : -8}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize={escala.fonte}
-                      fill={hex}
-                      stroke={halo(m.cor)}
-                      strokeWidth={3}
-                      paintOrder="stroke"
-                      className="font-body select-none"
-                    >
-                      {m.texto}
-                    </text>
-                  )}
-
-                  {!ativa || desenhando
-                    ? null
-                    : (m.tipo === "quadrado"
-                        ? [{ cx: m.x + m.w, cy: m.y + m.h, modo: "tamanho" as ModoArraste, rotulo: "Redimensionar" }]
-                        : [
-                            { cx: m.x, cy: m.y, modo: "p1" as ModoArraste, rotulo: "Início da seta" },
-                            { cx: m.x2, cy: m.y2, modo: "p2" as ModoArraste, rotulo: "Ponta da seta" },
-                          ]
-                      ).map((p) => (
-                        <circle
-                          key={p.modo}
-                          cx={`${p.cx}%`}
-                          cy={`${p.cy}%`}
-                          r={7}
+              {marcacoes.map((m, i) => {
+                const hex = HEX_MARCACAO[m.cor];
+                const escala = ESCALA_MARCACAO[m.tamanho];
+                const ativa = selecionada === i;
+                const tx = m.tipo === "quadrado" ? m.x + m.w / 2 : (m.x + m.x2) / 2;
+                const ty = m.tipo === "quadrado" ? m.y + m.h / 2 : (m.y + m.y2) / 2;
+                return (
+                  <g
+                    key={i}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${NOME_TIPO[m.tipo]} ${i + 1}${m.texto === "" ? "" : `: ${m.texto}`}. Setas movem, Alt+setas ajustam, Delete remove.`}
+                    onFocus={() => setSelecionada(i)}
+                    onKeyDown={(e) => teclado(i, e)}
+                    data-i={i}
+                    className={cn("touch-none focus:outline-none", desenhando ? "" : "pointer-events-auto cursor-move")}
+                  >
+                    {m.tipo === "quadrado" ? (
+                      <>
+                        {m.seta === null ? null : (
+                          // Sai da borda mais perto do alvo e nao do centro: do
+                          // centro o traco cruzaria a propria anotacao.
+                          <g data-alvo="seta" className="pointer-events-auto cursor-pointer">
+                            {/* Opacidade quase zero e nao transparente: no SVG
+                                um traco sem pintura nao e alvo de ponteiro, e a
+                                linha larga de acerto nao pegaria nada. */}
+                            <line
+                              x1={`${saidaDaSeta(m, m.seta).x}%`}
+                              y1={`${saidaDaSeta(m, m.seta).y}%`}
+                              x2={`${m.seta.x}%`}
+                              y2={`${m.seta.y}%`}
+                              stroke={hex}
+                              strokeOpacity={0.001}
+                              strokeWidth={16}
+                            />
+                            <line
+                              x1={`${saidaDaSeta(m, m.seta).x}%`}
+                              y1={`${saidaDaSeta(m, m.seta).y}%`}
+                              x2={`${m.seta.x}%`}
+                              y2={`${m.seta.y}%`}
+                              stroke={hex}
+                              strokeWidth={ativa && alvo === "seta" ? escala.traco + 2 : escala.traco}
+                              markerEnd={`url(#seta-${m.cor}-${idSeta})`}
+                            />
+                          </g>
+                        )}
+                        <rect
+                          x={`${m.x}%`}
+                          y={`${m.y}%`}
+                          width={`${m.w}%`}
+                          height={`${m.h}%`}
+                          rx={3}
                           fill={hex}
-                          stroke="#fff"
-                          strokeWidth={2}
-                          data-modo={p.modo}
-                          className="cursor-nwse-resize"
-                          aria-label={p.rotulo}
+                          fillOpacity={0.08}
+                          stroke={hex}
+                          strokeWidth={ativa && alvo === "forma" ? escala.traco + 1 : escala.traco}
+                          strokeDasharray={ativa && alvo === "forma" ? "6 4" : undefined}
                         />
-                      ))}
-                </g>
-              );
-            })}
+                      </>
+                    ) : (
+                      <>
+                        {/* Linha grossa invisivel: a seta fina e quase impossivel de pegar. */}
+                        <line
+                          x1={`${m.x}%`}
+                          y1={`${m.y}%`}
+                          x2={`${m.x2}%`}
+                          y2={`${m.y2}%`}
+                          stroke={hex}
+                          strokeOpacity={0.001}
+                          strokeWidth={16}
+                        />
+                        <line
+                          x1={`${m.x}%`}
+                          y1={`${m.y}%`}
+                          x2={`${m.x2}%`}
+                          y2={`${m.y2}%`}
+                          stroke={hex}
+                          strokeWidth={ativa ? escala.traco + 1 : escala.traco}
+                          markerEnd={`url(#seta-${m.cor}-${idSeta})`}
+                        />
+                      </>
+                    )}
 
-            {/* Camada de desenho, por cima de tudo e so com a ferramenta armada:
-                enquanto ela existe, o arraste cria forma em vez de mover uma. */}
-            {desenhando ? (
-              <rect
-                x="0"
-                y="0"
-                width="100%"
-                height="100%"
-                fill="transparent"
-                onPointerDown={comecar}
-                className="pointer-events-auto touch-none cursor-crosshair"
-              />
-            ) : null}
-            {chamadas}
-          </svg>
+                    {m.texto === "" ? null : (
+                      <text
+                        x={`${tx}%`}
+                        y={`${ty}%`}
+                        dy={m.tipo === "quadrado" ? 0 : -8}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={escala.fonte}
+                        fill={hex}
+                        stroke={halo(m.cor)}
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                        className="font-body select-none"
+                      >
+                        {m.texto}
+                      </text>
+                    )}
+
+                    {!ativa || desenhando
+                      ? null
+                      : (m.tipo === "quadrado"
+                          ? [{ cx: m.x + m.w, cy: m.y + m.h, modo: "tamanho" as ModoArraste, rotulo: "Redimensionar" }]
+                          : [
+                              { cx: m.x, cy: m.y, modo: "p1" as ModoArraste, rotulo: "Início da seta" },
+                              { cx: m.x2, cy: m.y2, modo: "p2" as ModoArraste, rotulo: "Ponta da seta" },
+                            ]
+                        ).map((p) => (
+                          <circle
+                            key={p.modo}
+                            cx={`${p.cx}%`}
+                            cy={`${p.cy}%`}
+                            r={7}
+                            fill={hex}
+                            stroke="#fff"
+                            strokeWidth={2}
+                            data-modo={p.modo}
+                            className="cursor-nwse-resize"
+                            aria-label={p.rotulo}
+                          />
+                        ))}
+                  </g>
+                );
+              })}
+
+              {/* Camada de desenho, por cima de tudo e so com a ferramenta armada:
+                  enquanto ela existe, o arraste cria forma em vez de mover uma. */}
+              {desenhando ? (
+                <rect
+                  x="0"
+                  y="0"
+                  width="100%"
+                  height="100%"
+                  fill="transparent"
+                  onPointerDown={comecar}
+                  className="pointer-events-auto touch-none cursor-crosshair"
+                />
+              ) : null}
+              {chamadas}
+            </svg>
+          )}
+        </div>
+      {sel === undefined || selecionada === null || ancora === null ? null : (
+          // Logo abaixo da forma escolhida, nao no rodape do componente:
+          // com a imagem alta a barla ficava longe do que se estava
+          // editando, e a cor escolhida so aparecia depois de rolar.
+          // left preso em 55%: a partir dai o painel sairia pela direita.
+          <div
+            style={{ left: `${Math.min(ancora.x, 55)}%`, top: `calc(${ancora.y}% + 0.5rem)` }}
+            className="nao-imprime absolute z-10 flex flex-wrap items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface-container px-gutter-sm py-gutter-sm"
+          >
+            <span className="font-body text-label-lg text-on-surface">
+              {NOME_TIPO[sel.tipo]} {selecionada + 1}
+            </span>
+
+            <Input
+              value={sel.texto}
+              aria-label="Texto dentro da marcação"
+              placeholder="Texto da marcação"
+              maxLength={60}
+              className="w-44"
+              onChange={(e) => trocar(selecionada, { ...sel, texto: e.target.value })}
+            />
+
+            <span className="flex items-center gap-1" role="group" aria-label="Cor da marcação">
+              {CORES_MARCACAO.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={c}
+                  aria-pressed={sel.cor === c}
+                  onClick={() => trocar(selecionada, { ...sel, cor: c })}
+                  style={{ background: HEX_MARCACAO[c] }}
+                  className={cn(
+                    "size-7 rounded-full border border-outline",
+                    sel.cor === c && "outline outline-2 outline-offset-2 outline-primary",
+                  )}
+                />
+              ))}
+            </span>
+
+            <span className="flex items-center gap-1" role="group" aria-label="Tamanho da marcação">
+              {TAMANHOS_MARCACAO.map((t) => (
+                <Button
+                  key={t}
+                  variant={sel.tamanho === t ? "primary" : "secondary"}
+                  size="sm"
+                  aria-pressed={sel.tamanho === t}
+                  aria-label={`Tamanho ${NOME_TAMANHO[t]}`}
+                  className="w-10 px-0"
+                  onClick={() => trocar(selecionada, { ...sel, tamanho: t })}
+                >
+                  {NOME_TAMANHO[t]}
+                </Button>
+              ))}
+            </span>
+
+            <Button variant="secondary" size="sm" onClick={() => remover(selecionada)}>
+              <Trash2 className="size-[18px]" aria-hidden />
+              Remover
+            </Button>
+          </div>
         )}
       </div>
 
@@ -473,7 +554,11 @@ export function Croqui({
 
         {!anotavel
           ? null
-          : (["quadrado", "seta"] as const).map((tipo) => (
+          : // So o quadrado: a seta deixou de ser forma avulsa e passou a ser
+            // parte do quadrado, saindo da borda mais perto do que ela aponta.
+            // O tipo "seta" continua no schema porque ha fichas com ele
+            // gravado, e tira-lo faria a lista inteira deixar de validar.
+            (["quadrado"] as const).map((tipo) => (
           <Button
             key={tipo}
             variant={ferramenta === tipo ? "primary" : "secondary"}
@@ -521,61 +606,6 @@ export function Croqui({
                     : `Escolha uma forma e arraste sobre o ${rotulo}. Tab e as setas também movem.`}
         </p>
       </div>
-
-      {sel === undefined || selecionada === null ? null : (
-        <div className="nao-imprime flex flex-wrap items-center gap-gutter-sm border-t border-outline-variant bg-surface-container px-gutter-sm py-gutter-sm">
-          <span className="font-body text-label-lg text-on-surface">
-            {NOME_TIPO[sel.tipo]} {selecionada + 1}
-          </span>
-
-          <Input
-            value={sel.texto}
-            aria-label="Texto dentro da marcação"
-            placeholder="Texto da marcação"
-            maxLength={60}
-            className="w-44"
-            onChange={(e) => trocar(selecionada, { ...sel, texto: e.target.value })}
-          />
-
-          <span className="flex items-center gap-1" role="group" aria-label="Cor da marcação">
-            {CORES_MARCACAO.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={c}
-                aria-pressed={sel.cor === c}
-                onClick={() => trocar(selecionada, { ...sel, cor: c })}
-                style={{ background: HEX_MARCACAO[c] }}
-                className={cn(
-                  "size-7 rounded-full border border-outline",
-                  sel.cor === c && "outline outline-2 outline-offset-2 outline-primary",
-                )}
-              />
-            ))}
-          </span>
-
-          <span className="flex items-center gap-1" role="group" aria-label="Tamanho da marcação">
-            {TAMANHOS_MARCACAO.map((t) => (
-              <Button
-                key={t}
-                variant={sel.tamanho === t ? "primary" : "secondary"}
-                size="sm"
-                aria-pressed={sel.tamanho === t}
-                aria-label={`Tamanho ${NOME_TAMANHO[t]}`}
-                className="w-10 px-0"
-                onClick={() => trocar(selecionada, { ...sel, tamanho: t })}
-              >
-                {NOME_TAMANHO[t]}
-              </Button>
-            ))}
-          </span>
-
-          <Button variant="secondary" size="sm" onClick={() => remover(selecionada)}>
-            <Trash2 className="size-[18px]" aria-hidden />
-            Remover
-          </Button>
-        </div>
-      )}
 
       {!enviando ? null : (
         <p
