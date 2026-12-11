@@ -42,8 +42,15 @@ for (const [, cor] of print.matchAll(/(?:^|\s)(?:background-)?color: (#[0-9a-fA-
 // — gravada em % do quadro — fora do lugar onde foi clicada.
 const proporcao = css.match(/\.croqui-caixa \{\s*\n\s*aspect-ratio: (\d+) \/ (\d+);/);
 if (proporcao === null) falhas.push("globals.css: .croqui-caixa sem aspect-ratio — a imagem mandaria na altura e a ficha estouraria a folha");
-if (!/<img[^>]*className="w-full h-full object-contain"/.test(ler("src/components/ficha/croqui.tsx"))) {
+const croquiTsx = ler("src/components/ficha/croqui.tsx");
+if (!/<img[^>]*className="w-full h-full object-contain"/.test(croquiTsx)) {
   falhas.push("a imagem do croqui nao cabe inteira no quadro — object-contain e o que a mostra sem corte");
+}
+// object-contain sozinho nao basta: numa linha de grid de altura automatica e
+// a imagem que mede a linha, o h-full dela nao tem contra o que resolver e o
+// quadro corta o que passa. A linha precisa de altura propria.
+if (!/croqui-caixa[^"]*grid-rows-\[minmax\(0,1fr\)\]/.test(croquiTsx)) {
+  falhas.push("quadro do croqui sem grid-rows-[minmax(0,1fr)]: a linha passa a medir a imagem e o croqui sai cortado");
 }
 
 // No papel o quadro nao tem medida propria: ocupa o que sobra da pagina e a

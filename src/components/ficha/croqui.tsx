@@ -269,7 +269,11 @@ export function Croqui({
           role="group"
           aria-label={`${rotulo.charAt(0).toUpperCase() + rotulo.slice(1)}: cole, arraste ou escolha uma imagem`}
           className={cn(
-            "croqui-caixa relative overflow-hidden grid bg-surface-container-lowest",
+            // grid-rows-[minmax(0,1fr)]: sem uma linha de altura propria, a
+            // linha mede a imagem e o h-full dela nao tem contra o que
+            // resolver — a imagem fica maior que o quadro e o overflow-hidden
+            // corta o croqui, mesmo com object-contain.
+            "croqui-caixa relative overflow-hidden grid grid-rows-[minmax(0,1fr)] bg-surface-container-lowest",
             "focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
             sobrevoando && "outline-2 -outline-offset-2 outline-dashed outline-primary",
           )}
