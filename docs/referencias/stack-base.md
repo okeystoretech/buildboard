@@ -11,12 +11,12 @@ existente: tudo que você precisa copiar está escrito aqui dentro.
 |---|---|
 | Node | 20 ou 24 (fixe uma e use a mesma na máquina, no CI e no Docker) |
 | Next.js | 16.x — App Router |
-| React | 18.3 |
-| TypeScript | 5.6 |
+| React | 19.x — o Next 16 exige React 19; 18.3 nao instala |
+| TypeScript | 5.9 |
 | PostgreSQL | 18 |
 | Prisma | 5.x |
 | Tailwind CSS | 3.4 |
-| ESLint | 9 (flat config) |
+| ESLint | 10 (flat config) |
 
 ---
 
@@ -146,20 +146,21 @@ Acrescente conforme a necessidade aparecer:
 
 ### `eslint.config.mjs`
 
-O ESLint 9 só entende flat config, e o `eslint-config-next` 16 já é publicado
-nesse formato — espalhar os arrays basta:
+O ESLint 9 e o 10 só entendem flat config, e o `eslint-config-next` 16 já é
+publicado nesse formato. É o que o `create-next-app` gera:
 
 ```js
-import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
-import nextTypescript from "eslint-config-next/typescript";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
-export default [
-  {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts", "public/**", "prisma/migrations/**"],
-  },
-  ...nextCoreWebVitals,
-  ...nextTypescript,
-];
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Depois dos spreads de propósito: aqui o globalIgnores substitui a lista do
+  // eslint-config-next. Antes deles, a dele venceria e esta seria ignorada.
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "public/**", "prisma/migrations/**"]),
+]);
 ```
 
 No `package.json`, `"lint": "eslint ."`.

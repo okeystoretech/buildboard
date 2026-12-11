@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Definida pelo usuário em `docs/referencias/stack-base.md`, não delegada: Node 20, Next.js 16 (App Router), React 18.3, TypeScript 5.6 em modo estrito ampliado, PostgreSQL 18 + Prisma 5, Tailwind 3.4, shadcn/ui + Radix, `lucide-react`, ESLint 9 flat config. Sessão escrita à mão com `jose` + cookie (sem NextAuth), tema por classe `dark` (sem `next-themes`), verificações como scripts `.ts` em `scripts/checks/` (sem Jest/Vitest). Fontes auto-hospedadas; `next/font/google` proibido.
+Definida pelo usuário em `docs/referencias/stack-base.md`, não delegada: Node 20, Next.js 16 (App Router), React 19, TypeScript 5.9 em modo estrito ampliado, PostgreSQL 18 + Prisma 5, Tailwind 3.4, shadcn/ui + Radix, `lucide-react`, ESLint 10 flat config. Sessão escrita à mão com `jose` + cookie (sem NextAuth), tema por classe `dark` (sem `next-themes`), verificações como scripts `.ts` em `scripts/checks/` (sem Jest/Vitest). Fontes auto-hospedadas; `next/font/google` proibido.
 
 ## Users
 
