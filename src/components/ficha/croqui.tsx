@@ -73,6 +73,10 @@ export function Croqui({
   // ela. Sem isto o Delete nao teria como saber se apaga a seta ou a anotacao
   // inteira.
   const [alvo, setAlvo] = useState<"forma" | "seta">("forma");
+  // Escolhida nao e o mesmo que em edicao: a nota recem-desenhada ja fica
+  // escolhida (e disso que o clique no vazio tira a ponta da seta), mas o
+  // painel de texto so abre quando se clica nela de novo para escrever.
+  const [editando, setEditando] = useState(false);
   const [sobrevoando, setSobrevoando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -104,6 +108,7 @@ export function Croqui({
   const remover = (i: number) => {
     mudarMarcacoes(marcacoes.filter((_, j) => j !== i));
     setSelecionada(null);
+    setEditando(false);
   };
 
   // clientX/Y -> porcentagem da caixa do croqui, que e a unidade da marcacao.
@@ -122,6 +127,7 @@ export function Croqui({
     const i = marcacoes.length;
     mudarMarcacoes([...marcacoes, nova]);
     setSelecionada(i);
+    setEditando(false);
     arraste.current = { i, modo: "desenhar", ...p, inicial: nova };
     svgRef.current?.setPointerCapture(e.pointerId);
   }
@@ -146,9 +152,13 @@ export function Croqui({
       }
       setSelecionada(null);
       setAlvo("forma");
+      setEditando(false);
       return;
     }
     const i = Number(naMarcacao.getAttribute("data-i"));
+    // Clique sobre a marcacao que ja existe: e aqui, e so aqui, que o painel
+    // de texto abre.
+    setEditando(true);
     // A seta presa nao se arrasta: escolher e o que o Delete precisa.
     if ((e.target as Element).closest('[data-alvo="seta"]') !== null) {
       setSelecionada(i);
@@ -227,6 +237,7 @@ export function Croqui({
         : { ...marcacaoEm(tipo, 30, 30), x2: 60, y2: 55 };
     mudarMarcacoes([...marcacoes, centro]);
     setSelecionada(marcacoes.length);
+    setEditando(false);
     setFerramenta(null);
   }
 
@@ -413,7 +424,12 @@ export function Croqui({
                     tabIndex={0}
                     role="button"
                     aria-label={`${NOME_TIPO[m.tipo]} ${i + 1}${m.texto === "" ? "" : `: ${m.texto}`}. Setas movem, Alt+setas ajustam, Delete remove.`}
-                    onFocus={() => setSelecionada(i)}
+                    // Tab ate a marcacao e o clique do teclado: sem isto quem
+                    // nao usa mouse nao teria como chegar ao campo de texto.
+                    onFocus={() => {
+                      setSelecionada(i);
+                      setEditando(true);
+                    }}
                     onKeyDown={(e) => teclado(i, e)}
                     data-i={i}
                     className={cn("touch-none focus:outline-none", desenhando ? "" : "pointer-events-auto cursor-move")}
@@ -545,7 +561,7 @@ export function Croqui({
             </svg>
           )}
         </div>
-      {sel === undefined || selecionada === null || ancora === null ? null : (
+      {!editando || sel === undefined || selecionada === null || ancora === null ? null : (
           // Logo abaixo da forma escolhida, nao no rodape do componente:
           // com a imagem alta a barla ficava longe do que se estava
           // editando, e a cor escolhida so aparecia depois de rolar.
