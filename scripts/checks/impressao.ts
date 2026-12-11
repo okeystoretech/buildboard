@@ -145,6 +145,14 @@ if (!/nao-imprime[^"]*"\s*>\s*\n\s*Nenhuma imagem auxiliar/.test(imagensTsx)) {
   falhas.push("aviso de folha de imagens vazia sem nao-imprime: o papel sai mandando clicar num botao");
 }
 
+// Impressora nao desenha o estado de um controle: a caixa de marcar sai
+// vazia no papel nos dois casos. Sem o X ao lado dela, a folha chega na
+// faccao com os sete calcadores listados e nenhum escolhido.
+const tecnicaTsx = ler("src/components/ficha/folha-tecnica.tsx");
+if (!/nao-imprime[^"]*"\s*\/?>/.test(tecnicaTsx) || !/print:inline[\s\S]{0,120}marcado \? "X"/.test(tecnicaTsx)) {
+  falhas.push("lista de calcador/gabarito sem o X de impressao: no papel nenhum dos nomes aparece marcado");
+}
+
 if (!ficha.includes("print:break-before-page")) {
   falhas.push("sem print:break-before-page: a Base da folha 2 sai grudada na primeira pagina");
 }

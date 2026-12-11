@@ -8,6 +8,7 @@ import { ler } from "../ler";
 import {
   ABAS_FICHA,
   imagemAuxiliarVazia,
+  tiraVazia,
   marcacaoEm,
   moverPasso,
   PASSO_VAZIO,
@@ -53,6 +54,53 @@ esperar("pre-custo", { ...completo, materiasPrimas: [{ nome: "PERLON", quantidad
 esperar("pre-custo", { ...completo, materiasPrimas: [{ nome: "PERLON", quantidade: 0, valor: 8 }] },
   "parcial", "preco sem quantidade");
 esperar("pre-custo", completo, "completa", "as dez materias com quantidade e preco");
+
+// A folha tecnica tem oito blocos e numa peca simples a maioria sai em
+// branco: a peca da planilha nao leva tira, vies nem gabarito. Por isso
+// "tocada" olha tudo — quem marcou um calcador mexeu na aba — e "completa"
+// cobra as tres listas que a faccao usa para montar o posto de trabalho.
+const semTecnica: FichaTecnica = {
+  ...completo,
+  aviamentos: [],
+  calcadores: [],
+  gabaritos: [],
+  agulhas: [],
+  acabamentos: [],
+  informacoesPeca: "",
+  combinacao: null,
+  tiras: tiraVazia(),
+  vies: tiraVazia(),
+};
+esperar("tecnica", semTecnica, "vazia", "nenhum dos oito blocos");
+esperar("tecnica", { ...semTecnica, calcadores: ["Normal"] }, "parcial", "so um calcador marcado");
+esperar("tecnica", { ...semTecnica, informacoesPeca: "Engomar pelo avesso" }, "parcial", "so o texto da peca");
+esperar("tecnica", { ...semTecnica, tiras: { ...tiraVazia(), sentido: "Fio reto" }, }, "parcial", "so um campo da tira");
+// O exemplo traz OVERLOQUE sem agulha, como a planilha da peca: a aba fecha
+// so quando todas as maquinas tem agulha.
+esperar("tecnica", completo, "parcial", "a maquina do exemplo sem agulha");
+// Dai para baixo, a partir da ficha que fecha: com a OVERLOQUE em branco a
+// aba ja seria "parcial" por ela, e todo caso abaixo passaria sem provar nada.
+const comAgulhas = completo.agulhas.map((a) => ({ ...a, agulha: a.agulha === "" ? "14" : a.agulha }));
+const fechada: FichaTecnica = { ...completo, agulhas: comAgulhas };
+esperar("tecnica", fechada, "completa", "as duas maquinas com agulha");
+esperar("tecnica", { ...fechada, aviamentos: [] }, "parcial", "sem aviamento nenhum");
+esperar("tecnica",
+  { ...fechada, aviamentos: fechada.aviamentos.map((a, i) => (i === 0 ? { ...a, codigo: "" } : a)) },
+  "parcial", "um aviamento sem codigo");
+esperar("tecnica",
+  { ...fechada, aviamentos: fechada.aviamentos.map((a, i) => (i === 0 ? { ...a, quantidade: "" } : a)) },
+  "parcial", "um aviamento sem quantidade");
+esperar("tecnica", { ...fechada, agulhas: [] }, "parcial", "sem maquina nenhuma");
+esperar("tecnica", { ...fechada, acabamentos: [] }, "parcial", "sem cor de linha nenhuma");
+esperar("tecnica",
+  { ...fechada, acabamentos: [{ tipo: "linha", cor: "", fornecedor: "10", codigoCor: "996" }] },
+  "parcial", "cor de linha em branco");
+// Tamanho fica de fora de proposito: na planilha ele e "x" na maioria dos
+// aviamentos, que quer dizer tamanho unico, e cobra-lo deixaria a aba amarela
+// em toda ficha.
+esperar("tecnica",
+  { ...fechada, aviamentos: fechada.aviamentos.map((a) => ({ ...a, tamanho: "" })) },
+  "completa", "aviamento sem tamanho");
 
 esperar("descritivo-molde", { ...completo, partesMolde: [], molde: null }, "vazia", "nem partes nem desenho");
 esperar("descritivo-molde", { ...completo, molde: null }, "parcial", "partes sem desenho");

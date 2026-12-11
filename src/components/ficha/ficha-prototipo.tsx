@@ -13,6 +13,7 @@ import { FolhaMedidasMolde } from "@/components/ficha/folha-medidas-molde";
 import { FolhaOperacional } from "@/components/ficha/folha-operacional";
 import { FolhaPreCusto } from "@/components/ficha/folha-pre-custo";
 import { FolhaPrototipo } from "@/components/ficha/folha-prototipo";
+import { FolhaTecnica } from "@/components/ficha/folha-tecnica";
 import { Button, estiloBotao } from "@/components/ui/button";
 import {
   ABAS_FICHA,
@@ -161,6 +162,16 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         )}
       >
         <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
+      </div>
+
+      <div
+        id="painel-tecnica"
+        role="tabpanel"
+        aria-labelledby="aba-tecnica"
+        style={coresDaMarca}
+        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("tecnica"), quebra("tecnica"))}
+      >
+        <FolhaTecnica rascunho={rascunho} atualizar={atualizar} />
       </div>
 
       <div

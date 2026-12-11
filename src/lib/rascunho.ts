@@ -2,7 +2,12 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import {
+  acabamentoVazio,
+  AGULHA_VAZIA,
+  AVIAMENTO_VAZIO,
+  CALCADORES,
   CAMINHO_CROQUI,
+  GABARITOS,
   MARCACAO_PADRAO,
   MATERIA_PRIMA_VAZIA,
   medidaVazia,
@@ -10,6 +15,7 @@ import {
   imagemAuxiliarVazia,
   PASSO_VAZIO,
   tecidoVazio,
+  tiraVazia,
   type FichaTecnica,
   type Marcacao,
 } from "@/lib/ficha";
@@ -150,11 +156,22 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
       ...i,
       marcacoes: [...(i.marcacoes ?? [])].map((m) => ({ ...MARCACAO_PADRAO, ...m }) as Marcacao),
     }));
+    o.ficha.aviamentos = (o.ficha.aviamentos ?? []).map((a) => ({ ...AVIAMENTO_VAZIO, ...a }));
+    o.ficha.agulhas = (o.ficha.agulhas ?? []).map((a) => ({ ...AGULHA_VAZIA, ...a }));
+    o.ficha.acabamentos = (o.ficha.acabamentos ?? []).map((a) => ({ ...acabamentoVazio("linha"), ...a }));
+    o.ficha.tiras = { ...tiraVazia(), ...(o.ficha.tiras ?? {}) };
+    o.ficha.vies = { ...tiraVazia(), ...(o.ficha.vies ?? {}) };
+    // Calcador ou gabarito que saiu da lista fixa: o schema recusaria a ficha
+    // inteira por causa de um nome que nem aparece mais na tela para desmarcar.
+    o.ficha.calcadores = (o.ficha.calcadores ?? []).filter((c) => CALCADORES.includes(c));
+    o.ficha.gabaritos = (o.ficha.gabaritos ?? []).filter((g) => GABARITOS.includes(g));
     // Rascunho gravado quando o croqui era data URL no proprio rascunho: a
     // imagem nao existe em disco e o schema a recusaria, travando o salvar
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar
     // de novo, agora para valer.
     if (o.ficha.croqui !== null && !CAMINHO_CROQUI.test(o.ficha.croqui?.url ?? "")) o.ficha.croqui = null;
+    if (o.ficha.combinacao !== null && !CAMINHO_CROQUI.test(o.ficha.combinacao?.url ?? ""))
+      o.ficha.combinacao = null;
     // Os textos tambem: a tela le o que foi digitado, nao o numero da ficha,
     // e um rascunho sem as chaves novas abre os campos vazios — mostrando o
     // placeholder, que parece dado preenchido e nao e. O digitado ganha do

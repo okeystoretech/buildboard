@@ -173,6 +173,82 @@ export const PassoOperacionalSchema = z.object({
   informacao: z.string(),
 });
 
+// Aba 3, "Ficha Tecnica": o que a faccao precisa ter em maos para montar a
+// peca. Tudo texto de proposito — "x" quer dizer "nao se aplica" na planilha,
+// e tamanho e "36", "35 CM" ou "40x60" conforme o aviamento.
+export const AviamentoSchema = z.object({
+  nome: texto,
+  tamanho: z.string(),
+  // Codigo do fornecedor. Chega como numero na planilha e nunca e somado:
+  // numero aqui so perderia o zero da frente de um codigo como "0574".
+  codigo: z.string(),
+  quantidade: z.string(),
+});
+
+// Tiras/Rolote e Vies tem a mesma ficha de cinco campos na planilha. Um
+// schema para os dois, porque sao o mesmo tipo de aviamento feito em casa.
+export const TiraSchema = z.object({
+  comprimentoLargura: z.string(),
+  sentido: z.string(),
+  tecido: z.string(),
+  aparelho: z.string(),
+  quantidade: z.string(),
+});
+
+export const tiraVazia = (): Tira => ({
+  comprimentoLargura: "",
+  sentido: "",
+  tecido: "",
+  aparelho: "",
+  quantidade: "",
+});
+
+// A agulha por maquina. Nao e derivada das maquinas da aba Operacional de
+// proposito: na planilha da peca a lista traz OVERLOQUE, que nenhum passo da
+// sequencia usa. Sao duas perguntas diferentes — que maquinas preparar e em
+// que maquina cada passo e feito — e uma lista derivada apagaria a primeira.
+export const AgulhaSchema = z.object({
+  maquina: texto,
+  agulha: z.string(),
+});
+
+// Linha, fio e ziper por cor. Lista e nao tres campos: a peca da planilha sai
+// com duas cores de linha e duas de ziper, uma por cor do tecido.
+export const TIPOS_ACABAMENTO = ["linha", "fio", "ziper"] as const;
+export const NOME_ACABAMENTO: Record<(typeof TIPOS_ACABAMENTO)[number], string> = {
+  linha: "Linha",
+  fio: "Fio",
+  ziper: "Zíper",
+};
+export const AcabamentoSchema = z.object({
+  tipo: z.enum(TIPOS_ACABAMENTO),
+  cor: texto,
+  fornecedor: z.string(),
+  codigoCor: z.string(),
+});
+
+// Calcador e gabarito sao o equipamento da fabrica, nao dado da peca: a lista
+// e fixa e a ficha guarda so o que esta marcado. Texto livre aqui deixaria a
+// mesma sapatilha escrita de tres jeitos em tres fichas.
+export const CALCADORES = [
+  "Normal",
+  "Franzir",
+  "Silicone",
+  "Zíper",
+  "Reb. Largo",
+  "Reb. Fino",
+  "Viés",
+] as const;
+export const GABARITOS = [
+  "Caseado",
+  "Botões",
+  "Aselhas",
+  "Colchetes",
+  "Textura",
+  "Pences",
+  "Pregas",
+] as const;
+
 export const TecidoSchema = z.object({
   nome: texto,
   composicao: texto,
@@ -218,6 +294,18 @@ export const FichaTecnicaSchema = z
     // Aba 8. Lista e nao dois campos como croqui e molde: a planilha poe
     // quantas fotos a peca precisar, e nada aqui sabe de antemao quantas sao.
     imagens: z.array(ImagemAuxiliarSchema),
+    // Aba 3. Vazio e valido, como nas outras: cada aba fecha sozinha.
+    aviamentos: z.array(AviamentoSchema),
+    calcadores: z.array(z.enum(CALCADORES)),
+    gabaritos: z.array(z.enum(GABARITOS)),
+    tiras: TiraSchema,
+    vies: TiraSchema,
+    agulhas: z.array(AgulhaSchema),
+    acabamentos: z.array(AcabamentoSchema),
+    informacoesPeca: z.string(),
+    // Foto das cores em que a peca sai, ao lado do croqui na planilha. Sem
+    // marcacao: ninguem anota ponto sobre ela, e so o croqui tem seta.
+    combinacao: imagem.nullable(),
     tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
     // para o dia em que a anotacao virar digital.
@@ -243,6 +331,10 @@ export type MateriaPrima = z.infer<typeof MateriaPrimaSchema>;
 export type MedidaPeca = z.infer<typeof MedidaPecaSchema>;
 export type PassoOperacional = z.infer<typeof PassoOperacionalSchema>;
 export type ImagemAuxiliar = z.infer<typeof ImagemAuxiliarSchema>;
+export type Aviamento = z.infer<typeof AviamentoSchema>;
+export type Tira = z.infer<typeof TiraSchema>;
+export type Agulha = z.infer<typeof AgulhaSchema>;
+export type Acabamento = z.infer<typeof AcabamentoSchema>;
 export type FichaTecnica = z.infer<typeof FichaTecnicaSchema>;
 
 // Mover um passo e a operacao central desta aba: a sequencia nasce fora de
@@ -421,6 +513,34 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   // exemplo, como o croqui e o desenho do molde tambem nao vem: imagem e
   // upload, nao dado de semente.
   imagens: [{ titulo: "Aviamento / Textura", imagem: null, marcacoes: [] }],
+  aviamentos: [
+    ["Zíper Comum", "36", "574", "1 und"],
+    ["Perlon", "x", "177", "2.30cm"],
+    ["Fitilho", "35 CM", "628", "2 und"],
+    ["Elastex", "X", "1751", "30 cm"],
+    ["Etiqueta", "X", "1140", "1 und"],
+    ["Etq. Comp.", "X", "204", "1 und"],
+    ["Tag", "X", "212", "1 und"],
+    ["Saco Plástico", "40x60", "242", "1 und"],
+    ["linha", "x", "606", "x"],
+  ].map(([nome, tamanho, codigo, quantidade]) => ({ nome, tamanho, codigo, quantidade })),
+  calcadores: ["Normal", "Zíper", "Reb. Largo"],
+  gabaritos: [],
+  // A peca da planilha nao leva tira nem vies: os cinco campos de cada bloco
+  // saem em branco, e e assim que a folha e impressa.
+  tiras: tiraVazia(),
+  vies: tiraVazia(),
+  agulhas: [
+    { maquina: "RETA", agulha: "11 Ponta Bola" },
+    { maquina: "OVERLOQUE", agulha: "" },
+  ],
+  acabamentos: [
+    { tipo: "linha", cor: "OFF CETIM", fornecedor: "10", codigoCor: "996" },
+    { tipo: "fio", cor: "BEGE", fornecedor: "2540", codigoCor: "121" },
+  ],
+  informacoesPeca:
+    "Engomar busto somente pelo avesso na passa bojo. Antes quebrar decotes e laterais.",
+  combinacao: null,
 };
 
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
@@ -451,6 +571,15 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   observacaoCostura: "",
   passos: [],
   imagens: [],
+  aviamentos: [],
+  calcadores: [],
+  gabaritos: [],
+  tiras: tiraVazia(),
+  vies: tiraVazia(),
+  agulhas: [],
+  acabamentos: [],
+  informacoesPeca: "",
+  combinacao: null,
 };
 
 // Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
@@ -474,6 +603,15 @@ export const ROTULOS: Record<string, string> = {
   medidas: "Medidas",
   passos: "Sequência operacional",
   imagens: "Imagens auxiliares",
+  aviamentos: "Aviamentos",
+  calcadores: "Calçadores",
+  gabaritos: "Gabaritos",
+  tiras: "Tiras/Rolotê",
+  vies: "Viés",
+  agulhas: "Agulha por máquina",
+  acabamentos: "Linha, fio e zíper",
+  informacoesPeca: "Informações sobre a peça",
+  combinacao: "Combinação",
 };
 
 // "36/38/40", "36 / 38 / 40" e "36,38,40" dao a mesma grade: quem digita vem
@@ -541,6 +679,14 @@ export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: n
 export const PARTE_MOLDE_VAZIA: ParteMolde = { numero: 0, nome: "", circulo: null, seta: null };
 export const MATERIA_PRIMA_VAZIA: MateriaPrima = { nome: "", quantidade: 0, valor: 0 };
 export const PASSO_VAZIO: PassoOperacional = { operacao: "", maquina: "", informacao: "" };
+export const AVIAMENTO_VAZIO: Aviamento = { nome: "", tamanho: "", codigo: "", quantidade: "" };
+export const AGULHA_VAZIA: Agulha = { maquina: "", agulha: "" };
+export const acabamentoVazio = (tipo: Acabamento["tipo"]): Acabamento => ({
+  tipo,
+  cor: "",
+  fornecedor: "",
+  codigoCor: "",
+});
 
 // Funcao e nao constante, pela mesma razao de medidaVazia: marcacoes e lista,
 // e uma constante compartilhada daria a mesma lista a toda imagem nova —
@@ -648,6 +794,7 @@ export function marcacaoDegenerada(m: Marcacao): boolean {
 export const ABAS_FICHA = [
   { id: "prototipo", nome: "Ficha Protótipo" },
   { id: "pre-custo", nome: "Pré Custo" },
+  { id: "tecnica", nome: "Ficha Técnica" },
   { id: "descritivo-molde", nome: "Descritivo do Molde" },
   { id: "medidas", nome: "Medidas" },
   { id: "medidas-molde", nome: "Medidas do Molde" },
@@ -690,6 +837,28 @@ function prototipoTocado(f: FichaTecnica): boolean {
 // digitado, para a ficha recem-criada nao abrir com oito avisos de uma vez.
 // switch e nao if: com a aba 3 isto para de compilar ate alguem dizer como ela
 // conta, que e exatamente a hora de decidir.
+// A folha tecnica tem oito blocos e a maioria sai em branco numa peca simples:
+// a peca da planilha nao leva tira, vies nem gabarito. Por isso "tocada" olha
+// tudo — quem marcou so um calcador mexeu na aba — e "completa" cobra as tres
+// listas que a faccao usa para montar o posto.
+function tiraTocada(t: Tira): boolean {
+  return Object.values(t).some((v) => v !== "");
+}
+
+function tecnicaTocada(f: FichaTecnica): boolean {
+  return (
+    f.aviamentos.length > 0 ||
+    f.agulhas.length > 0 ||
+    f.acabamentos.length > 0 ||
+    f.calcadores.length > 0 ||
+    f.gabaritos.length > 0 ||
+    f.informacoesPeca !== "" ||
+    f.combinacao !== null ||
+    tiraTocada(f.tiras) ||
+    tiraTocada(f.vies)
+  );
+}
+
 export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
   switch (aba) {
     case "prototipo":
@@ -700,6 +869,19 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
       // materiais entram todos de uma vez e as cotacoes chegam uma a uma.
       if (f.materiasPrimas.length === 0) return "vazia";
       return f.materiasPrimas.every((m) => m.quantidade > 0 && m.valor > 0) ? "completa" : "parcial";
+    case "tecnica":
+      if (!tecnicaTocada(f)) return "vazia";
+      // Codigo e quantidade sao o que a compra usa; a agulha, o que o posto
+      // usa; a cor, o que a costura usa. Tamanho fica de fora: na planilha
+      // ele e "x" na maioria dos aviamentos, que quer dizer tamanho unico.
+      return f.aviamentos.length > 0 &&
+        f.aviamentos.every((a) => a.codigo !== "" && a.quantidade !== "") &&
+        f.agulhas.length > 0 &&
+        f.agulhas.every((a) => a.agulha !== "") &&
+        f.acabamentos.length > 0 &&
+        f.acabamentos.every((a) => a.cor !== "")
+        ? "completa"
+        : "parcial";
     case "descritivo-molde": {
       // A legenda sem o desenho nao diz a que recorte cada numero se refere, e
       // o desenho sem a legenda tem chamadas sem nome: so os dois juntos fecham.

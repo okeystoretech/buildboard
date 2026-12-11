@@ -40,6 +40,16 @@ const MODELO: FichaTecnica = {
     { titulo: "Aviamento / Textura", imagem: IMAGEM("c"), marcacoes: [marcacaoEm("quadrado", 20, 30)] },
     { titulo: "Textura do tule", imagem: null, marcacoes: [] },
   ],
+  // Combinacao com arquivo, tira e vies preenchidos e um gabarito marcado:
+  // FICHA_EXEMPLO os deixa vazios, e vazio dos dois lados compararia "" com
+  // "" e null com null — passaria provando nada sobre as treze colunas.
+  combinacao: IMAGEM("d"),
+  tiras: { comprimentoLargura: "120 x 3 cm", sentido: "Fio reto", tecido: "Fendi", aparelho: "Rolote 3mm", quantidade: "4 und" },
+  vies: { comprimentoLargura: "80 x 2,5 cm", sentido: "Enviesado", tecido: "Tule", aparelho: "Vies 12mm", quantidade: "2 und" },
+  gabaritos: ["Caseado", "Pences"],
+  // Um ziper tambem: os tres tipos de acabamento passam pela mesma coluna de
+  // texto, e so com um deles fora de "linha" o enum prova que volta inteiro.
+  acabamentos: [...FICHA_EXEMPLO.acabamentos, { tipo: "ziper", cor: "BEGE", fornecedor: "2540", codigoCor: "121" }],
 };
 
 const falhas: string[] = [];
@@ -78,8 +88,11 @@ async function main() {
   let lido: LinhaCompleta;
   try {
     await prisma.$transaction(async (tx) => {
-      const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, ...campos } = paraBanco(MODELO);
-      await tx.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens } });
+      const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, ...campos } =
+        paraBanco(MODELO);
+      await tx.ficha.create({
+        data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+      });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
         include: {
@@ -89,6 +102,9 @@ async function main() {
           medidas: true,
           passos: true,
           imagens: true,
+          aviamentos: true,
+          agulhas: true,
+          acabamentos: true,
         },
       });
       throw new Reverter();
@@ -99,7 +115,8 @@ async function main() {
 
   for (const k of ["referencia", "marca", "descricao", "colecao", "estilista", "pilotista",
                    "time", "categoria", "ticketProducao", "grade", "tamanhoPiloto",
-                   "margemCostura", "observacaoCostura"] as const) {
+                   "margemCostura", "observacaoCostura", "calcadores", "gabaritos",
+                   "informacoesPeca"] as const) {
     conferir(k, lido![k]);
   }
   conferir("dataPilotagem", lido!.dataPilotagem);
@@ -159,6 +176,31 @@ async function main() {
       imagem: i.url === null ? null : { url: i.url, alt: i.alt },
       marcacoes: i.marcacoes,
     })));
+
+  conferir("combinacao", lido!.combinacaoUrl === null ? null : { url: lido!.combinacaoUrl, alt: lido!.combinacaoAlt });
+  // Dez colunas com prefixo de um lado, dois objetos de cinco campos do
+  // outro: trocar tiras por vies na leitura nao daria erro nenhum, e a faccao
+  // cortaria a tira no sentido do vies.
+  conferir("tiras", {
+    comprimentoLargura: lido!.tirasComprimentoLargura,
+    sentido: lido!.tirasSentido,
+    tecido: lido!.tirasTecido,
+    aparelho: lido!.tirasAparelho,
+    quantidade: lido!.tirasQuantidade,
+  });
+  conferir("vies", {
+    comprimentoLargura: lido!.viesComprimentoLargura,
+    sentido: lido!.viesSentido,
+    tecido: lido!.viesTecido,
+    aparelho: lido!.viesAparelho,
+    quantidade: lido!.viesQuantidade,
+  });
+  conferir("aviamentos", [...lido!.aviamentos].sort((a, b) => a.ordem - b.ordem)
+    .map(({ nome, tamanho, codigo, quantidade }) => ({ nome, tamanho, codigo, quantidade })));
+  conferir("agulhas", [...lido!.agulhas].sort((a, b) => a.ordem - b.ordem)
+    .map(({ maquina, agulha }) => ({ maquina, agulha })));
+  conferir("acabamentos", [...lido!.acabamentos].sort((a, b) => a.ordem - b.ordem)
+    .map(({ tipo, cor, fornecedor, codigoCor }) => ({ tipo, cor, fornecedor, codigoCor })));
 
   if (porConferir.size > 0) falhas.push(`campo(s) sem conferencia neste portao: ${[...porConferir].join(", ")}`);
 

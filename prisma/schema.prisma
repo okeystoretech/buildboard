@@ -45,6 +45,28 @@ model Ficha {
   // um passo, e e assim que a planilha os escreve.
   margemCostura      String @default("")
   observacaoCostura  String @default("")
+  // Aba 3. Calcador e gabarito sao equipamento da fabrica: a lista de nomes
+  // vive no codigo (CALCADORES/GABARITOS) e aqui ficam so os marcados, como
+  // a grade. Tabela de ligacao para sete nomes fixos nao pagaria o join.
+  calcadores         String[]
+  gabaritos          String[]
+  // Tiras/Rolote e Vies: os dois blocos de cinco campos da folha. Colunas e
+  // nao tabela porque sao exatamente dois, nomeados, sem ordem nem repeticao.
+  tirasComprimentoLargura String @default("")
+  tirasSentido            String @default("")
+  tirasTecido             String @default("")
+  tirasAparelho           String @default("")
+  tirasQuantidade         String @default("")
+  viesComprimentoLargura  String @default("")
+  viesSentido             String @default("")
+  viesTecido              String @default("")
+  viesAparelho            String @default("")
+  viesQuantidade          String @default("")
+  informacoesPeca    String @default("")
+  // Foto das cores da peca, ao lado do croqui na folha. Mesmo cofre: caminho
+  // aqui, arquivo em disco.
+  combinacaoUrl      String?
+  combinacaoAlt      String?
   criadaEm       DateTime  @default(now())
   atualizadaEm   DateTime  @updatedAt
 
@@ -54,6 +76,48 @@ model Ficha {
   medidas        MedidaPeca[]
   passos         PassoOperacional[]
   imagens        ImagemAuxiliar[]
+  aviamentos     Aviamento[]
+  agulhas        Agulha[]
+  acabamentos    Acabamento[]
+}
+
+model Aviamento {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  ordem           Int
+  nome            String
+  // Texto, nao numero: "x" quer dizer tamanho unico na planilha, e "40x60" e
+  // a medida do saco plastico.
+  tamanho         String
+  // Codigo do fornecedor. String para nao perder zero a esquerda.
+  codigo          String
+  quantidade      String
+
+  @@id([fichaReferencia, ordem])
+}
+
+model Agulha {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  ordem           Int
+  maquina         String
+  agulha          String
+
+  @@id([fichaReferencia, ordem])
+}
+
+model Acabamento {
+  fichaReferencia String
+  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  ordem           Int
+  // linha | fio | ziper, ja validado por AcabamentoSchema. Enum no banco
+  // exigiria migration para cada acabamento novo da planilha.
+  tipo            String
+  cor             String
+  fornecedor      String
+  codigoCor       String
+
+  @@id([fichaReferencia, ordem])
 }
 
 model Tecido {

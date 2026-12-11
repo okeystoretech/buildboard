@@ -1,4 +1,13 @@
-import { FichaTecnicaSchema, MarcacaoSchema, MedidaPecaSchema, ROTULOS, type FichaTecnica } from "@/lib/ficha";
+import {
+  AcabamentoSchema,
+  CALCADORES,
+  FichaTecnicaSchema,
+  GABARITOS,
+  MarcacaoSchema,
+  MedidaPecaSchema,
+  ROTULOS,
+  type FichaTecnica,
+} from "@/lib/ficha";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -7,7 +16,17 @@ import type { Prisma } from "@/generated/prisma/client";
 // explicita. A conversao mora aqui nos dois sentidos, para o seed, a leitura
 // e a gravacao usarem a mesma, e nao tres parecidas.
 
-const COM_FILHOS = { tecidos: true, partesMolde: true, materiasPrimas: true, medidas: true, passos: true, imagens: true } as const;
+const COM_FILHOS = {
+  tecidos: true,
+  partesMolde: true,
+  materiasPrimas: true,
+  medidas: true,
+  passos: true,
+  imagens: true,
+  aviamentos: true,
+  agulhas: true,
+  acabamentos: true,
+} as const;
 export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
 export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
@@ -62,7 +81,42 @@ export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
         marcacoes: i.marcacoes,
       })),
     },
+    aviamentos: { create: f.aviamentos.map((a, ordem) => ({ ordem, ...a })) },
+    calcadores: f.calcadores,
+    gabaritos: f.gabaritos,
+    // Os dois blocos de tira viram dez colunas com prefixo: sao sempre os
+    // mesmos dois, e um deles sem valor continua sendo uma linha da folha.
+    tirasComprimentoLargura: f.tiras.comprimentoLargura,
+    tirasSentido: f.tiras.sentido,
+    tirasTecido: f.tiras.tecido,
+    tirasAparelho: f.tiras.aparelho,
+    tirasQuantidade: f.tiras.quantidade,
+    viesComprimentoLargura: f.vies.comprimentoLargura,
+    viesSentido: f.vies.sentido,
+    viesTecido: f.vies.tecido,
+    viesAparelho: f.vies.aparelho,
+    viesQuantidade: f.vies.quantidade,
+    agulhas: { create: f.agulhas.map((a, ordem) => ({ ordem, ...a })) },
+    acabamentos: { create: f.acabamentos.map((a, ordem) => ({ ordem, ...a })) },
+    informacoesPeca: f.informacoesPeca,
+    combinacaoUrl: f.combinacao?.url ?? null,
+    combinacaoAlt: f.combinacao?.alt ?? null,
   };
+}
+
+// Array nativo do Postgres sem tipo em runtime, como o JSONB: nome fora da
+// lista fixa cai fora e os outros marcados ficam.
+function filtrados<T extends string>(
+  referencia: string,
+  campo: string,
+  guardados: string[],
+  validos: readonly T[],
+): T[] {
+  const fora = guardados.filter((g) => !validos.includes(g as T));
+  if (fora.length > 0) {
+    console.error(`ficha ${referencia}: ${campo} com nome(s) fora da lista (${fora.join(", ")}), ignorado(s).`);
+  }
+  return guardados.filter((g): g is T => validos.includes(g as T));
 }
 
 export function daBase(l: LinhaCompleta): FichaTecnica {
@@ -153,6 +207,46 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
           marcacoes: marcacoes.success ? marcacoes.data : [],
         };
       }),
+    aviamentos: [...l.aviamentos]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map(({ nome, tamanho, codigo, quantidade }) => ({ nome, tamanho, codigo, quantidade })),
+    // Enum fechado no dominio e texto no banco: nome fora da lista perde o
+    // marcado, nao a ficha. E a mesma regra do grupo da medida.
+    calcadores: filtrados(l.referencia, "calcadores", l.calcadores, CALCADORES),
+    gabaritos: filtrados(l.referencia, "gabaritos", l.gabaritos, GABARITOS),
+    tiras: {
+      comprimentoLargura: l.tirasComprimentoLargura,
+      sentido: l.tirasSentido,
+      tecido: l.tirasTecido,
+      aparelho: l.tirasAparelho,
+      quantidade: l.tirasQuantidade,
+    },
+    vies: {
+      comprimentoLargura: l.viesComprimentoLargura,
+      sentido: l.viesSentido,
+      tecido: l.viesTecido,
+      aparelho: l.viesAparelho,
+      quantidade: l.viesQuantidade,
+    },
+    agulhas: [...l.agulhas].sort((a, b) => a.ordem - b.ordem).map(({ maquina, agulha }) => ({ maquina, agulha })),
+    acabamentos: [...l.acabamentos]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((a) => {
+        // tipo e coluna de texto: linha com tipo desconhecido e lida como
+        // linha, do mesmo jeito que a medida sem grupo e lida como pronta.
+        const tipo = AcabamentoSchema.shape.tipo.safeParse(a.tipo);
+        if (!tipo.success) {
+          console.error(`ficha ${l.referencia}: acabamento ${a.ordem} com tipo "${a.tipo}" desconhecido, lido como linha.`);
+        }
+        return {
+          tipo: tipo.success ? tipo.data : ("linha" as const),
+          cor: a.cor,
+          fornecedor: a.fornecedor,
+          codigoCor: a.codigoCor,
+        };
+      }),
+    informacoesPeca: l.informacoesPeca,
+    combinacao: l.combinacaoUrl === null ? null : { url: l.combinacaoUrl, alt: l.combinacaoAlt ?? "" },
   };
 }
 
@@ -201,11 +295,14 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
 
   // O croqui entra como caminho. O schema so aceita o formato da rota
   // propria, entao nao ha data URL nem endereco de terceiro para filtrar aqui.
-  const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, ...campos } = paraBanco(r.data);
+  const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, ...campos } =
+    paraBanco(r.data);
 
   try {
     if (referenciaOriginal === null) {
-      await prisma.ficha.create({ data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens } });
+      await prisma.ficha.create({
+        data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+      });
     } else {
       await prisma.ficha.update({
         where: { referencia: referenciaOriginal },
@@ -219,6 +316,9 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
           medidas: { deleteMany: {}, ...medidas },
           passos: { deleteMany: {}, ...passos },
           imagens: { deleteMany: {}, ...imagens },
+          aviamentos: { deleteMany: {}, ...aviamentos },
+          agulhas: { deleteMany: {}, ...agulhas },
+          acabamentos: { deleteMany: {}, ...acabamentos },
         },
       });
     }
