@@ -44,7 +44,7 @@ function Celula({ id, rotulo, children }: { id: string; rotulo: string; children
     <div className={cn("grid grid-cols-[minmax(6.5rem,auto)_1fr]", GRADE_FIO)}>
       <label
         htmlFor={id}
-        className="flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface"
+        className="rotulo flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface"
       >
         {rotulo}
       </label>
