@@ -32,6 +32,12 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
     ABAS_FICHA.map((a) => [a.id, completudeDaAba(a.id, f)]),
   ) as Record<AbaFicha, Completude>;
 
+  // A ficha e um registro so, e uma pendencia de qualquer aba trava o Salvar
+  // de todas. Por isso o aviso fica aqui e nao dentro de uma folha: deixado na
+  // aba 1, uma linha em branco na aba 2 apagaria o botao sem nada na tela
+  // dizendo por que.
+  const faltando = pendencias(f);
+
   const router = useRouter();
   const [salvando, iniciarGravacao] = useTransition();
   const [erros, setErros] = useState<string[]>([]);
@@ -89,8 +95,7 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         </Link>
         <span className="flex items-center gap-gutter-sm">
           <BotaoImprimir abas={ABAS_FICHA} selecionadas={impressas} aoMudar={setImpressas} />
-          {/* Salvar olha so a aba 1: e ela que o schema inteiro cobre hoje. */}
-          <Button size="sm" onClick={salvar} disabled={salvando || pendencias(f).length > 0} carregando={salvando}>
+          <Button size="sm" onClick={salvar} disabled={salvando || faltando.length > 0} carregando={salvando}>
             {salvando ? null : <Save className="size-[18px]" aria-hidden />}
             {salvando ? "Salvando…" : "Salvar"}
           </Button>
@@ -101,6 +106,16 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
 
       {/* Gravacao e da ficha inteira, nao de uma aba: os avisos ficam acima
           das folhas para nao sumirem quando alguem troca de aba. */}
+      {faltando.length === 0 ? null : (
+        <p
+          role="status"
+          className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
+        >
+          <strong className="font-semibold">Faltam {faltando.length} campo(s)</strong> para a ficha virar contrato:{" "}
+          {faltando.join(", ")}. O rascunho fica neste navegador até você salvar.
+        </p>
+      )}
+
       {erros.length === 0 ? null : (
         <p
           role="alert"

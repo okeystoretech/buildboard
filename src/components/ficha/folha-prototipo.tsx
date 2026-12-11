@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import {
   interpretarGrade,
   interpretarMetros,
-  pendencias,
   TECIDOS_POR_FOLHA,
   tecidosEmFolhas,
   tecidoVazio,
@@ -92,7 +91,6 @@ export function FolhaPrototipo({
       ficha: { ...a.ficha, tecidos: a.ficha.tecidos.filter((_, j) => j !== i) },
     }));
 
-  const faltando = pendencias(f);
   const daMarca = marcaPorNome(f.marca);
 
   return (
@@ -103,16 +101,6 @@ export function FolhaPrototipo({
         descricao={f.descricao}
         referencia={f.referencia}
       />
-
-      {faltando.length === 0 ? null : (
-        <p
-          role="status"
-          className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
-        >
-          <strong className="font-semibold">Faltam {faltando.length} campo(s)</strong> para a ficha virar contrato:{" "}
-          {faltando.join(", ")}. O rascunho fica neste navegador até você salvar.
-        </p>
-      )}
 
       {/* print:grid-cols-4 porque os breakpoints medem o viewport, e a caixa de
           pagina do A4 e mais estreita que xl: sem a variante print a folha cai

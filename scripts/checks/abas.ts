@@ -3,6 +3,7 @@
 // ja nasce verde) mente sobre o que falta — e ninguem repara, porque a tela
 // continua funcionando. Duas: a cor e o unico sinal se o estado nao for dito
 // em texto, e quem nao distingue as cores perde a informacao inteira.
+import { readdirSync } from "node:fs";
 import { ler } from "../ler";
 import {
   ABAS_FICHA,
@@ -10,6 +11,7 @@ import {
   FichaTecnicaSchema,
   RASCUNHO_VAZIO,
   completudeDaAba,
+  pendencias,
   type AbaFicha,
   type Completude,
   type FichaTecnica,
@@ -98,6 +100,22 @@ if (!/aria-controls={`painel-\$\{aba\.id\}`}/.test(abas)) falhas.push("a aba nao
 // saisse com "hidden" puro, imprimir a ficha inteira daria uma pagina so.
 if (!/print:flex[\s\S]*print:hidden|print:hidden[\s\S]*print:flex/.test(shell)) {
   falhas.push("a visibilidade da folha nao separa tela de impressao");
+}
+
+// 11. Linha em branco e defeito, nao rascunho silencioso: ela vira pendencia
+// em vez de chegar vazia na faccao.
+if (pendencias({ ...completo, partesMolde: [...completo.partesMolde, { numero: 99, nome: "" }] }).length === 0) {
+  falhas.push("parte do molde em branco nao vira pendencia");
+}
+
+// 12. E a pendencia e da ficha inteira: ela trava o Salvar de todas as abas.
+// Mostrada dentro de uma folha, some ao trocar de aba — e o botao fica
+// apagado sem nada na tela dizendo por que.
+if (!shell.includes("pendencias(f)")) falhas.push("o shell nao calcula as pendencias da ficha");
+for (const arquivo of readdirSync("src/components/ficha").filter((f) => f.startsWith("folha-"))) {
+  if (ler(`src/components/ficha/${arquivo}`).includes("pendencias(")) {
+    falhas.push(`${arquivo} mostra pendencia dentro da folha — some quando a pessoa troca de aba`);
+  }
 }
 
 if (falhas.length) {
