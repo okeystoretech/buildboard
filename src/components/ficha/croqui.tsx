@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowUpRight, ImagePlus, Square, Trash2 } from "lucide-react";
+import { ArrowUpRight, ImagePlus, StickyNote, Trash2 } from "lucide-react";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -27,7 +27,9 @@ type Imagem = { url: string; alt: string } | null;
 type Arraste = { i: number; modo: ModoArraste; px: number; py: number; inicial: Marcacao };
 type Ferramenta = Marcacao["tipo"] | null;
 
-const NOME_TIPO: Record<Marcacao["tipo"], string> = { quadrado: "Quadrado", seta: "Seta" };
+// O tipo no schema continua "quadrado" — e a forma desenhada. Na tela ele se
+// chama nota: quem usa a ficha nao escolhe uma forma, anota um ponto da peca.
+const NOME_TIPO: Record<Marcacao["tipo"], string> = { quadrado: "Nota", seta: "Seta" };
 const NOME_TAMANHO: Record<TamanhoMarcacao, string> = { p: "P", m: "M", g: "G" };
 
 // Texto colorido sobre foto precisa de auréola para continuar legível; a do
@@ -245,6 +247,76 @@ export function Croqui({
 
   return (
     <div className="flex flex-col">
+      <div className="nao-imprime flex flex-wrap items-center gap-gutter-sm border-b border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
+        <label className={cn(estiloBotao({ variant: "secondary", size: "sm" }), "cursor-pointer")}>
+          <ImagePlus className="size-[18px]" aria-hidden />
+          {croqui ? "Trocar imagem" : "Escolher imagem"}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              void receber(primeiraImagem(e.target.files));
+              e.target.value = "";
+            }}
+          />
+        </label>
+
+        {!anotavel
+          ? null
+          : // So o quadrado: a seta deixou de ser forma avulsa e passou a ser
+            // parte do quadrado, saindo da borda mais perto do que ela aponta.
+            // O tipo "seta" continua no schema porque ha fichas com ele
+            // gravado, e tira-lo faria a lista inteira deixar de validar.
+            (["quadrado"] as const).map((tipo) => (
+          <Button
+            key={tipo}
+            variant={ferramenta === tipo ? "primary" : "secondary"}
+            size="sm"
+            aria-pressed={ferramenta === tipo}
+            disabled={croqui === null}
+            onClick={(e) => acionarFerramenta(tipo, e.detail === 0)}
+          >
+            {tipo === "quadrado" ? (
+              <StickyNote className="size-[18px]" aria-hidden />
+            ) : (
+              <ArrowUpRight className="size-[18px]" aria-hidden />
+            )}
+              Adicionar {NOME_TIPO[tipo].toLowerCase()}
+            </Button>
+          ))}
+
+        {croqui === null ? null : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              aoTrocarImagem(null);
+              setSelecionada(null);
+              setFerramenta(null);
+            }}
+          >
+            Remover imagem
+          </Button>
+        )}
+
+        <p className="font-body text-label-sm text-on-surface-variant">
+          {!anotavel
+            ? croqui === null
+              ? `Anexe o ${rotulo}.`
+              : ""
+            : croqui === null
+              ? `Anexe o ${rotulo} para anotar pontos dele.`
+              : desenhando
+                ? `Arraste sobre o ${rotulo} para marcar ${ferramenta === "quadrado" ? "a nota" : "a seta"}.`
+                : selecionadaEhQuadradoSemSeta
+                  ? `Clique onde a seta da nota ${(selecionada ?? 0) + 1} deve apontar. Ela sai da borda mais perto.`
+                  : alvo === "seta"
+                    ? "Seta selecionada. Delete apaga; depois é só clicar no vazio para refazê-la."
+                    : `Use “Adicionar nota” e arraste sobre o ${rotulo}. Tab e as setas também movem.`}
+        </p>
+      </div>
+
       {/* O involucro nao corta: o painel de formato e ancorado ao
           quadrado e, perto da borda de baixo, ele sai da caixa. */}
       <div className="relative">
@@ -536,75 +608,6 @@ export function Croqui({
         )}
       </div>
 
-      <div className="nao-imprime flex flex-wrap items-center gap-gutter-sm border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
-        <label className={cn(estiloBotao({ variant: "secondary", size: "sm" }), "cursor-pointer")}>
-          <ImagePlus className="size-[18px]" aria-hidden />
-          {croqui ? "Trocar imagem" : "Escolher imagem"}
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => {
-              void receber(primeiraImagem(e.target.files));
-              e.target.value = "";
-            }}
-          />
-        </label>
-
-        {!anotavel
-          ? null
-          : // So o quadrado: a seta deixou de ser forma avulsa e passou a ser
-            // parte do quadrado, saindo da borda mais perto do que ela aponta.
-            // O tipo "seta" continua no schema porque ha fichas com ele
-            // gravado, e tira-lo faria a lista inteira deixar de validar.
-            (["quadrado"] as const).map((tipo) => (
-          <Button
-            key={tipo}
-            variant={ferramenta === tipo ? "primary" : "secondary"}
-            size="sm"
-            aria-pressed={ferramenta === tipo}
-            disabled={croqui === null}
-            onClick={(e) => acionarFerramenta(tipo, e.detail === 0)}
-          >
-            {tipo === "quadrado" ? (
-              <Square className="size-[18px]" aria-hidden />
-            ) : (
-              <ArrowUpRight className="size-[18px]" aria-hidden />
-            )}
-              {NOME_TIPO[tipo]}
-            </Button>
-          ))}
-
-        {croqui === null ? null : (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              aoTrocarImagem(null);
-              setSelecionada(null);
-              setFerramenta(null);
-            }}
-          >
-            Remover imagem
-          </Button>
-        )}
-
-        <p className="font-body text-label-sm text-on-surface-variant">
-          {!anotavel
-            ? croqui === null
-              ? `Anexe o ${rotulo}.`
-              : ""
-            : croqui === null
-              ? `Anexe o ${rotulo} para desenhar quadrados e setas sobre ele.`
-              : desenhando
-                ? `Arraste sobre o ${rotulo} para desenhar ${ferramenta === "quadrado" ? "o quadrado" : "a seta"}.`
-                : selecionadaEhQuadradoSemSeta
-                  ? `Clique onde a seta do quadrado ${(selecionada ?? 0) + 1} deve apontar. Ela sai da borda mais perto.`
-                  : alvo === "seta"
-                    ? "Seta selecionada. Delete apaga; depois é só clicar no vazio para refazê-la."
-                    : `Escolha uma forma e arraste sobre o ${rotulo}. Tab e as setas também movem.`}
-        </p>
-      </div>
 
       {!enviando ? null : (
         <p
