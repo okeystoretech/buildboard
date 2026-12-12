@@ -82,6 +82,13 @@ if (!/secure: process\.env\.NODE_ENV === "production"/.test(sessao)) {
 }
 if (COOKIE_SESSAO.trim() === "") falhas.push("o cookie de sessao esta sem nome");
 
+// 4b. Trocar a senha fecha as outras sessoes da pessoa, como a redefinicao:
+// senha trocada com a sessao velha ainda valendo nao troca nada.
+const acoesSessao = ler("src/lib/acoes-sessao.ts");
+if (!/deleteMany\(\{ where: \{ usuarioId: pessoa\.id, token: \{ not: s\.token \} \} \}\)/.test(acoesSessao)) {
+  falhas.push("trocar a senha no primeiro acesso nao fecha as outras sessoes: a troca nao expulsa ninguem");
+}
+
 // 5. O relogio da sessao.
 const agora = new Date("2027-01-01T12:00:00Z");
 const validade = validadeNova(agora);

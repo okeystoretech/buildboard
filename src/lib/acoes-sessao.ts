@@ -62,5 +62,13 @@ export async function resolverPrimeiroAcesso(senhaAtual: unknown, senhaNova: unk
       ...(trocar ? { senhaHash: cifrarSenha(senhaNova) } : {}),
     },
   });
+
+  // Trocou a senha: as outras sessoes dessa pessoa caem, menos esta. Quem
+  // troca a senha costuma trocar porque alguem a soube, e deixar aberta a
+  // sessao que ja estava noutro navegador anula a troca. Mesma regra da
+  // redefinicao, que fecha todas.
+  if (trocar) {
+    await prisma.sessao.deleteMany({ where: { usuarioId: pessoa.id, token: { not: s.token } } });
+  }
   return { ok: true as const, trocou: trocar };
 }
