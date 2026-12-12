@@ -518,6 +518,14 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
   navegadores abertos de verdade, não.
 - **Nada roda em HTTPS ainda.** O cookie só ganha `secure` em produção
   (`NODE_ENV === "production"`), o que nunca foi exercitado.
+- **A permissão por aba é apresentação, não proteção — medido em 12/12.** A
+  página manda a ficha inteira para o navegador e a tela esconde as abas que a
+  pessoa não tem (`hidden print:hidden`). Os oito painéis existem no DOM dela:
+  quem abrir o inspetor lê o Pré Custo de uma peça mesmo tendo só a Ficha
+  Operacional liberada. Vale para a tela e para o papel — imprimir só sai com
+  as abas dela —, mas não contra quem procura. Fechar isso é mandar da página
+  só os campos das abas liberadas, e fazer o Salvar costurar a ficha parcial de
+  volta sem apagar o resto: mudança grande, e decisão ainda não tomada.
 - **O cache do roteador do Next** pode mostrar por um instante a casca de uma
   ferramenta negada numa navegação dentro da mesma aba. O dado não vem — as páginas
   leem atrás da porta —, mas a casca sim. Carregar a URL do zero sempre redireciona.
