@@ -362,3 +362,30 @@ model MedidaBase {
   cintura String
   quadril String
 }
+
+// Quem usa o sistema. O cadastro nasce aqui; a porta de entrada (login) ainda
+// nao existe, e por isso `precisaTrocarSenha` ja fica gravado: e a pergunta
+// que o primeiro acesso vai fazer quando houver primeiro acesso.
+model Usuario {
+  id        String @id @default(uuid())
+  nome      String
+  sobrenome String
+  // Gerado do nome com o sufixo da casa ("MarcosLucas#BB"), nunca digitado:
+  // e a chave com que a pessoa entra, e dois iguais seriam duas pessoas
+  // disputando o mesmo login.
+  usuario   String @unique
+  // scrypt com sal por usuario, no formato "scrypt$N$sal$hash". A senha em
+  // claro existe uma vez so, na tela que a entrega a quem cadastrou, e nunca
+  // chega ao banco.
+  senhaHash String
+  // "admin", "user" ou vazio. Vazio e o terceiro caso do pedido: a pessoa tem
+  // as ferramentas marcadas e, nelas, pode editar e excluir.
+  perfil    String?
+  // Arrays nativos do Postgres: ninguem consulta usuario por ferramenta.
+  // Guardam o href da ferramenta e o id da aba, as mesmas chaves da navegacao
+  // e de ABAS_FICHA — rotulo muda, chave nao.
+  ferramentas String[]
+  abasFicha   String[]
+  precisaTrocarSenha Boolean @default(true)
+  criadoEm  DateTime @default(now())
+}
