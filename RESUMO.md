@@ -6,7 +6,7 @@ acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
 técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
 da ficha, banco Postgres, impressão em A4, **login com permissão por ferramenta e
-por aba** e 19 portões de verificação. 66 commits — **os 5 últimos ainda não foram
+por aba** e 19 portões de verificação. 71 commits — **os 11 últimos ainda não foram
 enviados** (ver Pendências).
 
 ---
@@ -388,6 +388,9 @@ cria o primeiro Admin — sem isso o sistema nasceria trancado por fora. No
 primeiro acesso, a pergunta pedida: trocar a senha ou seguir com a sorteada,
 as duas exigindo a senha atual.
 
+A gaveta do catálogo segue a mesma regra: o lápis fica para todos, o balde de
+lixo some para quem não exclui.
+
 **Onde a permissão vale**: no servidor. Cada página confere a ferramenta
 (inclusive para quem digita a URL), cada Server Action começa exigindo sessão,
 ferramenta ou edição, e a rota do croqui deixou de servir quem não entrou —
@@ -434,7 +437,36 @@ o mais importante, **ele lê todos os arquivos de ação e exige guarda em cada 
 exportada**. Server Action nova sem guarda derruba o build, que é a única coisa que
 impede o esquecimento.
 
+Duas regras entraram no `sessao` depois que o perfil User passou a editar: ação cujo
+nome começa com apagar, remover ou excluir tem de usar `exigirExclusao`, e **toda a
+pasta `src/components` é varrida** — tela que oferece excluir tem de perguntar
+`podeExcluir`. A segunda nasceu de um defeito real: a gaveta do catálogo oferecia o
+balde de lixo ao perfil User, e a varredura é o que faz a próxima cair sozinha.
+
 A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
+
+### O que foi conferido no navegador, perfil a perfil — 12/12
+
+Entrando de verdade pela tela de login, com cada um:
+
+|                            | Admin | User | Por ferramenta |
+| -------------------------- | ----- | ---- | -------------- |
+| Alcança                    | tudo  | tudo | só o marcado   |
+| Criar pasta, lápis, Salvar | sim   | sim  | sim            |
+| Mover ficha de pasta       | sim   | sim  | sim            |
+| Excluir ficha              | sim   | não  | sim            |
+| Excluir linha do catálogo  | sim   | não  | sim            |
+| Cadastrar e excluir gente  | sim   | não  | só com a ferramenta |
+
+As edições do perfil User foram reais, não botão visível: ela criou uma pasta,
+renomeou pelo lápis e gravou a ficha de exemplo, tudo pelo caminho normal.
+
+O perfil por ferramenta foi testado em três recortes. Só a Ficha técnica com três
+abas: cai nela ao entrar, cinco rotas negadas mandam de volta, a ficha mostra as três
+e o diálogo de impressão também. Só Configurações: administra quem entra, inclusive
+criando um Admin. Duas ferramentas e **uma aba só**: a barra mostra as duas, a ficha
+abre com a única aba selecionada, a seta do teclado não sai dela, e no papel sai só
+a folha dela — sem página em branco na frente, que era o risco da aba única.
 
 ---
 
@@ -442,8 +474,8 @@ A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 
 ### Imediato
 
-1. **Enviar os commits.** Cinco estão só nesta máquina: `e9c36f1`, `584a2fe`,
-   `aed4e9d`, `6a46b88` e `312bdde`. O `git push` passou a ficar pendurado no
+1. **Enviar os commits.** Onze estão só nesta máquina, de `e9c36f1` a `21a7841`
+   (`git log origin/feat/shell-atelierflow..HEAD` lista). O `git push` passou a ficar pendurado no
    gerenciador de credenciais depois que a conta do git mudou de
    `marcoslucasxxiii@gmail.com` para `okeytecnologia@gmail.com` — provavelmente há
    uma janela de login esperando resposta. Rode `git push` num terminal seu e
@@ -518,6 +550,13 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
   navegadores abertos de verdade, não.
 - **Nada roda em HTTPS ainda.** O cookie só ganha `secure` em produção
   (`NODE_ENV === "production"`), o que nunca foi exercitado.
+- **A recusa do servidor nunca foi vista na tela.** Que o perfil User é recusado ao
+  apagar está garantido pelo portão (a ação exige `exigirExclusao`) e pelo código,
+  mas o clique de verdade num botão de excluir, como ele, foi **bloqueado pelo
+  classificador de permissões** — e não se insistiu por outro caminho.
+- **Perfil por ferramenta com três ou mais ferramentas**, e o caso de um grupo da
+  navegação com dois itens liberados (aí ele vira menu, não link direto): não
+  testados. Com um item por grupo, que foi o testado, cada um sai como link direto.
 - **A permissão por aba é apresentação, não proteção — medido em 12/12.** A
   página manda a ficha inteira para o navegador e a tela esconde as abas que a
   pessoa não tem (`hidden print:hidden`). Os oito painéis existem no DOM dela:
