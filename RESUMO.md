@@ -6,8 +6,12 @@ acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
 técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
 da ficha, banco Postgres, impressão em A4, **login com permissão por ferramenta e
-por aba** e 19 portões de verificação. 72 commits, todos publicados em
-`okeystoretech/buildboard` (privado).
+por aba** e 19 portões de verificação. 74 commits, todos publicados em
+`okeystoretech/buildboard` (privado), e a **CI verde** nas 10 execuções.
+
+**Nada do que foi pedido está por fazer.** O que resta são duas verificações que
+pedem mãos humanas (papel e telefone) e três decisões suas — estão na seção 3, em
+primeiro lugar.
 
 ---
 
@@ -481,14 +485,38 @@ a folha dela — sem página em branco na frente, que era o risco da aba única.
 
 ## 3. O que está pendente
 
-### Imediato
+### Três decisões esperam você
 
-1. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
-   `master` está vazia.
+Nenhuma delas é trabalho parado por falta de código: são escolhas que mudam o que
+construir, e chutar qualquer uma custaria retrabalho visível.
+
+1. **A proporção do quadro do croqui é 209/135 (1,548)**, escolhida pela largura da
+   coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase quadrado
+   (551×497), então sobram faixas brancas dos lados. A planilha da casa usa ~1,70.
+   Apertar a proporção ou dar mais altura ao bloco (e aceitar a Base na segunda
+   folha) são as saídas. Perguntado três vezes, ainda não respondido; **trava
+   retrabalho visual no Protótipo e nas Imagens**.
 2. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
    de preços, os fatores Okey (atacado 3,3 / varejo 7,2) e Lov Club (2,84 / 5,5).
    Eles entravam como se fossem duas linhas de preço e foram removidos de lá; se
    servem para precificar, precisam de um lugar próprio — e ninguém decidiu qual.
+3. **A permissão por aba esconde, mas não protege.** A ficha inteira vai para o
+   navegador e a tela esconde as abas que a pessoa não tem; quem abrir o inspetor
+   lê o Pré Custo tendo só a Ficha Operacional. Fechar isso é mandar da página só os
+   campos das abas liberadas e fazer o Salvar costurar a ficha parcial de volta sem
+   apagar o resto — mudança grande, com risco de perder dado. Vale a pena esconder o
+   Pré Custo de quem já está dentro da casa?
+
+### Imediato, quando houver mãos
+
+1. **Imprimir em papel de verdade** (`Ctrl+P`). Tudo foi medido em PDF pelo Chrome
+   sem janela; nenhuma folha saiu de uma impressora. Derruba quatro "não
+   verificados" de uma vez.
+2. **Abrir no telefone.** O Chrome sem janela **não serve** para isso — ele desenha
+   a página a ~800px e só recorta a imagem em 390, o que já me enganou uma vez.
+   Precisa de emulação de verdade ou de um aparelho.
+3. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
+   `master` está vazia.
 
 ### Do plano original de 13 itens
 
@@ -496,15 +524,9 @@ a folha dela — sem página em branco na frente, que era o risco da aba única.
 | ---------------------------- | ------------------------------------------------------------------------- |
 | 1 — remoto do git            | **feito**                                                                 |
 | 13 — CI                      | **feita e verde**: 10 execuções, todas passando — vista em 12/12           |
-| 10 — `Ctrl+P` de verdade     | pendente: as medidas vieram do Chrome headless, não de uma impressão real |
-| 11 — paginação com dado real | **feito**: `npm run db:carga` põe 23 fichas numa pasta, 2 páginas |
-| 12 — largura no celular      | pendente: nunca verificada. O Chrome headless **não serve** — ele desenha a página a ~800px e só recorta a imagem em 390. Precisa de emulação de verdade ou de um telefone |
-
-### Decisão aberta com o usuário
-
-**A proporção do quadro do croqui é 209/135 (1,548)**, escolhida pela largura da
-coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase quadrado
-(551×497), então sobram faixas brancas dos lados. Perguntado, ainda não respondido.
+| 10 — `Ctrl+P` de verdade     | pendente — ver "Imediato, quando houver mãos"                             |
+| 11 — paginação com dado real | **feito**: `npm run db:carga` põe 23 fichas numa pasta, 2 páginas         |
+| 12 — largura no celular      | pendente — ver "Imediato, quando houver mãos"                             |
 
 ### Dívida registrada no código
 
@@ -608,3 +630,24 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
   falhou entrega a lista de quem trabalha na casa a quem estiver tentando.
 - **No catálogo, o que não é número fica como está.** `X`, na costura, quer dizer "a
   combinar" — virar `R$ X` seria mentira.
+
+---
+
+## 5. Onde a sessão de 12/12 parou
+
+Último commit: `c4574a3`, no remoto, CI verde. O banco local tem **um usuário**
+(`MarcosLucas#BB`, Admin) e as pastas de trabalho mais a "Carga de teste" com 23
+fichas — se ela atrapalhar, `npm run db:carga -- limpar` a remove inteira.
+
+O servidor de desenvolvimento foi deixado no ar, como manda o combinado, mas uma
+sessão nova começa pela receita da seção 0.
+
+Duas armadilhas desta sessão, para não custarem o mesmo tempo de novo:
+
+- **O `next dev` serve build velho depois de refatoração grande.** Ele me deu dois
+  diagnósticos falsos seguidos — uma tela quebrada que já estava consertada, e um
+  componente que parecia não hidratar. `rm -rf .next/dev` e reiniciar resolve. Antes
+  de investigar qualquer coisa estranha na tela, reinicie.
+- **Teste abre a página que você mudou, não a vizinha.** Um `useSessao()` dentro de
+  um componente de servidor derrubou a página da pasta inteira e passou por três
+  rodadas de teste sem ser visto, porque nenhuma delas abriu aquela página.
