@@ -12,6 +12,7 @@ funcao generica: sao sete formatos diferentes, e uma funcao que tentasse
 servir aos sete seria mais dificil de conferir do que as sete.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -149,7 +150,12 @@ def preco_venda(ws, marca, blocos, colunas):
             if em(linha, base):
                 categoria = em(linha, base)
             porte = em(linha, base + 1)
-            if porte == "" or categoria == "":
+            # So P1..P5 e linha de preco. Embaixo da tabela a planilha tem um
+            # bloco de multiplicadores (Okey atacado 3,3 / varejo 7,2) que cai
+            # nestas mesmas colunas e nao e preco de peca nenhuma.
+            if not re.fullmatch(r"P\s*\d+", porte, re.IGNORECASE):
+                continue
+            if categoria == "":
                 continue
             valores = {nome: em(linha, base + desloc) for nome, desloc in colunas.items()}
             if not any(valores.values()):

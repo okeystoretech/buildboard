@@ -11,6 +11,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import {
   camposDaTabela,
+  formatarValor,
   LIMITE_TEXTO,
   VISTAS_CATALOGO,
   validarLinha,
@@ -115,6 +116,44 @@ for (const [caso, entrada] of [
   if (validarLinha(aviamentos, entrada).ok) falhas.push(`validarLinha aceitou ${caso}`);
 }
 
+// 4b. Dinheiro e porcentagem, do jeito que a planilha escreveu.
+for (const [tipo, de, para] of [
+  ["dinheiro", "14", "R$ 14,00"],
+  ["dinheiro", "29.5", "R$ 29,50"],
+  ["dinheiro", "2,71", "R$ 2,71"],
+  // Fracao de centavo: o grafite custa R$ 0,056 a unidade e a peca leva dezenas.
+  ["dinheiro", "0.056", "R$ 0,056"],
+  ["dinheiro", "1,079,90", "R$ 1.079,90"],
+  ["dinheiro", "1.079,90", "R$ 1.079,90"],
+  ["dinheiro", "1.079", "R$ 1.079,00"],
+  // A planilha tem "5,OO" e "6,OO", com a letra O no lugar do zero.
+  ["dinheiro", "5,OO", "R$ 5,00"],
+  ["dinheiro", " 14 ", "R$ 14,00"],
+  // Quem edita pela tela ve "R$ 14,00" no campo e digita por cima: o valor
+  // volta ja com o R$, e tem de ser entendido assim mesmo.
+  ["dinheiro", "R$ 12.5", "R$ 12,50"],
+  ["dinheiro", "R$ 1.079,90", "R$ 1.079,90"],
+  ["porcentagem", "20%", "20%"],
+  ["dinheiro", "X", "X"],
+  ["dinheiro", "", ""],
+  ["dinheiro", "a combinar", "a combinar"],
+  ["porcentagem", "0.2", "20%"],
+  ["porcentagem", "0.3", "30%"],
+  ["porcentagem", "20%%", "20%"],
+  ["porcentagem", "20 %", "20%"],
+  ["porcentagem", "5.6", "5,6%"],
+  ["porcentagem", "", ""],
+  ["porcentagem", "isento", "isento"],
+] as const) {
+  const achado = formatarValor(tipo, de);
+  if (achado !== para) falhas.push(`formatarValor(${tipo}, "${de}") deu "${achado}", esperava "${para}"`);
+  // Cada edicao de linha reformata o que ja estava gravado: formatar duas
+  // vezes tem de dar o mesmo, senao "R$ 14,00" vira "R$ 1.400,00" na segunda.
+  const outra = formatarValor(tipo, achado);
+  if (outra !== achado) falhas.push(`formatarValor nao e idempotente: "${achado}" virou "${outra}"`);
+}
+if (formatarValor(undefined, "14") !== "14") falhas.push("coluna sem tipo foi formatada");
+
 // 5. O JSON da planilha tem exatamente os campos que as tabelas esperam. Um
 // campo a mais seria descartado em silencio pelo seed; um a menos entraria
 // como coluna vazia e ninguem veria.
@@ -144,6 +183,12 @@ for (const [chave, tabela] of Object.entries(CHAVES)) {
       falhas.push(`catalogo.json: ${chave} tem linha inteiramente vazia`);
       break;
     }
+    // Embaixo da tabela de precos a planilha tem um bloco de multiplicadores
+    // (Okey atacado 3,3) nas mesmas colunas. Porte fora de P1..P9 e ele.
+    if (tabela === "precoVenda" && !/^P\s*\d+$/i.test(linha.porte ?? "")) {
+      falhas.push(`catalogo.json: precoVenda tem linha que nao e preco (porte "${linha.porte}")`);
+      break;
+    }
   }
 }
 
@@ -161,7 +206,13 @@ async function main() {
   // 6. Ida e volta em todas as vistas: grava pelo proprio caminho da tela, le
   // de volta, edita e apaga. Uma coluna que nao chega ao banco aparece aqui.
   for (const vista of vistas) {
-    const valores = Object.fromEntries(vista.colunas.map((c, i) => [c.campo, `${MARCA}-${c.campo}-${i}`]));
+    // Dinheiro e porcentagem vao como a equipe digita ("12.5", "0.2") para a
+    // ida e volta provar que a formatacao acontece na gravacao, nao na tela.
+    const digitado = (c: (typeof vista.colunas)[number], i: number) =>
+      c.tipo === "dinheiro" ? "12.5" : c.tipo === "porcentagem" ? "0.2" : `${MARCA}-${c.campo}-${i}`;
+    const gravado = (c: (typeof vista.colunas)[number], i: number) =>
+      c.tipo === "dinheiro" ? "R$ 12,50" : c.tipo === "porcentagem" ? "20%" : `${MARCA}-${c.campo}-${i}`;
+    const valores = Object.fromEntries(vista.colunas.map((c, i) => [c.campo, digitado(c, i)]));
     const criada = await gravarLinhaCatalogo(vista.id, null, valores);
     if (!criada.ok) {
       falhas.push(`${vista.id}: gravacao recusada — ${criada.erros.join("; ")}`);
@@ -173,11 +224,12 @@ async function main() {
     if (!minha) {
       falhas.push(`${vista.id}: a linha gravada nao voltou na leitura da vista`);
     } else {
-      for (const coluna of vista.colunas) {
-        if (minha.valores[coluna.campo] !== valores[coluna.campo]) {
-          falhas.push(`${vista.id}.${coluna.campo}: gravou "${valores[coluna.campo]}", leu "${minha.valores[coluna.campo]}"`);
+      vista.colunas.forEach((coluna, i) => {
+        const esperado = gravado(coluna, i);
+        if (minha.valores[coluna.campo] !== esperado) {
+          falhas.push(`${vista.id}.${coluna.campo}: digitou "${valores[coluna.campo]}", esperava "${esperado}", leu "${minha.valores[coluna.campo]}"`);
         }
-      }
+      });
     }
 
     // Editar muda so o que foi mandado, e nao tira a linha da vista — o campo
@@ -214,9 +266,22 @@ async function main() {
   }
   if ((await lerCatalogo("tabela-pirata")).length !== 0) falhas.push("lerCatalogo inventou linhas para vista que nao existe");
 
-  // 8. O catalogo foi semeado: gaveta vazia nao serve para consultar nada.
+  // 8. O catalogo foi semeado, e o que esta la dentro ja esta escrito do jeito
+  // da casa: numero solto numa coluna de dinheiro e planilha vazando para a
+  // tela, e e o que este portao existe para impedir.
   for (const vista of vistas) {
-    if ((await lerCatalogo(vista.id)).length === 0) falhas.push(`${vista.id}: nenhuma linha no banco — rode npm run db:seed`);
+    const linhas = await lerCatalogo(vista.id);
+    if (linhas.length === 0) falhas.push(`${vista.id}: nenhuma linha no banco — rode npm run db:seed`);
+    for (const coluna of vista.colunas) {
+      if (!coluna.tipo) continue;
+      const marca = coluna.tipo === "dinheiro" ? "R$ " : "%";
+      const crus = linhas
+        .map((l) => l.valores[coluna.campo] ?? "")
+        .filter((v) => v !== "" && !v.includes(marca) && formatarValor(coluna.tipo, v) !== v);
+      if (crus.length > 0) {
+        falhas.push(`${vista.id}.${coluna.campo}: ${crus.length} valor(es) sem ${marca.trim()} no banco, o primeiro "${crus[0]}"`);
+      }
+    }
   }
 
   if (falhas.length) {

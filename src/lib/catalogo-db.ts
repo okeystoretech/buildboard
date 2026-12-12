@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
 import {
   camposDaTabela,
+  colunasDaTabela,
+  formatarLinha,
   validarLinha,
   vistaPorId,
   type LinhaCatalogo,
@@ -8,7 +10,8 @@ import {
   type VistaCatalogo,
 } from "@/lib/catalogo";
 
-export type ResultadoCatalogo = { ok: true; id: string } | { ok: false; erros: string[] };
+export type ResultadoCatalogo =
+  { ok: true; id: string } | { ok: false; erros: string[] };
 
 // O Prisma gera um tipo diferente por model e nada em comum entre eles, e as
 // sete tabelas do catalogo fazem exatamente as mesmas quatro operacoes sobre
@@ -40,7 +43,10 @@ function delegado(tabela: TabelaCatalogo): Delegado {
 
 // So as colunas da vista descem para o navegador: a de Preco Lov nao carrega
 // os dois campos de "especial" que so a Okey usa.
-function paraLinha(vista: VistaCatalogo, bruto: Record<string, unknown>): LinhaCatalogo {
+function paraLinha(
+  vista: VistaCatalogo,
+  bruto: Record<string, unknown>,
+): LinhaCatalogo {
   const valores: Record<string, string> = {};
   for (const coluna of vista.colunas) {
     const valor = bruto[coluna.campo];
@@ -68,20 +74,31 @@ export async function gravarLinhaCatalogo(
   const vista = vistaPorId(vistaId);
   if (!vista) return { ok: false, erros: ["Esta tabela não existe."] };
 
-  const r = validarLinha(vista, valores);
-  if (!r.ok) return r;
+  const conferida = validarLinha(vista, valores);
+  if (!conferida.ok) return conferida;
+  // Dinheiro e imposto entram escritos do jeito da casa, venham do seed ou de
+  // quem digitou "12" na tela.
+  const r = {
+    ok: true as const,
+    valores: formatarLinha(vista.colunas, conferida.valores),
+  };
 
   const tabela = delegado(vista.tabela);
   try {
     if (id === null) {
       // No fim da lista: a ordem e a posicao na planilha, e linha nova nao
       // pode se enfiar no meio de uma sequencia que a equipe sabe de cor.
-      const { _max } = await tabela.aggregate({ _max: { ordem: true }, where: vista.fixo ?? {} });
+      const { _max } = await tabela.aggregate({
+        _max: { ordem: true },
+        where: vista.fixo ?? {},
+      });
       const criada = await tabela.create({
         data: {
           // As colunas que esta vista nao mostra entram vazias: a tabela as
           // exige, e quem cria pela Lov Club nao tem onde digitar as da Okey.
-          ...Object.fromEntries(camposDaTabela(vista.tabela).map((c) => [c, ""])),
+          ...Object.fromEntries(
+            camposDaTabela(vista.tabela).map((c) => [c, ""]),
+          ),
           ...r.valores,
           ...(vista.fixo ?? {}),
           ordem: (_max.ordem ?? 0) + 1,
@@ -94,14 +111,22 @@ export async function gravarLinhaCatalogo(
     const editada = await tabela.update({ where: { id }, data: r.valores });
     return { ok: true, id: editada.id };
   } catch (erro) {
-    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2025") {
+    if (
+      typeof erro === "object" &&
+      erro !== null &&
+      "code" in erro &&
+      erro.code === "P2025"
+    ) {
       return { ok: false, erros: ["Esta linha não existe mais."] };
     }
     throw erro;
   }
 }
 
-export async function excluirLinhaCatalogo(vistaId: string, id: string): Promise<ResultadoCatalogo> {
+export async function excluirLinhaCatalogo(
+  vistaId: string,
+  id: string,
+): Promise<ResultadoCatalogo> {
   const vista = vistaPorId(vistaId);
   if (!vista) return { ok: false, erros: ["Esta tabela não existe."] };
   try {
@@ -129,8 +154,12 @@ export async function semearCatalogo(
   linhas: readonly Record<string, string>[],
 ): Promise<number> {
   if ((await contarCatalogo(tabela)) > 0) return 0;
+  const colunas = colunasDaTabela(tabela);
   const { count } = await delegado(tabela).createMany({
-    data: linhas.map((valores, ordem) => ({ ...valores, ordem })),
+    data: linhas.map((valores, ordem) => ({
+      ...formatarLinha(colunas, valores),
+      ordem,
+    })),
   });
   return count;
 }

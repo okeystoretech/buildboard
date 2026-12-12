@@ -13,9 +13,13 @@ export type TabelaCatalogo =
   | "precoVenda"
   | "medidaBase";
 
+/** O que a coluna guarda, para a casa escrever sempre do mesmo jeito. */
+export type TipoColuna = "dinheiro" | "porcentagem";
+
 export type ColunaCatalogo = {
   readonly campo: string;
   readonly rotulo: string;
+  readonly tipo?: TipoColuna;
   // Quanto espaco a coluna pede na tabela. "g" e para texto corrido, que sem
   // isso espreme as outras colunas ate o codigo quebrar em duas linhas.
   readonly largura: "p" | "m" | "g";
@@ -36,11 +40,23 @@ export type VistaCatalogo = {
   readonly fixo?: Readonly<Record<string, string>>;
 };
 
-const col = (campo: string, rotulo: string, largura: ColunaCatalogo["largura"] = "m"): ColunaCatalogo => ({
+const col = (
+  campo: string,
+  rotulo: string,
+  largura: ColunaCatalogo["largura"] = "m",
+  tipo?: TipoColuna,
+): ColunaCatalogo => ({
   campo,
   rotulo,
   largura,
+  ...(tipo ? { tipo } : {}),
 });
+
+const dinheiro = (
+  campo: string,
+  rotulo: string,
+  largura: ColunaCatalogo["largura"] = "p",
+) => col(campo, rotulo, largura, "dinheiro");
 
 // A ordem e a dos botoes na gaveta: primeiro o que se consulta enquanto se
 // preenche uma ficha (operacoes, codigos, aviamentos, tecidos), depois o que
@@ -49,7 +65,8 @@ export const VISTAS_CATALOGO = [
   {
     id: "operacional",
     nome: "Operacional",
-    descricao: "As sequências operacionais da casa, com máquina e instrução de cada operação.",
+    descricao:
+      "As sequências operacionais da casa, com máquina e instrução de cada operação.",
     tabela: "operacao",
     obrigatorio: "grupo",
     colunas: [
@@ -66,12 +83,17 @@ export const VISTAS_CATALOGO = [
     descricao: "O código de cada medida e em que peças ela se usa.",
     tabela: "codigoMedida",
     obrigatorio: "nome",
-    colunas: [col("codigo", "Cód.", "p"), col("nome", "Medida", "g"), col("mix", "Mix", "g")],
+    colunas: [
+      col("codigo", "Cód.", "p"),
+      col("nome", "Medida", "g"),
+      col("mix", "Mix", "g"),
+    ],
   },
   {
     id: "aviamentos",
     nome: "Aviamentos",
-    descricao: "Botões, zíperes, fechamentos, cordas e etiquetas, com código e custo.",
+    descricao:
+      "Botões, zíperes, fechamentos, cordas e etiquetas, com código e custo.",
     tabela: "aviamento",
     obrigatorio: "nome",
     colunas: [
@@ -80,9 +102,9 @@ export const VISTAS_CATALOGO = [
       col("fornecedor", "Fornecedor"),
       col("codigo", "Código", "p"),
       col("unidade", "Unidade", "p"),
-      col("precoUnitario", "Preço unit.", "p"),
-      col("imposto", "Imposto", "p"),
-      col("custo", "Custo", "p"),
+      dinheiro("precoUnitario", "Preço unit."),
+      col("imposto", "Imposto", "p", "porcentagem"),
+      dinheiro("custo", "Custo"),
     ],
   },
   {
@@ -91,7 +113,11 @@ export const VISTAS_CATALOGO = [
     descricao: "O valor e a composição de cada tecido.",
     tabela: "tecido",
     obrigatorio: "nome",
-    colunas: [col("nome", "Produto", "g"), col("valor", "Valor", "p"), col("composicao", "Composição", "g")],
+    colunas: [
+      col("nome", "Produto", "g"),
+      dinheiro("valor", "Valor"),
+      col("composicao", "Composição", "g"),
+    ],
   },
   {
     id: "costura",
@@ -103,8 +129,8 @@ export const VISTAS_CATALOGO = [
       col("marca", "Marca"),
       col("peca", "Peça"),
       col("nivel", "Nível", "p"),
-      col("valor", "Valor", "p"),
-      col("valorAte", "Valor 2", "p"),
+      dinheiro("valor", "Valor"),
+      dinheiro("valorAte", "Valor 2"),
       col("observacao", "Observação", "g"),
     ],
   },
@@ -118,11 +144,11 @@ export const VISTAS_CATALOGO = [
     colunas: [
       col("categoria", "Categoria"),
       col("porte", "Porte", "p"),
-      col("maximo", "Máximo", "p"),
-      col("atacado", "Atacado", "p"),
-      col("varejo", "Varejo", "p"),
-      col("especialAtacado", "Esp. atacado", "p"),
-      col("especialVarejo", "Esp. varejo", "p"),
+      dinheiro("maximo", "Máximo"),
+      dinheiro("atacado", "Atacado"),
+      dinheiro("varejo", "Varejo"),
+      dinheiro("especialAtacado", "Esp. atacado"),
+      dinheiro("especialVarejo", "Esp. varejo"),
     ],
   },
   {
@@ -135,9 +161,9 @@ export const VISTAS_CATALOGO = [
     colunas: [
       col("categoria", "Categoria"),
       col("porte", "Porte", "p"),
-      col("maximo", "Máximo", "p"),
-      col("atacado", "Atacado", "p"),
-      col("varejo", "Varejo", "p"),
+      dinheiro("maximo", "Máximo"),
+      dinheiro("atacado", "Atacado"),
+      dinheiro("varejo", "Varejo"),
     ],
   },
   {
@@ -163,11 +189,22 @@ export type IdVista = (typeof VISTAS_CATALOGO)[number]["id"];
  * Preco Lov Club nao mostra as duas colunas de preco especial, mas a coluna
  * existe no banco e nao aceita nulo: sem isto, criar linha pela Lov falha.
  */
-export function camposDaTabela(tabela: TabelaCatalogo): string[] {
-  const campos = new Set<string>();
+export function colunasDaTabela(tabela: TabelaCatalogo): ColunaCatalogo[] {
+  const saida: ColunaCatalogo[] = [];
   for (const vista of VISTAS_CATALOGO as readonly VistaCatalogo[]) {
     if (vista.tabela !== tabela) continue;
-    for (const coluna of vista.colunas) campos.add(coluna.campo);
+    for (const coluna of vista.colunas) {
+      if (!saida.some((c) => c.campo === coluna.campo)) saida.push(coluna);
+    }
+  }
+  return saida;
+}
+
+/** Os nomes das colunas, com os campos presos da vista. */
+export function camposDaTabela(tabela: TabelaCatalogo): string[] {
+  const campos = new Set(colunasDaTabela(tabela).map((c) => c.campo));
+  for (const vista of VISTAS_CATALOGO as readonly VistaCatalogo[]) {
+    if (vista.tabela !== tabela) continue;
     for (const campo of Object.keys(vista.fixo ?? {})) campos.add(campo);
   }
   return [...campos];
@@ -182,7 +219,10 @@ export function vistaPorId(id: string): VistaCatalogo | null {
 // de pagina inteira num campo de tabela, nao para apertar o que ja existe.
 export const LIMITE_TEXTO = 1000;
 
-export type LinhaCatalogo = { readonly id: string; readonly valores: Readonly<Record<string, string>> };
+export type LinhaCatalogo = {
+  readonly id: string;
+  readonly valores: Readonly<Record<string, string>>;
+};
 
 /**
  * Confere e apara uma linha que chegou do navegador.
@@ -194,8 +234,14 @@ export type LinhaCatalogo = { readonly id: string; readonly valores: Readonly<Re
 export function validarLinha(
   vista: VistaCatalogo,
   valores: unknown,
-): { ok: true; valores: Record<string, string> } | { ok: false; erros: string[] } {
-  if (typeof valores !== "object" || valores === null || Array.isArray(valores)) {
+):
+  | { ok: true; valores: Record<string, string> }
+  | { ok: false; erros: string[] } {
+  if (
+    typeof valores !== "object" ||
+    valores === null ||
+    Array.isArray(valores)
+  ) {
     return { ok: false, erros: ["Linha inválida."] };
   }
 
@@ -224,8 +270,89 @@ export function validarLinha(
 
   const obrigatoria = vista.colunas.find((c) => c.campo === vista.obrigatorio);
   if (erros.length === 0 && (limpos[vista.obrigatorio] ?? "") === "") {
-    erros.push(`${obrigatoria?.rotulo ?? vista.obrigatorio} não pode ficar em branco`);
+    erros.push(
+      `${obrigatoria?.rotulo ?? vista.obrigatorio} não pode ficar em branco`,
+    );
   }
 
-  return erros.length > 0 ? { ok: false, erros } : { ok: true, valores: limpos };
+  return erros.length > 0
+    ? { ok: false, erros }
+    : { ok: true, valores: limpos };
+}
+
+/**
+ * O numero que esta escrito, seja como for que a planilha o escreveu.
+ *
+ * Ela mistura "0.056", "2,71", "1,079,90", "20 %" e "5,OO" (letra O no lugar
+ * do zero) nas mesmas colunas. Devolve null para o que nao e numero — "X", na
+ * costura, quer dizer "a combinar", e virar "R$ X" seria mentira.
+ */
+function numeroDoTexto(bruto: string): number | null {
+  const semUnidade = bruto
+    .replace(/R\$/gi, "")
+    .replace(/%/g, "")
+    .replace(/\s/g, "");
+  // A planilha tem "5,OO" e "6,OO": o O so vira zero quando o resto ja e numero.
+  const t = /^[\d.,Oo]+$/.test(semUnidade)
+    ? semUnidade.replace(/[Oo]/g, "0")
+    : semUnidade;
+  if (!/^-?[\d.,]+$/.test(t) || !/\d/.test(t)) return null;
+
+  const corte = Math.max(t.lastIndexOf(","), t.lastIndexOf("."));
+  if (corte === -1) return Number(t);
+  const inteiro = t.slice(0, corte).replace(/[.,]/g, "");
+  const decimais = t.slice(corte + 1);
+  // "1.079" e mil e setenta e nove, nao um virgula zero setenta e nove: tres
+  // casas sem outro separador e milhar. "0.056" escapa porque comeca em zero.
+  const milhar =
+    decimais.length === 3 &&
+    !/[.,]/.test(t.slice(0, corte)) &&
+    Number(inteiro) !== 0;
+  if (milhar) return Number(inteiro + decimais);
+  return Number(`${inteiro || "0"}.${decimais}`);
+}
+
+const comCasas = (n: number, minimo: number, maximo: number) =>
+  n.toLocaleString("pt-BR", {
+    minimumFractionDigits: minimo,
+    maximumFractionDigits: maximo,
+  });
+
+/**
+ * Escreve o valor do jeito da casa: dinheiro em reais, imposto em porcento.
+ *
+ * Dinheiro guarda ate quatro casas porque o aviamento tem preco unitario de
+ * fracao de centavo (R$ 0,056 o grafite), e arredondar para dois perderia
+ * dinheiro de verdade quando a peca leva duzias deles.
+ */
+export function formatarValor(
+  tipo: TipoColuna | undefined,
+  texto: string,
+): string {
+  const bruto = texto.trim();
+  if (!tipo || bruto === "") return bruto;
+  const n = numeroDoTexto(bruto);
+  if (n === null) return bruto;
+
+  if (tipo === "porcentagem") {
+    // shortcut: fracao e porcento convivem na mesma coluna ("0.2" e "20 %") e
+    // so a escala os distingue. Trocar quando existir imposto abaixo de 1%.
+    const pct = bruto.includes("%") || n > 1 ? n : n * 100;
+    return `${comCasas(pct, 0, 2)}%`;
+  }
+  return `R$ ${comCasas(n, 2, 4)}`;
+}
+
+/** Aplica formatarValor em cada coluna que tem tipo. */
+export function formatarLinha(
+  colunas: readonly ColunaCatalogo[],
+  valores: Record<string, string>,
+): Record<string, string> {
+  const saida: Record<string, string> = { ...valores };
+  for (const coluna of colunas) {
+    if (coluna.tipo && saida[coluna.campo] !== undefined) {
+      saida[coluna.campo] = formatarValor(coluna.tipo, saida[coluna.campo]);
+    }
+  }
+  return saida;
 }

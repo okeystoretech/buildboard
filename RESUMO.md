@@ -152,8 +152,8 @@ também exclui em dois passos. O lápis edita a pasta; mudar a marca da pasta mu
 todas as suas fichas, e mudar o ano **não renumera** nada.
 
 **O Banco de Dados.** A planilha "BANCO DE DADOS — CRIAÇÃO" virou 7 tabelas no
-Postgres (664 linhas: 81 operações, 181 códigos de medida, 115 aviamentos, 118
-tecidos, 71 preços de costura, 95 preços de venda, 3 linhas de medidas base),
+Postgres (662 linhas: 81 operações, 181 códigos de medida, 115 aviamentos, 118
+tecidos, 71 preços de costura, 93 preços de venda, 3 linhas de medidas base),
 apresentadas em 8 vistas — Preço Okey e Preço Lov Club são a mesma tabela com a marca
 presa. Elas abrem numa **gaveta sobre a ficha**, não numa nona aba: o catálogo é
 consulta da casa, não conteúdo da peça, e como gaveta ele não entra no papel nem no
@@ -162,8 +162,22 @@ da gaveta, então trocar de tabela é um clique de onde quer que se esteja. Toda
 é editável, e dá para acrescentar e excluir.
 
 Toda coluna do catálogo é **texto**, preço inclusive: a planilha escreve `0.056`,
-`2,71`, `5,OO` e `X` na mesma coluna, e guardar como número perderia em silêncio o
-que está escrito. Vira `Decimal` no dia em que o catálogo alimentar uma conta.
+`2,71`, `1,079,90`, `5,OO` (letra O no lugar do zero) e `X` na mesma coluna, e guardar
+como número perderia em silêncio o que está escrito. Vira `Decimal` no dia em que o
+catálogo alimentar uma conta.
+
+O que **entra** na coluna, porém, é escrito do jeito da casa: dinheiro em reais
+(`R$ 1.079,90`) e imposto em porcento (`20%`), venha do seed ou de quem digitou `12`
+na tela. Dinheiro guarda até quatro casas porque o aviamento tem preço unitário de
+fração de centavo (`R$ 0,056` o grafite) e arredondar perderia dinheiro de verdade.
+O que não é número continua como está — `X`, na costura, quer dizer "a combinar".
+
+Três defeitos da própria planilha foram corrigidos na importação: o varejo do Jumpsuit
+Longo P3 estava `1,079,90`, dois aviamentos tinham `5,OO` e `6,OO` com a letra O, e um
+bloco de **multiplicadores** (Okey atacado 3,3 / varejo 7,2; Lov 2,84 / 5,5), que fica
+embaixo da tabela nas mesmas colunas, entrava como se fossem duas linhas de preço.
+Esses multiplicadores **não foram para lugar nenhum** — se forem usados para precificar,
+precisam de um canto próprio.
 
 ### Infra — 11/12
 
