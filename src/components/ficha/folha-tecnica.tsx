@@ -5,7 +5,6 @@ import { Croqui } from "@/components/ficha/croqui";
 import {
   CabecalhoFolha,
   CampoArea,
-  CampoCalculado,
   CampoTexto,
   ENTRADA,
   Faixa,
@@ -36,6 +35,7 @@ import { cn } from "@/lib/utils";
 // linha. A folha e de duas colunas como na planilha: as listas a esquerda, o
 // croqui e os textos a direita.
 const CELULA = "border border-outline-variant p-0 align-top";
+const LIDO = "px-gutter-sm py-1 align-top text-on-surface";
 const TITULO =
   "border border-outline-variant bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface text-left";
 
@@ -89,7 +89,7 @@ function ListaMarcavel<T extends string>({
   return (
     <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
       <Faixa nivel="h3">{titulo}</Faixa>
-      <ul className={cn("grid grid-cols-1 border-t border-outline-variant", GRADE_FIO)}>
+      <ul className={cn("grid grid-cols-1 border-t border-outline-variant print:grid-cols-2", GRADE_FIO)}>
         {nomes.map((nome) => {
           const marcado = marcados.includes(nome);
           return (
@@ -147,8 +147,8 @@ export function FolhaTecnica({
 
       {/* Quatro das doze colunas da planilha a esquerda: as listas sao
           estreitas e o croqui e que precisa de largura. */}
-      <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:gap-gutter-sm">
-        <div className="flex flex-col gap-gutter-md print:gap-gutter-sm">
+      <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:gap-px">
+        <div className="flex flex-col gap-gutter-md print:gap-px">
           <section className="flex flex-col border border-outline-variant">
             <Faixa>Aviamentos</Faixa>
             {f.aviamentos.length === 0 ? (
@@ -260,7 +260,7 @@ export function FolhaTecnica({
             </div>
           </section>
 
-          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-gutter-sm">
+          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
             <ListaMarcavel
               titulo="Calçadores"
               nomes={CALCADORES}
@@ -287,16 +287,20 @@ export function FolhaTecnica({
             />
           </div>
 
-          <BlocoTira
-            titulo="Tiras/Rolotê"
-            tira={f.tiras}
-            aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, tiras: muda(ficha.tiras) }))}
-          />
-          <BlocoTira
-            titulo="Viés"
-            tira={f.vies}
-            aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, vies: muda(ficha.vies) }))}
-          />
+          {/* Lado a lado: sao os mesmos cinco campos, e empilhados gastavam
+              7,6cm da folha — a altura que faltava para caber numa pagina. */}
+          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
+            <BlocoTira
+              titulo="Tiras/Rolotê"
+              tira={f.tiras}
+              aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, tiras: muda(ficha.tiras) }))}
+            />
+            <BlocoTira
+              titulo="Viés"
+              tira={f.vies}
+              aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, vies: muda(ficha.vies) }))}
+            />
+          </div>
 
           <section className="flex flex-col border border-outline-variant">
             <Faixa>Costura</Faixa>
@@ -374,8 +378,8 @@ export function FolhaTecnica({
           </section>
         </div>
 
-        <div className="flex flex-col gap-gutter-md print:gap-gutter-sm">
-          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-gutter-sm">
+        <div className="flex flex-col gap-gutter-md print:gap-px">
+          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
             <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
               <Faixa nivel="h3">Croqui</Faixa>
               {/* O mesmo croqui da aba Protótipo, com as mesmas marcacoes: e a
@@ -419,16 +423,39 @@ export function FolhaTecnica({
                 Os tecidos vêm da Base, na aba Ficha Protótipo.
               </p>
             ) : (
-              <div className={cn("grid grid-cols-1 border-t border-outline-variant", GRADE_FIO)}>
-                {f.tecidos.map((t, i) => (
-                  <div key={i} className={cn("grid grid-cols-1", GRADE_FIO)}>
-                    <CampoCalculado rotulo={`Tecido ${String(i + 1).padStart(2, "0")}`} valor={t.nome} />
-                    <CampoCalculado rotulo="Composição" valor={t.composicao} />
-                    <CampoCalculado rotulo="Largura" valor={formatarMetros(t.larguraM)} />
-                    <CampoCalculado rotulo="Consumo" valor={formatarMetros(t.consumoM)} />
-                  </div>
-                ))}
-              </div>
+              // Uma linha por tecido, nao quatro: empilhados, os dois tecidos
+              // gastavam 8,6cm dos 19,8cm da folha para dizer oito coisas.
+              <table className="w-full border-collapse">
+                <caption className="sr-only">Tecidos da peça, vindos da Base: composição, largura e consumo</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
+                      Tecido
+                    </th>
+                    <th scope="col" className={TITULO}>
+                      Composição
+                    </th>
+                    <th scope="col" className={cn(TITULO, "w-[5rem]")}>
+                      Largura
+                    </th>
+                    <th scope="col" className={cn(TITULO, "w-[5rem]")}>
+                      Consumo
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.tecidos.map((t, i) => (
+                    <tr key={i}>
+                      <th scope="row" className={cn(CELULA, LIDO, "font-body text-body-md")}>
+                        {String(i + 1).padStart(2, "0")}
+                      </th>
+                      <td className={cn(CELULA, LIDO, "font-body text-body-md")}>{t.nome === "" ? "" : `${t.nome} — ${t.composicao}`}</td>
+                      <td className={cn(CELULA, LIDO, "font-body text-body-md tabular-nums")}>{formatarMetros(t.larguraM)}</td>
+                      <td className={cn(CELULA, LIDO, "font-body text-body-md tabular-nums")}>{formatarMetros(t.consumoM)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
 

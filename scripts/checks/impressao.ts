@@ -153,6 +153,19 @@ if (!/nao-imprime[^"]*"\s*\/?>/.test(tecnicaTsx) || !/print:inline[\s\S]{0,120}m
   falhas.push("lista de calcador/gabarito sem o X de impressao: no papel nenhum dos nomes aparece marcado");
 }
 
+// A folha tecnica tem oito blocos e cabe em 19,0cm dos 19,8cm da pagina, mas
+// so por causa de tres arranjos: o tecido numa linha por tecido em vez de
+// quatro, as duas fichas de tira lado a lado e a lista de sete nomes em duas
+// colunas. Desfazer qualquer um deles joga a folha para a segunda pagina — e
+// e isto que nenhum portao enxerga sozinho, porque altura nao esta no codigo.
+for (const [padrao, erro] of [
+  [/<caption className="sr-only">Tecidos da peça/, "bloco Detalhes fora de tabela: quatro linhas por tecido gastam 8,6cm e a folha vira duas paginas"],
+  [/print:grid-cols-2[^>]*>\s*\n\s*<BlocoTira/, "Tiras/Rolote e Vies empilhados: 7,6cm onde caberiam 3,8cm"],
+  [/<ul className=\{cn\("grid grid-cols-1[^"]*print:grid-cols-2/, "lista de calcador/gabarito numa coluna no papel: 5,0cm onde caberiam 3,2cm"],
+] as const) {
+  if (!padrao.test(tecnicaTsx)) falhas.push(erro);
+}
+
 if (!ficha.includes("print:break-before-page")) {
   falhas.push("sem print:break-before-page: a Base da folha 2 sai grudada na primeira pagina");
 }
