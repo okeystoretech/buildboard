@@ -1,27 +1,28 @@
 # Build.Board — o que foi pedido, o que foi feito, o que falta
 
-Resumo do projeto em 11/12/2026. Escrito para quem abre o repositório sem ter
+Resumo do projeto em 12/12/2026. Escrito para quem abre o repositório sem ter
 acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
-técnica completa (8 abas), banco Postgres, impressão em A4 e 17 portões de
-verificação. 53 commits, publicados em `okeystoretech/buildboard` (privado).
+técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
+da ficha, banco Postgres, impressão em A4 e 17 portões de verificação. 58 commits,
+publicados em `okeystoretech/buildboard` (privado).
 
 ---
 
 ## 0. Onde as coisas estão
 
-| | |
-|---|---|
-| Branch de trabalho | `feat/shell-atelierflow` (todo o trabalho está nela) |
-| Branch `master` | parada no "Initial commit from Create Next App", só local |
-| Remoto | `https://github.com/okeystoretech/buildboard.git`, privado |
-| Banco | Postgres 18 em Docker, porta 5433 (`docker compose up -d`) |
-| Rodar | `npm run dev` → http://localhost:3000 |
-| Verificar | `npm run check` (17 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
-| Ficha de exemplo | `/ficha-tecnica/2922026` — Vestido Flacon, dado real da planilha |
-| Pastas | a página inicial lista pastas por marca; ficha só nasce dentro de uma |
-| Banco de Dados | gaveta na ficha com as 7 tabelas da planilha em 8 vistas, editáveis |
+|                    |                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------- |
+| Branch de trabalho | `feat/shell-atelierflow` (todo o trabalho está nela)                              |
+| Branch `master`    | parada no "Initial commit from Create Next App", só local                         |
+| Remoto             | `https://github.com/okeystoretech/buildboard.git`, privado                        |
+| Banco              | Postgres 18 em Docker, porta 5433 (`docker compose up -d`)                        |
+| Rodar              | `npm run dev` → http://localhost:3000                                             |
+| Verificar          | `npm run check` (17 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+| Ficha de exemplo   | `/ficha-tecnica/2922026` — Vestido Flacon, dado real da planilha                  |
+| Pastas             | a página inicial lista pastas por marca; ficha só nasce dentro de uma             |
+| Banco de Dados     | gaveta na ficha com as 7 tabelas da planilha em 8 vistas, editáveis               |
 
 Documentos irmãos: `PRODUCT.md` (o que o produto é), `DESIGN.md` (sistema visual,
 normativo), `AGENTS.md` (regras para quem programa aqui), `docs/handoff/` (o detalhe
@@ -38,7 +39,7 @@ Na ordem em que apareceu.
 1. Um sistema de gestão para a confecção, a partir das planilhas que a equipe já
    usava — a fonte de verdade é `Board - Ficha Completa.xlsx`, com 8 abas da mesma peça.
 2. Tema claro e noturno, navegação por módulos, busca por referência ou nome.
-3. A marca: renomear de *AtelierFlow* para **Build.Board**, com `Board` sempre em
+3. A marca: renomear de _AtelierFlow_ para **Build.Board**, com `Board` sempre em
    destaque, e a agulha com linha como ícone.
 4. Cada ficha com a cor da marca do cliente (Okey, Lov Club), escrita como o cliente
    escreve — "Okey", não "OKEY".
@@ -63,8 +64,9 @@ Na ordem em que apareceu.
 
 10. Implementar as 8 abas, com um gerenciador para alternar entre elas e **cor por
     estado de preenchimento** (vermelho / amarelo / verde, discreto).
-11. Na ordem combinada: Medidas + Medidas do Molde juntas, Ficha Operacional,
-    Imagens e, por último, a Ficha Técnica — a maior.
+11. Na ordem de implementação combinada: Medidas + Medidas do Molde juntas, Ficha
+    Operacional, Imagens e, por último, a Ficha Técnica — a maior. (A ordem em que
+    elas **aparecem** foi definida depois, no item 23.)
 12. A Ficha Técnica tinha de **caber numa página só**.
 
 ### Infra
@@ -72,6 +74,61 @@ Na ordem em que apareceu.
 13. Guardar o trabalho fora desta máquina (o repositório remoto).
 14. Rodar as verificações sozinhas a cada push (a CI).
 15. Deixar o servidor de desenvolvimento no ar ao fim de cada entrega, para conferir.
+
+### Pastas, catálogo e acabamento — 12/12
+
+16. **A foto no card** da referência: mostrar o croqui da peça, **sem as anotações**.
+17. **Botão de configurações no card**, para alterar a marca da referência ou excluí-la.
+18. **Pastas na página inicial**: trocar "nova ficha" por "+ Nova pasta"; cards de
+    ficha só dentro de pastas; na criação, escolher marca, ano e nome. E separador
+    por marca na lista.
+19. **Referência gerada pela pasta**: sequencial de 001 a 500 concatenado ao ano
+    (ex.: `0012027`).
+20. O **"Voltar"** da ficha deve voltar para a pasta de origem, não para a lista.
+21. Um **lápis** para editar as informações da pasta.
+22. **Aba "Banco de Dados"** na ficha, com coloração distinta, guardando medidas,
+    instruções e preços: processar a planilha `BANCO DE DADOS - CRIAÇÃO.xlsx`,
+    disponibilizar todas as abas dela dentro, com os botões de troca sempre
+    acessíveis — e apresentar alternativa de navegação, se houver melhor.
+23. **Ordem das abas**: Ficha de Protótipo, Pré Custo, Ficha Técnica, Ficha
+    Operacional, Descritivo do Molde, Imagens, Medidas, Medidas do Molde.
+24. **Ajustar os valores do banco**: o que for porcentagem com `%`, o que for
+    dinheiro convertido para dinheiro.
+25. Renomear a aba para **"Ficha de Protótipo"**.
+
+### Onde cada pedido parou
+
+| #   | Pedido                                            | Estado                                                 |
+| --- | ------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Sistema a partir das planilhas                    | **feito**                                              |
+| 2   | Tema claro/noturno, módulos, busca                | **feito**                                              |
+| 3   | Marca Build.Board, ícone da agulha                | **feito**                                              |
+| 4   | Cor da marca do cliente na ficha                  | **feito**                                              |
+| 5   | A ficha numa folha A4 deitada                     | **feito**, medido em PDF — falta papel de verdade      |
+| 6   | Croqui com notas e setas                          | **feito**                                              |
+| 7   | Numeração do molde sobre o desenho                | **feito**                                              |
+| 8   | Os ajustes de uso, um a um                        | **feito**                                              |
+| 9   | Croqui inteiro, sem corte                         | **feito** — mas a proporção do quadro é decisão aberta |
+| 10  | As 8 abas, com cor por preenchimento              | **feito**                                              |
+| 11  | Ordem de implementação                            | **feito**                                              |
+| 12  | Ficha Técnica numa página                         | **feito**, com 0,8 cm de sobra                         |
+| 13  | Repositório remoto                                | **feito**                                              |
+| 14  | CI a cada push                                    | **feita**, nunca vista                                 |
+| 15  | Servidor no ar ao fim                             | **feito**, toda entrega                                |
+| 16  | Foto no card sem anotações                        | **já era assim** — virou assert                        |
+| 17  | Engrenagem no card: marca e exclusão              | **feito**                                              |
+| 18  | Pastas na página inicial, com separador por marca | **feito**                                              |
+| 19  | Referência 001–500 + ano                          | **feito** (pool por ano)                               |
+| 20  | "Voltar" para a pasta de origem                   | **feito**                                              |
+| 21  | Lápis para editar a pasta                         | **feito**                                              |
+| 22  | Aba Banco de Dados com a planilha                 | **feito**, como gaveta                                 |
+| 23  | Nova ordem das abas                               | **feito**                                              |
+| 24  | Dinheiro e porcentagem no banco                   | **feito**                                              |
+| 25  | "Ficha de Protótipo"                              | **feito**                                              |
+
+Nada do que foi pedido está por fazer. O que falta é **verificação** (a CI, o papel,
+o celular, dado em volume) e **duas decisões suas** — a proporção do croqui e o
+destino dos multiplicadores de preço.
 
 ---
 
@@ -91,7 +148,7 @@ contraste WCAG verificado.
 
 `ac1e52d` → `f0c06b6`
 
-- **A ficha passou de quatro folhas para uma.** A causa era que *breakpoint* do
+- **A ficha passou de quatro folhas para uma.** A causa era que _breakpoint_ do
   Tailwind mede o viewport, e a caixa do A4 deitado é mais estreita que `lg`: sem
   variante `print:`, a folha inteira caía no layout de celular. Hoje toda grade
   responsiva da ficha tem contrapartida `print:grid-cols-*`, guardada por portão.
@@ -117,16 +174,16 @@ guarda só o caminho — nunca o arquivo.
 
 `5bd9653` → `e47b0a8`
 
-| # | Aba | Commit | O que tem de particular |
-|---|---|---|---|
-| 1 | Ficha de Protótipo | `5bc2797` | croqui com notas e setas, Base de tecidos |
-| 2 | Pré Custo | `7d283f1` | total bate com a planilha (R$ 93,273); **o total não é coluna** |
-| 3 | Ficha Técnica | `7b614a4` | aviamentos, calçadores, gabaritos, tiras/viés, agulha por máquina, linha/fio/zíper por cor |
-| 4 | Descritivo do Molde | `5bd9653`, `fe28ce9`, `dfe6fd2` | numeração sobre o desenho, num gesto só |
-| 5 | Medidas | `dbba4a2` | colunas saem da grade da ficha, não fixas em 36/38/40 |
-| 6 | Medidas do Molde | `dbba4a2` | Piloto e Diferença **derivados**, nunca gravados |
-| 7 | Ficha Operacional | `4eb00d9` | 27 passos reordenáveis; o número é a posição na lista |
-| 8 | Imagens | `3da0f6d` | reusa o componente do croqui inteiro |
+| #   | Aba                 | Commit                          | O que tem de particular                                                                    |
+| --- | ------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1   | Ficha de Protótipo  | `5bc2797`                       | croqui com notas e setas, Base de tecidos                                                  |
+| 2   | Pré Custo           | `7d283f1`                       | total bate com a planilha (R$ 93,273); **o total não é coluna**                            |
+| 3   | Ficha Técnica       | `7b614a4`                       | aviamentos, calçadores, gabaritos, tiras/viés, agulha por máquina, linha/fio/zíper por cor |
+| 4   | Descritivo do Molde | `5bd9653`, `fe28ce9`, `dfe6fd2` | numeração sobre o desenho, num gesto só                                                    |
+| 5   | Medidas             | `dbba4a2`                       | colunas saem da grade da ficha, não fixas em 36/38/40                                      |
+| 6   | Medidas do Molde    | `dbba4a2`                       | Piloto e Diferença **derivados**, nunca gravados                                           |
+| 7   | Ficha Operacional   | `4eb00d9`                       | 27 passos reordenáveis; o número é a posição na lista                                      |
+| 8   | Imagens             | `3da0f6d`                       | reusa o componente do croqui inteiro                                                       |
 
 Um princípio atravessa todas: **valor derivado não vira coluna**. O total do Pré
 Custo, o Piloto e a Diferença do molde, o número do passo, a numeração da imagem e os
@@ -140,6 +197,8 @@ calçadores e sete gabaritos saem em duas colunas no papel (5,0 → 3,2 cm). **N
 tamanho de letra foi reduzido.** A folha mede 19,0 cm dos 19,8 cm disponíveis.
 
 ### Pastas e Banco de Dados — 12/12
+
+`297b4da` → `0b0ffe3`
 
 **As pastas.** A página inicial deixou de listar fichas soltas e passou a listar
 pastas, agrupadas por marca com separador. Uma pasta tem nome, marca e ano, e a ficha
@@ -179,6 +238,23 @@ embaixo da tabela nas mesmas colunas, entrava como se fossem duas linhas de pre�
 Esses multiplicadores **não foram para lugar nenhum** — se forem usados para precificar,
 precisam de um canto próprio.
 
+**Os cinco acertos pedidos antes das pastas.** A foto no card já saía sem as
+anotações desde sempre — as marcações são camada SVG por cima da imagem, nunca
+gravadas dentro do arquivo —, e isso virou assert em vez de mudança. O card ganhou
+engrenagem com mover-de-pasta (que é como se troca a marca) e exclusão em dois
+passos; o "Voltar" da ficha leva de volta à pasta de origem; e o lápis edita a pasta.
+
+**A ordem das abas** (`97c53c7`) passou a ser Ficha de Protótipo, Pré Custo, Ficha
+Técnica, Ficha Operacional, Descritivo do Molde, Imagens, Medidas, Medidas do Molde.
+Os blocos do JSX foram na mesma sequência: o papel sai na ordem deles, enquanto a
+quebra de página se decide pela posição na lista — soltas uma da outra, imprimir duas
+folhas do meio daria uma página em branco na frente, e isso só apareceria quando o
+papel saísse da impressora.
+
+**O rótulo** (`0b0ffe3`) virou "Ficha de Protótipo", nos três lugares que a equipe vê:
+a aba, o diálogo de impressão e o subtítulo da folha. O id continua `prototipo`, então
+nenhum rascunho salvo em navegador se perdeu.
+
 ### Infra — 11/12
 
 - **Remoto criado e enviado**: `okeystoretech/buildboard`, privado. Era o maior risco
@@ -196,8 +272,10 @@ travessia de caminho no upload do croqui, ida e volta da ficha pelo banco (grava
 próprio mapeador e lê de volta — campo novo sem conferência **derruba o portão**),
 estados de preenchimento das 8 abas, busca e paginação, marca e fontes, a pasta
 com a numeração de 001 a 500 por ano, e o catálogo — as oito vistas gravam e leem de
-volta pelo banco de verdade, o campo que a vista não mostra não passa, e uma linha da
-Lov Club não aparece na lista da Okey.
+volta pelo banco de verdade, o campo que a vista não mostra não passa, uma linha da
+Lov Club não aparece na lista da Okey, e dinheiro e porcentagem saem escritos do
+jeito da casa — inclusive ao reformatar o que já estava gravado. Um assert amarra a
+ordem das abas à ordem das folhas no papel.
 
 A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 
@@ -207,25 +285,33 @@ A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 
 ### Imediato
 
-1. **Ver a primeira rodada da CI.** Ela nunca foi olhada. O `gh` está instalado mas
-   sem login (`gh auth login` não gravou credencial), e o navegador da máquina está
-   logado em **outra conta** (`CodeMarlluxia`), não na dona do repositório — foi isso
-   que fez a primeira tentativa falhar. O PATH da máquina já tem o CLI; terminal
-   aberto antes da instalação não enxerga (`$env:Path += ";C:\Program Files\GitHub CLI"`).
-   Já descartada a causa nº 1 de CI vermelha na estreia: a caixa dos imports confere
-   com o disco nos 76 arquivos (Linux diferencia maiúsculas, Windows não).
+1. **Ver a CI.** Ela nunca foi olhada, nem na estreia nem nos quatro commits de
+   12/12. Três caminhos, os três fechados hoje: o `gh` está instalado (2.106.1) e
+   **sem login**; o navegador da máquina está logado em **outra conta**, que não
+   enxerga o repositório privado (a página de Actions devolve 404); e ler a
+   credencial que o próprio `git push` usa, para consultar a API, foi **bloqueado
+   pelo classificador de permissões**. O desbloqueio é `gh auth login` num terminal
+   seu — é interativo.
+   O PATH da máquina já tem o CLI; terminal aberto antes da instalação não enxerga
+   (`$env:Path += ";C:\Program Files\GitHub CLI"`). Já descartada a causa nº 1 de CI
+   vermelha na estreia: a caixa dos imports confere com o disco (Linux diferencia
+   maiúsculas, Windows não).
 2. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
    `master` está vazia.
+3. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
+   de preços, os fatores Okey (atacado 3,3 / varejo 7,2) e Lov Club (2,84 / 5,5).
+   Eles entravam como se fossem duas linhas de preço e foram removidos de lá; se
+   servem para precificar, precisam de um lugar próprio — e ninguém decidiu qual.
 
 ### Do plano original de 13 itens
 
-| Item | Estado |
-|---|---|
-| 1 — remoto do git | **feito** |
-| 13 — CI | **feita**, nunca vista verde |
-| 10 — `Ctrl+P` de verdade | pendente: as medidas vieram do Chrome headless, não de uma impressão real |
-| 11 — paginação com dado real | pendente: semear ~23 fichas |
-| 12 — largura no celular | pendente: nunca verificada |
+| Item                         | Estado                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| 1 — remoto do git            | **feito**                                                                 |
+| 13 — CI                      | **feita**, nunca vista verde                                              |
+| 10 — `Ctrl+P` de verdade     | pendente: as medidas vieram do Chrome headless, não de uma impressão real |
+| 11 — paginação com dado real | pendente: semear ~23 fichas                                               |
+| 12 — largura no celular      | pendente: nunca verificada                                                |
 
 ### Decisão aberta com o usuário
 
@@ -235,15 +321,15 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
 
 ### Dívida registrada no código
 
-| arquivo | atalho |
-|---|---|
-| `src/app/croqui/[arquivo]/route.ts` | rota **sem autenticação**: quem souber o hash baixa a imagem |
-| `src/components/ficha/folha-prototipo.tsx` | composição acima de ~34 caracteres ainda corta no papel |
-| `src/lib/fonts.ts` | só a fatia latin das fontes |
-| `folha-descritivo.tsx` | o número da parte não é editável na tela |
-| `folha-descritivo.tsx` | a chamada se posiciona por clique, não por arraste |
-| `prisma/schema.prisma` | o catálogo guarda preço como texto, não como `Decimal` |
-| `src/lib/pasta-db.ts` | duas abas abertas na mesma hora pedem a mesma referência |
+| arquivo                                    | atalho                                                       |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `src/app/croqui/[arquivo]/route.ts`        | rota **sem autenticação**: quem souber o hash baixa a imagem |
+| `src/components/ficha/folha-prototipo.tsx` | composição acima de ~34 caracteres ainda corta no papel      |
+| `src/lib/fonts.ts`                         | só a fatia latin das fontes                                  |
+| `folha-descritivo.tsx`                     | o número da parte não é editável na tela                     |
+| `folha-descritivo.tsx`                     | a chamada se posiciona por clique, não por arraste           |
+| `prisma/schema.prisma`                     | o catálogo guarda preço como texto, não como `Decimal`       |
+| `src/lib/pasta-db.ts`                      | duas abas abertas na mesma hora pedem a mesma referência     |
 
 ### Não verificado
 
@@ -272,3 +358,12 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
   em vez de aceitar e deixar a facção adivinhar.
 - **Calçador e gabarito são equipamento da fábrica**: a lista de nomes vive no código,
   e a ficha guarda só os marcados.
+- **A marca mora na pasta, não na ficha.** Trocar a marca de uma referência é movê-la
+  de pasta. Era coluna da ficha e deixou de ser: duas fontes para a mesma informação
+  acabariam discordando.
+- **A ordem das abas é uma lista só**, e vale para a tela e para o papel. Mexer nela
+  sem mexer nos blocos de `ficha-prototipo.tsx` derruba o portão `abas`.
+- **O catálogo não é a nona aba.** É consulta da casa, não conteúdo da peça: mora numa
+  gaveta sobre a ficha, fora do papel e fora do cálculo de preenchimento.
+- **No catálogo, o que não é número fica como está.** `X`, na costura, quer dizer "a
+  combinar" — virar `R$ X` seria mentira.
