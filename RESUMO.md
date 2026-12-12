@@ -164,7 +164,7 @@ Na ordem em que apareceu.
 | 11  | Ordem de implementação                            | **feito**                                              |
 | 12  | Ficha Técnica numa página                         | **feito**, com 0,8 cm de sobra                         |
 | 13  | Repositório remoto                                | **feito**                                              |
-| 14  | CI a cada push                                    | **feita**, nunca vista                                 |
+| 14  | CI a cada push                                    | **feita e vista verde** (10 execuções)                 |
 | 15  | Servidor no ar ao fim                             | **feito**, toda entrega                                |
 | 16  | Foto no card sem anotações                        | **já era assim** — virou assert                        |
 | 17  | Engrenagem no card: marca e exclusão              | **feito**                                              |
@@ -189,8 +189,8 @@ Na ordem em que apareceu.
 | 35  | Login, sessão e redefinir senha                   | **feito**, conferido no navegador                      |
 
 Nada do que foi pedido está por fazer. O que falta é **enviar os commits**,
-**verificação** (a CI, o papel, o celular) e **duas decisões suas** — a proporção do
-croqui e o destino dos multiplicadores de preço.
+**verificação** (o papel e o celular — a CI já foi vista verde) e **duas decisões
+suas**: a proporção do croqui e o destino dos multiplicadores de preço.
 
 Uma coisa foi feita diferente do pedido, de propósito: **Admin, User e "por
 ferramenta" são radio, não checkbox**. Os três casos se excluem pela própria
@@ -409,7 +409,17 @@ próprio Next manda fazer com `cacheComponents` — sem isso o build para.
 - **CI** (`035177b`): `.github/workflows/ci.yml` com Postgres 18 como serviço, rodando
   `prisma generate` → `migrate deploy` → semente → `tsc` → `lint` → os portões →
   `build`. A sequência foi ensaiada contra um banco criado zerado e passa inteira.
-- **GitHub CLI instalado** (2.106.1), ainda sem login.
+- **A CI foi vista verde em 12/12**, pela página de Actions: **10 execuções, todas
+  passando**, da estreia em 11/12 até `fcdd3a6`. Cada uma leva de 1m23s a 1m50s. Ou
+  seja, todo o trabalho de 12/12 — pastas, catálogo, carga de teste, os quatro
+  ajustes das abas, usuários, login, sessão e permissão — passa também no Linux, com
+  banco criado do zero. Some com ela o medo da estreia vermelha: ela nunca foi
+  vermelha.
+- **GitHub CLI instalado** (2.106.1), **ainda sem login** — o `gh auth login` é
+  interativo e o código de autenticação não chegou ao telefone do usuário. O
+  `git push` funciona porque usa o gerenciador de credenciais do Windows, que é
+  outro cofre. Para ler a CI daqui pelo `gh`, falta esse login; pela página do
+  GitHub, já dá.
 - **O push ficou travado algumas horas em 12/12**, depois que a conta do git mudou:
   o gerenciador de credenciais esperava um login. Resolvido — tudo publicado.
 
@@ -473,20 +483,9 @@ a folha dela — sem página em branco na frente, que era o risco da aba única.
 
 ### Imediato
 
-1. **Ver a CI.** Ela nunca foi olhada — nem na estreia, nem nos quinze commits de
-   12/12, que agora estão todos no remoto e portanto já rodaram lá. Três caminhos, os três fechados hoje: o `gh` está instalado (2.106.1) e
-   **sem login**; o navegador da máquina está logado em **outra conta**, que não
-   enxerga o repositório privado (a página de Actions devolve 404); e ler a
-   credencial que o próprio `git push` usa, para consultar a API, foi **bloqueado
-   pelo classificador de permissões**. O desbloqueio é `gh auth login` num terminal
-   seu — é interativo.
-   O PATH da máquina já tem o CLI; terminal aberto antes da instalação não enxerga
-   (`$env:Path += ";C:\Program Files\GitHub CLI"`). Já descartada a causa nº 1 de CI
-   vermelha na estreia: a caixa dos imports confere com o disco (Linux diferencia
-   maiúsculas, Windows não).
-2. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
+1. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
    `master` está vazia.
-3. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
+2. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
    de preços, os fatores Okey (atacado 3,3 / varejo 7,2) e Lov Club (2,84 / 5,5).
    Eles entravam como se fossem duas linhas de preço e foram removidos de lá; se
    servem para precificar, precisam de um lugar próprio — e ninguém decidiu qual.
@@ -496,7 +495,7 @@ a folha dela — sem página em branco na frente, que era o risco da aba única.
 | Item                         | Estado                                                                    |
 | ---------------------------- | ------------------------------------------------------------------------- |
 | 1 — remoto do git            | **feito**                                                                 |
-| 13 — CI                      | **feita**, nunca vista verde                                              |
+| 13 — CI                      | **feita e verde**: 10 execuções, todas passando — vista em 12/12           |
 | 10 — `Ctrl+P` de verdade     | pendente: as medidas vieram do Chrome headless, não de uma impressão real |
 | 11 — paginação com dado real | **feito**: `npm run db:carga` põe 23 fichas numa pasta, 2 páginas |
 | 12 — largura no celular      | pendente: nunca verificada. O Chrome headless **não serve** — ele desenha a página a ~800px e só recorta a imagem em 390. Precisa de emulação de verdade ou de um telefone |
