@@ -310,7 +310,7 @@ A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 | 1 — remoto do git            | **feito**                                                                 |
 | 13 — CI                      | **feita**, nunca vista verde                                              |
 | 10 — `Ctrl+P` de verdade     | pendente: as medidas vieram do Chrome headless, não de uma impressão real |
-| 11 — paginação com dado real | pendente: semear ~23 fichas                                               |
+| 11 — paginação com dado real | **feito**: `npm run db:carga` põe 23 fichas numa pasta, 2 páginas |
 | 12 — largura no celular      | pendente: nunca verificada                                                |
 
 ### Decisão aberta com o usuário
@@ -336,8 +336,11 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
 - **Impressão em papel de verdade.** Tudo foi medido em PDF (Chrome headless): a
   ficha inteira sai em **10 páginas para 8 folhas**, e só a Ficha Operacional passa de
   uma (3 páginas, por causa dos 27 passos).
-- **A Ficha Técnica tem 0,8 cm de sobra.** Com um terceiro tecido ou muitos
-  aviamentos, volta a estourar para duas páginas.
+- **A Ficha Técnica estoura com peça mais cheia — medido em 12/12.** Com o dobro
+  dos aviamentos e os 7 calçadores e 7 gabaritos marcados, a ficha inteira passou
+  de 10 para 11 páginas. Um terceiro tecido custa outra página, essa por desenho
+  (a Base ganha a segunda seção). Cheia nas duas coisas: 12 páginas. Os 0,8 cm de
+  sobra valem só para a peça da planilha.
 - `Ctrl+Z` foi testado um nível só, e existe apenas no Descritivo — as marcações do
   croqui não têm desfazer.
 - Selecionar a seta **com o mouse** nunca foi visto de ponta a ponta.
