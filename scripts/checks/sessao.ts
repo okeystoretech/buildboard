@@ -1,0 +1,162 @@
+// A porta do sistema. O risco aqui nao e a tela: e uma Server Action que
+// alguem esqueceu de guardar.
+//
+// Esconder o botao no navegador nao protege nada — Server Action e endpoint
+// proprio, e quem sabe o nome dela a chama direto, sem passar por tela
+// nenhuma. Por isso este portao le TODOS os arquivos de acao e exige que cada
+// funcao exportada comece exigindo sessao, ferramenta ou edicao. Uma acao nova
+// sem guarda derruba o portao, que e a unica coisa que impede o esquecimento.
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { prisma } from "@/lib/db";
+import { ABAS_FICHA } from "@/lib/ficha";
+import { navegacaoPara, primeiraRota, NAVEGACAO } from "@/lib/nav";
+import { COOKIE_SESSAO, HORAS_SESSAO, precisaRenovar, sessaoValida, validadeNova } from "@/lib/sessao";
+import { FERRAMENTA_FICHA } from "@/lib/usuarios";
+import { cifrarSenha } from "@/lib/usuarios-db";
+
+const falhas: string[] = [];
+const ler = (caminho: string) => readFileSync(caminho, "utf8");
+
+// 1. Toda Server Action guardada. acoes-sessao.ts e a propria porta: entrar e
+// criar o primeiro acesso acontecem justamente por quem ainda nao tem sessao.
+const PORTA = "acoes-sessao.ts";
+const SEM_GUARDA = new Set(["entrar", "sair", "criarPrimeiroAdmin"]);
+for (const arquivo of readdirSync("src/lib").filter((f) => f.startsWith("acoes-") && f.endsWith(".ts"))) {
+  const caminho = join("src/lib", arquivo);
+  const fonte = ler(caminho);
+  if (!fonte.startsWith('"use server"')) {
+    falhas.push(`${arquivo} esta entre as acoes e nao e "use server"`);
+    continue;
+  }
+  // Corta por "export async function" e olha o comeco de cada pedaco: a
+  // guarda e a primeira linha da acao, e casar corpo inteiro com expressao
+  // regular quebra no primeiro corpo mais comprido que o esperado.
+  const pedacos = fonte.split("export async function ").slice(1);
+  for (const pedaco of pedacos) {
+    const nome = pedaco.slice(0, pedaco.indexOf("(")).trim();
+    if (arquivo === PORTA && SEM_GUARDA.has(nome)) continue;
+    if (!/await exigir(Sessao|Ferramenta|Edicao)\(/.test(pedaco.slice(0, 600))) {
+      falhas.push(`${arquivo}: ${nome} nao exige sessao — quem chamar a acao direto passa`);
+    }
+  }
+}
+
+// 2. Toda pagina do app atras de uma porta. O layout ja exige sessao; isto e
+// a ferramenta: quem digita /relatorios sem ter a ferramenta e mandado de
+// volta em vez de ver a tela.
+function paginas(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? paginas(join(dir, e.name)) : e.name === "page.tsx" ? [join(dir, e.name)] : [],
+  );
+}
+const doApp = paginas("src/app/(app)");
+if (doApp.length < 8) falhas.push(`so ${doApp.length} paginas encontradas no grupo (app): o portao esta olhando o lugar errado`);
+for (const caminho of doApp) {
+  const fonte = ler(caminho);
+  if (!/exigirFerramentaNaPagina\(|<Porta ferramenta=/.test(fonte)) {
+    falhas.push(`${caminho} nao tem porta: a ferramenta nao e conferida`);
+  }
+}
+// O layout nao pode voltar a esperar a sessao no corpo: com cacheComponents
+// isso prende {children} inteiro atras do pedido e o build para.
+const layout = ler("src/app/(app)/layout.tsx");
+if (/await\s+sessao/.test(layout)) {
+  falhas.push("o layout do app voltou a esperar a sessao no corpo: prende a rota inteira e quebra o build");
+}
+if (!layout.includes("ProvedorSessao")) falhas.push("o layout do app nao entrega a sessao para a tela");
+
+// 3. O croqui e o desenho da peca do cliente: a rota que o entrega byte a
+// byte nao pode servir quem nao entrou.
+const rota = ler("src/app/croqui/[arquivo]/route.ts");
+if (!/sessaoAtual\(\)/.test(rota) || !/ferramentas\.includes\("\/ficha-tecnica"\)/.test(rota)) {
+  falhas.push("a rota do croqui voltou a servir sem sessao: quem tiver o endereco baixa a peca do cliente");
+}
+
+// 4. O cookie: so do servidor, e nao viaja para outro site.
+const sessao = ler("src/lib/sessao.ts");
+if (!/httpOnly: true/.test(sessao)) falhas.push("cookie de sessao sem httpOnly: o JavaScript da pagina leria o token");
+if (!/sameSite: "lax"/.test(sessao)) falhas.push("cookie de sessao sem sameSite");
+if (!/secure: process\.env\.NODE_ENV === "production"/.test(sessao)) {
+  falhas.push("cookie de sessao sem secure em producao: o token viajaria em http");
+}
+if (COOKIE_SESSAO.trim() === "") falhas.push("o cookie de sessao esta sem nome");
+
+// 5. O relogio da sessao.
+const agora = new Date("2027-01-01T12:00:00Z");
+const validade = validadeNova(agora);
+if (validade.getTime() - agora.getTime() !== HORAS_SESSAO * 3600_000) {
+  falhas.push(`a sessao nasce com validade diferente de ${HORAS_SESSAO}h`);
+}
+if (!sessaoValida(validade, agora)) falhas.push("sessao recem-aberta deu por vencida");
+if (sessaoValida(new Date(agora.getTime() - 1000), agora)) falhas.push("sessao vencida passou por valida");
+if (precisaRenovar(validade, agora)) falhas.push("sessao recem-aberta pediu renovacao: gravaria a cada clique");
+if (!precisaRenovar(new Date(agora.getTime() + 60_000), agora)) {
+  falhas.push("sessao a um minuto do fim nao pediu renovacao: a pessoa cai no meio do trabalho");
+}
+
+// 6. A navegacao mostra so o que a pessoa alcanca — e nada mais, nem por um
+// instante. Grupo que fica vazio sai junto, senao abre um menu em branco.
+const sohFicha = navegacaoPara([FERRAMENTA_FICHA]);
+if (sohFicha.flatMap((g) => g.itens).length !== 1) {
+  falhas.push(`com uma ferramenta a navegacao mostrou ${sohFicha.flatMap((g) => g.itens).length} itens`);
+}
+if (sohFicha.some((g) => g.itens.length === 0)) falhas.push("a navegacao deixou um grupo sem item nenhum");
+if (navegacaoPara([]).length !== 0) falhas.push("sem ferramenta nenhuma a navegacao ainda desenhou algo");
+const todas = NAVEGACAO.flatMap((g) => g.itens.map((i) => i.href));
+if (navegacaoPara(todas).flatMap((g) => g.itens).length !== todas.length) {
+  falhas.push("com todas as ferramentas a navegacao perdeu item");
+}
+if (primeiraRota([FERRAMENTA_FICHA]) !== FERRAMENTA_FICHA) falhas.push("primeiraRota nao achou a unica ferramenta");
+
+// 7. A ficha so desenha as abas liberadas, e a lista continua na ordem do
+// papel — a quebra de pagina se decide pela posicao nela.
+const fichaTsx = ler("src/components/ficha/ficha-prototipo.tsx");
+if (!/abasPermitidas/.test(fichaTsx)) falhas.push("a ficha nao recebe mais as abas permitidas");
+if (!/ABAS_FICHA\.filter\(\(a\) => abasPermitidas\.includes\(a\.id\)\)/.test(fichaTsx)) {
+  falhas.push("as abas da ficha deixaram de sair de ABAS_FICHA: a ordem do papel sai junto");
+}
+if (ABAS_FICHA.length !== 8) falhas.push(`a ficha tem ${ABAS_FICHA.length} abas: a permissao por aba conta 8`);
+
+async function main() {
+  // 8. Ida e volta pelo banco: a sessao vence, some ao vencer e cai junto com
+  // o usuario. Sem o cascade, apagar alguem deixaria a sessao dele aberta.
+  const usuario = await prisma.usuario.create({
+    data: {
+      nome: "Portao",
+      sobrenome: `Sessao${Date.now()}`,
+      usuario: `PortaoSessao${Date.now()}#BB`,
+      senhaHash: cifrarSenha("qualquer-uma", 1024),
+      perfil: "user",
+      ferramentas: [],
+      abasFicha: [],
+    },
+  });
+  await prisma.sessao.create({ data: { token: `t-${usuario.id}`, usuarioId: usuario.id, expiraEm: validadeNova() } });
+  const vencida = await prisma.sessao.create({
+    data: { token: `v-${usuario.id}`, usuarioId: usuario.id, expiraEm: new Date(Date.now() - 1000) },
+  });
+  if (sessaoValida(vencida.expiraEm)) falhas.push("sessao gravada vencida passou por valida");
+
+  await prisma.usuario.delete({ where: { id: usuario.id } });
+  const sobraram = await prisma.sessao.count({ where: { usuarioId: usuario.id } });
+  if (sobraram !== 0) {
+    falhas.push(`${sobraram} sessao(oes) sobreviveram ao usuario excluido: o acesso dele continuaria aberto`);
+  }
+
+  await prisma.$disconnect();
+  if (falhas.length > 0) {
+    console.error(`sessao: ${falhas.length} falha(s)`);
+    for (const f of falhas) console.error(`  - ${f}`);
+    process.exit(1);
+  }
+  console.log(
+    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
+  );
+  process.exit(0);
+}
+
+main().catch((erro) => {
+  console.error("sessao: erro —", erro instanceof Error ? erro.message : erro);
+  process.exit(1);
+});

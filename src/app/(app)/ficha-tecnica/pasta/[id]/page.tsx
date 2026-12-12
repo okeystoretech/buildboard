@@ -11,8 +11,11 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listarResumos } from "@/lib/ficha-db";
 import { listarPastas, pastaPorId, proximaReferencia } from "@/lib/pasta-db";
+import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
 async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
+  // A porta desta ferramenta, dentro do Suspense porque le o cookie.
+  await exigirFerramentaNaPagina("/ficha-tecnica");
   const { id } = await params;
   const pasta = await pastaPorId(id);
   if (!pasta) notFound();

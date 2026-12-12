@@ -2,12 +2,38 @@
 
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { Nav, NavSemAtivo, NavTopo, NavTopoSemAtivo } from "@/components/shell/nav";
 import { useBusca } from "@/components/shell/contexto-busca";
+import { useSessao } from "@/components/shell/contexto-sessao";
+import { sair } from "@/lib/acoes-sessao";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useTema } from "@/components/use-tema";
+
+// Quem entrou, as iniciais e o que pode. Componente proprio porque e a unica
+// parte da barra que depende da sessao.
+function Perfil() {
+  const { nome, sobrenome, usuario, podeEditar } = useSessao();
+  return (
+    <span className="hidden sm:flex items-center gap-gutter-sm shrink-0">
+      <span className="size-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline text-label-lg">
+        {`${nome[0] ?? ""}${sobrenome[0] ?? ""}`.toUpperCase()}
+      </span>
+      <span className="hidden xl:flex flex-col min-w-0">
+        <span className="font-body text-label-lg truncate">
+          {nome} {sobrenome}
+        </span>
+        {/* O que a pessoa pode, e nao um cargo inventado: quem so le
+            precisa saber disso antes de procurar um botao que nao vai
+            achar. */}
+        <span className="font-body text-label-sm text-on-primary-container-variant truncate">
+          {usuario} · {podeEditar ? "pode editar" : "somente leitura"}
+        </span>
+      </span>
+    </span>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [aberta, setAberta] = useState(false);
@@ -97,17 +123,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             {tema === "claro" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
           </Button>
 
-          <span className="hidden sm:flex items-center gap-gutter-sm shrink-0">
-            <span className="size-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline text-label-lg">
-              CM
-            </span>
-            <span className="hidden xl:flex flex-col min-w-0">
-              <span className="font-body text-label-lg truncate">Camila Mendes</span>
-              <span className="font-body text-label-sm text-on-primary-container-variant truncate">
-                Gerente de produção
-              </span>
-            </span>
-          </span>
+          {/* O perfil espera a sessao, entao mora atras de sua propria
+              fronteira: o resto da barra — logo, busca, tema, sair — nao
+              precisa saber quem entrou para aparecer. */}
+          <Suspense fallback={<span className="hidden sm:block size-10 shrink-0" aria-hidden />}>
+            <Perfil />
+          </Suspense>
+
+          <form action={sair}>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="icon"
+              aria-label="Sair"
+              className="text-on-primary-container hover:bg-on-primary-container/10 shrink-0"
+            >
+              <LogOut className="size-5" aria-hidden />
+            </Button>
+          </form>
         </div>
       </header>
 
@@ -128,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <X className="size-5" aria-hidden />
         </Button>
-        <Suspense fallback={<NavSemAtivo onNavegar={() => setAberta(false)} />}>
+        <Suspense fallback={<NavSemAtivo />}>
           <Nav onNavegar={() => setAberta(false)} />
         </Suspense>
       </dialog>

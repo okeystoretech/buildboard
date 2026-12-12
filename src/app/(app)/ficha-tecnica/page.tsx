@@ -5,8 +5,11 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listarPastas } from "@/lib/pasta-db";
+import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
 async function Lista() {
+  // A porta desta ferramenta, dentro do Suspense porque le o cookie.
+  await exigirFerramentaNaPagina("/ficha-tecnica");
   const pastas = await listarPastas();
 
   if (pastas.length === 0) {
@@ -29,7 +32,13 @@ export default function Pagina() {
       <PageHeader
         titulo="Ficha técnica e modelagem"
         descricao="As coleções em pastas, por marca e ano. Abra uma pasta para ver as referências e criar a próxima."
-        acoes={<BotaoNovaPasta />}
+        // O botao so aparece para quem pode editar, e saber isso e ler a
+        // sessao: por isso ele tambem mora atras de uma fronteira.
+        acoes={
+          <Suspense fallback={null}>
+            <BotaoNovaPasta />
+          </Suspense>
+        }
       />
 
       {/* A lista vem do Postgres, que com cacheComponents e dinamico por

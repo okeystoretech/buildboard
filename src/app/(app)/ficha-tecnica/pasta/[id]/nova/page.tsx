@@ -6,11 +6,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { rascunhoDaPasta } from "@/lib/ficha";
 import { marcaPorNome } from "@/lib/marcas";
 import { pastaPorId, proximaReferencia } from "@/lib/pasta-db";
+import { exigirFerramentaNaPagina } from "@/lib/sessao";
+import type { AbaFicha } from "@/lib/ficha";
 
 // Sem generateStaticParams: a pasta vem do banco, e a referencia que a ficha
 // recebe depende do que ja foi usado no ano — prerenderizar entregaria um
 // numero velho.
 async function Nova({ params }: { params: Promise<{ id: string }> }) {
+  // A porta desta ferramenta, e de quebra as abas que esta pessoa alcanca e
+  // se ela pode gravar. Vale tambem para quem digita a URL na mao.
+  const sessao = await exigirFerramentaNaPagina("/ficha-tecnica");
   const { id } = await params;
   const pasta = await pastaPorId(id);
   if (!pasta) notFound();
@@ -34,6 +39,8 @@ async function Nova({ params }: { params: Promise<{ id: string }> }) {
   // guardam rascunhos separados, em vez de uma abrir com a ficha da outra.
   return (
     <FichaPrototipo
+      abasPermitidas={sessao.abas as AbaFicha[]}
+      podeEditar={sessao.podeEditar}
       chave={`rascunho:pasta:${pasta.id}`}
       inicial={rascunhoDaPasta(marca, referencia)}
       pastaId={pasta.id}
@@ -45,7 +52,7 @@ async function Nova({ params }: { params: Promise<{ id: string }> }) {
 // A promessa de params desce inteira para dentro do Suspense em vez de ser
 // resolvida aqui: com cacheComponents, ler params acima da fronteira e dado
 // de runtime e impede a casca de prerenderizar (blocking-prerender-runtime).
-export default function Pagina({ params }: { params: Promise<{ id: string }> }) {
+export default async function Pagina({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense
       fallback={

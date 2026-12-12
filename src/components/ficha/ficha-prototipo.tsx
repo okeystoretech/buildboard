@@ -35,24 +35,32 @@ export function FichaPrototipo({
   chave,
   inicial,
   pastaId,
+  abasPermitidas,
+  podeEditar,
   voltarPara = "/ficha-tecnica",
 }: {
   chave: string;
   inicial: FichaTecnica;
   pastaId?: string;
+  // As abas que esta pessoa alcanca e se ela pode gravar. Vem da pagina, que
+  // leu a sessao no servidor: a tela nao decide nada disso — a Server Action
+  // confere de novo, e e la que a regra vale.
+  abasPermitidas: readonly AbaFicha[];
+  podeEditar: boolean;
   // Para onde o "Voltar" leva. A ficha nasce e vive dentro de uma pasta, e
   // cair na lista de pastas obriga a entrar nela de novo a cada ida e volta.
   voltarPara?: string;
 }) {
   const [rascunho, atualizar] = useRascunho(chave, inicial);
-  const [impressas, setImpressas] = useState<string[]>(
-    ABAS_FICHA.map((a) => a.id),
-  );
-  const [aba, setAba] = useState<AbaFicha>("prototipo");
+  // A ordem continua sendo a de ABAS_FICHA — e ela que o papel segue —, so
+  // que sem o que esta pessoa nao alcanca.
+  const abas = ABAS_FICHA.filter((a) => abasPermitidas.includes(a.id));
+  const [impressas, setImpressas] = useState<string[]>(abas.map((a) => a.id));
+  const [aba, setAba] = useState<AbaFicha>(abas[0]?.id ?? "prototipo");
   const f = rascunho.ficha;
 
   const completudes = Object.fromEntries(
-    ABAS_FICHA.map((a) => [a.id, completudeDaAba(a.id, f)]),
+    abas.map((a) => [a.id, completudeDaAba(a.id, f)]),
   ) as Record<AbaFicha, Completude>;
 
   // A ficha e um registro so, e uma pendencia de qualquer aba trava o Salvar
@@ -104,7 +112,9 @@ export function FichaPrototipo({
   // uma declaracao so — combinar "hidden" com "print:flex" deixaria a ordem
   // das classes decidir o que sai impresso.
   const visibilidade = (id: AbaFicha) =>
-    cn(
+    !abasPermitidas.includes(id)
+      ? "hidden print:hidden"
+      : cn(
       id === aba ? "flex" : "hidden",
       impressas.includes(id) ? "print:flex" : "print:hidden",
     );
@@ -113,8 +123,8 @@ export function FichaPrototipo({
   // sairia uma pagina em branco sempre que so ela fosse marcada.
   const quebra = (id: AbaFicha) =>
     impressas.includes(id) &&
-    ABAS_FICHA.findIndex((a) => impressas.includes(a.id)) !==
-      ABAS_FICHA.findIndex((a) => a.id === id)
+    abas.findIndex((a) => impressas.includes(a.id)) !==
+      abas.findIndex((a) => a.id === id)
       ? "print:break-before-page"
       : "";
 
@@ -131,10 +141,11 @@ export function FichaPrototipo({
         </Link>
         <span className="flex items-center gap-gutter-sm">
           <BotaoImprimir
-            abas={ABAS_FICHA}
+            abas={abas}
             selecionadas={impressas}
             aoMudar={setImpressas}
           />
+{!podeEditar ? null : (
           <Button
             size="sm"
             onClick={salvar}
@@ -144,6 +155,7 @@ export function FichaPrototipo({
             {salvando ? null : <Save className="size-[18px]" aria-hidden />}
             {salvando ? "Salvando…" : "Salvar"}
           </Button>
+          )}
         </span>
       </div>
 
@@ -151,7 +163,7 @@ export function FichaPrototipo({
           e aba nao entra num role="tablist", e o que ele abre nao e uma folha
           da ficha. */}
       <div className="nao-imprime flex flex-wrap items-end justify-between gap-gutter-sm">
-        <AbasFicha ativa={aba} aoTrocar={setAba} completudes={completudes} />
+        <AbasFicha ativa={aba} aoTrocar={setAba} completudes={completudes} abas={abas} />
         <GavetaCatalogo />
       </div>
 

@@ -388,4 +388,23 @@ model Usuario {
   abasFicha   String[]
   precisaTrocarSenha Boolean @default(true)
   criadoEm  DateTime @default(now())
+
+  sessoes Sessao[]
+}
+
+// A sessao aberta de alguem. Tabela e nao cookie assinado: assim ela se
+// revoga de verdade — excluir o usuario fecha o acesso dele no mesmo instante
+// (Cascade), e nao no dia em que o cookie vencer. Em troca, cada visita faz
+// uma leitura a mais, que e barata perto de uma ficha inteira.
+model Sessao {
+  // O proprio valor que vai no cookie: 32 bytes do gerador criptografico. Vai
+  // em claro aqui porque quem le esta tabela ja esta dentro do banco; o que
+  // nao pode vazar — a senha — nunca chega perto dela.
+  token     String   @id
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadaEm  DateTime @default(now())
+  expiraEm  DateTime
+
+  @@index([usuarioId])
 }

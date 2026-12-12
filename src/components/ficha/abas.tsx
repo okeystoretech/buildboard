@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import { ABAS_FICHA, type AbaFicha, type Completude } from "@/lib/ficha";
+import { type AbaFicha, type Completude } from "@/lib/ficha";
 import { cn } from "@/lib/utils";
 
 // Ponto, nao aba pintada: o que a pessoa veio ler sao os valores da ficha, e
@@ -27,10 +27,14 @@ export function AbasFicha({
   ativa,
   aoTrocar,
   completudes,
+  abas,
 }: {
   ativa: AbaFicha;
   aoTrocar: (aba: AbaFicha) => void;
   completudes: Record<AbaFicha, Completude>;
+  // So as abas que esta pessoa alcanca. A lista vem de fora porque quem sabe
+  // disso e a sessao, no servidor — a tela so desenha o que recebeu.
+  abas: readonly { readonly id: AbaFicha; readonly nome: string }[];
 }) {
   // Setas andam entre as abas e o foco segue a selecao: e o que um tablist
   // promete ao leitor de tela, e sem isso o Tab so alcanca a aba ativa.
@@ -38,8 +42,8 @@ export function AbasFicha({
     const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (passo === 0) return;
     e.preventDefault();
-    const atual = ABAS_FICHA.findIndex((a) => a.id === ativa);
-    const proxima = ABAS_FICHA[(atual + passo + ABAS_FICHA.length) % ABAS_FICHA.length];
+    const atual = abas.findIndex((a) => a.id === ativa);
+    const proxima = abas[(atual + passo + abas.length) % abas.length];
     aoTrocar(proxima.id);
     document.getElementById(`aba-${proxima.id}`)?.focus();
   };
@@ -51,7 +55,7 @@ export function AbasFicha({
       onKeyDown={teclado}
       className="nao-imprime flex flex-wrap gap-1 border-b border-outline-variant"
     >
-      {ABAS_FICHA.map((aba) => {
+      {abas.map((aba) => {
         const completude = completudes[aba.id];
         const selecionada = aba.id === ativa;
         return (

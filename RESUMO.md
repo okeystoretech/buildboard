@@ -255,6 +255,35 @@ papel saísse da impressora.
 a aba, o diálogo de impressão e o subtítulo da folha. O id continua `prototipo`, então
 nenhum rascunho salvo em navegador se perdeu.
 
+### A porta: usuários, login e permissão — 12/12
+
+Configurações deixou de ser casca. **Cadastro de usuários** com login gerado do
+nome (`MarcosLucas#BB`, sem acento, com número se houver homônimo), senha
+sorteada pelo gerador criptográfico e guardada só como scrypt com sal por
+usuário — em claro ela aparece uma vez, na tela que a entrega, com botão de
+copiar. Três regras de acesso: **Admin** (tudo, com editar e excluir), **User**
+(tudo, sem mexer em nada) e **por ferramenta** (só as marcadas, e nelas pode
+mexer). Liberar a Ficha técnica exige escolher as abas; o Banco de Dados não
+está entre elas, porque é gaveta da casa e não aba.
+
+**A porta**: `/login`, sessão em tabela (revogável: excluir alguém fecha o
+acesso no mesmo instante, por cascade) com token de 32 bytes num cookie
+`httpOnly`, 12 horas renovadas perto do fim. Com a casa vazia, a própria porta
+cria o primeiro Admin — sem isso o sistema nasceria trancado por fora. No
+primeiro acesso, a pergunta pedida: trocar a senha ou seguir com a sorteada,
+as duas exigindo a senha atual.
+
+**Onde a permissão vale**: no servidor. Cada página confere a ferramenta
+(inclusive para quem digita a URL), cada Server Action começa exigindo sessão,
+ferramenta ou edição, e a rota do croqui deixou de servir quem não entrou —
+era dívida registrada. Esconder o botão no navegador é cortesia, não controle:
+um portão lê todos os arquivos de ação e derruba o build se uma função nova
+esquecer a guarda.
+
+A leitura do cookie não bloqueia o segmento: ela desce como promessa e é
+desembrulhada atrás de `Suspense`, que é o que o guia de autenticação do
+próprio Next manda fazer com `cacheComponents` — sem isso o build para.
+
 ### Infra — 11/12
 
 - **Remoto criado e enviado**: `okeystoretech/buildboard`, privado. Era o maior risco
@@ -323,7 +352,6 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
 
 | arquivo                                    | atalho                                                       |
 | ------------------------------------------ | ------------------------------------------------------------ |
-| `src/app/croqui/[arquivo]/route.ts`        | rota **sem autenticação**: quem souber o hash baixa a imagem |
 | `src/components/ficha/folha-prototipo.tsx` | composição acima de ~34 caracteres ainda corta no papel      |
 | `src/lib/fonts.ts`                         | só a fatia latin das fontes                                  |
 | `folha-descritivo.tsx`                     | o número da parte não é editável na tela                     |

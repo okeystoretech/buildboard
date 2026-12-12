@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { marcaPorNome } from "@/lib/marcas";
 import type { ResumoPasta } from "@/lib/pasta-db";
 import { apagarFicha, moverFichaDePasta } from "@/lib/acoes-ficha";
+import { useSessao } from "@/components/shell/contexto-sessao";
 
 // A marca de uma referencia muda movendo a ficha de pasta: a marca e da pasta,
 // e dois valores para a mesma coisa acabariam discordando. Por isso o menu
@@ -22,6 +23,7 @@ export function MenuFicha({
   pastaAtual: string;
   pastas: readonly ResumoPasta[];
 }) {
+  const { podeEditar } = useSessao();
   const [aberto, setAberto] = useState(false);
   const [destino, setDestino] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
@@ -36,6 +38,9 @@ export function MenuFicha({
     if (aberto && !el.open) el.showModal();
     if (!aberto && el.open) el.close();
   }, [aberto]);
+
+  // Quem so le nao recebe o caminho que termina em recusa do servidor.
+  if (!podeEditar) return null;
 
   const fechar = () => {
     setAberto(false);

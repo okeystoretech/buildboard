@@ -4,8 +4,12 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listarUsuarios } from "@/lib/usuarios-db";
+import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
 async function Lista() {
+  // A porta desta ferramenta, aqui dentro porque le o cookie da sessao e
+  // precisa de uma fronteira de Suspense acima. Vale para quem digita a URL.
+  await exigirFerramentaNaPagina("/configuracoes");
   return <ListaUsuarios usuarios={await listarUsuarios()} />;
 }
 

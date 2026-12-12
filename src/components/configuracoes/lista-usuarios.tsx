@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useSessao } from "@/components/shell/contexto-sessao";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { DialogoUsuario } from "@/components/configuracoes/dialogo-usuario";
@@ -12,6 +13,7 @@ import { resumoDoAcesso, type ResumoUsuario } from "@/lib/usuarios";
 
 export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[] }) {
   const router = useRouter();
+  const { podeEditar } = useSessao();
   // Dois passos para excluir, como no card da ficha: o primeiro clique arma,
   // o segundo apaga. Sem isso um toque errado tira o acesso de alguem.
   const [armado, setArmado] = useState<string | null>(null);
@@ -28,8 +30,10 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
 
   return (
     <div className="flex flex-col gap-gutter-md">
+      {/* Cadastrar e excluir gente so quem pode editar; o servidor recusa
+          de qualquer jeito, isto so nao oferece o caminho. */}
       <div className="flex justify-end">
-        <DialogoUsuario usuarios={usuarios.map((u) => u.usuario)} aoCadastrar={() => router.refresh()} />
+        {!podeEditar ? null : <DialogoUsuario usuarios={usuarios.map((u) => u.usuario)} aoCadastrar={() => router.refresh()} />}
       </div>
 
       {usuarios.length === 0 ? (
@@ -51,6 +55,7 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
                   <span className="font-mono text-mono-sm text-on-surface-variant">{u.usuario}</span>
                   <span className="font-body text-body-sm text-on-surface-variant">{resumoDoAcesso(u)}</span>
                 </span>
+                {!podeEditar ? null : (
                 <Button
                   variant={armado === u.id ? "primary" : "secondary"}
                   size="sm"
@@ -60,6 +65,7 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
                   <Trash2 className="size-[18px]" aria-hidden />
                   {armado === u.id ? "Confirmar exclusão" : "Excluir"}
                 </Button>
+                )}
               </Card>
             </li>
           ))}

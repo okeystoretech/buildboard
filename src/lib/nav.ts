@@ -44,6 +44,27 @@ export const NAVEGACAO: GrupoNav[] = [
   },
 ];
 
+/**
+ * A navegacao de quem so alcanca algumas ferramentas.
+ *
+ * Grupo que fica sem item nenhum sai junto: um titulo de grupo vazio na
+ * topbar abriria um menu em branco.
+ *
+ * Isto e o que a pessoa VE. O que ela PODE e decidido no servidor, em
+ * sessao.ts: esconder o link nao tranca a porta.
+ */
+export function navegacaoPara(ferramentas: readonly string[]): GrupoNav[] {
+  return NAVEGACAO.map((g) => ({ ...g, itens: g.itens.filter((i) => ferramentas.includes(i.href)) })).filter(
+    (g) => g.itens.length > 0,
+  );
+}
+
+/** Para onde mandar quem caiu numa ferramenta que nao alcanca. */
+export function primeiraRota(ferramentas: readonly string[]): string {
+  const todas = NAVEGACAO.flatMap((g) => g.itens.map((i) => i.href));
+  return todas.find((href) => ferramentas.includes(href)) ?? ROTA_INICIAL;
+}
+
 export const ROTA_INICIAL = "/painel";
 
 // A topbar decide por grupo: qual modulo esta ativo e que numero mostrar na

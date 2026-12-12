@@ -1,10 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { caminhoDoCroqui } from "@/lib/croqui-arquivo";
+import { sessaoAtual } from "@/lib/sessao";
 
-// shortcut: rota sem autenticacao, porque o sistema ainda nao tem login.
-// O nome e o sha256 do conteudo, entao nao da para adivinhar o croqui de
-// outra peca, mas quem tiver o endereco le. Exigir sessao quando houver uma.
+// O croqui e o desenho da peca do cliente, e esta rota o entrega byte a byte:
+// sem sessao, quem tivesse o endereco baixava a imagem. O nome e o sha256 do
+// conteudo, mas endereco vaza — por e-mail, por print, pelo historico.
 export async function GET(_req: Request, { params }: { params: Promise<{ arquivo: string }> }) {
+  // Quem alcanca a ficha alcanca o croqui: e a mesma peca, pela mesma porta.
+  const s = await sessaoAtual();
+  if (s === null || !s.ferramentas.includes("/ficha-tecnica")) {
+    return new Response("Não encontrado", { status: 404 });
+  }
+
   const { arquivo } = await params;
   const caminho = caminhoDoCroqui(arquivo);
   if (caminho === null) return new Response("Não encontrado", { status: 404 });

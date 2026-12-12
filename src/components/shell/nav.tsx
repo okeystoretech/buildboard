@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { NAVEGACAO, ativoNoGrupo, somaContadores } from "@/lib/nav";
+import { navegacaoPara, ativoNoGrupo, somaContadores } from "@/lib/nav";
+import { useSessao } from "@/components/shell/contexto-sessao";
 import { BadgeNumeric } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 /** Navegação horizontal da topbar (>= lg). */
 function NavTopoConteudo({ pathname }: { pathname: string }) {
+  const { ferramentas } = useSessao();
   const [aberto, setAberto] = useState<string | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
 
@@ -32,7 +34,7 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
       }}
       className="hidden lg:flex items-center gap-gutter-xs"
     >
-      {NAVEGACAO.map((grupo) => {
+      {navegacaoPara(ferramentas).map((grupo) => {
         const ativo = ativoNoGrupo(grupo, pathname);
         const contador = somaContadores(grupo);
         const gatilho = cn(
@@ -149,16 +151,20 @@ export function NavTopo() {
   return <NavTopoConteudo pathname={usePathname()} />;
 }
 
+// Fallback da casca: sem a sessao nao se sabe QUAIS ferramentas desenhar, e
+// desenhar todas seria mostrar por um instante o que a pessoa nao alcanca.
+// Entao o fallback guarda o espaco, e a barra chega com a sessao.
 export function NavTopoSemAtivo() {
-  return <NavTopoConteudo pathname="" />;
+  return <div className="hidden lg:flex items-center gap-gutter-xs min-h-touch" aria-hidden />;
 }
 
 /** Lista vertical da gaveta (< lg). */
 function NavConteudo({ pathname, onNavegar }: { pathname: string; onNavegar?: () => void }) {
+  const { ferramentas } = useSessao();
 
   return (
     <nav aria-label="Navegação principal" className="flex flex-col gap-gutter-lg">
-      {NAVEGACAO.map((grupo) => (
+      {navegacaoPara(ferramentas).map((grupo) => (
         <div key={grupo.grupo} className="flex flex-col gap-gutter-xs">
           <span className="font-body text-label-sm text-on-primary-container-variant px-gutter-sm uppercase tracking-wider">
             {grupo.grupo}
@@ -195,6 +201,6 @@ export function Nav({ onNavegar }: { onNavegar?: () => void }) {
   return <NavConteudo pathname={usePathname()} onNavegar={onNavegar} />;
 }
 
-export function NavSemAtivo({ onNavegar }: { onNavegar?: () => void }) {
-  return <NavConteudo pathname="" onNavegar={onNavegar} />;
+export function NavSemAtivo() {
+  return <div className="flex flex-col gap-gutter-lg" aria-hidden />;
 }
