@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
+import { Credenciais } from "@/components/configuracoes/credenciais";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { ABAS_FICHA } from "@/lib/ficha";
@@ -40,7 +41,6 @@ export function DialogoUsuario({
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const [credenciais, setCredenciais] = useState<Credenciais | null>(null);
-  const [copiado, setCopiado] = useState(false);
   const dialogo = useRef<HTMLDialogElement>(null);
 
   // <dialog> nativo, como o resto do sistema: Esc, prisao de foco e inert do
@@ -60,7 +60,6 @@ export function DialogoUsuario({
     setAbas([]);
     setErros([]);
     setCredenciais(null);
-    setCopiado(false);
     setAberto(true);
   };
 
@@ -99,19 +98,6 @@ export function DialogoUsuario({
     setCredenciais({ usuario: r.usuario, senha: r.senha });
   };
 
-  const copiar = async () => {
-    if (credenciais === null) return;
-    const texto = `Usuário: ${credenciais.usuario}\nSenha: ${credenciais.senha}`;
-    try {
-      await navigator.clipboard.writeText(texto);
-      setCopiado(true);
-    } catch {
-      // Area de transferencia negada (http sem localhost, permissao do
-      // navegador): o texto esta na tela para copiar a mao, entao a falha nao
-      // perde nada — so nao mente dizendo que copiou.
-      setCopiado(false);
-    }
-  };
 
   const linhaMarcavel =
     "flex items-start gap-gutter-sm px-gutter-sm py-2 min-h-touch rounded-md border border-outline-variant cursor-pointer hover:bg-surface-container-low transition-colors duration-state-change has-[:checked]:border-primary has-[:checked]:bg-secondary-container has-[:checked]:text-on-secondary-container";
@@ -267,33 +253,12 @@ export function DialogoUsuario({
             </div>
           </>
         ) : (
-          <>
-            <h2 id="dialogo-usuario-titulo" className="font-headline text-headline-md">
-              Usuário criado
-            </h2>
-            <p className="font-body text-body-md text-on-surface-variant">
-              Copie e mande para a pessoa. A senha não fica guardada em lugar nenhum: fechada esta janela, só trocando.
-            </p>
-
-            <dl className="flex flex-col gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
-                <dt className="font-body text-label-sm text-on-surface-variant">Usuário</dt>
-                <dd className="font-mono text-mono-md select-all">{credenciais.usuario}</dd>
-              </div>
-              <div className="flex flex-col gap-gutter-xs">
-                <dt className="font-body text-label-sm text-on-surface-variant">Senha</dt>
-                <dd className="font-mono text-mono-md select-all">{credenciais.senha}</dd>
-              </div>
-            </dl>
-
-            <div className="flex justify-end gap-gutter-sm">
-              <Button variant="secondary" onClick={copiar}>
-                {copiado ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />}
-                {copiado ? "Copiado" : "Copiar usuário e senha"}
-              </Button>
-              <Button onClick={fechar}>Concluir</Button>
-            </div>
-          </>
+          <Credenciais
+            titulo="Usuário criado"
+            usuario={credenciais.usuario}
+            senha={credenciais.senha}
+            aoFechar={fechar}
+          />
         )}
       </dialog>
     </>

@@ -266,6 +266,11 @@ copiar. Três regras de acesso: **Admin** (tudo, com editar e excluir), **User**
 mexer). Liberar a Ficha técnica exige escolher as abas; o Banco de Dados não
 está entre elas, porque é gaveta da casa e não aba.
 
+Quem perdeu a senha não fica de fora: **"Redefinir senha"** no cadastro sorteia
+outra, mostra uma vez com o mesmo botão de copiar, **fecha as sessões abertas
+daquela pessoa** — senha nova com a sessão velha ainda valendo não redefine
+nada — e volta a pedir a pergunta do primeiro acesso.
+
 **A porta**: `/login`, sessão em tabela (revogável: excluir alguém fecha o
 acesso no mesmo instante, por cascade) com token de 32 bytes num cookie
 `httpOnly`, 12 horas renovadas perto do fim. Com a casa vazia, a própria porta

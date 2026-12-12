@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useSessao } from "@/components/shell/contexto-sessao";
-import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { KeyRound, Trash2 } from "lucide-react";
+import { Credenciais } from "@/components/configuracoes/credenciais";
 import { DialogoUsuario } from "@/components/configuracoes/dialogo-usuario";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { removerUsuario } from "@/lib/acoes-usuarios";
+import { redefinirSenhaDeUsuario, removerUsuario } from "@/lib/acoes-usuarios";
 import { resumoDoAcesso, type ResumoUsuario } from "@/lib/usuarios";
 
 export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[] }) {
@@ -17,6 +18,32 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
   // Dois passos para excluir, como no card da ficha: o primeiro clique arma,
   // o segundo apaga. Sem isso um toque errado tira o acesso de alguem.
   const [armado, setArmado] = useState<string | null>(null);
+
+  // A senha nova, mostrada uma vez so. Dialogo proprio e nao um aviso na
+  // linha: a senha tem de ser copiada antes de sumir, e um texto no meio da
+  // lista se perde no primeiro clique fora.
+  const [nova, setNova] = useState<{ usuario: string; senha: string } | null>(null);
+  const [redefinindo, setRedefinindo] = useState<string | null>(null);
+  const dialogo = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const el = dialogo.current;
+    if (!el) return;
+    if (nova !== null && !el.open) el.showModal();
+    if (nova === null && el.open) el.close();
+  }, [nova]);
+
+  const redefinir = async (id: string) => {
+    // Dois passos, como a exclusao: redefinir derruba a senha de quem esta
+    // trabalhando e fecha a sessao dele no mesmo instante.
+    if (redefinindo !== id) {
+      setRedefinindo(id);
+      return;
+    }
+    setRedefinindo(null);
+    const r = await redefinirSenhaDeUsuario(id);
+    if (r.ok) setNova({ usuario: r.usuario, senha: r.senha });
+  };
 
   const excluir = async (id: string) => {
     if (armado !== id) {
@@ -56,6 +83,16 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
                   <span className="font-body text-body-sm text-on-surface-variant">{resumoDoAcesso(u)}</span>
                 </span>
                 {!podeEditar ? null : (
+                <span className="flex flex-wrap gap-gutter-sm">
+                <Button
+                  variant={redefinindo === u.id ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => void redefinir(u.id)}
+                  onBlur={() => setRedefinindo(null)}
+                >
+                  <KeyRound className="size-[18px]" aria-hidden />
+                  {redefinindo === u.id ? "Confirmar nova senha" : "Redefinir senha"}
+                </Button>
                 <Button
                   variant={armado === u.id ? "primary" : "secondary"}
                   size="sm"
@@ -65,12 +102,32 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
                   <Trash2 className="size-[18px]" aria-hidden />
                   {armado === u.id ? "Confirmar exclusão" : "Excluir"}
                 </Button>
+                </span>
                 )}
               </Card>
             </li>
           ))}
         </ul>
       )}
+
+      <dialog
+        ref={dialogo}
+        onClose={() => setNova(null)}
+        aria-labelledby="dialogo-usuario-titulo"
+        className="m-auto w-full max-w-md rounded-lg bg-surface-container-lowest text-on-surface p-gutter-lg backdrop:bg-inverse-surface/40 open:flex flex-col gap-gutter-md"
+      >
+        {nova === null ? null : (
+          <Credenciais
+            titulo="Senha redefinida"
+            usuario={nova.usuario}
+            senha={nova.senha}
+            aoFechar={() => {
+              setNova(null);
+              router.refresh();
+            }}
+          />
+        )}
+      </dialog>
     </div>
   );
 }

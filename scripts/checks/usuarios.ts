@@ -21,7 +21,14 @@ import {
   SUFIXO_USUARIO,
   UsuarioSchema,
 } from "@/lib/usuarios";
-import { cifrarSenha, conferirSenha, criarUsuario, listarUsuarios, senhaAleatoria } from "@/lib/usuarios-db";
+import {
+  cifrarSenha,
+  conferirSenha,
+  criarUsuario,
+  listarUsuarios,
+  redefinirSenha,
+  senhaAleatoria,
+} from "@/lib/usuarios-db";
 
 const falhas: string[] = [];
 
@@ -171,6 +178,29 @@ async function main() {
         falhas.push("o usuario criado nao aparece na lista da tela");
       }
     }
+    // Redefinir sorteia outra senha, derruba a antiga e fecha as sessoes
+    // abertas: senha nova com a sessao velha ainda valendo nao redefine nada.
+    if (linha !== null) {
+      await prisma.sessao.create({
+        data: { token: `portao-${linha.id}`, usuarioId: linha.id, expiraEm: new Date(Date.now() + 3600_000) },
+      });
+      const nova = await redefinirSenha(linha.id);
+      if (!nova.ok) {
+        falhas.push(`redefinirSenha recusou um usuario que existe: ${nova.erros.join("; ")}`);
+      } else {
+        if (nova.senha === r.senha) falhas.push("a senha redefinida saiu igual a anterior");
+        if (nova.usuario !== r.usuario) falhas.push("redefinir trocou o login junto com a senha");
+        const depois = await prisma.usuario.findUniqueOrThrow({ where: { id: linha.id } });
+        if (conferirSenha(r.senha, depois.senhaHash)) falhas.push("a senha antiga continua valendo depois de redefinir");
+        if (!conferirSenha(nova.senha, depois.senhaHash)) falhas.push("a senha nova nao confere com o hash gravado");
+        if (!depois.precisaTrocarSenha) falhas.push("redefinir devia voltar a pedir a troca no primeiro acesso");
+        if ((await prisma.sessao.count({ where: { usuarioId: linha.id } })) !== 0) {
+          falhas.push("a sessao aberta sobreviveu a redefinicao: quem estava dentro continua dentro");
+        }
+      }
+    }
+    if ((await redefinirSenha("nao-existe")).ok) falhas.push("redefinirSenha aceitou um id que nao existe");
+
     // Com perfil marcado a lista vai vazia para o banco: quem manda e o
     // perfil, e guardar os dois criaria duas respostas para a mesma pergunta.
     const comPerfil = await criarUsuario({
@@ -199,7 +229,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `usuarios: login do nome com ${SUFIXO_USUARIO} e sem acento, ${FERRAMENTAS.length} ferramentas vindas da navegacao, as tres regras de acesso, fronteira recusa ferramenta e aba que nao existem, senha sorteada com sal e so em hash — conferido contra o banco.`,
+    `usuarios: login do nome com ${SUFIXO_USUARIO} e sem acento, ${FERRAMENTAS.length} ferramentas vindas da navegacao, as tres regras de acesso, fronteira recusa ferramenta e aba que nao existem, senha sorteada com sal e so em hash, redefinicao que derruba a antiga e fecha a sessao — conferido contra o banco.`,
   );
   process.exit(0);
 }

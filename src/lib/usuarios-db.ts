@@ -108,6 +108,32 @@ export async function criarUsuario(entrada: unknown): Promise<ResultadoUsuario> 
   return { ok: true, usuario, senha };
 }
 
+/**
+ * Sorteia uma senha nova para alguem que perdeu a sua.
+ *
+ * Fecha as sessoes abertas dessa pessoa junto: senha redefinida com a sessao
+ * velha ainda valendo nao redefine nada — quem estava dentro continua dentro.
+ *
+ * E volta a pedir a pergunta do primeiro acesso, porque e exatamente a mesma
+ * situacao: senha sorteada por outra pessoa, que quem recebe deve poder
+ * trocar.
+ */
+export async function redefinirSenha(id: unknown): Promise<ResultadoUsuario> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Usuário inválido."] };
+
+  const senha = senhaAleatoria();
+  try {
+    const u = await prisma.usuario.update({
+      where: { id },
+      data: { senhaHash: cifrarSenha(senha), precisaTrocarSenha: true },
+    });
+    await prisma.sessao.deleteMany({ where: { usuarioId: id } });
+    return { ok: true, usuario: u.usuario, senha };
+  } catch {
+    return { ok: false, erros: ["Este usuário não existe mais."] };
+  }
+}
+
 export async function excluirUsuario(id: string): Promise<{ ok: true } | { ok: false; erros: string[] }> {
   try {
     await prisma.usuario.delete({ where: { id } });
