@@ -280,6 +280,16 @@ for (const aba of ABAS_FICHA) {
 }
 if (!/aria-controls={`painel-\$\{aba\.id\}`}/.test(abas)) falhas.push("a aba nao aponta para o painel por aria-controls");
 
+// 9b. A ordem da tela e a do papel sao a mesma lista. O papel sai na ordem dos
+// blocos do JSX, e a quebra de pagina se decide pela posicao em ABAS_FICHA:
+// soltas uma da outra, imprimir duas folhas do meio daria pagina em branco na
+// frente, e ninguem veria isso ate o papel sair da impressora.
+const naTela = ABAS_FICHA.map((a) => a.id);
+const noPapel = [...shell.matchAll(/id="painel-([a-z-]+)"/g)].map((m) => m[1]);
+if (naTela.join(" ") !== noPapel.join(" ")) {
+  falhas.push(`a ordem das folhas no papel (${noPapel.join(", ")}) nao e a das abas (${naTela.join(", ")})`);
+}
+
 // 10. Tela e papel escolhem folha por criterios diferentes. Se a folha fechada
 // saisse com "hidden" puro, imprimir a ficha inteira daria uma pagina so.
 if (!/print:flex[\s\S]*print:hidden|print:hidden[\s\S]*print:flex/.test(shell)) {

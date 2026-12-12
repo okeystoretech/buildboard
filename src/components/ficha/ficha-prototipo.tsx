@@ -45,7 +45,9 @@ export function FichaPrototipo({
   voltarPara?: string;
 }) {
   const [rascunho, atualizar] = useRascunho(chave, inicial);
-  const [impressas, setImpressas] = useState<string[]>(ABAS_FICHA.map((a) => a.id));
+  const [impressas, setImpressas] = useState<string[]>(
+    ABAS_FICHA.map((a) => a.id),
+  );
   const [aba, setAba] = useState<AbaFicha>("prototipo");
   const f = rascunho.ficha;
 
@@ -70,7 +72,9 @@ export function FichaPrototipo({
   // "ficha:REF" e edicao e "rascunho:SLUG" e ficha nova. A referencia original
   // separa criar de atualizar, e deixa corrigir a propria referencia sem que
   // isso vire uma segunda ficha.
-  const referenciaOriginal = chave.startsWith("ficha:") ? chave.slice("ficha:".length) : null;
+  const referenciaOriginal = chave.startsWith("ficha:")
+    ? chave.slice("ficha:".length)
+    : null;
 
   const salvar = () =>
     iniciarGravacao(async () => {
@@ -89,7 +93,10 @@ export function FichaPrototipo({
   // variaveis, e a faixa cai no token do tema pela queda do var().
   const daMarca = marcaPorNome(f.marca);
   const coresDaMarca = daMarca
-    ? ({ "--faixa-marca": daMarca.faixa, "--tinta-faixa-marca": daMarca.tinta } as CSSProperties)
+    ? ({
+        "--faixa-marca": daMarca.faixa,
+        "--tinta-faixa-marca": daMarca.tinta,
+      } as CSSProperties)
     : undefined;
 
   // Tela e papel escolhem folhas por criterios diferentes: na tela aparece a
@@ -97,12 +104,17 @@ export function FichaPrototipo({
   // uma declaracao so — combinar "hidden" com "print:flex" deixaria a ordem
   // das classes decidir o que sai impresso.
   const visibilidade = (id: AbaFicha) =>
-    cn(id === aba ? "flex" : "hidden", impressas.includes(id) ? "print:flex" : "print:hidden");
+    cn(
+      id === aba ? "flex" : "hidden",
+      impressas.includes(id) ? "print:flex" : "print:hidden",
+    );
 
   // Quebra antes de cada folha impressa menos a primeira. Fixa na segunda aba
   // sairia uma pagina em branco sempre que so ela fosse marcada.
   const quebra = (id: AbaFicha) =>
-    impressas.includes(id) && ABAS_FICHA.findIndex((a) => impressas.includes(a.id)) !== ABAS_FICHA.findIndex((a) => a.id === id)
+    impressas.includes(id) &&
+    ABAS_FICHA.findIndex((a) => impressas.includes(a.id)) !==
+      ABAS_FICHA.findIndex((a) => a.id === id)
       ? "print:break-before-page"
       : "";
 
@@ -110,13 +122,25 @@ export function FichaPrototipo({
     <article className="ficha flex flex-col gap-gutter-md print:gap-px">
       <div className="nao-imprime flex items-center justify-between gap-gutter-sm">
         {/* <button> dentro de <a> e HTML invalido: o link usa o estilo do botao. */}
-        <Link href={voltarPara} className={estiloBotao({ variant: "secondary", size: "sm" })}>
+        <Link
+          href={voltarPara}
+          className={estiloBotao({ variant: "secondary", size: "sm" })}
+        >
           <ArrowLeft className="size-[18px]" aria-hidden />
           Voltar
         </Link>
         <span className="flex items-center gap-gutter-sm">
-          <BotaoImprimir abas={ABAS_FICHA} selecionadas={impressas} aoMudar={setImpressas} />
-          <Button size="sm" onClick={salvar} disabled={salvando || faltando.length > 0} carregando={salvando}>
+          <BotaoImprimir
+            abas={ABAS_FICHA}
+            selecionadas={impressas}
+            aoMudar={setImpressas}
+          />
+          <Button
+            size="sm"
+            onClick={salvar}
+            disabled={salvando || faltando.length > 0}
+            carregando={salvando}
+          >
             {salvando ? null : <Save className="size-[18px]" aria-hidden />}
             {salvando ? "Salvando…" : "Salvar"}
           </Button>
@@ -138,8 +162,11 @@ export function FichaPrototipo({
           role="status"
           className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
         >
-          <strong className="font-semibold">Faltam {faltando.length} campo(s)</strong> para a ficha virar contrato:{" "}
-          {faltando.join(", ")}. O rascunho fica neste navegador até você salvar.
+          <strong className="font-semibold">
+            Faltam {faltando.length} campo(s)
+          </strong>{" "}
+          para a ficha virar contrato: {faltando.join(", ")}. O rascunho fica
+          neste navegador até você salvar.
         </p>
       )}
 
@@ -148,7 +175,8 @@ export function FichaPrototipo({
           role="alert"
           className="nao-imprime rounded-md bg-error-container text-on-error-container px-gutter-md py-gutter-sm font-body text-body-md"
         >
-          <strong className="font-semibold">Não foi possível salvar.</strong> {erros.join(" ")}
+          <strong className="font-semibold">Não foi possível salvar.</strong>{" "}
+          {erros.join(" ")}
         </p>
       )}
 
@@ -166,7 +194,10 @@ export function FichaPrototipo({
         role="tabpanel"
         aria-labelledby="aba-prototipo"
         style={coresDaMarca}
-        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("prototipo"))}
+        className={cn(
+          "folha flex-col gap-gutter-md print:gap-px",
+          visibilidade("prototipo"),
+        )}
       >
         <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
       </div>
@@ -190,9 +221,27 @@ export function FichaPrototipo({
         role="tabpanel"
         aria-labelledby="aba-tecnica"
         style={coresDaMarca}
-        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("tecnica"), quebra("tecnica"))}
+        className={cn(
+          "folha flex-col gap-gutter-md print:gap-px",
+          visibilidade("tecnica"),
+          quebra("tecnica"),
+        )}
       >
         <FolhaTecnica rascunho={rascunho} atualizar={atualizar} />
+      </div>
+
+      <div
+        id="painel-operacional"
+        role="tabpanel"
+        aria-labelledby="aba-operacional"
+        style={coresDaMarca}
+        className={cn(
+          "folha flex-col gap-gutter-md print:gap-px",
+          visibilidade("operacional"),
+          quebra("operacional"),
+        )}
+      >
+        <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
       </div>
 
       <div
@@ -208,8 +257,24 @@ export function FichaPrototipo({
       >
         <FolhaDescritivo
           f={f}
-          mudar={(campo, valor) => atualizar((a) => ({ ...a, ficha: { ...a.ficha, [campo]: valor } }))}
+          mudar={(campo, valor) =>
+            atualizar((a) => ({ ...a, ficha: { ...a.ficha, [campo]: valor } }))
+          }
         />
+      </div>
+
+      <div
+        id="painel-imagens"
+        role="tabpanel"
+        aria-labelledby="aba-imagens"
+        style={coresDaMarca}
+        className={cn(
+          "folha flex-col gap-gutter-md print:gap-px",
+          visibilidade("imagens"),
+          quebra("imagens"),
+        )}
+      >
+        <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
       </div>
 
       <div
@@ -217,7 +282,11 @@ export function FichaPrototipo({
         role="tabpanel"
         aria-labelledby="aba-medidas"
         style={coresDaMarca}
-        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("medidas"), quebra("medidas"))}
+        className={cn(
+          "folha flex-col gap-gutter-md print:gap-px",
+          visibilidade("medidas"),
+          quebra("medidas"),
+        )}
       >
         <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
       </div>
@@ -234,26 +303,6 @@ export function FichaPrototipo({
         )}
       >
         <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
-      </div>
-
-      <div
-        id="painel-operacional"
-        role="tabpanel"
-        aria-labelledby="aba-operacional"
-        style={coresDaMarca}
-        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("operacional"), quebra("operacional"))}
-      >
-        <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
-      </div>
-
-      <div
-        id="painel-imagens"
-        role="tabpanel"
-        aria-labelledby="aba-imagens"
-        style={coresDaMarca}
-        className={cn("folha flex-col gap-gutter-md print:gap-px", visibilidade("imagens"), quebra("imagens"))}
-      >
-        <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
       </div>
     </article>
   );

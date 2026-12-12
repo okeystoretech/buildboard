@@ -22,7 +22,12 @@ export const CAMINHO_CROQUI = /^\/croqui\/[0-9a-f]{64}\.webp$/;
 // texto alternativo — e correm o mesmo risco, porque os dois vao para o src de
 // uma <img>. Um schema so para os dois mantem a regra num lugar unico.
 const imagem = z.object({
-  url: z.string().regex(CAMINHO_CROQUI, "A imagem precisa ser um arquivo enviado ao sistema"),
+  url: z
+    .string()
+    .regex(
+      CAMINHO_CROQUI,
+      "A imagem precisa ser um arquivo enviado ao sistema",
+    ),
   alt: texto,
 });
 export type Imagem = z.infer<typeof imagem>;
@@ -32,7 +37,13 @@ export type Imagem = z.infer<typeof imagem>;
 // A4, qualquer que seja a largura.
 const ponto = z.object({ x: pct, y: pct });
 
-export const CORES_MARCACAO = ["vermelho", "azul", "verde", "preto", "branco"] as const;
+export const CORES_MARCACAO = [
+  "vermelho",
+  "azul",
+  "verde",
+  "preto",
+  "branco",
+] as const;
 export const TAMANHOS_MARCACAO = ["p", "m", "g"] as const;
 export type CorMarcacao = (typeof CORES_MARCACAO)[number];
 export type TamanhoMarcacao = (typeof TAMANHOS_MARCACAO)[number];
@@ -50,7 +61,10 @@ export const HEX_MARCACAO: Record<CorMarcacao, string> = {
 
 // Um unico "tamanho" move traco e texto juntos: dois controles separados para
 // a mesma ideia e so mais coisa para a pessoa decidir.
-export const ESCALA_MARCACAO: Record<TamanhoMarcacao, { traco: number; fonte: number }> = {
+export const ESCALA_MARCACAO: Record<
+  TamanhoMarcacao,
+  { traco: number; fonte: number }
+> = {
   p: { traco: 2, fonte: 11 },
   m: { traco: 3, fonte: 14 },
   g: { traco: 4, fonte: 19 },
@@ -67,9 +81,24 @@ export const MarcacaoSchema = z.discriminatedUnion("tipo", [
   // calcula da borda. default(null) e nao nullable() puro: marcacao gravada
   // antes desta seta existir falharia a validacao, e daBase descarta a lista
   // inteira quando ela nao valida — perder-se-iam todas as anotacoes da ficha.
-  z.object({ tipo: z.literal("quadrado"), x: pct, y: pct, w: pct, h: pct, seta: ponto.nullable().default(null), ...formatacao }),
+  z.object({
+    tipo: z.literal("quadrado"),
+    x: pct,
+    y: pct,
+    w: pct,
+    h: pct,
+    seta: ponto.nullable().default(null),
+    ...formatacao,
+  }),
   // A seta e dois pontos, nao ponto mais angulo: girar vira arrastar a ponta.
-  z.object({ tipo: z.literal("seta"), x: pct, y: pct, x2: pct, y2: pct, ...formatacao }),
+  z.object({
+    tipo: z.literal("seta"),
+    x: pct,
+    y: pct,
+    x2: pct,
+    y2: pct,
+    ...formatacao,
+  }),
 ]);
 
 // Uma parte do molde. O numero nao e a ordem na lista: e a chamada desenhada
@@ -107,7 +136,12 @@ export const MateriaPrimaSchema = z.object({
 // folha e elas tem a mesma forma: uma parte, uma tolerancia e um valor por
 // tamanho da grade. Quatro modelos seriam quatro vezes o mesmo codigo, entao
 // o grupo e um campo e a tabela e a mesma renderizada quatro vezes.
-export const GRUPOS_MEDIDA = ["pronta", "cortada", "aviamento", "franzido"] as const;
+export const GRUPOS_MEDIDA = [
+  "pronta",
+  "cortada",
+  "aviamento",
+  "franzido",
+] as const;
 export type GrupoMedida = (typeof GRUPOS_MEDIDA)[number];
 
 // Record e nao lista de objetos: grupo novo em GRUPOS_MEDIDA para de compilar
@@ -121,7 +155,11 @@ export const TABELAS_MEDIDA: Record<
   // do molde, e as outras três tabelas da planilha vêm sem essa coluna.
   pronta: { titulo: "Medidas da peça pronta", codigo: true, tolerancia: true },
   cortada: { titulo: "Medidas cortadas", codigo: false, tolerancia: true },
-  aviamento: { titulo: "Medidas para cortar aviamentos", codigo: false, tolerancia: false },
+  aviamento: {
+    titulo: "Medidas para cortar aviamentos",
+    codigo: false,
+    tolerancia: false,
+  },
   franzido: { titulo: "Franzido", codigo: false, tolerancia: false },
 };
 
@@ -215,7 +253,10 @@ export const AgulhaSchema = z.object({
 // Linha, fio e ziper por cor. Lista e nao tres campos: a peca da planilha sai
 // com duas cores de linha e duas de ziper, uma por cor do tecido.
 export const TIPOS_ACABAMENTO = ["linha", "fio", "ziper"] as const;
-export const NOME_ACABAMENTO: Record<(typeof TIPOS_ACABAMENTO)[number], string> = {
+export const NOME_ACABAMENTO: Record<
+  (typeof TIPOS_ACABAMENTO)[number],
+  string
+> = {
   linha: "Linha",
   fio: "Fio",
   ziper: "Zíper",
@@ -306,7 +347,9 @@ export const FichaTecnicaSchema = z
     // Foto das cores em que a peca sai, ao lado do croqui na planilha. Sem
     // marcacao: ninguem anota ponto sobre ela, e so o croqui tem seta.
     combinacao: imagem.nullable(),
-    tecidos: z.array(TecidoSchema).min(1, "A ficha precisa de pelo menos um tecido"),
+    tecidos: z
+      .array(TecidoSchema)
+      .min(1, "A ficha precisa de pelo menos um tecido"),
     // Pautas em branco, preenchidas a mao na prova. O texto existe no modelo
     // para o dia em que a anotacao virar digital.
     alteracoes: z.array(z.object({ texto: z.string() })),
@@ -319,10 +362,14 @@ export const FichaTecnicaSchema = z
   // (ficha, numero) e a chave da parte no banco. Sem esta conferencia um
   // numero repetido chegaria la e voltaria como P2002, que nao diz nada a
   // quem digitou — e a Server Action aceita qualquer corpo, nao so a tela.
-  .refine((f) => new Set(f.partesMolde.map((p) => p.numero)).size === f.partesMolde.length, {
-    message: "Cada parte do molde precisa de um número diferente",
-    path: ["partesMolde"],
-  });
+  .refine(
+    (f) =>
+      new Set(f.partesMolde.map((p) => p.numero)).size === f.partesMolde.length,
+    {
+      message: "Cada parte do molde precisa de um número diferente",
+      path: ["partesMolde"],
+    },
+  );
 
 export type Marcacao = z.infer<typeof MarcacaoSchema>;
 export type Tecido = z.infer<typeof TecidoSchema>;
@@ -347,7 +394,13 @@ export function moverPasso(
 ): PassoOperacional[] {
   // Fora da lista nao mexe em nada: e o que acontece ao subir o primeiro ou
   // descer o ultimo, e devolver a lista intacta poupa o botao de saber disso.
-  if (de === para || de < 0 || para < 0 || de >= passos.length || para >= passos.length) {
+  if (
+    de === para ||
+    de < 0 ||
+    para < 0 ||
+    de >= passos.length ||
+    para >= passos.length
+  ) {
     return [...passos];
   }
   const r = [...passos];
@@ -397,8 +450,18 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   croqui: null,
   marcacoes: [],
   tecidos: [
-    { nome: "Alfaiataria Fendi", composicao: "92% Poliéster 8% Elastano", larguraM: 1.44, consumoM: 1.68 },
-    { nome: "Tule Delicado", composicao: "95% Poliamida 5% Elastano", larguraM: 1.54, consumoM: 0.3 },
+    {
+      nome: "Alfaiataria Fendi",
+      composicao: "92% Poliéster 8% Elastano",
+      larguraM: 1.44,
+      consumoM: 1.68,
+    },
+    {
+      nome: "Tule Delicado",
+      composicao: "95% Poliamida 5% Elastano",
+      larguraM: 1.54,
+      consumoM: 0.3,
+    },
   ],
   alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
   // As 25 chamadas do desenho de molde da planilha, na ordem em que o CAD as
@@ -454,17 +517,73 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   // A tabela de aviamentos vem vazia porque na planilha ela esta vazia: tem
   // cabecalho e nenhuma linha.
   medidas: [
-    medidaExemplo("pronta", "8", "DECOTE DO BUSTO (medir por dentro)", 0.5, [17, 18, 19], 18.2),
+    medidaExemplo(
+      "pronta",
+      "8",
+      "DECOTE DO BUSTO (medir por dentro)",
+      0.5,
+      [17, 18, 19],
+      18.2,
+    ),
     medidaExemplo("pronta", "10", "DECOTE COSTAS", 0.5, [20, 21, 22], 21.7),
-    medidaExemplo("pronta", "95", "RECORTE LATERAL DO BUSTO", 0.5, [4.5, 4.5, 4.5], 4.5),
-    medidaExemplo("pronta", "16", "LARGURA DO ENTREMEIO", null, [3.5, 3.5, 3.5], 4),
+    medidaExemplo(
+      "pronta",
+      "95",
+      "RECORTE LATERAL DO BUSTO",
+      0.5,
+      [4.5, 4.5, 4.5],
+      4.5,
+    ),
+    medidaExemplo(
+      "pronta",
+      "16",
+      "LARGURA DO ENTREMEIO",
+      null,
+      [3.5, 3.5, 3.5],
+      4,
+    ),
     medidaExemplo("pronta", "37", "LATERAL", 1, [59.5, 59.5, 61], 59.5),
-    medidaExemplo("pronta", "86", "COMPRIMENTO DA ALÇA 1/2", 0.5, [14.5, 15.5, 16.5], 15.5),
-    medidaExemplo("pronta", "62", "COMPRIMENTO DO CENTRO COSTAS", 1, [57, 57, 58.5], 57.4),
+    medidaExemplo(
+      "pronta",
+      "86",
+      "COMPRIMENTO DA ALÇA 1/2",
+      0.5,
+      [14.5, 15.5, 16.5],
+      15.5,
+    ),
+    medidaExemplo(
+      "pronta",
+      "62",
+      "COMPRIMENTO DO CENTRO COSTAS",
+      1,
+      [57, 57, 58.5],
+      57.4,
+    ),
     medidaExemplo("pronta", "80", "ALTURA DO ZÍPER", null, [35, 35, 35], 35),
-    medidaExemplo("pronta", "107", "COMPRIMENTO DA TAPETA", null, [34, 34, 34], 34),
-    medidaExemplo("pronta", "67", "BARRA FRENTE 1/2", 0.5, [24.5, 25.5, 26.5], 25.3),
-    medidaExemplo("pronta", "68", "BARRA COSTAS 1/2", 0.5, [23.5, 24.5, 25.5], 23.8),
+    medidaExemplo(
+      "pronta",
+      "107",
+      "COMPRIMENTO DA TAPETA",
+      null,
+      [34, 34, 34],
+      34,
+    ),
+    medidaExemplo(
+      "pronta",
+      "67",
+      "BARRA FRENTE 1/2",
+      0.5,
+      [24.5, 25.5, 26.5],
+      25.3,
+    ),
+    medidaExemplo(
+      "pronta",
+      "68",
+      "BARRA COSTAS 1/2",
+      0.5,
+      [23.5, 24.5, 25.5],
+      23.8,
+    ),
     medidaExemplo("cortada", "", "FITILHO 2 X", null, [35, 35, 35]),
     medidaExemplo("franzido", "", "ALÇA", null, [3, 3, 3]),
     medidaExemplo("franzido", "", "CENTRO DO BUSTO", null, [9.5, 10, 10.5]),
@@ -472,42 +591,85 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   ],
   margemCostura:
     "1 cm (com exceção dos recortes do busto, recortes FT/CT e arco do busto com margem de 0,8 cm. Decote FT/CT com margem de 0,7 cm.)",
-  observacaoCostura: "O pick superior no busto e tule indicam o encaixe para o entremeio.",
+  observacaoCostura:
+    "O pick superior no busto e tule indicam o encaixe para o entremeio.",
   // Os 27 passos da aba Ficha Operacional da planilha, na ordem em que a
   // peça é costurada. A máquina é "RETA" em 26 deles e "MANUAL" no de medir
   // e cortar os fitilhos.
   passos: [
     ...[
-      ["Franzir tule do busto", "Franzir com elastex entre os picks que indica o franzido. Ver tabela de medidas para os franzidos."],
-      ["Franzir alça de tule", "Franzir com elastex. Antes de franzir dobrar na indicação. No franzido ajustar o tamanho do elastex puxando, deixar alça com largura de 3 cm pronta."],
-      ["Unir recorte do busto, interno e externo", "Margem de 0,8 cm. Seguir picks de encaixe"],
+      [
+        "Franzir tule do busto",
+        "Franzir com elastex entre os picks que indica o franzido. Ver tabela de medidas para os franzidos.",
+      ],
+      [
+        "Franzir alça de tule",
+        "Franzir com elastex. Antes de franzir dobrar na indicação. No franzido ajustar o tamanho do elastex puxando, deixar alça com largura de 3 cm pronta.",
+      ],
+      [
+        "Unir recorte do busto, interno e externo",
+        "Margem de 0,8 cm. Seguir picks de encaixe",
+      ],
       ["Pespontar recortes do busto", "Pesponto de 0,5 cm"],
-      ["Alinhavar tule franzido no busto externo", "Alinhavar todo o contorno do busto. Atenção: o pick superior no busto e tule indicam o encaixe para o entremeio."],
+      [
+        "Alinhavar tule franzido no busto externo",
+        "Alinhavar todo o contorno do busto. Atenção: o pick superior no busto e tule indicam o encaixe para o entremeio.",
+      ],
       ["Unir recortes FT, interno e externo", "Margem de 0,8 cm"],
       ["Unir recortes CT, interno e externo", "Margem de 0,8 cm"],
       ["Pespontar recortes FT/CT", "Pesponto de 0,5 cm"],
-      ["Alinhavar alça no arco lateral", "Alinhavar encaixando no picks do arco lateral, livrando 1 cm da margem de costura do decote."],
-    ].map(([operacao, informacao]) => ({ operacao, maquina: "RETA", informacao })),
-    { operacao: "Medir e cortar fitilhos", maquina: "MANUAL", informacao: "Medir e cortar com 35 cm" },
+      [
+        "Alinhavar alça no arco lateral",
+        "Alinhavar encaixando no picks do arco lateral, livrando 1 cm da margem de costura do decote.",
+      ],
+    ].map(([operacao, informacao]) => ({
+      operacao,
+      maquina: "RETA",
+      informacao,
+    })),
+    {
+      operacao: "Medir e cortar fitilhos",
+      maquina: "MANUAL",
+      informacao: "Medir e cortar com 35 cm",
+    },
     ...[
       ["Fixar fitilho", ""],
-      ["Fechar laterais, interna e externa", "No interno, deixar abertura de embutimento no lado direito e etiqueta de composição no lado esquerdo"],
+      [
+        "Fechar laterais, interna e externa",
+        "No interno, deixar abertura de embutimento no lado direito e etiqueta de composição no lado esquerdo",
+      ],
       ["Unir busto no arco do vestido, interno e externo", "Margem de 0,8 cm"],
-      ["Passar reta de trava no decote FT/CT, interno e externo", "Em ambas as partes. Margem de 0,6 cm"],
+      [
+        "Passar reta de trava no decote FT/CT, interno e externo",
+        "Em ambas as partes. Margem de 0,6 cm",
+      ],
       ["Unir decote FT/CT", "Margem de 0,7 cm"],
       ["Pespontar decote FT/CT", "Pesponto de 0,5 cm"],
       ["Alinhavar margem de costura do arco do busto, interno e externo", ""],
-      ["Fixar laterais do decote", "Fixar com a altura de 3 cm a partir da lateral"],
+      [
+        "Fixar laterais do decote",
+        "Fixar com a altura de 3 cm a partir da lateral",
+      ],
       ["Pregar etiqueta", ""],
-      ["Unir centro CT, interno e externo", "Fechar até o pick de altura do zíper"],
+      [
+        "Unir centro CT, interno e externo",
+        "Fechar até o pick de altura do zíper",
+      ],
       ["Unir barras FT/CT", ""],
       ["Pespontar barras FT/CT", "Pesponto de 0,5 cm"],
       ["Fechar pontas da tapeta", "Margem de 0,5 cm."],
       ["Alinhavar tapeta", ""],
-      ["Alinhavar tapeta no centro CT", "Alinhavar iniciando nos picks de indicação. A tapeta deve ficar pronta com largura de 0,5 cm"],
+      [
+        "Alinhavar tapeta no centro CT",
+        "Alinhavar iniciando nos picks de indicação. A tapeta deve ficar pronta com largura de 0,5 cm",
+      ],
       ["Pregar zíper", ""],
       ["Fechar abertura de embutimento lateral", ""],
-    ].map(([operacao, informacao]) => ({ operacao, maquina: "RETA", informacao })),
+    ].map(([operacao, informacao]) => ({
+      operacao,
+      maquina: "RETA",
+      informacao,
+    })),
   ],
   // A planilha traz uma foto auxiliar com legenda. O arquivo nao vem no
   // exemplo, como o croqui e o desenho do molde tambem nao vem: imagem e
@@ -523,7 +685,12 @@ export const FICHA_EXEMPLO: FichaTecnica = {
     ["Tag", "X", "212", "1 und"],
     ["Saco Plástico", "40x60", "242", "1 und"],
     ["linha", "x", "606", "x"],
-  ].map(([nome, tamanho, codigo, quantidade]) => ({ nome, tamanho, codigo, quantidade })),
+  ].map(([nome, tamanho, codigo, quantidade]) => ({
+    nome,
+    tamanho,
+    codigo,
+    quantidade,
+  })),
   calcadores: ["Normal", "Zíper", "Reb. Largo"],
   gabaritos: [],
   // A peca da planilha nao leva tira nem vies: os cinco campos de cada bloco
@@ -630,7 +797,12 @@ export function interpretarDecimal(texto: string): number {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
-export const tecidoVazio = (): Tecido => ({ nome: "", composicao: "", larguraM: 0, consumoM: 0 });
+export const tecidoVazio = (): Tecido => ({
+  nome: "",
+  composicao: "",
+  larguraM: 0,
+  consumoM: 0,
+});
 
 export type AlvoChamada = "circulo" | "seta";
 export type SelecaoChamada = { numero: number; alvo: AlvoChamada } | null;
@@ -644,11 +816,17 @@ export type EstadoChamadas = {
 // O que um clique no espaco vazio do desenho faz, dado o estado atual. Pura e
 // fora do componente porque sao quatro regras que se contradizem com
 // facilidade, e o portao precisa exercita-las sem navegador.
-export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: number }): EstadoChamadas {
+export function cliqueNoDesenho(
+  estado: EstadoChamadas,
+  ponto: { x: number; y: number },
+): EstadoChamadas {
   if (estado.colocando) {
     const numero = Math.max(0, ...estado.partes.map((p) => p.numero)) + 1;
     return {
-      partes: [...estado.partes, { numero, nome: "", circulo: ponto, seta: null }],
+      partes: [
+        ...estado.partes,
+        { numero, nome: "", circulo: ponto, seta: null },
+      ],
       // Nasce selecionado e sem seta: o proximo clique no vazio ja e a ponta
       // dela, sem botao nenhum no meio.
       selecao: { numero, alvo: "circulo" },
@@ -663,7 +841,9 @@ export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: n
       : undefined;
   if (aguardando?.circulo != null && aguardando.seta === null) {
     return {
-      partes: estado.partes.map((p) => (p.numero === aguardando.numero ? { ...p, seta: ponto } : p)),
+      partes: estado.partes.map((p) =>
+        p.numero === aguardando.numero ? { ...p, seta: ponto } : p,
+      ),
       selecao: null,
       colocando: false,
     };
@@ -676,10 +856,28 @@ export function cliqueNoDesenho(estado: EstadoChamadas, ponto: { x: number; y: n
 // Itens vazios das outras listas. Servem de molde para completar rascunho
 // gravado por uma versao anterior: a mescla de topo nao alcanca dentro de um
 // array, e item sem os campos novos derruba a tela do mesmo jeito.
-export const PARTE_MOLDE_VAZIA: ParteMolde = { numero: 0, nome: "", circulo: null, seta: null };
-export const MATERIA_PRIMA_VAZIA: MateriaPrima = { nome: "", quantidade: 0, valor: 0 };
-export const PASSO_VAZIO: PassoOperacional = { operacao: "", maquina: "", informacao: "" };
-export const AVIAMENTO_VAZIO: Aviamento = { nome: "", tamanho: "", codigo: "", quantidade: "" };
+export const PARTE_MOLDE_VAZIA: ParteMolde = {
+  numero: 0,
+  nome: "",
+  circulo: null,
+  seta: null,
+};
+export const MATERIA_PRIMA_VAZIA: MateriaPrima = {
+  nome: "",
+  quantidade: 0,
+  valor: 0,
+};
+export const PASSO_VAZIO: PassoOperacional = {
+  operacao: "",
+  maquina: "",
+  informacao: "",
+};
+export const AVIAMENTO_VAZIO: Aviamento = {
+  nome: "",
+  tamanho: "",
+  codigo: "",
+  quantidade: "",
+};
 export const AGULHA_VAZIA: Agulha = { maquina: "", agulha: "" };
 export const acabamentoVazio = (tipo: Acabamento["tipo"]): Acabamento => ({
   tipo,
@@ -691,7 +889,11 @@ export const acabamentoVazio = (tipo: Acabamento["tipo"]): Acabamento => ({
 // Funcao e nao constante, pela mesma razao de medidaVazia: marcacoes e lista,
 // e uma constante compartilhada daria a mesma lista a toda imagem nova —
 // anotar uma escreveria na outra.
-export const imagemAuxiliarVazia = (): ImagemAuxiliar => ({ titulo: "", imagem: null, marcacoes: [] });
+export const imagemAuxiliarVazia = (): ImagemAuxiliar => ({
+  titulo: "",
+  imagem: null,
+  marcacoes: [],
+});
 
 // Funcao e nao constante, ao contrario das duas de cima: `valores` e objeto, e
 // uma constante compartilhada daria o mesmo mapa a toda linha nova — digitar a
@@ -711,11 +913,15 @@ export const medidaVazia = (): MedidaPeca => ({
 // inclusive para a ficha de dois tecidos, que e a maioria.
 export const TECIDOS_POR_FOLHA = 2;
 
-export function tecidosEmFolhas<T>(tecidos: readonly T[], porFolha = TECIDOS_POR_FOLHA): readonly (readonly T[])[] {
+export function tecidosEmFolhas<T>(
+  tecidos: readonly T[],
+  porFolha = TECIDOS_POR_FOLHA,
+): readonly (readonly T[])[] {
   // Ficha sem tecido ainda precisa de uma folha, senao a secao Base some.
   if (tecidos.length === 0) return [[]];
   const folhas: T[][] = [];
-  for (let i = 0; i < tecidos.length; i += porFolha) folhas.push(tecidos.slice(i, i + porFolha));
+  for (let i = 0; i < tecidos.length; i += porFolha)
+    folhas.push(tecidos.slice(i, i + porFolha));
   return folhas;
 }
 
@@ -724,17 +930,31 @@ export function tecidosEmFolhas<T>(tecidos: readonly T[], porFolha = TECIDOS_POR
 // Marca e referencia vem da pasta: a marca e dela, e a referencia e a proxima
 // livre do pool do ano. Os dois continuam editaveis na folha — corrigir a
 // referencia de uma ficha nova e trocar de numero, nao criar uma segunda.
-export function rascunhoDaPasta(marca: Marca, referencia: string): FichaTecnica {
-  return { ...RASCUNHO_VAZIO, marca: marca.nome, referencia, tecidos: [tecidoVazio()] };
+export function rascunhoDaPasta(
+  marca: Marca,
+  referencia: string,
+): FichaTecnica {
+  return {
+    ...RASCUNHO_VAZIO,
+    marca: marca.nome,
+    referencia,
+    tecidos: [tecidoVazio()],
+  };
 }
 
 export type ModoArraste = "mover" | "tamanho" | "p1" | "p2" | "desenhar";
 
-const limita = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const limita = (v: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, v));
 
 // Arrastar com o mouse e mover pelo teclado usam esta mesma conta, e ela
 // prende a marcacao dentro da caixa do croqui: solta, a anotacao sai do papel.
-export function moverMarcacao(m: Marcacao, modo: ModoArraste, dx: number, dy: number): Marcacao {
+export function moverMarcacao(
+  m: Marcacao,
+  modo: ModoArraste,
+  dx: number,
+  dy: number,
+): Marcacao {
   if (m.tipo === "quadrado") {
     // Desenhando: dx/dy podem ser negativos e o retangulo nasce do canto
     // oposto, como no PowerPoint, em vez de so crescer para a direita.
@@ -745,13 +965,27 @@ export function moverMarcacao(m: Marcacao, modo: ModoArraste, dx: number, dy: nu
       const y2 = limita(m.y + Math.max(0, dy), 0, 100);
       return { ...m, x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
     }
-    if (modo === "tamanho") return { ...m, w: limita(m.w + dx, 3, 100 - m.x), h: limita(m.h + dy, 3, 100 - m.y) };
-    return { ...m, x: limita(m.x + dx, 0, 100 - m.w), y: limita(m.y + dy, 0, 100 - m.h) };
+    if (modo === "tamanho")
+      return {
+        ...m,
+        w: limita(m.w + dx, 3, 100 - m.x),
+        h: limita(m.h + dy, 3, 100 - m.y),
+      };
+    return {
+      ...m,
+      x: limita(m.x + dx, 0, 100 - m.w),
+      y: limita(m.y + dy, 0, 100 - m.h),
+    };
   }
-  if (modo === "p1") return { ...m, x: limita(m.x + dx, 0, 100), y: limita(m.y + dy, 0, 100) };
+  if (modo === "p1")
+    return { ...m, x: limita(m.x + dx, 0, 100), y: limita(m.y + dy, 0, 100) };
   // Desenhar uma seta e arrastar a ponta dela a partir do ponto de origem.
   if (modo === "p2" || modo === "desenhar") {
-    return { ...m, x2: limita(m.x2 + dx, 0, 100), y2: limita(m.y2 + dy, 0, 100) };
+    return {
+      ...m,
+      x2: limita(m.x2 + dx, 0, 100),
+      y2: limita(m.y2 + dy, 0, 100),
+    };
   }
   // A seta inteira anda junto: o limite e o ponto que chega na borda primeiro.
   const lx = limita(dx, -Math.min(m.x, m.x2), 100 - Math.max(m.x, m.x2));
@@ -761,11 +995,20 @@ export function moverMarcacao(m: Marcacao, modo: ModoArraste, dx: number, dy: nu
 
 // seta: null entra aqui tambem para o rascunho antigo reviver com o campo. Na
 // marcacao do tipo seta ele sobra, e o zod o descarta na validacao.
-export const MARCACAO_PADRAO = { texto: "", cor: "vermelho", tamanho: "m", seta: null } as const;
+export const MARCACAO_PADRAO = {
+  texto: "",
+  cor: "vermelho",
+  tamanho: "m",
+  seta: null,
+} as const;
 
 // Nasce sem tamanho no ponto onde a pessoa comecou a arrastar: quem escolhe
 // onde e quao grande e ela, nao o sistema.
-export function marcacaoEm(tipo: Marcacao["tipo"], x: number, y: number): Marcacao {
+export function marcacaoEm(
+  tipo: Marcacao["tipo"],
+  x: number,
+  y: number,
+): Marcacao {
   return tipo === "quadrado"
     ? { tipo, ...MARCACAO_PADRAO, x, y, w: 0, h: 0 }
     : { tipo, ...MARCACAO_PADRAO, x, y, x2: x, y2: y };
@@ -777,7 +1020,10 @@ export function marcacaoEm(tipo: Marcacao["tipo"], x: number, y: number): Marcac
 // retangulo, que e a mesma conta de "qual ponto deste retangulo esta mais
 // perto daquele". Sair sempre do centro deixaria o traco cruzando a propria
 // anotacao, que e o que se quer evitar.
-export function saidaDaSeta(q: { x: number; y: number; w: number; h: number }, alvo: { x: number; y: number }) {
+export function saidaDaSeta(
+  q: { x: number; y: number; w: number; h: number },
+  alvo: { x: number; y: number },
+) {
   // min/max e nao x..x+w: a largura e negativa quando o quadrado foi
   // arrastado da direita para a esquerda.
   const presa = (valor: number, a: number, b: number) =>
@@ -794,15 +1040,17 @@ export function marcacaoDegenerada(m: Marcacao): boolean {
 
 // As abas da ficha, na ordem da planilha. Esta lista alimenta o seletor de
 // abas e o dialogo de impressao: aba nova entra aqui, nao nos componentes.
+// A ordem vale para a tela e para o papel: os blocos de ficha-prototipo.tsx
+// saem na mesma sequencia, e o portao abas confere que as duas nao se soltem.
 export const ABAS_FICHA = [
   { id: "prototipo", nome: "Ficha Protótipo" },
   { id: "pre-custo", nome: "Pré Custo" },
   { id: "tecnica", nome: "Ficha Técnica" },
+  { id: "operacional", nome: "Ficha Operacional" },
   { id: "descritivo-molde", nome: "Descritivo do Molde" },
+  { id: "imagens", nome: "Imagens" },
   { id: "medidas", nome: "Medidas" },
   { id: "medidas-molde", nome: "Medidas do Molde" },
-  { id: "operacional", nome: "Ficha Operacional" },
-  { id: "imagens", nome: "Imagens" },
 ] as const;
 export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
 
@@ -871,7 +1119,9 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
       // Listado sem preco e o meio do caminho de verdade deste trabalho: os
       // materiais entram todos de uma vez e as cotacoes chegam uma a uma.
       if (f.materiasPrimas.length === 0) return "vazia";
-      return f.materiasPrimas.every((m) => m.quantidade > 0 && m.valor > 0) ? "completa" : "parcial";
+      return f.materiasPrimas.every((m) => m.quantidade > 0 && m.valor > 0)
+        ? "completa"
+        : "parcial";
     case "tecnica":
       if (!tecnicaTocada(f)) return "vazia";
       // Codigo e quantidade sao o que a compra usa; a agulha, o que o posto
@@ -898,17 +1148,21 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
       // A grade vazia nao fecha a aba — sem tamanho nenhum, "medida em todos
       // os tamanhos" seria verdade sem haver uma medida sequer.
       if (f.medidas.length === 0) return "vazia";
-      return f.grade.length > 0 && f.medidas.every((m) => f.grade.every((t) => (m.valores[t] ?? 0) > 0))
+      return f.grade.length > 0 &&
+        f.medidas.every((m) => f.grade.every((t) => (m.valores[t] ?? 0) > 0))
         ? "completa"
         : "parcial";
     case "medidas-molde": {
       // So a peca pronta tem molde: as outras tres tabelas sao medida de corte
       // e de franzido, que nao existem como parte do molde.
       const partes = f.medidas.filter((m) => m.grupo === "pronta");
-      if (partes.length === 0 || partes.every((m) => m.moldeCm === null)) return "vazia";
+      if (partes.length === 0 || partes.every((m) => m.moldeCm === null))
+        return "vazia";
       // Piloto e derivado da aba Medidas: sem ele a diferenca nao fecha, e e
       // a diferenca que diz se o molde precisa de correcao.
-      return partes.every((m) => diferencaDoMolde(m, f.tamanhoPiloto) !== null) ? "completa" : "parcial";
+      return partes.every((m) => diferencaDoMolde(m, f.tamanhoPiloto) !== null)
+        ? "completa"
+        : "parcial";
     }
     case "operacional":
       // Maquina e o que falta com mais frequencia: a operacao vem da cabeca de
@@ -917,13 +1171,17 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
       // Informacao fica de fora: 8 dos 27 passos da planilha nao tem uma, e
       // exigi-la deixaria a aba amarela para sempre.
       if (f.passos.length === 0) return "vazia";
-      return f.passos.every((p) => p.operacao !== "" && p.maquina !== "") ? "completa" : "parcial";
+      return f.passos.every((p) => p.operacao !== "" && p.maquina !== "")
+        ? "completa"
+        : "parcial";
     case "imagens":
       // Legenda e arquivo: foto sem legenda nao diz de que parte da peca
       // fala, e legenda sem foto e so uma promessa. Marcacao fica de fora —
       // ha foto que se explica sozinha.
       if (f.imagens.length === 0) return "vazia";
-      return f.imagens.every((i) => i.titulo !== "" && i.imagem !== null) ? "completa" : "parcial";
+      return f.imagens.every((i) => i.titulo !== "" && i.imagem !== null)
+        ? "completa"
+        : "parcial";
   }
 }
 
@@ -953,7 +1211,10 @@ export function preCustoTotal(materias: readonly MateriaPrima[]): number {
 // terceiro numero livre para discordar da coluna de onde a costureira o le —
 // a mesma regra do total do pre-custo.
 // Zero conta como em branco: medida de 0 cm nao existe, e o campo nasce assim.
-export function medidaDoPiloto(m: MedidaPeca, tamanhoPiloto: string): number | null {
+export function medidaDoPiloto(
+  m: MedidaPeca,
+  tamanhoPiloto: string,
+): number | null {
   const v = m.valores[tamanhoPiloto];
   return v === undefined || v === 0 ? null : v;
 }
@@ -968,13 +1229,18 @@ export function medidaDoPiloto(m: MedidaPeca, tamanhoPiloto: string): number | n
 // Arredonda para as duas casas que a folha mostra: 18 - 18,2 em ponto
 // flutuante nao da -0,2 exato, e uma subtracao que mostra "0 cm" nao pode sair
 // pintada de vermelho por causa de um residuo de 1e-15.
-export function sinalDaDiferenca(cm: number | null): "negativa" | "zero" | "positiva" {
+export function sinalDaDiferenca(
+  cm: number | null,
+): "negativa" | "zero" | "positiva" {
   if (cm === null) return "zero";
   const n = Math.round(cm * 100) / 100;
   return n < 0 ? "negativa" : n > 0 ? "positiva" : "zero";
 }
 
-export function diferencaDoMolde(m: MedidaPeca, tamanhoPiloto: string): number | null {
+export function diferencaDoMolde(
+  m: MedidaPeca,
+  tamanhoPiloto: string,
+): number | null {
   const piloto = medidaDoPiloto(m, tamanhoPiloto);
   if (piloto === null || m.moldeCm === null) return null;
   return piloto - m.moldeCm;
