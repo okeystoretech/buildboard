@@ -3,6 +3,8 @@
 // lista de vistas e a validacao de uma linha — para o portao
 // scripts/checks/catalogo.ts exercitar sem banco nem navegador.
 
+import { normalizar } from "@/lib/busca";
+
 /** Qual tabela do banco guarda a vista. */
 export type TabelaCatalogo =
   | "operacao"
@@ -223,6 +225,35 @@ export type LinhaCatalogo = {
   readonly id: string;
   readonly valores: Readonly<Record<string, string>>;
 };
+
+// No maximo tres sugestoes, como pedido: a lista existe para poupar
+// digitacao, e mais que isso custa mais leitura do que digitar a operacao.
+export const SUGESTOES_OPERACAO = 3;
+
+/**
+ * As operacoes do catalogo que combinam com o que ja foi digitado.
+ *
+ * Sem acento e sem caixa, como a busca da casa. Nome repetido entra uma vez
+ * so: o catalogo traz a mesma operacao em sequencias diferentes, e duas
+ * sugestoes identicas na lista nao dao escolha nenhuma a quem digita.
+ */
+export function sugerirOperacoes(
+  linhas: readonly LinhaCatalogo[],
+  termo: string,
+): readonly LinhaCatalogo[] {
+  const t = normalizar(termo);
+  if (t === "") return [];
+  const vistas = new Set<string>();
+  const achadas: LinhaCatalogo[] = [];
+  for (const l of linhas) {
+    const nome = normalizar(l.valores.operacao ?? "");
+    if (nome === "" || !nome.includes(t) || vistas.has(nome)) continue;
+    vistas.add(nome);
+    achadas.push(l);
+    if (achadas.length === SUGESTOES_OPERACAO) break;
+  }
+  return achadas;
+}
 
 /**
  * Confere e apara uma linha que chegou do navegador.

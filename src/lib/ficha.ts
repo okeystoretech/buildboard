@@ -793,7 +793,14 @@ export function interpretarGrade(texto: string): string[] {
 // Numero em pt-BR entra com virgula — metragem, quantidade, preco. Sem isto,
 // "1,44" vira NaN e o consumo do lote sai zerado.
 export function interpretarDecimal(texto: string): number {
-  const n = Number(texto.trim().replace(",", "."));
+  // Le de volta o que a propria folha escreveu no campo: ao sair do campo o
+  // valor volta com unidade ("R$ 8,00", "17,5 cm"), e sem tirar a unidade a
+  // proxima leitura zeraria o que ja estava certo.
+  const limpo = texto.replace(/[^\d,.-]/g, "");
+  // Com virgula, o ponto e separador de milhar: "1.079,90" e mil e setenta e
+  // nove reais e noventa. Sem virgula, o ponto e a propria casa decimal.
+  const normal = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo;
+  const n = Number(normal);
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 

@@ -51,6 +51,18 @@ export function FolhaPreCusto({
       },
     }));
 
+  // Ao sair do campo o valor volta escrito do jeito da casa: "8" vira
+  // "R$ 8,00". Durante a digitacao, nao — formatar a cada tecla tiraria a
+  // virgula da mao de quem digita. Campo em branco fica em branco: a folha
+  // impressa diz "sem resposta", nao "R$ 0,00".
+  // shortcut: ao voltar ao campo a unidade continua la ("R$ 8,00"), e quem
+  // edita no meio do texto convive com ela — interpretarDecimal le de volta
+  // certo. Limpar no foco quando alguem reclamar de editar com o "R$" na
+  // frente.
+  const escreverEmReais = (i: number, valor: number) => () => {
+    if (texto(`materia${i}.valor`).trim() !== "") mudarNumero(i, "valor", formatarReais(valor));
+  };
+
   const adicionar = () =>
     atualizar((a) => ({
       ...a,
@@ -148,9 +160,10 @@ export function FolhaPreCusto({
                         type="text"
                         inputMode="decimal"
                         value={texto(`materia${i}.valor`)}
-                        placeholder="8,00"
+                        placeholder="R$ 8,00"
                         aria-label={`Valor unitário da linha ${i + 1}, em reais`}
                         onChange={(e) => mudarNumero(i, "valor", e.target.value)}
+                        onBlur={escreverEmReais(i, materia.valor)}
                         className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
                       />
                     </td>

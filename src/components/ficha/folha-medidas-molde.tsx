@@ -118,9 +118,16 @@ export function FolhaMedidasMolde({
                         type="text"
                         inputMode="decimal"
                         value={texto(`medida${i}.molde`)}
-                        placeholder="18,2"
+                        placeholder="18,2 cm"
                         aria-label={`Medida no molde de ${medida.nome === "" ? `linha ${i + 1}` : medida.nome}, em centímetros`}
                         onChange={(e) => mudarMolde(i, e.target.value)}
+                        onBlur={() => {
+                          // Mesma regra da aba Medidas: a unidade volta no
+                          // campo ao sair dele, e campo em branco fica branco.
+                          if (texto(`medida${i}.molde`).trim() !== "" && medida.moldeCm !== null) {
+                            mudarMolde(i, formatarCm(medida.moldeCm));
+                          }
+                        }}
                         className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
                       />
                     </td>

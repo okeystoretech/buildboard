@@ -11,6 +11,7 @@ import {
   type GrupoMedida,
   type MedidaPeca,
 } from "@/lib/ficha";
+import { formatarCm } from "@/lib/format";
 import { type Rascunho, textosSemMedida } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,20 @@ export function FolhaMedidas({
         medidas: a.ficha.medidas.map((m, j) => (j === i ? muda(m, interpretarDecimal(valor)) : m)),
       },
     }));
+
+  // Ao sair do campo a medida volta escrita com a unidade: "18" vira "18 cm".
+  // So no blur, e so com valor: formatar a cada tecla tiraria a virgula da mao
+  // de quem digita, e campo em branco continua em branco — e o "X" da planilha.
+  const escreverEmCm = (
+    i: number,
+    chave: string,
+    cm: number | null | undefined,
+    muda: (m: MedidaPeca, cm: number) => MedidaPeca,
+  ) => () => {
+    if (texto(`medida${i}.${chave}`).trim() !== "" && cm !== null && cm !== undefined && cm > 0) {
+      mudarNumero(i, chave, formatarCm(cm), muda);
+    }
+  };
 
   const adicionar = (grupo: GrupoMedida) =>
     atualizar((a) => ({ ...a, ficha: { ...a.ficha, medidas: [...a.ficha.medidas, { ...medidaVazia(), grupo }] } }));
@@ -177,7 +192,7 @@ export function FolhaMedidas({
                               type="text"
                               inputMode="decimal"
                               value={texto(`medida${i}.tolerancia`)}
-                              placeholder="0,5"
+                              placeholder="0,5 cm"
                               aria-label={`Tolerância da linha ${i + 1}, em centímetros`}
                               onChange={(e) =>
                                 mudarNumero(i, "tolerancia", e.target.value, (m, cm) => ({
@@ -185,6 +200,10 @@ export function FolhaMedidas({
                                   toleranciaCm: cm === 0 ? null : cm,
                                 }))
                               }
+                              onBlur={escreverEmCm(i, "tolerancia", medida.toleranciaCm, (m, cm) => ({
+                                ...m,
+                                toleranciaCm: cm === 0 ? null : cm,
+                              }))}
                               className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
                             />
                           </td>
@@ -195,7 +214,7 @@ export function FolhaMedidas({
                               type="text"
                               inputMode="decimal"
                               value={texto(`medida${i}.tam.${tamanho}`)}
-                              placeholder="18"
+                              placeholder="18 cm"
                               aria-label={`Medida da linha ${i + 1} no tamanho ${tamanho}, em centímetros`}
                               onChange={(e) =>
                                 mudarNumero(i, `tam.${tamanho}`, e.target.value, (m, cm) => ({
@@ -203,6 +222,10 @@ export function FolhaMedidas({
                                   valores: { ...m.valores, [tamanho]: cm },
                                 }))
                               }
+                              onBlur={escreverEmCm(i, `tam.${tamanho}`, medida.valores[tamanho], (m, cm) => ({
+                                ...m,
+                                valores: { ...m.valores, [tamanho]: cm },
+                              }))}
                               className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
                             />
                           </td>

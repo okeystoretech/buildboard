@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { CabecalhoFolha, CampoArea, ENTRADA, Faixa, VALOR } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
+import { carregarCatalogo } from "@/lib/acoes-catalogo";
+import { normalizar } from "@/lib/busca";
+import { sugerirOperacoes, type LinhaCatalogo } from "@/lib/catalogo";
 import { moverPasso, PASSO_VAZIO, type PassoOperacional } from "@/lib/ficha";
 import { type Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
@@ -31,6 +35,37 @@ export function FolhaOperacional({
 
   const mover = (de: number, para: number) =>
     mudarFicha((ficha) => ({ ...ficha, passos: moverPasso(ficha.passos, de, para) }));
+
+  // As operacoes da casa, para sugerir enquanto se digita. Chegam no primeiro
+  // foco e nao na abertura da ficha: quem nao mexe nesta aba nao paga a
+  // leitura, que e a mesma regra da gaveta do catalogo. Se a leitura falhar, a
+  // lista fica vazia e o campo continua sendo texto livre — sugestao e atalho,
+  // nao porta de entrada.
+  const [operacoes, setOperacoes] = useState<readonly LinhaCatalogo[]>([]);
+  const [pedido, setPedido] = useState(false);
+  const pedirOperacoes = () => {
+    if (pedido) return;
+    setPedido(true);
+    void carregarCatalogo("operacional").then(setOperacoes, () => setOperacoes([]));
+  };
+
+  // Escolher uma sugestao preenche a linha inteira — operacao, maquina e
+  // instrucao —, que e o que o catalogo sabe do passo. Com <datalist> escolher
+  // e digitar chegam pelo mesmo evento, entao digitar o nome exato de uma
+  // operacao do catalogo preenche igual: e o mesmo pedido, pelo teclado.
+  const escolherOperacao = (i: number, valor: string) => {
+    const achada = operacoes.find((l) => normalizar(l.valores.operacao ?? "") === normalizar(valor));
+    mudarPasso(i, (p) =>
+      achada === undefined
+        ? { ...p, operacao: valor }
+        : {
+            ...p,
+            operacao: achada.valores.operacao ?? valor,
+            maquina: achada.valores.maquina ?? p.maquina,
+            informacao: achada.valores.informacao ?? p.informacao,
+          },
+    );
+  };
 
   return (
     <>
@@ -121,9 +156,19 @@ export function FolhaOperacional({
                         value={passo.operacao}
                         placeholder="Fechar laterais, interna e externa"
                         aria-label={`Operação do passo ${i + 1}`}
-                        onChange={(e) => mudarPasso(i, (p) => ({ ...p, operacao: e.target.value }))}
+                        list={`operacoes-${i}`}
+                        onFocus={pedirOperacoes}
+                        onChange={(e) => escolherOperacao(i, e.target.value)}
                         className={cn(ENTRADA, VALOR)}
                       />
+                      {/* <datalist> e do navegador: traz teclado, leitor de
+                          tela e o teclado do celular sem CSS nenhum. O limite
+                          de tres vem da lista que mandamos, nao do navegador. */}
+                      <datalist id={`operacoes-${i}`}>
+                        {sugerirOperacoes(operacoes, passo.operacao).map((l) => (
+                          <option key={l.id} value={l.valores.operacao} />
+                        ))}
+                      </datalist>
                     </td>
                     <td className={CELULA}>
                       <input

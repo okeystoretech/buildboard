@@ -13,6 +13,8 @@ import {
   camposDaTabela,
   formatarValor,
   LIMITE_TEXTO,
+  SUGESTOES_OPERACAO,
+  sugerirOperacoes,
   VISTAS_CATALOGO,
   validarLinha,
   vistaPorId,
@@ -73,10 +75,25 @@ for (const [tabela, vistas] of porTabela) {
 // preenchimento e nao disputa id com as oito folhas.
 if (ABAS_FICHA.length !== 8) falhas.push(`a ficha deixou de ter 8 folhas (${ABAS_FICHA.length}): o catalogo virou aba?`);
 for (const folha of readdirSync("src/components/ficha").filter((f) => f.startsWith("folha-"))) {
-  // O catalogo e consulta, nao conteudo da ficha: dentro de uma folha ele
-  // entraria no papel e no calculo de preenchimento da aba.
-  if (/GavetaCatalogo|catalogo-db|acoes-catalogo/.test(ler(`src/components/ficha/${folha}`))) {
+  const fonte = ler(`src/components/ficha/${folha}`);
+  // O catalogo e consulta, nao conteudo da ficha: a gaveta, a tabela e o banco
+  // dentro de uma folha poriam o catalogo no papel e no calculo de
+  // preenchimento da aba.
+  if (/GavetaCatalogo|TabelaCatalogo|catalogo-db/.test(fonte)) {
     falhas.push(`${folha} puxa o catalogo: ele entraria na impressao da ficha`);
+  }
+  // A excecao e a sugestao de operacao: a Ficha Operacional le o catalogo para
+  // sugerir enquanto se digita, e o que a sugestao escreve e campo da ficha,
+  // nao linha do catalogo. Vale so por <datalist>, que o navegador nao desenha
+  // e a impressora nao ve — uma lista visivel voltaria a ser catalogo na folha.
+  if (/acoes-catalogo/.test(fonte)) {
+    if (folha !== "folha-operacional.tsx") {
+      falhas.push(`${folha} le o catalogo: so a Ficha Operacional sugere operacao`);
+    } else if (!/<datalist id=/.test(fonte)) {
+      falhas.push("folha-operacional.tsx le o catalogo fora de um <datalist>: a sugestao viraria conteudo da folha");
+    } else if (/salvarLinhaCatalogo|apagarLinhaCatalogo/.test(fonte)) {
+      falhas.push("folha-operacional.tsx grava no catalogo: a folha consulta, quem edita e a gaveta");
+    }
   }
 }
 const gaveta = ler("src/components/ficha/gaveta-catalogo.tsx");
@@ -191,6 +208,26 @@ for (const [chave, tabela] of Object.entries(CHAVES)) {
     }
   }
 }
+
+// A Ficha Operacional sugere operacoes do catalogo enquanto se digita. Sao no
+// maximo tres, por pedido: a lista poupa digitacao, e longa custa mais leitura
+// do que digitar. Sem termo nao ha sugestao — a lista inteira nao e sugestao,
+// e o catalogo repete a mesma operacao em sequencias diferentes.
+const catalogoFalso = [
+  { id: "1", valores: { operacao: "FECHAR OMBRO", maquina: "OVERLOQUE", informacao: "com fita" } },
+  { id: "2", valores: { operacao: "FECHAR LATERAL", maquina: "OVERLOQUE", informacao: "" } },
+  { id: "3", valores: { operacao: "fechar gancho", maquina: "RETA", informacao: "" } },
+  { id: "4", valores: { operacao: "FECHAR BAINHA", maquina: "GALONEIRA", informacao: "" } },
+  { id: "5", valores: { operacao: "FECHAR OMBRO", maquina: "RETA", informacao: "outra sequencia" } },
+  { id: "6", valores: { operacao: "PREGAR ZÍPER", maquina: "RETA", informacao: "" } },
+];
+const nomes = (termo: string) => sugerirOperacoes(catalogoFalso, termo).map((l) => l.valores.operacao);
+if (SUGESTOES_OPERACAO !== 3) falhas.push(`SUGESTOES_OPERACAO e ${SUGESTOES_OPERACAO}: o pedido eram 3`);
+if (nomes("fechar").length !== 3) falhas.push(`"fechar" devia dar 3 sugestoes, deu ${nomes("fechar").length}`);
+if (nomes("").length !== 0) falhas.push("campo vazio nao devia sugerir nada");
+if (nomes("ziper")[0] !== "PREGAR ZÍPER") falhas.push(`busca sem acento falhou: ${JSON.stringify(nomes("ziper"))}`);
+if (nomes("fechar o").length !== 1) falhas.push(`"FECHAR OMBRO" repetido devia entrar uma vez: ${JSON.stringify(nomes("fechar o"))}`);
+if (nomes("nao existe").length !== 0) falhas.push("termo sem par nao devia sugerir nada");
 
 async function main() {
   // Uma rodada que morreu no meio deixa linha marcada no catalogo de verdade:

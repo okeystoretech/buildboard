@@ -269,18 +269,6 @@ export function FolhaDescritivo({
 
         <section className="flex flex-col border border-outline-variant">
           <Faixa>Desenho do molde</Faixa>
-          <div className="flex-1 border-t border-outline-variant print:grid print:min-h-0">
-            {/* Sem aoMudarMarcacoes: o quadrado e a seta livres do croqui nao
-                servem aqui. O que esta folha anota sao as chamadas, que sao as
-                proprias partes — o envio da imagem e o mesmo. */}
-            <Croqui
-              croqui={f.molde}
-              rotulo="desenho do molde"
-              aoTrocarImagem={(c) => mudar("molde", c)}
-              chamadas={chamadas}
-              aoClicarNaImagem={f.molde === null ? undefined : clicar}
-            />
-          </div>
           <div className="nao-imprime flex flex-wrap items-center gap-gutter-sm border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
             <Button
               variant={colocando ? "primary" : "secondary"}
@@ -326,6 +314,18 @@ export function FolhaDescritivo({
                         ? "Clique numa chamada para escolhê-la. Ctrl+Z desfaz."
                         : `Chamada ${selecionada.numero} selecionada.`}
             </p>
+          </div>
+          <div className="flex-1 border-t border-outline-variant print:grid print:min-h-0">
+            {/* Sem aoMudarMarcacoes: o quadrado e a seta livres do croqui nao
+                servem aqui. O que esta folha anota sao as chamadas, que sao as
+                proprias partes — o envio da imagem e o mesmo. */}
+            <Croqui
+              croqui={f.molde}
+              rotulo="desenho do molde"
+              aoTrocarImagem={(c) => mudar("molde", c)}
+              chamadas={chamadas}
+              aoClicarNaImagem={f.molde === null ? undefined : clicar}
+            />
           </div>
         </section>
       </div>

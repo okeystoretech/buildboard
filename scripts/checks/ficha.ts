@@ -105,6 +105,14 @@ if (interpretarDecimal(" 0,3 ") !== 0.3) falhas.push(`metros com espaco: ${inter
 if (interpretarDecimal("abc") !== 0) falhas.push("metros invalido devia dar 0");
 if (interpretarDecimal("-2") !== 0) falhas.push("metragem negativa devia dar 0");
 
+// O campo devolve o valor escrito do jeito da casa quando perde o foco, e e
+// esse texto que volta a ser lido na proxima tecla: sem tirar a unidade, uma
+// segunda edicao zeraria o valor que ja estava certo.
+if (interpretarDecimal("R$ 8,00") !== 8) falhas.push(`reais de volta: ${interpretarDecimal("R$ 8,00")}`);
+if (interpretarDecimal("R$ 1.079,90") !== 1079.9) falhas.push(`milhar em reais: ${interpretarDecimal("R$ 1.079,90")}`);
+if (interpretarDecimal("17,5 cm") !== 17.5) falhas.push(`centimetros de volta: ${interpretarDecimal("17,5 cm")}`);
+if (interpretarDecimal("") !== 0) falhas.push("campo em branco devia dar 0");
+
 // A marca nao e mais segmento de rota (a pasta e), mas continua sendo a chave
 // da cor da ficha e o nome que sai impresso: slug duplicado ou com caractere
 // que a URL escaparia continua sendo defeito de cadastro.
