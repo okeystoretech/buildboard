@@ -74,6 +74,23 @@ if (/await\s+sessao/.test(layout)) {
 }
 if (!layout.includes("ProvedorSessao")) falhas.push("o layout do app nao entrega a sessao para a tela");
 
+// 2b. Tela que oferece exclusao pergunta quem pode excluir. O servidor recusa
+// de qualquer jeito; o que isto evita e oferecer um caminho que termina em
+// erro — foi assim que a gaveta do catalogo apareceu oferecendo "Excluir
+// linha" para o perfil User.
+function componentes(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? componentes(join(dir, e.name)) : e.name.endsWith(".tsx") ? [join(dir, e.name)] : [],
+  );
+}
+for (const caminho of componentes("src/components")) {
+  const fonte = ler(caminho);
+  const oferece = /aria-label="Excluir|>\s*Excluir|"Excluir"/.test(fonte);
+  if (oferece && !fonte.includes("podeExcluir")) {
+    falhas.push(`${caminho} oferece excluir sem perguntar podeExcluir: o perfil User veria o botao`);
+  }
+}
+
 // 3. O croqui e o desenho da peca do cliente: a rota que o entrega byte a
 // byte nao pode servir quem nao entrou.
 const rota = ler("src/app/croqui/[arquivo]/route.ts");
@@ -166,7 +183,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao e toda que apaga exigindo exclusao, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
+    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao e toda que apaga exigindo exclusao, nenhuma tela oferecendo excluir a quem nao exclui, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
   );
   process.exit(0);
 }

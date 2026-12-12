@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/field";
 import { LIMITE_TEXTO, type LinhaCatalogo, type VistaCatalogo } from "@/lib/catalogo";
 import { apagarLinhaCatalogo, salvarLinhaCatalogo } from "@/lib/acoes-catalogo";
 import { cn } from "@/lib/utils";
+import { useSessao } from "@/components/shell/contexto-sessao";
 
 const LARGURA = { p: "w-24", m: "w-40", g: "min-w-56" } as const;
 
@@ -23,6 +24,7 @@ export function TabelaCatalogo({
   linhas: readonly LinhaCatalogo[];
   aoMudar: () => void;
 }) {
+  const { podeExcluir } = useSessao();
   const [editando, setEditando] = useState<string | null>(null);
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [erros, setErros] = useState<string[]>([]);
@@ -119,15 +121,20 @@ export function TabelaCatalogo({
         <Button variant="icon" size="icon" aria-label="Editar linha" onClick={() => comecar(id, valores)}>
           <Pencil className="size-[18px]" aria-hidden />
         </Button>
-        <Button
-          variant="icon"
-          size="icon"
-          aria-label="Excluir linha"
-          className="text-error"
-          onClick={() => setAExcluir(id)}
-        >
-          <Trash2 className="size-[18px]" aria-hidden />
-        </Button>
+        {/* Quem nao exclui nao recebe o botao: a Server Action recusa de
+            qualquer jeito, e oferecer o caminho so entrega um erro no fim.
+            Editar fica, que os tres perfis editam. */}
+        {!podeExcluir ? null : (
+          <Button
+            variant="icon"
+            size="icon"
+            aria-label="Excluir linha"
+            className="text-error"
+            onClick={() => setAExcluir(id)}
+          >
+            <Trash2 className="size-[18px]" aria-hidden />
+          </Button>
+        )}
       </>
     );
   };
