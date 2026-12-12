@@ -15,7 +15,7 @@ import {
   interpretarGrade,
   interpretarDecimal,
   TECIDOS_POR_FOLHA,
-  tecidosEmFolhas,
+  emFolhas,
   tecidoVazio,
   tituloAlteracao,
   type FichaTecnica,
@@ -179,7 +179,7 @@ export function FolhaPrototipo({
       {/* Uma secao de Base por folha: do terceiro tecido em diante a folha
           seguinte leva o resto, em vez de a ficha inteira encolher para
           caber tudo numa pagina so. */}
-      {tecidosEmFolhas(f.tecidos).map((daFolha, nf, folhas) => (
+      {emFolhas(f.tecidos).map((daFolha, nf, folhas) => (
         <section key={nf} className={cn("border border-outline-variant", nf > 0 && "print:break-before-page")}>
           <Faixa>{nf === 0 ? "Base" : `Base · folha ${nf + 1}`}</Faixa>
           {/* Duas colunas so quando ha dois tecidos na folha. Com um, a celula

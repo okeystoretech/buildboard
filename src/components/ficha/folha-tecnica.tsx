@@ -15,8 +15,10 @@ import { Button } from "@/components/ui/button";
 import {
   acabamentoVazio,
   AGULHA_VAZIA,
+  AVIAMENTOS_POR_FOLHA,
   AVIAMENTO_VAZIO,
   CALCADORES,
+  emFolhas,
   GABARITOS,
   NOME_ACABAMENTO,
   TIPOS_ACABAMENTO,
@@ -114,6 +116,144 @@ function ListaMarcavel<T extends string>({
   );
 }
 
+// A tabela de aviamentos, de uma folha. E a unica lista da Ficha Tecnica que
+// cresce sem limite, entao e a unica que precisa saber em que folha esta: o
+// indice do estado vem de `inicio`, nao da posicao dentro do pedaco.
+function SecaoAviamentos({
+  titulo,
+  linhas,
+  inicio,
+  ultima,
+  mudarFicha,
+}: {
+  titulo: string;
+  linhas: readonly Aviamento[];
+  inicio: number;
+  ultima: boolean;
+  mudarFicha: (muda: (atual: FichaTecnica) => FichaTecnica) => void;
+}) {
+  const mudarAviamento = (i: number, muda: (a: Aviamento) => Aviamento) =>
+    mudarFicha((ficha) => ({ ...ficha, aviamentos: ficha.aviamentos.map((a, j) => (j === i ? muda(a) : a)) }));
+
+  return (
+<section className="flex flex-col border border-outline-variant">
+        <Faixa>{titulo}</Faixa>
+        {linhas.length === 0 ? (
+          <p className="nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+            Nenhum aviamento. Use “Aviamento” para criar o primeiro.
+          </p>
+        ) : (
+          <table className="w-full border-collapse">
+            <caption className="sr-only">
+              Aviamentos da peça: tamanho, código do fornecedor e quantidade por peça
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" className={TITULO}>
+                  Aviamento
+                </th>
+                <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
+                  Tamanho
+                </th>
+                <th scope="col" className={cn(TITULO, "w-[5rem]")}>
+                  Código
+                </th>
+                <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
+                  Quantidade
+                </th>
+                <th scope="col" className="nao-imprime w-10 border border-outline-variant bg-surface-container">
+                  <span className="sr-only">Remover</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {linhas.map((av, k) => {
+            const i = inicio + k;
+            return (
+                <tr key={i} className="print:break-inside-avoid">
+                  <td className={CELULA}>
+                    <input
+                      type="text"
+                      value={av.nome}
+                      placeholder="Zíper Comum"
+                      aria-label={`Aviamento ${i + 1}`}
+                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, nome: e.target.value }))}
+                      className={cn(ENTRADA, VALOR)}
+                    />
+                  </td>
+                  <td className={CELULA}>
+                    {/* "x" na planilha quer dizer tamanho unico, e "40x60" e
+                        a medida do saco: texto, nunca numero. */}
+                    <input
+                      type="text"
+                      value={av.tamanho}
+                      placeholder="x"
+                      aria-label={`Tamanho do aviamento ${i + 1}`}
+                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, tamanho: e.target.value }))}
+                      className={cn(ENTRADA, VALOR)}
+                    />
+                  </td>
+                  <td className={CELULA}>
+                    <input
+                      type="text"
+                      value={av.codigo}
+                      placeholder="574"
+                      inputMode="numeric"
+                      aria-label={`Código do aviamento ${i + 1}`}
+                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, codigo: e.target.value }))}
+                      className={cn(ENTRADA, VALOR, "tabular-nums")}
+                    />
+                  </td>
+                  <td className={CELULA}>
+                    <input
+                      type="text"
+                      value={av.quantidade}
+                      placeholder="1 und"
+                      aria-label={`Quantidade do aviamento ${i + 1}`}
+                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, quantidade: e.target.value }))}
+                      className={cn(ENTRADA, VALOR)}
+                    />
+                  </td>
+                  <td className="nao-imprime border border-outline-variant">
+                    <Button
+                      variant="icon"
+                      size="icon"
+                      className="w-8 h-8"
+                      onClick={() =>
+                        mudarFicha((ficha) => ({
+                          ...ficha,
+                          aviamentos: ficha.aviamentos.filter((_, j) => j !== i),
+                        }))
+                      }
+                      aria-label={`Remover o aviamento ${i + 1}${av.nome === "" ? "" : `, ${av.nome}`}`}
+                    >
+                      <X className="size-[16px]" aria-hidden />
+                    </Button>
+                  </td>
+                </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {ultima ? (
+      <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              mudarFicha((ficha) => ({ ...ficha, aviamentos: [...ficha.aviamentos, { ...AVIAMENTO_VAZIO }] }))
+            }
+          >
+            <Plus className="size-[18px]" aria-hidden />
+            Aviamento
+          </Button>
+        </div>
+        ) : null}
+      </section>
+  );
+}
+
 export function FolhaTecnica({
   rascunho,
   atualizar,
@@ -126,139 +266,45 @@ export function FolhaTecnica({
   const mudarFicha = (muda: (atual: FichaTecnica) => FichaTecnica) =>
     atualizar((a) => ({ ...a, ficha: muda(a.ficha) }));
 
-  const mudarAviamento = (i: number, muda: (a: Aviamento) => Aviamento) =>
-    mudarFicha((ficha) => ({ ...ficha, aviamentos: ficha.aviamentos.map((a, j) => (j === i ? muda(a) : a)) }));
-
   const mudarAgulha = (i: number, muda: (a: Agulha) => Agulha) =>
     mudarFicha((ficha) => ({ ...ficha, agulhas: ficha.agulhas.map((a, j) => (j === i ? muda(a) : a)) }));
 
   const mudarAcabamento = (i: number, muda: (a: Acabamento) => Acabamento) =>
     mudarFicha((ficha) => ({ ...ficha, acabamentos: ficha.acabamentos.map((a, j) => (j === i ? muda(a) : a)) }));
 
+  // Quatorze por folha, medido: o decimo quinto empurra a folha para 19,84cm
+  // dos 19,8cm e o que sobra cai numa pagina sem cabecalho. Os que passam vao
+  // para uma continuacao com cabecalho proprio, como a Base faz com o terceiro
+  // tecido — a faccao precisa saber de que peca e a folha que tem na mao.
+  const folhasDeAviamento = emFolhas(f.aviamentos, AVIAMENTOS_POR_FOLHA);
+  const [primeira = [], ...continuacoes] = folhasDeAviamento;
+
+  const cabecalho = (
+    <CabecalhoFolha
+      marca={f.marca}
+      aba="Ficha Técnica"
+      descricao={f.descricao}
+      referencia={f.referencia}
+      identificaNoPapel
+    />
+  );
+
   return (
     <>
-      <CabecalhoFolha
-        marca={f.marca}
-        aba="Ficha Técnica"
-        descricao={f.descricao}
-        referencia={f.referencia}
-        identificaNoPapel
-      />
+      {cabecalho}
 
       {/* Quatro das doze colunas da planilha a esquerda: as listas sao
           estreitas e o croqui e que precisa de largura. */}
       <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:gap-px">
         <div className="flex flex-col gap-gutter-md print:gap-px">
-          <section className="flex flex-col border border-outline-variant">
-            <Faixa>Aviamentos</Faixa>
-            {f.aviamentos.length === 0 ? (
-              <p className="nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
-                Nenhum aviamento. Use “Aviamento” para criar o primeiro.
-              </p>
-            ) : (
-              <table className="w-full border-collapse">
-                <caption className="sr-only">
-                  Aviamentos da peça: tamanho, código do fornecedor e quantidade por peça
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className={TITULO}>
-                      Aviamento
-                    </th>
-                    <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
-                      Tamanho
-                    </th>
-                    <th scope="col" className={cn(TITULO, "w-[5rem]")}>
-                      Código
-                    </th>
-                    <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
-                      Quantidade
-                    </th>
-                    <th scope="col" className="nao-imprime w-10 border border-outline-variant bg-surface-container">
-                      <span className="sr-only">Remover</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {f.aviamentos.map((av, i) => (
-                    <tr key={i} className="print:break-inside-avoid">
-                      <td className={CELULA}>
-                        <input
-                          type="text"
-                          value={av.nome}
-                          placeholder="Zíper Comum"
-                          aria-label={`Aviamento ${i + 1}`}
-                          onChange={(e) => mudarAviamento(i, (a) => ({ ...a, nome: e.target.value }))}
-                          className={cn(ENTRADA, VALOR)}
-                        />
-                      </td>
-                      <td className={CELULA}>
-                        {/* "x" na planilha quer dizer tamanho unico, e "40x60" e
-                            a medida do saco: texto, nunca numero. */}
-                        <input
-                          type="text"
-                          value={av.tamanho}
-                          placeholder="x"
-                          aria-label={`Tamanho do aviamento ${i + 1}`}
-                          onChange={(e) => mudarAviamento(i, (a) => ({ ...a, tamanho: e.target.value }))}
-                          className={cn(ENTRADA, VALOR)}
-                        />
-                      </td>
-                      <td className={CELULA}>
-                        <input
-                          type="text"
-                          value={av.codigo}
-                          placeholder="574"
-                          inputMode="numeric"
-                          aria-label={`Código do aviamento ${i + 1}`}
-                          onChange={(e) => mudarAviamento(i, (a) => ({ ...a, codigo: e.target.value }))}
-                          className={cn(ENTRADA, VALOR, "tabular-nums")}
-                        />
-                      </td>
-                      <td className={CELULA}>
-                        <input
-                          type="text"
-                          value={av.quantidade}
-                          placeholder="1 und"
-                          aria-label={`Quantidade do aviamento ${i + 1}`}
-                          onChange={(e) => mudarAviamento(i, (a) => ({ ...a, quantidade: e.target.value }))}
-                          className={cn(ENTRADA, VALOR)}
-                        />
-                      </td>
-                      <td className="nao-imprime border border-outline-variant">
-                        <Button
-                          variant="icon"
-                          size="icon"
-                          className="w-8 h-8"
-                          onClick={() =>
-                            mudarFicha((ficha) => ({
-                              ...ficha,
-                              aviamentos: ficha.aviamentos.filter((_, j) => j !== i),
-                            }))
-                          }
-                          aria-label={`Remover o aviamento ${i + 1}${av.nome === "" ? "" : `, ${av.nome}`}`}
-                        >
-                          <X className="size-[16px]" aria-hidden />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  mudarFicha((ficha) => ({ ...ficha, aviamentos: [...ficha.aviamentos, { ...AVIAMENTO_VAZIO }] }))
-                }
-              >
-                <Plus className="size-[18px]" aria-hidden />
-                Aviamento
-              </Button>
-            </div>
-          </section>
+          <SecaoAviamentos
+            titulo="Aviamentos"
+            linhas={primeira}
+            inicio={0}
+            ultima={continuacoes.length === 0}
+            mudarFicha={mudarFicha}
+          />
+
 
           <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
             <ListaMarcavel
@@ -302,80 +348,6 @@ export function FolhaTecnica({
             />
           </div>
 
-          <section className="flex flex-col border border-outline-variant">
-            <Faixa>Costura</Faixa>
-            {f.agulhas.length === 0 ? (
-              <p className="nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
-                Nenhuma máquina. Use “Máquina” para criar a primeira.
-              </p>
-            ) : (
-              <table className="w-full border-collapse">
-                <caption className="sr-only">Agulha de cada máquina usada na peça</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className={TITULO}>
-                      Máquina
-                    </th>
-                    <th scope="col" className={TITULO}>
-                      Nº da agulha
-                    </th>
-                    <th scope="col" className="nao-imprime w-10 border border-outline-variant bg-surface-container">
-                      <span className="sr-only">Remover</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {f.agulhas.map((ag, i) => (
-                    <tr key={i} className="print:break-inside-avoid">
-                      <td className={CELULA}>
-                        <input
-                          type="text"
-                          value={ag.maquina}
-                          placeholder="RETA"
-                          aria-label={`Máquina ${i + 1}`}
-                          onChange={(e) => mudarAgulha(i, (a) => ({ ...a, maquina: e.target.value }))}
-                          className={cn(ENTRADA, VALOR)}
-                        />
-                      </td>
-                      <td className={CELULA}>
-                        <input
-                          type="text"
-                          value={ag.agulha}
-                          placeholder="11 Ponta Bola"
-                          aria-label={`Agulha da máquina ${i + 1}`}
-                          onChange={(e) => mudarAgulha(i, (a) => ({ ...a, agulha: e.target.value }))}
-                          className={cn(ENTRADA, VALOR)}
-                        />
-                      </td>
-                      <td className="nao-imprime border border-outline-variant">
-                        <Button
-                          variant="icon"
-                          size="icon"
-                          className="w-8 h-8"
-                          onClick={() =>
-                            mudarFicha((ficha) => ({ ...ficha, agulhas: ficha.agulhas.filter((_, j) => j !== i) }))
-                          }
-                          aria-label={`Remover a máquina ${i + 1}${ag.maquina === "" ? "" : `, ${ag.maquina}`}`}
-                        >
-                          <X className="size-[16px]" aria-hidden />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => mudarFicha((ficha) => ({ ...ficha, agulhas: [...ficha.agulhas, { ...AGULHA_VAZIA }] }))}
-              >
-                <Plus className="size-[18px]" aria-hidden />
-                Máquina
-              </Button>
-            </div>
-          </section>
         </div>
 
         <div className="flex flex-col gap-gutter-md print:gap-px">
@@ -459,8 +431,85 @@ export function FolhaTecnica({
             )}
           </section>
 
-          {/* Linha, fio e ziper em tres blocos como na planilha: a peca sai com
-              uma cor de cada por cor de tecido, e quem compra le por tipo. */}
+          <section className="flex flex-col border border-outline-variant">
+            <Faixa>Costura</Faixa>
+            {f.agulhas.length === 0 ? (
+              <p className="nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+                Nenhuma máquina. Use “Máquina” para criar a primeira.
+              </p>
+            ) : (
+              <table className="w-full border-collapse">
+                <caption className="sr-only">Agulha de cada máquina usada na peça</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={TITULO}>
+                      Máquina
+                    </th>
+                    <th scope="col" className={TITULO}>
+                      Nº da agulha
+                    </th>
+                    <th scope="col" className="nao-imprime w-10 border border-outline-variant bg-surface-container">
+                      <span className="sr-only">Remover</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.agulhas.map((ag, i) => (
+                    <tr key={i} className="print:break-inside-avoid">
+                      <td className={CELULA}>
+                        <input
+                          type="text"
+                          value={ag.maquina}
+                          placeholder="RETA"
+                          aria-label={`Máquina ${i + 1}`}
+                          onChange={(e) => mudarAgulha(i, (a) => ({ ...a, maquina: e.target.value }))}
+                          className={cn(ENTRADA, VALOR)}
+                        />
+                      </td>
+                      <td className={CELULA}>
+                        <input
+                          type="text"
+                          value={ag.agulha}
+                          placeholder="11 Ponta Bola"
+                          aria-label={`Agulha da máquina ${i + 1}`}
+                          onChange={(e) => mudarAgulha(i, (a) => ({ ...a, agulha: e.target.value }))}
+                          className={cn(ENTRADA, VALOR)}
+                        />
+                      </td>
+                      <td className="nao-imprime border border-outline-variant">
+                        <Button
+                          variant="icon"
+                          size="icon"
+                          className="w-8 h-8"
+                          onClick={() =>
+                            mudarFicha((ficha) => ({ ...ficha, agulhas: ficha.agulhas.filter((_, j) => j !== i) }))
+                          }
+                          aria-label={`Remover a máquina ${i + 1}${ag.maquina === "" ? "" : `, ${ag.maquina}`}`}
+                        >
+                          <X className="size-[16px]" aria-hidden />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <div className="nao-imprime border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => mudarFicha((ficha) => ({ ...ficha, agulhas: [...ficha.agulhas, { ...AGULHA_VAZIA }] }))}
+              >
+                <Plus className="size-[18px]" aria-hidden />
+                Máquina
+              </Button>
+            </div>
+          </section>
+
+          {/* Linha, fio e ziper como na planilha: a peca sai com uma cor de cada
+              por cor de tecido, e quem compra le por tipo. Dois a dois no
+              papel — empilhados gastavam 5,6cm para dizer seis coisas. */}
+          <div className="flex flex-col gap-gutter-md print:grid print:grid-cols-3 print:gap-px">
           {TIPOS_ACABAMENTO.map((tipo) => {
             const doTipo = f.acabamentos.map((a, i) => ({ a, i })).filter(({ a }) => a.tipo === tipo);
             return (
@@ -560,8 +609,22 @@ export function FolhaTecnica({
               </section>
             );
           })}
+          </div>
         </div>
       </div>
+
+      {continuacoes.map((linhas, k) => (
+        <div key={k} className="flex flex-col gap-gutter-md print:gap-px print:break-before-page">
+          {cabecalho}
+          <SecaoAviamentos
+            titulo={`Aviamentos (continuação ${k + 2}/${folhasDeAviamento.length})`}
+            linhas={linhas}
+            inicio={(k + 1) * AVIAMENTOS_POR_FOLHA}
+            ultima={k === continuacoes.length - 1}
+            mudarFicha={mudarFicha}
+          />
+        </div>
+      ))}
     </>
   );
 }

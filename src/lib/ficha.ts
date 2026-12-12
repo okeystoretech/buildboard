@@ -913,15 +913,23 @@ export const medidaVazia = (): MedidaPeca => ({
 // inclusive para a ficha de dois tecidos, que e a maioria.
 export const TECIDOS_POR_FOLHA = 2;
 
-export function tecidosEmFolhas<T>(
-  tecidos: readonly T[],
+// Quatorze aviamentos por folha, medidos: com quinze a Ficha Tecnica passa de
+// 19,8cm e vaza para uma segunda pagina sem cabecalho — pagina que a faccao
+// recebe sem saber de que peca e. Do decimo quinto em diante eles vao para uma
+// continuacao propria, identificada, como a Base faz com o terceiro tecido.
+export const AVIAMENTOS_POR_FOLHA = 14;
+
+// Corta uma lista em folhas. Serve tecido e aviamento: a conta e a mesma, o
+// que muda e quantos cabem.
+export function emFolhas<T>(
+  itens: readonly T[],
   porFolha = TECIDOS_POR_FOLHA,
 ): readonly (readonly T[])[] {
   // Ficha sem tecido ainda precisa de uma folha, senao a secao Base some.
-  if (tecidos.length === 0) return [[]];
+  if (itens.length === 0) return [[]];
   const folhas: T[][] = [];
-  for (let i = 0; i < tecidos.length; i += porFolha)
-    folhas.push(tecidos.slice(i, i + porFolha));
+  for (let i = 0; i < itens.length; i += porFolha)
+    folhas.push(itens.slice(i, i + porFolha));
   return folhas;
 }
 

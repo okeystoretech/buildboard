@@ -3,7 +3,7 @@
 // ter: o desenho do sistema, cor de verdade no papel e uma pagina so.
 import { readdirSync } from "node:fs";
 import { ler } from "../ler";
-import { TECIDOS_POR_FOLHA } from "@/lib/ficha";
+import { AVIAMENTOS_POR_FOLHA, TECIDOS_POR_FOLHA } from "@/lib/ficha";
 
 const css = ler("src/app/globals.css");
 const falhas: string[] = [];
@@ -120,9 +120,27 @@ if (!/className="nao-imprime[^"]*"\s*>\s*\n\s*\{aba\} ·/.test(ficha)) {
 // Dois tecidos por folha: o terceiro vai para a proxima em vez de encolher a
 // ficha inteira. Sem a quebra, o terceiro bloco volta a espremer todo mundo.
 if (TECIDOS_POR_FOLHA !== 2) falhas.push(`TECIDOS_POR_FOLHA e ${TECIDOS_POR_FOLHA}: o combinado sao 2 tecidos por folha`);
-if (!ficha.includes("tecidosEmFolhas(f.tecidos)")) {
+if (!ficha.includes("emFolhas(f.tecidos)")) {
   falhas.push("a Base nao esta dividida em folhas: o terceiro tecido volta a espremer a ficha");
 }
+// Quatorze aviamentos por folha, medido no layout de impressao: com quinze a
+// Ficha Tecnica passa de 19,8cm e o que sobra cai numa pagina sem cabecalho —
+// folha que a faccao recebe sem saber de que peca e. A continuacao repete o
+// cabecalho e comeca em pagina propria, como a Base faz com o terceiro tecido.
+const tecnica = ler("src/components/ficha/folha-tecnica.tsx");
+if (AVIAMENTOS_POR_FOLHA !== 14) {
+  falhas.push(`AVIAMENTOS_POR_FOLHA e ${AVIAMENTOS_POR_FOLHA}: o medido na folha sao 14 por pagina`);
+}
+if (!tecnica.includes("emFolhas(f.aviamentos, AVIAMENTOS_POR_FOLHA)")) {
+  falhas.push("os aviamentos nao estao divididos em folhas: do decimo quinto em diante a Ficha Tecnica vaza");
+}
+if (!/continuacoes\.map\([\s\S]{0,400}print:break-before-page/.test(tecnica)) {
+  falhas.push("a continuacao dos aviamentos nao comeca em pagina propria");
+}
+if (!/print:break-before-page[\s\S]{0,120}\{cabecalho\}/.test(tecnica)) {
+  falhas.push("a continuacao dos aviamentos sai sem cabecalho: a pagina nao diz de que peca e");
+}
+
 // A grade da Base pinta o fundo para desenhar os fios de 1px, entao celula
 // vazia nao fica vazia: fica cinza. Com um tecido so na folha, meia pagina
 // sai como bloco cinza — e ficha nova nasce com um tecido, entao era toda

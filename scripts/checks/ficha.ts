@@ -22,7 +22,8 @@ import {
   RASCUNHO_VAZIO,
   pendencias,
   TECIDOS_POR_FOLHA,
-  tecidosEmFolhas,
+  AVIAMENTOS_POR_FOLHA,
+  emFolhas,
   tituloAlteracao,
 } from "@/lib/ficha";
 import { MARCAS, marcaPorSlug } from "@/lib/marcas";
@@ -234,12 +235,21 @@ if (altDoArquivo(".png") !== "Croqui anexado") falhas.push("altDoArquivo devia t
 
 // Tecidos em folhas de dois: o que sobra vai para a proxima folha, e nenhum
 // tecido pode sumir nem aparecer duas vezes no caminho.
-const folhasDe = (n: number) => tecidosEmFolhas(Array.from({ length: n }, (_, k) => k));
+const folhasDe = (n: number) => emFolhas(Array.from({ length: n }, (_, k) => k));
 const comoTexto = (v: unknown) => JSON.stringify(v);
 if (comoTexto(folhasDe(0)) !== comoTexto([[]])) falhas.push("ficha sem tecido perdeu a secao Base");
 if (comoTexto(folhasDe(2)) !== comoTexto([[0, 1]])) falhas.push("dois tecidos deviam caber numa folha");
 if (comoTexto(folhasDe(3)) !== comoTexto([[0, 1], [2]])) falhas.push("o terceiro tecido devia ir para a folha 2");
 if (comoTexto(folhasDe(5)) !== comoTexto([[0, 1], [2, 3], [4]])) falhas.push("cinco tecidos deviam dar tres folhas");
+// O mesmo corte serve os aviamentos, com outro tamanho de folha: a 15a linha
+// vai para a continuacao, e o indice dela no estado continua sendo 14.
+const aviamentosDe = (n: number) => emFolhas(Array.from({ length: n }, (_, k) => k), AVIAMENTOS_POR_FOLHA);
+if (aviamentosDe(14).length !== 1) falhas.push("14 aviamentos deviam caber numa folha so");
+if (comoTexto(aviamentosDe(15)[1]) !== comoTexto([14])) falhas.push("o 15o aviamento devia abrir a continuacao");
+if (comoTexto(aviamentosDe(30).map((f) => f.length)) !== comoTexto([14, 14, 2])) {
+  falhas.push(`30 aviamentos deviam dar 14+14+2: ${comoTexto(aviamentosDe(30).map((f) => f.length))}`);
+}
+
 for (const n of [0, 1, 2, 3, 4, 7, 10]) {
   const juntos = folhasDe(n).flat();
   if (comoTexto(juntos) !== comoTexto(Array.from({ length: n }, (_, k) => k))) {

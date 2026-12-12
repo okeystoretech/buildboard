@@ -336,11 +336,12 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
 - **Impressão em papel de verdade.** Tudo foi medido em PDF (Chrome headless): a
   ficha inteira sai em **10 páginas para 8 folhas**, e só a Ficha Operacional passa de
   uma (3 páginas, por causa dos 27 passos).
-- **A Ficha Técnica estoura com peça mais cheia — medido em 12/12.** Com o dobro
-  dos aviamentos e os 7 calçadores e 7 gabaritos marcados, a ficha inteira passou
-  de 10 para 11 páginas. Um terceiro tecido custa outra página, essa por desenho
-  (a Base ganha a segunda seção). Cheia nas duas coisas: 12 páginas. Os 0,8 cm de
-  sobra valem só para a peça da planilha.
+- **A Ficha Técnica cabe até 14 aviamentos**, medido no layout de impressão.
+  Eram 10 antes de 12/12: a Costura passou para a coluna da direita e Linha, Fio
+  e Zíper saem lado a lado no papel. Do 15º em diante os aviamentos vão para uma
+  continuação com cabeçalho próprio, em página própria. O que ainda não tem essa
+  proteção é o resto da coluna da direita: um quarto tecido, uma terceira máquina
+  ou mais cores de linha empurram a folha para a segunda página sem aviso.
 - `Ctrl+Z` foi testado um nível só, e existe apenas no Descritivo — as marcações do
   croqui não têm desfazer.
 - Selecionar a seta **com o mouse** nunca foi visto de ponta a ponta.
