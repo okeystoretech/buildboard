@@ -14,7 +14,7 @@ import { resumoDoAcesso, type ResumoUsuario } from "@/lib/usuarios";
 
 export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[] }) {
   const router = useRouter();
-  const { podeEditar } = useSessao();
+  const { podeExcluir } = useSessao();
   // Dois passos para excluir, como no card da ficha: o primeiro clique arma,
   // o segundo apaga. Sem isso um toque errado tira o acesso de alguem.
   const [armado, setArmado] = useState<string | null>(null);
@@ -57,10 +57,11 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
 
   return (
     <div className="flex flex-col gap-gutter-md">
-      {/* Cadastrar e excluir gente so quem pode editar; o servidor recusa
-          de qualquer jeito, isto so nao oferece o caminho. */}
+      {/* Administrar quem entra e de quem exclui, nao de quem edita: quem
+          cadastra gente cadastra um Admin e vira Admin. O servidor recusa de
+          qualquer jeito, isto so nao oferece o caminho. */}
       <div className="flex justify-end">
-        {!podeEditar ? null : <DialogoUsuario usuarios={usuarios.map((u) => u.usuario)} aoCadastrar={() => router.refresh()} />}
+        {!podeExcluir ? null : <DialogoUsuario usuarios={usuarios.map((u) => u.usuario)} aoCadastrar={() => router.refresh()} />}
       </div>
 
       {usuarios.length === 0 ? (
@@ -82,7 +83,7 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
                   <span className="font-mono text-mono-sm text-on-surface-variant">{u.usuario}</span>
                   <span className="font-body text-body-sm text-on-surface-variant">{resumoDoAcesso(u)}</span>
                 </span>
-                {!podeEditar ? null : (
+                {!podeExcluir ? null : (
                 <span className="flex flex-wrap gap-gutter-sm">
                 <Button
                   variant={redefinindo === u.id ? "primary" : "secondary"}

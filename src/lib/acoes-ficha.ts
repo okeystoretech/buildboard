@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { excluirFicha as excluir, gravarFicha, moverFicha as mover, type Resultado } from "@/lib/ficha-db";
-import { exigirEdicao } from "@/lib/sessao";
+import { exigirEdicao, exigirExclusao } from "@/lib/sessao";
 
 // Fronteira fina de proposito: a validacao e a gravacao vivem em gravarFicha,
 // que o portao do banco consegue chamar direto. Aqui fica so o que depende do
@@ -41,7 +41,7 @@ export async function moverFichaDePasta(referencia: string, pastaId: string): Pr
 // arquivo do croqui fica em disco: o nome e o sha256 do conteudo, entao ele
 // pode estar servindo outra ficha que anexou a mesma imagem.
 export async function apagarFicha(referencia: string): Promise<Resultado> {
-  await exigirEdicao("/ficha-tecnica");
+  await exigirExclusao("/ficha-tecnica");
   const r = await excluir(referencia);
   if (r.ok) {
     revalidatePath("/ficha-tecnica", "layout");

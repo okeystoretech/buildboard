@@ -40,7 +40,6 @@ async function Nova({ params }: { params: Promise<{ id: string }> }) {
   return (
     <FichaPrototipo
       abasPermitidas={sessao.abas as AbaFicha[]}
-      podeEditar={sessao.podeEditar}
       chave={`rascunho:pasta:${pasta.id}`}
       inicial={rascunhoDaPasta(marca, referencia)}
       pastaId={pasta.id}

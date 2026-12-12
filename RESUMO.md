@@ -144,6 +144,8 @@ Na ordem em que apareceu.
 34. **Modal ao concluir o cadastro** com botão de copiar usuário e senha.
 35. **Login e sessão** (pedido depois, ao ver que a permissão não protegia nada sem
     porta), e em seguida **redefinir senha** no cadastro, para quem esquece a sua.
+36. **O perfil "User" passa a editar dados, mas não excluir** — antes ele era
+    somente leitura.
 
 ### Onde cada pedido parou
 
@@ -179,6 +181,7 @@ Na ordem em que apareceu.
 | 28  | Botões do Descritivo em cima                      | **feito**                                              |
 | 29  | Medidas em centímetros                            | **feito** (ao sair do campo)                           |
 | 30  | Cadastro de usuários com perfis                   | **feito** — Admin/User/por ferramenta são **radio**    |
+| 36  | User edita, mas não exclui                        | **feito**, conferido no navegador                      |
 | 31  | Usuário gerado com `#BB`                          | **feito** (sem acento; homônimo ganha número)          |
 | 32  | Senha aleatória e pergunta no 1º acesso           | **feito**                                              |
 | 33  | Permissão por aba da ficha                        | **feito**                                              |
@@ -365,8 +368,12 @@ nome (`MarcosLucas#BB`, sem acento, com número se houver homônimo), senha
 sorteada pelo gerador criptográfico e guardada só como scrypt com sal por
 usuário — em claro ela aparece uma vez, na tela que a entrega, com botão de
 copiar. Três regras de acesso: **Admin** (tudo, com editar e excluir), **User**
-(tudo, sem mexer em nada) e **por ferramenta** (só as marcadas, e nelas pode
-mexer). Liberar a Ficha técnica exige escolher as abas; o Banco de Dados não
+(tudo, edita mas **não exclui**) e **por ferramenta** (só as marcadas, e nelas
+edita e exclui). Não existe `podeEditar` no código: os três editam, e uma
+função que devolve sempre `true` só engana quem lê — o que existe é
+`podeExcluir`. Administrar quem entra (cadastrar, redefinir, excluir usuário)
+pede exclusão e não edição: quem cadastra gente cadastra um Admin e vira
+Admin, o que desfaria o limite sozinho. Liberar a Ficha técnica exige escolher as abas; o Banco de Dados não
 está entre elas, porque é gaveta da casa e não aba.
 
 Quem perdeu a senha não fica de fora: **"Redefinir senha"** no cadastro sorteia

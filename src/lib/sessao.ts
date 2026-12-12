@@ -17,7 +17,7 @@ import { conferirSenha } from "@/lib/usuarios-db";
 import {
   abasDe,
   ferramentasDe,
-  podeEditar,
+  podeExcluir,
   type Perfil,
   type ResumoUsuario,
 } from "@/lib/usuarios";
@@ -35,7 +35,7 @@ export type SessaoAtiva = {
   readonly usuario: ResumoUsuario;
   readonly ferramentas: readonly string[];
   readonly abas: readonly string[];
-  readonly podeEditar: boolean;
+  readonly podeExcluir: boolean;
 };
 
 export function validadeNova(agora = new Date()): Date {
@@ -80,7 +80,7 @@ function comoSessao(linha: {
     usuario: u,
     ferramentas: ferramentasDe(u),
     abas: abasDe(u),
-    podeEditar: podeEditar(u),
+    podeExcluir: podeExcluir(u),
   };
 }
 
@@ -168,14 +168,26 @@ export async function exigirFerramenta(chave: string): Promise<SessaoAtiva> {
 }
 
 /**
- * Exige quem possa mexer: o perfil User ve tudo e nao muda nada.
+ * Exige quem possa mexer na ferramenta: hoje, quem a alcanca.
+ *
+ * Os tres perfis editam — o que distingue o User e nao apagar. Existe como
+ * funcao propria, e nao como `exigirFerramenta` direto, porque o dia em que
+ * houver um perfil so-leitura a regra entra aqui, num lugar so, e nao em
+ * dezenas de acoes.
+ */
+export async function exigirEdicao(chave?: string): Promise<SessaoAtiva> {
+  return chave === undefined ? exigirSessao() : exigirFerramenta(chave);
+}
+
+/**
+ * Exige quem possa excluir. E a unica coisa que o perfil User nao faz.
  *
  * Aqui e que a promessa da tela vira regra — esconder o botao no cliente nao
  * impede ninguem de chamar a Server Action direto.
  */
-export async function exigirEdicao(chave?: string): Promise<SessaoAtiva> {
-  const s = chave === undefined ? await exigirSessao() : await exigirFerramenta(chave);
-  if (!s.podeEditar) throw new SemPermissao("Seu perfil é somente leitura: não dá para editar nem excluir.");
+export async function exigirExclusao(chave?: string): Promise<SessaoAtiva> {
+  const s = await exigirEdicao(chave);
+  if (!s.podeExcluir) throw new SemPermissao("Seu perfil não exclui: peça a quem administra.");
   return s;
 }
 
@@ -205,7 +217,7 @@ export async function sessaoDaTela(): Promise<{
   sobrenome: string;
   usuario: string;
   ferramentas: readonly string[];
-  podeEditar: boolean;
+  podeExcluir: boolean;
 }> {
   const s = await sessaoAtual();
   if (s === null) redirect("/login");
@@ -215,7 +227,7 @@ export async function sessaoDaTela(): Promise<{
     sobrenome: s.usuario.sobrenome,
     usuario: s.usuario.usuario,
     ferramentas: s.ferramentas,
-    podeEditar: s.podeEditar,
+    podeExcluir: s.podeExcluir,
   };
 }
 

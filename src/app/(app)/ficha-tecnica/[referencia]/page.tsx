@@ -23,7 +23,6 @@ async function Folha({ params }: { params: Promise<{ referencia: string }> }) {
   return (
     <FichaPrototipo
       abasPermitidas={sessao.abas as AbaFicha[]}
-      podeEditar={sessao.podeEditar}
       chave={`ficha:${ficha.referencia}`}
       inicial={ficha}
       voltarPara={pastaId === null ? "/ficha-tecnica" : `/ficha-tecnica/pasta/${pastaId}`}

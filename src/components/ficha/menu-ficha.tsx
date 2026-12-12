@@ -23,7 +23,7 @@ export function MenuFicha({
   pastaAtual: string;
   pastas: readonly ResumoPasta[];
 }) {
-  const { podeEditar } = useSessao();
+  const { podeExcluir } = useSessao();
   const [aberto, setAberto] = useState(false);
   const [destino, setDestino] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
@@ -38,9 +38,6 @@ export function MenuFicha({
     if (aberto && !el.open) el.showModal();
     if (!aberto && el.open) el.close();
   }, [aberto]);
-
-  // Quem so le nao recebe o caminho que termina em recusa do servidor.
-  if (!podeEditar) return null;
 
   const fechar = () => {
     setAberto(false);
@@ -158,7 +155,10 @@ export function MenuFicha({
         </div>
 
         {/* Exclusao em dois passos, e separada do resto: ela leva a ficha
-            inteira — tecidos, medidas, passos — e nao tem desfazer. */}
+            inteira — tecidos, medidas, passos — e nao tem desfazer. Quem nao
+            exclui nem ve esta parte: mover de pasta, que e o resto do menu,
+            todo mundo faz. */}
+        {!podeExcluir ? null : (
         <div className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
           {confirmando ? (
             <>
@@ -187,6 +187,7 @@ export function MenuFicha({
             </Button>
           )}
         </div>
+        )}
       </dialog>
     </>
   );

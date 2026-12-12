@@ -9,7 +9,7 @@ export type SessaoNaTela = {
   readonly sobrenome: string;
   readonly usuario: string;
   readonly ferramentas: readonly string[];
-  readonly podeEditar: boolean;
+  readonly podeExcluir: boolean;
 };
 
 // Promessa e nao valor: ler o cookie da sessao e dado de pedido, e com

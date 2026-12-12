@@ -32,7 +32,7 @@ export const PERFIS = [
   {
     id: "user",
     nome: "User",
-    descricao: "Acesso a tudo, sem permissão para editar nem excluir.",
+    descricao: "Acesso a tudo e pode editar, sem permissão para excluir nada.",
   },
 ] as const;
 export type Perfil = (typeof PERFIS)[number]["id"];
@@ -86,13 +86,19 @@ export function abasDe(p: Permissoes): readonly string[] {
 }
 
 /**
- * Se a pessoa pode editar e excluir.
+ * Se a pessoa pode excluir.
  *
- * So o perfil User e so-leitura. Quem tem ferramenta marcada sem perfil pode
- * mexer no que alcanca — foi o pedido, e e o caso de quem cuida de uma area
- * so. Admin pode tudo.
+ * O perfil User edita o que alcanca e nao apaga nada: e o unico limite que
+ * resta entre os tres casos, porque editar todos editam. Nao ha funcao
+ * `podeEditar` de proposito — ela devolveria sempre `true`, e um `if` que
+ * nunca e falso so engana quem le.
+ *
+ * Criar, redefinir e excluir USUARIO tambem passam por aqui, e nao por
+ * edicao: quem pode cadastrar gente cadastra um Admin e vira Admin, o que
+ * desfaria o limite sozinho. "Editar dados" e o trabalho do dia — ficha,
+ * pasta, catalogo —, nao a administracao de quem entra.
  */
-export function podeEditar(p: Permissoes): boolean {
+export function podeExcluir(p: Permissoes): boolean {
   return p.perfil !== "user";
 }
 
@@ -163,7 +169,7 @@ export type ResumoUsuario = {
 /** Como a lista descreve o acesso de alguem, em uma linha. */
 export function resumoDoAcesso(p: Permissoes): string {
   if (p.perfil === "admin") return "Admin · tudo, com editar e excluir";
-  if (p.perfil === "user") return "User · tudo, sem editar nem excluir";
+  if (p.perfil === "user") return "User · tudo, edita mas não exclui";
   const quantas = p.ferramentas.length;
   const abas = p.ferramentas.includes(FERRAMENTA_FICHA) ? `, ${p.abasFicha.length} aba(s) da ficha` : "";
   return `${quantas} ferramenta(s)${abas} · com editar e excluir`;

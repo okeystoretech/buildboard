@@ -36,17 +36,15 @@ export function FichaPrototipo({
   inicial,
   pastaId,
   abasPermitidas,
-  podeEditar,
   voltarPara = "/ficha-tecnica",
 }: {
   chave: string;
   inicial: FichaTecnica;
   pastaId?: string;
-  // As abas que esta pessoa alcanca e se ela pode gravar. Vem da pagina, que
-  // leu a sessao no servidor: a tela nao decide nada disso — a Server Action
-  // confere de novo, e e la que a regra vale.
+  // As abas que esta pessoa alcanca. Vem da pagina, que leu a sessao no
+  // servidor: a tela nao decide nada disso — a Server Action confere de novo,
+  // e e la que a regra vale.
   abasPermitidas: readonly AbaFicha[];
-  podeEditar: boolean;
   // Para onde o "Voltar" leva. A ficha nasce e vive dentro de uma pasta, e
   // cair na lista de pastas obriga a entrar nela de novo a cada ida e volta.
   voltarPara?: string;
@@ -145,8 +143,7 @@ export function FichaPrototipo({
             selecionadas={impressas}
             aoMudar={setImpressas}
           />
-{!podeEditar ? null : (
-          <Button
+<Button
             size="sm"
             onClick={salvar}
             disabled={salvando || faltando.length > 0}
@@ -155,7 +152,6 @@ export function FichaPrototipo({
             {salvando ? null : <Save className="size-[18px]" aria-hidden />}
             {salvando ? "Salvando…" : "Salvar"}
           </Button>
-          )}
         </span>
       </div>
 

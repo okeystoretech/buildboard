@@ -17,7 +17,7 @@ import {
   FERRAMENTAS,
   FERRAMENTA_FICHA,
   nomeDeUsuario,
-  podeEditar,
+  podeExcluir,
   SUFIXO_USUARIO,
   UsuarioSchema,
 } from "@/lib/usuarios";
@@ -69,9 +69,12 @@ const porFerramenta = { perfil: null, ferramentas: [FERRAMENTA_FICHA], abasFicha
 if (ferramentasDe(admin).length !== FERRAMENTAS.length) falhas.push("Admin devia alcancar todas as ferramentas");
 if (ferramentasDe(user).length !== FERRAMENTAS.length) falhas.push("User devia alcancar todas as ferramentas");
 if (abasDe(admin).length !== ABAS_FICHA.length) falhas.push("Admin devia alcancar todas as abas");
-if (!podeEditar(admin)) falhas.push("Admin devia poder editar e excluir");
-if (podeEditar(user)) falhas.push("User NAO devia poder editar nem excluir");
-if (!podeEditar(porFerramenta)) falhas.push("sem perfil, quem tem ferramenta marcada pode editar e excluir");
+// Os tres editam; o que distingue o User e nao apagar. Nao existe
+// `podeEditar`: ela devolveria sempre true, e um if que nunca e falso so
+// engana quem le. Se um perfil so-leitura voltar, ela volta com ele.
+if (!podeExcluir(admin)) falhas.push("Admin devia poder excluir");
+if (podeExcluir(user)) falhas.push("User NAO devia poder excluir — ele edita, mas nao apaga");
+if (!podeExcluir(porFerramenta)) falhas.push("sem perfil, quem tem ferramenta marcada tambem exclui");
 if (ferramentasDe(porFerramenta).length !== 1) falhas.push("sem perfil, vale a lista marcada e so ela");
 
 // O Banco de Dados nao entra na escolha de abas: ele e gaveta da casa, nao
@@ -229,7 +232,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `usuarios: login do nome com ${SUFIXO_USUARIO} e sem acento, ${FERRAMENTAS.length} ferramentas vindas da navegacao, as tres regras de acesso, fronteira recusa ferramenta e aba que nao existem, senha sorteada com sal e so em hash, redefinicao que derruba a antiga e fecha a sessao — conferido contra o banco.`,
+    `usuarios: login do nome com ${SUFIXO_USUARIO} e sem acento, ${FERRAMENTAS.length} ferramentas vindas da navegacao, as tres regras de acesso (os tres editam, so o User nao exclui), fronteira recusa ferramenta e aba que nao existem, senha sorteada com sal e so em hash, redefinicao que derruba a antiga e fecha a sessao — conferido contra o banco.`,
   );
   process.exit(0);
 }

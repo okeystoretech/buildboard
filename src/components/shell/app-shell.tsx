@@ -14,7 +14,7 @@ import { useTema } from "@/components/use-tema";
 // Quem entrou, as iniciais e o que pode. Componente proprio porque e a unica
 // parte da barra que depende da sessao.
 function Perfil() {
-  const { nome, sobrenome, usuario, podeEditar } = useSessao();
+  const { nome, sobrenome, usuario, podeExcluir } = useSessao();
   return (
     <span className="hidden sm:flex items-center gap-gutter-sm shrink-0">
       <span className="size-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline text-label-lg">
@@ -28,7 +28,7 @@ function Perfil() {
             precisa saber disso antes de procurar um botao que nao vai
             achar. */}
         <span className="font-body text-label-sm text-on-primary-container-variant truncate">
-          {usuario} · {podeEditar ? "pode editar" : "somente leitura"}
+          {usuario} · {podeExcluir ? "pode editar e excluir" : "edita, não exclui"}
         </span>
       </span>
     </span>

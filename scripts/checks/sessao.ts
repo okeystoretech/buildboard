@@ -36,8 +36,16 @@ for (const arquivo of readdirSync("src/lib").filter((f) => f.startsWith("acoes-"
   for (const pedaco of pedacos) {
     const nome = pedaco.slice(0, pedaco.indexOf("(")).trim();
     if (arquivo === PORTA && SEM_GUARDA.has(nome)) continue;
-    if (!/await exigir(Sessao|Ferramenta|Edicao)\(/.test(pedaco.slice(0, 600))) {
+    const guarda = pedaco.slice(0, 600);
+    if (!/await exigir(Sessao|Ferramenta|Edicao|Exclusao)\(/.test(guarda)) {
       falhas.push(`${arquivo}: ${nome} nao exige sessao — quem chamar a acao direto passa`);
+      continue;
+    }
+    // Acao que apaga pede exigirExclusao: e a unica coisa que o perfil User
+    // nao faz, e com exigirEdicao ele apagaria. O nome da funcao e o que
+    // denuncia — apagar, remover, excluir.
+    if (/^(apagar|remover|excluir)/i.test(nome) && !/await exigirExclusao\(/.test(guarda)) {
+      falhas.push(`${arquivo}: ${nome} apaga e nao exige exclusao — o perfil User apagaria`);
     }
   }
 }
@@ -158,7 +166,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
+    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao e toda que apaga exigindo exclusao, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
   );
   process.exit(0);
 }

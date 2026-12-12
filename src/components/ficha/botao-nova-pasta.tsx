@@ -4,14 +4,9 @@ import { useRouter } from "next/navigation";
 import { FolderPlus } from "lucide-react";
 import { DialogoPasta } from "@/components/ficha/dialogo-pasta";
 import { criarPasta } from "@/lib/acoes-pasta";
-import { useSessao } from "@/components/shell/contexto-sessao";
 
 export function BotaoNovaPasta() {
-  const { podeEditar } = useSessao();
   const router = useRouter();
-
-  // Quem so le nao recebe o caminho que termina em recusa do servidor.
-  if (!podeEditar) return null;
 
   return (
     <DialogoPasta
