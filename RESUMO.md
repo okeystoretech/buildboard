@@ -544,6 +544,12 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
   sem mexer nos blocos de `ficha-prototipo.tsx` derruba o portão `abas`.
 - **O catálogo não é a nona aba.** É consulta da casa, não conteúdo da peça: mora numa
   gaveta sobre a ficha, fora do papel e fora do cálculo de preenchimento.
+- **Liberar "Configurações e equipe" é entregar a chave.** Quem administra quem
+  entra cadastra um Admin e entra como ele — não há como liberar o cadastro de
+  gente "só um pouco". Vale para o perfil por ferramenta: marcar Configurações
+  para alguém é torná-lo administrador, com outro nome. Conferido no navegador
+  em 12/12: uma pessoa só com Configurações cadastra, redefine senha, exclui e
+  pode criar um Admin.
 - **A sessão é tabela, não cookie assinado.** Assim ela se revoga de verdade:
   excluir alguém fecha o acesso dele no mesmo instante (cascade), e não no dia em que
   o cookie vencer. Em troca, cada visita faz uma leitura a mais — barata perto de uma
