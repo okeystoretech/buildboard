@@ -135,30 +135,35 @@ componente — no rodapé, com croqui alto, escolher uma cor exigia rolar e volt
 
 ## 3. O que está pendente
 
-### Abas da planilha (5 de 8)
+### Abas da planilha (8 de 8) — fechadas
 
-Na ordem combinada com o usuário:
-
-1. **Medidas + Medidas do Molde** — juntas, porque dividem a tabela de códigos
-   (8 = DECOTE DO BUSTO nas duas). As colunas de tamanho têm de sair da `grade` da
-   ficha, que já é `String[]`, não ficar fixas em 36/38/40. **É o "item 3" que o usuário
-   vem adiando: é por aqui que a próxima sessão começa.**
-2. **Ficha Operacional** — sequência numerada de 27 passos (operação → máquina →
-   informação de costura). O trabalho real é a reordenação dos passos.
-3. **Imagens** — reusa o upload e a rota `/croqui` que já existem; muda pouco mais que
-   o schema.
-4. **Ficha Técnica** — a maior: aviamentos, calçadores, gabaritos, viés, costura/agulha,
-   linha-fio-zíper por cor e fornecedor. Deixada por último de propósito.
+Todas entregues, cada uma com portão e verificada em PDF. A ficha inteira imprime
+em **10 páginas para 8 folhas**: só a Ficha Operacional passa de uma (são 3, por
+causa dos 27 passos). A ordem das abas segue a da planilha.
 
 ### Do plano original de 13 itens
 
-- **Item 1 — remoto do git.** Bloqueado no usuário: `gh` não está instalado e 29 commits
-  existem só nesta máquina. **É o maior risco do projeto.**
-- **Item 10 — `Ctrl+P` de verdade.** Precisa das mãos do usuário (Ctrl+P → salvar em PDF)
-  para alguém ler e medir o PDF.
+- **Item 1 — remoto do git: FEITO.** `okeystoretech/buildboard`, privado, 52 commits
+  em `feat/shell-atelierflow`. A branch `master` ficou local, parada no "Initial
+  commit from Create Next App" — decidir depois se vira `main` ou se funde.
+- **Item 13 — CI: FEITA, mas nunca vista verde.** `.github/workflows/ci.yml` com
+  Postgres 18. A sequência foi ensaiada aqui contra um banco criado zerado e passou
+  inteira; **a rodada no runner do GitHub ninguém olhou ainda**. É a primeira coisa
+  a fazer numa próxima sessão.
+  - O `gh` **está instalado** (2.106.1, `C:\Program Files\GitHub CLI\gh.exe`) mas
+    **sem login**: não existe `hosts.yml`. O `gh auth login` precisa ser feito pelo
+    usuário, e o navegador da máquina está logado em **outra conta**
+    (`CodeMarlluxia`), não na dona do repositório — foi o que fez a primeira
+    tentativa não gravar credencial nenhuma.
+  - O PATH **da máquina** já tem o GitHub CLI; terminais abertos antes da instalação
+    não enxergam. `$env:Path += ";C:\Program Files\GitHub CLI"` resolve na janela.
+  - Já descartada a causa nº 1 de CI vermelha na estreia: varri os 76 arquivos
+    comparando a caixa de cada import com o nome real no disco, e não há divergência
+    (Linux diferencia maiúsculas, Windows não, e nenhum dos 15 portões pega isso).
+- **Item 10 — `Ctrl+P` de verdade.** Precisa das mãos do usuário. As medidas em PDF
+  saíram do Chrome headless, não de uma impressão real.
 - **Item 11 — paginação com dado real.** Semear ~23 fichas.
 - **Item 12 — largura no celular.** Pendência nunca verificada.
-- **Item 13 — `.github/workflows/ci.yml`** com o serviço do Postgres 18.
 
 ### Decisão aberta com o usuário
 
@@ -185,8 +190,8 @@ segunda folha. **Perguntado, ainda não respondido.**
   `Delete` estão provados; a área de acerto na prática, não.
 - `Ctrl+Z` foi testado um nível só, não em sequência longa nem no teto de 30 passos.
 - O `Ctrl+Z` existe **só no Descritivo**; as marcações do croqui não têm desfazer.
-- A aba Pré Custo em papel: só o portão, nunca olho em PDF. Uma tabela de 10 linhas pode
-  estourar a página junto com o resto.
+- A aba Pré Custo em papel: agora medida em PDF junto com as outras — cabe numa folha.
+  O que segue sem olho humano é a impressão de verdade, em papel.
 
 ---
 
