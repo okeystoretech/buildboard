@@ -18,7 +18,7 @@ import {
   marcacaoDegenerada,
   marcacaoEm,
   moverMarcacao,
-  rascunhoDaMarca,
+  rascunhoDaPasta,
   RASCUNHO_VAZIO,
   pendencias,
   TECIDOS_POR_FOLHA,
@@ -104,8 +104,9 @@ if (interpretarDecimal(" 0,3 ") !== 0.3) falhas.push(`metros com espaco: ${inter
 if (interpretarDecimal("abc") !== 0) falhas.push("metros invalido devia dar 0");
 if (interpretarDecimal("-2") !== 0) falhas.push("metragem negativa devia dar 0");
 
-// A marca vem da URL: so as cadastradas abrem ficha, e o slug e a chave da
-// rota — dois slugs iguais fariam /nova/<slug> abrir a marca errada.
+// A marca nao e mais segmento de rota (a pasta e), mas continua sendo a chave
+// da cor da ficha e o nome que sai impresso: slug duplicado ou com caractere
+// que a URL escaparia continua sendo defeito de cadastro.
 const slugs = new Set<string>();
 for (const m of MARCAS) {
   if (marcaPorSlug(m.slug)?.nome !== m.nome) falhas.push(`marcaPorSlug recusou ${m.slug}`);
@@ -119,14 +120,18 @@ if (marcaPorSlug(" OKEY ")?.nome !== "Okey") falhas.push("marcaPorSlug devia tol
 if (marcaPorSlug("marca-pirata") !== null) falhas.push("marcaPorSlug aceitou marca fora da lista");
 if (marcaPorSlug(null) !== null) falhas.push("marcaPorSlug aceitou null");
 
-// Rascunho novo: a marca escolhida entra e os dois tecidos da planilha abrem.
+// Rascunho novo: a marca e a referencia da pasta entram, e o tecido da
+// planilha abre. A referencia preenchida nao torna a ficha salvavel — ela
+// continua faltando descricao, colecao, grade e o resto do contrato.
 for (const m of MARCAS) {
-  const r = rascunhoDaMarca(m);
-  if (r.marca !== m.nome) falhas.push(`rascunhoDaMarca(${m.slug}) nao gravou a marca`);
-  if (r.tecidos.length !== 1) falhas.push(`rascunhoDaMarca(${m.slug}) devia abrir com um tecido so`);
-  if (FichaTecnicaSchema.safeParse(r).success) falhas.push(`rascunhoDaMarca(${m.slug}) nao pode ser salvavel vazio`);
+  const r = rascunhoDaPasta(m, "0012026");
+  if (r.marca !== m.nome) falhas.push(`rascunhoDaPasta(${m.slug}) nao gravou a marca`);
+  if (r.referencia !== "0012026") falhas.push(`rascunhoDaPasta(${m.slug}) nao gravou a referencia da pasta`);
+  if (r.tecidos.length !== 1) falhas.push(`rascunhoDaPasta(${m.slug}) devia abrir com um tecido so`);
+  if (FichaTecnicaSchema.safeParse(r).success) falhas.push(`rascunhoDaPasta(${m.slug}) nao pode ser salvavel vazio`);
   // A pendencia fala a lingua da ficha, nao o nome da propriedade.
-  if (!pendencias(r).includes("Referência")) falhas.push(`pendencias(${m.slug}) nao cita Referência`);
+  if (!pendencias(r).includes("Descrição")) falhas.push(`pendencias(${m.slug}) nao cita Descrição`);
+  if (pendencias(r).includes("Referência")) falhas.push(`pendencias(${m.slug}) cobra referencia que a pasta ja deu`);
 }
 
 // O texto cru da grade e da metragem tem que nascer do valor ja preenchido.

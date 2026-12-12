@@ -17,6 +17,9 @@ import type { Prisma } from "@/generated/prisma/client";
 // e a gravacao usarem a mesma, e nao tres parecidas.
 
 const COM_FILHOS = {
+  // A pasta vem junto porque dela sai a marca da ficha: a coluna nao existe
+  // mais, e sem este include daBase nao tem o que entregar para a folha.
+  pasta: true,
   tecidos: true,
   partesMolde: true,
   materiasPrimas: true,
@@ -29,10 +32,12 @@ const COM_FILHOS = {
 } as const;
 export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
-export function paraBanco(f: FichaTecnica): Prisma.FichaCreateInput {
+// Sem pastaId: quem cria a ficha e que sabe em que pasta ela nasce, e no
+// update a pasta nao e tocada — a ficha muda de pasta por moverFicha, nunca
+// de carona numa gravacao de campos.
+export function paraBanco(f: FichaTecnica): Omit<Prisma.FichaUncheckedCreateInput, "pastaId"> {
   return {
     referencia: f.referencia,
-    marca: f.marca,
     descricao: f.descricao,
     colecao: f.colecao,
     estilista: f.estilista,
@@ -130,7 +135,9 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
 
   return {
     referencia: l.referencia,
-    marca: l.marca,
+    // Da pasta, nao de coluna propria: a folha imprime a marca da pasta onde a
+    // ficha esta, e nao ha um segundo valor para discordar dele.
+    marca: l.pasta.marca,
     descricao: l.descricao,
     colecao: l.colecao,
     estilista: l.estilista,
@@ -262,14 +269,54 @@ export async function acharFicha(referencia: string): Promise<FichaTecnica | nul
 }
 
 // O card mostra referencia, descricao e o croqui — que agora vem do banco
-// como caminho, e nao mais do localStorage de cada navegador.
-export function listarResumos(): Promise<
-  { referencia: string; descricao: string; croquiUrl: string | null; croquiAlt: string | null }[]
-> {
+// como caminho, e nao mais do localStorage de cada navegador. O croqui e o
+// arquivo enviado, sem as anotacoes: elas sao camada por cima (marcacoes),
+// nunca gravadas dentro da imagem.
+// Por pasta e nao a tabela inteira: card de ficha so existe dentro de uma.
+export function listarResumos(
+  pastaId: string,
+): Promise<{ referencia: string; descricao: string; croquiUrl: string | null; croquiAlt: string | null }[]> {
   return prisma.ficha.findMany({
+    where: { pastaId },
     select: { referencia: true, descricao: true, croquiUrl: true, croquiAlt: true },
     orderBy: { atualizadaEm: "desc" },
   });
+}
+
+/**
+ * Move a ficha para outra pasta. E assim que a marca de uma referencia muda:
+ * a marca e da pasta, entao trocar de marca e trocar de pasta.
+ *
+ * O ano nao entra na conta: a referencia ja foi tirada do pool do ano em que
+ * nasceu e continua valendo. Renumerar aqui trocaria o numero pelo qual a
+ * faccao acha a peca numa ficha que ja saiu impressa.
+ */
+export async function moverFicha(referencia: string, pastaId: string): Promise<Resultado> {
+  try {
+    const f = await prisma.ficha.update({ where: { referencia }, data: { pastaId } });
+    return { ok: true, referencia: f.referencia };
+  } catch {
+    return { ok: false, erros: ["Não foi possível mover: a ficha ou a pasta não existe mais."] };
+  }
+}
+
+/** Apaga a ficha e tudo que pende dela (os filhos saem por cascade). */
+export async function excluirFicha(referencia: string): Promise<Resultado> {
+  try {
+    const f = await prisma.ficha.delete({ where: { referencia } });
+    return { ok: true, referencia: f.referencia };
+  } catch {
+    return { ok: false, erros: ["Não foi possível excluir: a ficha não existe mais."] };
+  }
+}
+
+/** A pasta onde a ficha mora, para o "Voltar" da ficha cair nela. */
+export async function pastaDaFicha(referencia: string): Promise<string | null> {
+  const f = await prisma.ficha.findFirst({
+    where: { referencia: { equals: referencia.trim(), mode: "insensitive" } },
+    select: { pastaId: true },
+  });
+  return f?.pastaId ?? null;
 }
 
 export type Resultado = { ok: true; referencia: string } | { ok: false; erros: string[] };
@@ -279,7 +326,17 @@ export type Resultado = { ok: true; referencia: string } | { ok: false; erros: s
 // quem digita repetisse um numero ja usado, e a ficha e contrato.
 // Preenchida, ela tambem permite corrigir a propria referencia — o update
 // renomeia a chave e o cascade leva os tecidos junto.
-export async function gravarFicha(entrada: unknown, referenciaOriginal: string | null): Promise<Resultado> {
+// pastaId importa so na ficha nova: e onde ela nasce. Na edicao vem null e a
+// pasta fica como esta — mudar de pasta e moverFicha, e nao efeito colateral
+// de salvar campos.
+export async function gravarFicha(
+  entrada: unknown,
+  referenciaOriginal: string | null,
+  pastaId: string | null,
+): Promise<Resultado> {
+  if (referenciaOriginal === null && pastaId === null) {
+    return { ok: false, erros: ["Ficha nova precisa de uma pasta."] };
+  }
   // A entrada chega de uma Server Action, que e endpoint publico: nada aqui
   // confia no cliente. O mesmo schema da tela recusa a ficha incompleta.
   const r = FichaTecnicaSchema.safeParse(entrada);
@@ -301,7 +358,7 @@ export async function gravarFicha(entrada: unknown, referenciaOriginal: string |
   try {
     if (referenciaOriginal === null) {
       await prisma.ficha.create({
-        data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+        data: { ...campos, pastaId: pastaId!, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
       });
     } else {
       await prisma.ficha.update({

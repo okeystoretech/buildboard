@@ -4,7 +4,7 @@ Resumo do projeto em 11/12/2026. Escrito para quem abre o repositório sem ter
 acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
-técnica completa (8 abas), banco Postgres, impressão em A4 e 15 portões de
+técnica completa (8 abas), banco Postgres, impressão em A4 e 17 portões de
 verificação. 53 commits, publicados em `okeystoretech/buildboard` (privado).
 
 ---
@@ -18,8 +18,10 @@ verificação. 53 commits, publicados em `okeystoretech/buildboard` (privado).
 | Remoto | `https://github.com/okeystoretech/buildboard.git`, privado |
 | Banco | Postgres 18 em Docker, porta 5433 (`docker compose up -d`) |
 | Rodar | `npm run dev` → http://localhost:3000 |
-| Verificar | `npm run check` (15 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+| Verificar | `npm run check` (17 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
 | Ficha de exemplo | `/ficha-tecnica/2922026` — Vestido Flacon, dado real da planilha |
+| Pastas | a página inicial lista pastas por marca; ficha só nasce dentro de uma |
+| Banco de Dados | gaveta na ficha com as 7 tabelas da planilha em 8 vistas, editáveis |
 
 Documentos irmãos: `PRODUCT.md` (o que o produto é), `DESIGN.md` (sistema visual,
 normativo), `AGENTS.md` (regras para quem programa aqui), `docs/handoff/` (o detalhe
@@ -137,22 +139,51 @@ A Ficha Técnica estourava para duas páginas e **foi ajustada para caber numa**
 calçadores e sete gabaritos saem em duas colunas no papel (5,0 → 3,2 cm). **Nenhum
 tamanho de letra foi reduzido.** A folha mede 19,0 cm dos 19,8 cm disponíveis.
 
+### Pastas e Banco de Dados — 12/12
+
+**As pastas.** A página inicial deixou de listar fichas soltas e passou a listar
+pastas, agrupadas por marca com separador. Uma pasta tem nome, marca e ano, e a ficha
+só nasce dentro de uma: `+ Nova referência 0012027` mostra de antemão o número que
+ela vai receber. A numeração é **pool por ano** — de 001 a 500, partilhado por todas
+as pastas daquele ano, sempre o menor livre, porque a referência é a chave global da
+ficha e dois `001` do mesmo ano colidiriam. A marca saiu da ficha e vive na pasta:
+trocar a marca de uma ficha é **movê-la de pasta**, pela engrenagem do card, que
+também exclui em dois passos. O lápis edita a pasta; mudar a marca da pasta muda a de
+todas as suas fichas, e mudar o ano **não renumera** nada.
+
+**O Banco de Dados.** A planilha "BANCO DE DADOS — CRIAÇÃO" virou 7 tabelas no
+Postgres (664 linhas: 81 operações, 181 códigos de medida, 115 aviamentos, 118
+tecidos, 71 preços de costura, 95 preços de venda, 3 linhas de medidas base),
+apresentadas em 8 vistas — Preço Okey e Preço Lov Club são a mesma tabela com a marca
+presa. Elas abrem numa **gaveta sobre a ficha**, não numa nona aba: o catálogo é
+consulta da casa, não conteúdo da peça, e como gaveta ele não entra no papel nem no
+cálculo de preenchimento das abas. Os oito botões ficam sempre na mesma linha, dentro
+da gaveta, então trocar de tabela é um clique de onde quer que se esteja. Toda linha
+é editável, e dá para acrescentar e excluir.
+
+Toda coluna do catálogo é **texto**, preço inclusive: a planilha escreve `0.056`,
+`2,71`, `5,OO` e `X` na mesma coluna, e guardar como número perderia em silêncio o
+que está escrito. Vira `Decimal` no dia em que o catálogo alimentar uma conta.
+
 ### Infra — 11/12
 
 - **Remoto criado e enviado**: `okeystoretech/buildboard`, privado. Era o maior risco
   do projeto — 52 commits existiam num disco só.
 - **CI** (`035177b`): `.github/workflows/ci.yml` com Postgres 18 como serviço, rodando
-  `prisma generate` → `migrate deploy` → semente → `tsc` → `lint` → os 15 portões →
+  `prisma generate` → `migrate deploy` → semente → `tsc` → `lint` → os 17 portões →
   `build`. A sequência foi ensaiada contra um banco criado zerado e passa inteira.
 - **GitHub CLI instalado** (2.106.1), ainda sem login.
 
 ### Como o projeto se verifica
 
-**15 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
+**17 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
 tokens nos dois temas, contraste WCAG, formatação pt-BR, navegação, impressão em A4,
 travessia de caminho no upload do croqui, ida e volta da ficha pelo banco (grava pelo
 próprio mapeador e lê de volta — campo novo sem conferência **derruba o portão**),
-estados de preenchimento das 8 abas, busca e paginação, marca e fontes.
+estados de preenchimento das 8 abas, busca e paginação, marca e fontes, a pasta
+com a numeração de 001 a 500 por ano, e o catálogo — as oito vistas gravam e leem de
+volta pelo banco de verdade, o campo que a vista não mostra não passa, e uma linha da
+Lov Club não aparece na lista da Okey.
 
 A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 
@@ -197,6 +228,8 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
 | `src/lib/fonts.ts` | só a fatia latin das fontes |
 | `folha-descritivo.tsx` | o número da parte não é editável na tela |
 | `folha-descritivo.tsx` | a chamada se posiciona por clique, não por arraste |
+| `prisma/schema.prisma` | o catálogo guarda preço como texto, não como `Decimal` |
+| `src/lib/pasta-db.ts` | duas abas abertas na mesma hora pedem a mesma referência |
 
 ### Não verificado
 

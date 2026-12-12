@@ -10,12 +10,41 @@ datasource db {
   provider = "postgresql"
 }
 
+// A pasta e a colecao de uma marca num ano, e e onde a ficha nasce: a pagina
+// inicial lista pastas, e card de ficha so existe dentro de uma.
+// A marca mora aqui e nao na ficha. E valor derivado do mesmo jeito que o
+// total do pre-custo: guardada nas duas pontas, uma ficha Lov Club poderia
+// ficar dentro da pasta Okey e o separador por marca mostraria a peca na
+// marca errada. Trocar a marca de uma ficha e mover a ficha de pasta.
+model Pasta {
+  id       String   @id @default(uuid())
+  nome     String
+  // O nome da marca como MARCAS o escreve, nao o slug: e por ele que a folha
+  // acha a cor (marcaPorNome), e e ele que sai impresso para a faccao.
+  marca    String
+  // Entra na referencia: sequencia 1 na pasta de 2027 e "0012027". Int e nao
+  // String porque a lista ordena por ano.
+  ano      Int
+  criadaEm DateTime @default(now())
+
+  fichas Ficha[]
+
+  // Duas pastas de mesmo nome, marca e ano seriam dois lugares para a mesma
+  // colecao sem nada na tela que as distinga.
+  @@unique([marca, ano, nome])
+}
+
 model Ficha {
   // Identificador natural: e o segmento da rota /ficha-tecnica/[referencia] e
-  // o numero pelo qual a faccao acha a peca. A rota ja o trata como unico no
-  // sistema inteiro; se um dia duas marcas colidirem, e migration.
+  // o numero pelo qual a faccao acha a peca. Sequencia de tres digitos mais o
+  // ano da pasta ("0012027"), e o pool de 001 a 500 e do ano e nao da pasta —
+  // duas pastas de 2027 repetiriam 001 e a segunda ficha sobrescreveria a
+  // primeira. A rota o trata como unico no sistema inteiro.
   referencia     String    @id
-  marca          String
+  // Restrict e nao Cascade: apagar a pasta levaria consigo a peca inteira, e
+  // ficha e contrato. Pasta com ficha dentro nao se apaga.
+  pastaId        String
+  pasta          Pasta     @relation(fields: [pastaId], references: [id], onDelete: Restrict)
   descricao      String
   colecao        String
   estilista      String
@@ -234,4 +263,102 @@ model ImagemAuxiliar {
   marcacoes       Json   @default("[]")
 
   @@id([fichaReferencia, ordem])
+}
+
+// ---------------------------------------------------------------------------
+// Catalogo: o banco de dados da casa, vindo da planilha "BANCO DE DADOS".
+//
+// Estas sete tabelas nao sao dado de ficha: sao precos, codigos e instrucoes
+// que toda ficha consulta. Por isso ficam fora da folha impressa e fora do
+// estado de preenchimento das abas — uma copia por ficha faria duas pecas
+// discordarem sobre o preco do mesmo ziper.
+//
+// shortcut: toda coluna e texto, preco inclusive. A planilha escreve "0.056",
+// "2,71", "5,OO" e "X" na mesma coluna, e guardar como numero perderia em
+// silencio o que esta escrito. Vira Decimal no dia em que o catalogo alimentar
+// uma conta (o pre-custo), com migration que converte e portao que confere.
+// ---------------------------------------------------------------------------
+
+// Ordem: a posicao na planilha de origem. Sem ela o Postgres devolve as linhas
+// na ordem que quiser, e o catalogo deixa de parecer a planilha que a equipe
+// conhece de cor.
+model OperacaoCatalogo {
+  id         String @id @default(uuid())
+  ordem      Int
+  // A sequencia operacional a que a operacao pertence (PENCE DO BUSTO, GOLA
+  // DO BLAZER). Na planilha ela so aparece na primeira linha do grupo; aqui
+  // cada linha carrega a sua, senao reordenar perde o dono da operacao.
+  grupo      String
+  operacao   String
+  maquina    String
+  informacao String
+  observacao String
+}
+
+model CodigoMedida {
+  id     String @id @default(uuid())
+  ordem  Int
+  // Identificador da medida na planilha, com buracos na numeracao. Texto pelo
+  // mesmo motivo do codigo da parte do molde: nada o soma.
+  codigo String
+  nome   String
+  // Em que pecas a medida se usa ("BLUSA / CAMISA / CROPPED / TOP").
+  mix    String
+}
+
+model AviamentoCatalogo {
+  id            String @id @default(uuid())
+  ordem         Int
+  grupo         String
+  nome          String
+  fornecedor    String
+  codigo        String
+  unidade       String
+  precoUnitario String
+  imposto       String
+  custo         String
+}
+
+model TecidoCatalogo {
+  id         String @id @default(uuid())
+  ordem      Int
+  nome       String
+  valor      String
+  composicao String
+}
+
+model PrecoCostura {
+  id         String @id @default(uuid())
+  ordem      Int
+  marca      String
+  peca       String
+  nivel      String
+  valor      String
+  // Okey tem dois precos por nivel (a planilha mescla duas colunas sob N1);
+  // Lov Club tem um. Guardar os dois e o que a planilha diz.
+  valorAte   String
+  observacao String
+}
+
+model PrecoVenda {
+  id              String @id @default(uuid())
+  ordem           Int
+  marca           String
+  categoria       String
+  porte           String
+  maximo          String
+  atacado         String
+  varejo          String
+  // So a tabela da Okey tem os dois especiais; na Lov eles ficam vazios.
+  especialAtacado String
+  especialVarejo  String
+}
+
+model MedidaBase {
+  id      String @id @default(uuid())
+  ordem   Int
+  tamanho String
+  busto   String
+  cintura String
+  quadril String
 }

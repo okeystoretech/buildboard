@@ -4,11 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Shirt } from "lucide-react";
 import { useBusca } from "@/components/shell/contexto-busca";
+import { MenuFicha } from "@/components/ficha/menu-ficha";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { filtrarFichas, paginar, totalDePaginas } from "@/lib/busca";
 import { textoOuTraco } from "@/lib/format";
+import type { ResumoPasta } from "@/lib/pasta-db";
 
 export type ResumoFicha = {
   readonly referencia: string;
@@ -19,7 +21,17 @@ export type ResumoFicha = {
 
 // Cliente por causa da busca e da paginacao. O croqui deixou de ser lido do
 // localStorage: agora e caminho em disco e vem da pagina junto com o resto.
-export function CartoesFicha({ fichas }: { fichas: readonly ResumoFicha[] }) {
+export function CartoesFicha({
+  fichas,
+  pastaAtual,
+  pastas,
+}: {
+  fichas: readonly ResumoFicha[];
+  pastaAtual: string;
+  // As pastas de destino do menu do card. Vem da pagina e nao de um fetch
+  // daqui: a lista ja foi lida no servidor junto com as fichas.
+  pastas: readonly ResumoPasta[];
+}) {
   const { termo } = useBusca();
   const [pagina, setPagina] = useState(1);
 
@@ -48,7 +60,13 @@ export function CartoesFicha({ fichas }: { fichas: readonly ResumoFicha[] }) {
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-gutter-md">
         {visiveis.map((ficha) => {
           return (
-            <li key={ficha.referencia} className="flex">
+            <li key={ficha.referencia} className="relative flex">
+              <MenuFicha
+                referencia={ficha.referencia}
+                descricao={ficha.descricao}
+                pastaAtual={pastaAtual}
+                pastas={pastas}
+              />
               <Link
                 href={`/ficha-tecnica/${ficha.referencia}`}
                 className="flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

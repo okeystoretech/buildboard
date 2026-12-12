@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, existsSync, readdirSync, readFileSync } from "node
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { FichaTecnicaSchema, FICHA_EXEMPLO } from "@/lib/ficha";
+import { ler } from "../ler";
 
 const falhas: string[] = [];
 const VALIDO = `/croqui/${"a".repeat(64)}.webp`;
@@ -112,12 +113,28 @@ async function main() {
   }
   if (!comCroqui(VALIDO)) falhas.push("o schema recusou um caminho de croqui valido");
 
+  // O card da referencia mostra a foto da peca, nao a ficha anotada: a
+  // marcacao e camada por cima do <img> (Json em coluna propria), nunca
+  // gravada dentro do arquivo. Se um dia o card passar a desenhar marcacao,
+  // a lista vira um mural de anotacoes em vez de um catalogo de pecas.
+  const card = ler("src/components/ficha/cartoes-ficha.tsx");
+  if (!/<img[\s\S]{0,120}src=\{ficha\.croquiUrl\}/.test(card)) {
+    falhas.push("o card nao mostra mais o arquivo do croqui");
+  }
+  if (/marcac/i.test(card)) {
+    falhas.push("o card desenha marcacao sobre o croqui: a foto da peca tem que sair limpa");
+  }
+  if (/<svg|<Croqui/.test(card)) {
+    falhas.push("o card monta camada sobre a imagem: so a foto da peca sai ali");
+  }
+
+
   if (falhas.length) {
     console.error(`croqui: ${falhas.length} falha(s)`);
     for (const x of falhas) console.error(`  - ${x}`);
     process.exit(1);
   }
-  console.log(`croqui: ${recusar.length} nomes de travessia recusados, reduz sem ampliar, aplica EXIF, achata transparencia, deduplica por conteudo, recusa nao-imagem, e o schema so aceita a rota propria.`);
+  console.log(`croqui: ${recusar.length} nomes de travessia recusados, reduz sem ampliar, aplica EXIF, achata transparencia, deduplica por conteudo, recusa nao-imagem, e o schema so aceita a rota propria; o card mostra a foto sem as anotacoes.`);
 }
 
 main()

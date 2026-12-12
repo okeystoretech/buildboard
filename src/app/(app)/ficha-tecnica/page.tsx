@@ -1,26 +1,26 @@
 import { Suspense } from "react";
-import { BotaoNovaFicha } from "@/components/ficha/botao-nova-ficha";
-import { CartoesFicha } from "@/components/ficha/cartoes-ficha";
+import { BotaoNovaPasta } from "@/components/ficha/botao-nova-pasta";
+import { CartoesPasta } from "@/components/ficha/cartoes-pasta";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listarResumos } from "@/lib/ficha-db";
+import { listarPastas } from "@/lib/pasta-db";
 
 async function Lista() {
-  const fichas = await listarResumos();
+  const pastas = await listarPastas();
 
-  if (fichas.length === 0) {
+  if (pastas.length === 0) {
     return (
       <Card>
         <EmptyState
-          titulo="Nenhuma ficha ainda"
-          descricao="A primeira ficha começa pelo protótipo: referência, grade, croqui e consumo de tecido."
-          acao={<BotaoNovaFicha />}
+          titulo="Nenhuma pasta ainda"
+          descricao="A pasta é a coleção de uma marca num ano, e é dentro dela que as fichas nascem."
+          acao={<BotaoNovaPasta />}
         />
       </Card>
     );
   }
-  return <CartoesFicha fichas={fichas} />;
+  return <CartoesPasta pastas={pastas} />;
 }
 
 export default function Pagina() {
@@ -28,8 +28,8 @@ export default function Pagina() {
     <>
       <PageHeader
         titulo="Ficha técnica e modelagem"
-        descricao="A especificação que faz a peça existir igual em todas as etapas. Abra uma ficha para ver o protótipo completo."
-        acoes={<BotaoNovaFicha />}
+        descricao="As coleções em pastas, por marca e ano. Abra uma pasta para ver as referências e criar a próxima."
+        acoes={<BotaoNovaPasta />}
       />
 
       {/* A lista vem do Postgres, que com cacheComponents e dinamico por
@@ -37,7 +37,7 @@ export default function Pagina() {
       <Suspense
         fallback={
           <Card>
-            <EmptyState titulo="Carregando fichas…" descricao="Buscando a coleção no banco." />
+            <EmptyState titulo="Carregando pastas…" descricao="Buscando as coleções no banco." />
           </Card>
         }
       >

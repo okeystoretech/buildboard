@@ -1,0 +1,4764 @@
+{
+ "operacional": [
+  {
+   "grupo": "PENCE DO BUSTO VAZADA COM PONTO DE MARCAÇÃO",
+   "operacao": "Marcar altura da pence do busto",
+   "maquina": "MANUAL",
+   "informacao": "Usar gabarito para cada tamanho. Marcar com caneta apagável de tecido",
+   "observacao": ""
+  },
+  {
+   "grupo": "PENCE DO BUSTO VAZADA COM PONTO DE MARCAÇÃO",
+   "operacao": "Fechar pence do busto",
+   "maquina": "RETA",
+   "informacao": "Iniciar com 1 cm, finalizar morrendo no ponto de marcação",
+   "observacao": ""
+  },
+  {
+   "grupo": "PENCE DO BUSTO VAZADA ARREDONDADA",
+   "operacao": "Fechar pence do busto",
+   "maquina": "RETA",
+   "informacao": "Iniciar com 1 cm, finalizar arredondando com 0,5 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "PENCE DO BUSTO VAZADA ARREDONDADA COM PONTO DE MARCAÇÃO",
+   "operacao": "Marcar altura da pence do busto",
+   "maquina": "MANUAL",
+   "informacao": "Usar gabarito para cada tamanho. Marcar com caneta apagável de tecido",
+   "observacao": ""
+  },
+  {
+   "grupo": "PENCE DO BUSTO VAZADA ARREDONDADA COM PONTO DE MARCAÇÃO",
+   "operacao": "Fechar pence do busto",
+   "maquina": "RETA",
+   "informacao": "Iniciar com 1 cm, arredondando com 0,5 cm e finaliza morrendo no ponto de marcação",
+   "observacao": ""
+  },
+  {
+   "grupo": "RETA DE TRAVA",
+   "operacao": "Passar reta de trava no decote FT/CT",
+   "maquina": "RETA",
+   "informacao": "Em ambas as partes. Margem de 0,7 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "ASELHA CERCA",
+   "operacao": "Medir e cortar aselhas",
+   "maquina": "RETA",
+   "informacao": "Medir e cortar com X cm",
+   "observacao": "BOTÃO DE 12MM: cortar com 4,5 cm, pronta com 1,2 cm                                                                                                                    BOTÃO DE 20MM: cortar com 6 cm., pronta com 1,5 cm"
+  },
+  {
+   "grupo": "ASELHA CERCA",
+   "operacao": "Fixar aselhas",
+   "maquina": "RETA",
+   "informacao": "Posicionar as aselhas dentro dos picks de indicação",
+   "observacao": ""
+  },
+  {
+   "grupo": "ASELHAS /CASINHAS",
+   "operacao": "Medir e cortar aselhas",
+   "maquina": "RETA",
+   "informacao": "Medir e cortar com X cm",
+   "observacao": "BOTÃO DE 12 MM: cortar com 5 cm, pronta com 1,5 cm.                                                                                                                                                                 BOTÃO DE 20MM: cortar com 6 cm, pronta com 1,7 cm"
+  },
+  {
+   "grupo": "ASELHAS /CASINHAS",
+   "operacao": "Fixar aselhas",
+   "maquina": "RETA",
+   "informacao": "seguir picks de encaixe",
+   "observacao": ""
+  },
+  {
+   "grupo": "ASELHAS PASSADOR",
+   "operacao": "Medir e cortar aselhas",
+   "maquina": "RETA",
+   "informacao": "Medir e cortar com 4 cm",
+   "observacao": "Cortar com 4 cm. Pronta com 1 cm"
+  },
+  {
+   "grupo": "ASELHAS PASSADOR",
+   "operacao": "Fixar aselhas no ....",
+   "maquina": "RETA",
+   "informacao": "Posicionar o meio da tira no meio do pick",
+   "observacao": ""
+  },
+  {
+   "grupo": "TIRAS/ ALÇAS SPAGHETTI",
+   "operacao": "Medir e cortar tiras/alças",
+   "maquina": "RETA",
+   "informacao": "Medir e cortar de acordo com a tabela de medidas para cada tamanho.",
+   "observacao": ""
+  },
+  {
+   "grupo": "TIRAS/ ALÇAS SPAGHETTI",
+   "operacao": "Fixar tiras/alças",
+   "maquina": "RETA",
+   "informacao": "Seguir picks de encaixe",
+   "observacao": ""
+  },
+  {
+   "grupo": "RABO DE RATO",
+   "operacao": "Medir e cortar rabo de rato",
+   "maquina": "MANUAL",
+   "informacao": "Medir e cortar com x cm. Dar nó de acabamento nas pontas e cortar bem rente (VER PILOTO)",
+   "observacao": ""
+  },
+  {
+   "grupo": "RABO DE RATO",
+   "operacao": "Acamamento rabo de rato",
+   "maquina": "MANUAL",
+   "informacao": "Fazer nó duplo bem apertado nas pontas. VER PILOTO",
+   "observacao": ""
+  },
+  {
+   "grupo": "ALÇA  RETA",
+   "operacao": "Fechar alça",
+   "maquina": "RETA",
+   "informacao": "Margem de 0,8 cm",
+   "observacao": "a margem pode mudar de acordo com o modelo"
+  },
+  {
+   "grupo": "ALÇA  RETA",
+   "operacao": "Desvirar alça",
+   "maquina": "MANUAL",
+   "informacao": "Após desvirar seguir rigorosamente o processo de medir a alça pois o tecido cresce. VER TABELA DE MEDIDAS!",
+   "observacao": ""
+  },
+  {
+   "grupo": "ALÇA  RETA",
+   "operacao": "Medir e cortar alça",
+   "maquina": "",
+   "informacao": "Dobrar ao meio medindo a partir do ponto alto e cortar seguindo a tabela de medidas.",
+   "observacao": ""
+  },
+  {
+   "grupo": "FITILHOS",
+   "operacao": "Medir e cortar fitilhos",
+   "maquina": "RETA",
+   "informacao": "Medir e cortar com 35 cm",
+   "observacao": "Para partes de baixo = 25 cm                                                                Para croppeds/vestidos = 35 cm                                                       Manga nula = 42 cm"
+  },
+  {
+   "grupo": "FITILHOS",
+   "operacao": "Fixar fitilho",
+   "maquina": "RETA",
+   "informacao": "Posicionar no pick de indicação.",
+   "observacao": ""
+  },
+  {
+   "grupo": "CENTRO TRASEIRO",
+   "operacao": "Unir centro traseiro, interno e externo",
+   "maquina": "RETA",
+   "informacao": "Fechar até o pick de altura do zíper",
+   "observacao": ""
+  },
+  {
+   "grupo": "LATERAIS",
+   "operacao": "Fechar laterais internas e externas",
+   "maquina": "RETA",
+   "informacao": "No interno, deixar abertura de embutimento no lado direito e etiqueta de composição no lado esquerdo",
+   "observacao": ""
+  },
+  {
+   "grupo": "PENCE TRASEIRA VAZADA",
+   "operacao": "Fechar pences traseiras internas e externas",
+   "maquina": "RETA",
+   "informacao": "Iniciar com 1 cm e finalizar morrendo",
+   "observacao": ""
+  },
+  {
+   "grupo": "PENCE TRASEIRA COMUM",
+   "operacao": "Marcar altura das pences traseiras",
+   "maquina": "MANUAL",
+   "informacao": "Usar gabarito para cada tamanho. Marcar com caneta apagável de tecido",
+   "observacao": ""
+  },
+  {
+   "grupo": "PENCE TRASEIRA COMUM",
+   "operacao": "Fechar pences internas e externas",
+   "maquina": "RETA",
+   "informacao": "Iniciar nos pick de indicação e finaliza morrendo no ponto de marcação",
+   "observacao": ""
+  },
+  {
+   "grupo": "FIXADO",
+   "operacao": "Fazer fixado do vestido/saia",
+   "maquina": "RETA",
+   "informacao": "Fixar com a altura de 3 cm a partir da lateral",
+   "observacao": "Em regra os fixados são feitos com 3 cm de altura.                                                                      Barra da manga fixa com altura de 5 cm."
+  },
+  {
+   "grupo": "FIXADO COM MINI PONTO",
+   "operacao": "Fazer fixado no dobrão do passante",
+   "maquina": "RETA",
+   "informacao": "Usar programação de mini ponto 3333.",
+   "observacao": "Indicar sempre onde serão feitos os mini pontos"
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Unir parte superior da gola",
+   "maquina": "RETA",
+   "informacao": "Margem de 0,8 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Pespontar parte superior da gola",
+   "maquina": "RETA",
+   "informacao": "Pesponto de X cm. OBSERVAR PILOTO!",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Alinhavar parte inferior da gola",
+   "maquina": "RETA",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Pregar etiqueta no degolo costas",
+   "maquina": "RETA",
+   "informacao": "Usar meio do degolo como referência",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Pregar gola",
+   "maquina": "RETA",
+   "informacao": "seguir picks de encaixe",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Unir degolo FT/CT",
+   "maquina": "RETA",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Pespontar degolo costas interno",
+   "maquina": "RETA",
+   "informacao": "Rebatendo etiqueta",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Unir centro FT com gola externo",
+   "maquina": "RETA",
+   "informacao": "Pespontar com X cm a partir da",
+   "observacao": ""
+  },
+  {
+   "grupo": "GOLA DO BLAZER",
+   "operacao": "Pespontar centro FT com gola externo",
+   "maquina": "RETA",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "MANGA DO BLAZER",
+   "operacao": "Passar costura de aconchego na cabeça da manga",
+   "maquina": "Reta",
+   "informacao": "Passar primeira reta na circunferência da manga, na segunda reta, fazer a cabeça da manga, costurando entre os picks de indicação, deixando pronto com 21 cm. Não franzir",
+   "observacao": "sempre conferir a medida entre os picks."
+  },
+  {
+   "grupo": "MANGA DO BLAZER",
+   "operacao": "Passar costura de aconchego na cabeça do forro da manga",
+   "maquina": "Reta",
+   "informacao": "Passar primeira reta na circunferência da manga, na segunda reta, fazer a cabeça da manga, costurando entre os picks de indicação, deixando pronto com 21 cm. Não franzir",
+   "observacao": ""
+  },
+  {
+   "grupo": "MANGA DO BLAZER",
+   "operacao": "Pregar manga e forro da manga na cava",
+   "maquina": "RETA",
+   "informacao": "Encaixar nos picks de indicação da cava",
+   "observacao": ""
+  },
+  {
+   "grupo": "OMBREIRA",
+   "operacao": "Pregar ombreira",
+   "maquina": "RETA",
+   "informacao": "Marcar o meio da ombreira e do ombro, fixar no meio da costura do ombro levando em consideração o meio da ombreira com a queda do ombro.",
+   "observacao": ""
+  },
+  {
+   "grupo": "OMBREIRA",
+   "operacao": "Fixar ombreira",
+   "maquina": "RETA",
+   "informacao": "Fixar as pontas da ombreira na costura da cava. Deixar passar 1 cm da linha de costura da cava.",
+   "observacao": ""
+  },
+  {
+   "grupo": "UNIÃO DO BUSTO NO ARCO DO CROPPED/ CORSET",
+   "operacao": "Fixar busto no arco do corpo do corset",
+   "maquina": "RETA",
+   "informacao": "Fixar do centro para a lateral",
+   "observacao": ""
+  },
+  {
+   "grupo": "UNIÃO DO BUSTO NO ARCO DO CROPPED/ CORSET",
+   "operacao": "Pespontar arco do busto no corpo do corset no interno",
+   "maquina": "RETA",
+   "informacao": "Pesponto de 0,5 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "CORDA",
+   "operacao": "Medir e cortar corda",
+   "maquina": "Manual",
+   "informacao": "Seguir medidas da tabela de medidas para cada tamanho.",
+   "observacao": ""
+  },
+  {
+   "grupo": "CORDA",
+   "operacao": "Refilar miolo nas margens de costura da corda nas pontas",
+   "maquina": "Manual",
+   "informacao": "Refilar 1 cm da parte interna da corda nas duas extremidades da corda",
+   "observacao": ""
+  },
+  {
+   "grupo": "CORDA",
+   "operacao": "Fixar pontas da corda",
+   "maquina": "Reta",
+   "informacao": "Fixar nas margens de costura",
+   "observacao": ""
+  },
+  {
+   "grupo": "CORDA",
+   "operacao": "Amaciar a corda",
+   "maquina": "Manual",
+   "informacao": "Amaciar o tecido esticando com as mãos.",
+   "observacao": ""
+  },
+  {
+   "grupo": "PEÇA COM VIÉS",
+   "operacao": "Pregar viés na cava",
+   "maquina": "Reta",
+   "informacao": "Aparelho de 3 cm sem segurar o tecido nem colocar pressão no viés",
+   "observacao": ""
+  },
+  {
+   "grupo": "PEÇA COM VIÉS",
+   "operacao": "Abrir ponta do viés no decote",
+   "maquina": "Manual",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "PEÇA COM VIÉS",
+   "operacao": "Fechar as pontas do viés",
+   "maquina": "Reta",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "PEÇA COM VIÉS",
+   "operacao": "Pespontar a parte aberta do viés",
+   "maquina": "Reta",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "ACABAMENTO DE RECORTE",
+   "operacao": "Unir recortes frente",
+   "maquina": "Reta",
+   "informacao": "Margem de",
+   "observacao": ""
+  },
+  {
+   "grupo": "ACABAMENTO DE RECORTE",
+   "operacao": "Pespontar recortes frente no interno",
+   "maquina": "Reta",
+   "informacao": "Pespontar com margem de 0,5 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "ACABAMENTO DE RECORTE",
+   "operacao": "Alinhavar margens de costura",
+   "maquina": "Reta",
+   "informacao": "Alinhavar na bordinha com margem de 0,2 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "ASPAS",
+   "operacao": "Fazer arremate de altura das aspas",
+   "maquina": "Reta",
+   "informacao": "Seguir picks de indicação para o fixado",
+   "observacao": "só tem essa operação quando as aspas terminarem antes do fim da peça"
+  },
+  {
+   "grupo": "ASPAS",
+   "operacao": "Medir e cortar aspas",
+   "maquina": "Manual",
+   "informacao": "Medir e cortar de acordo com a tabela de medidas. Arredondar as extremidades das aspas.",
+   "observacao": ""
+  },
+  {
+   "grupo": "ASPAS",
+   "operacao": "Inserir as aspas",
+   "maquina": "Manual",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "ELÁSTICO ROLOTÊ",
+   "operacao": "Medir e cortar elásticos das mangas",
+   "maquina": "Manual",
+   "informacao": "Medir e cortar de acordo com a tabela de medidas",
+   "observacao": ""
+  },
+  {
+   "grupo": "ELÁSTICO ROLOTÊ",
+   "operacao": "Fixar a união do elástico da cintura",
+   "maquina": "",
+   "informacao": "Fixar transpassando 0,5 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "ELÁSTICO ROLOTÊ",
+   "operacao": "Fixar elástico nas laterais para preparar o franzido",
+   "maquina": "Reta",
+   "informacao": "Fixar dividindo em 4, marcar os centros e laterais",
+   "observacao": ""
+  },
+  {
+   "grupo": "ELÁSTICO ROLOTÊ",
+   "operacao": "Pregar elástico",
+   "maquina": "",
+   "informacao": "Atenção, o elástico não pode ser refilado na overlock, deve ser passado na overlock apenas para prender o elástico.",
+   "observacao": ""
+  },
+  {
+   "grupo": "COSTURA FRANCESA",
+   "operacao": "Fechar .....",
+   "maquina": "Reta",
+   "informacao": "Costura francesa com margem de 0,5 cm com duas viradas.",
+   "observacao": ""
+  },
+  {
+   "grupo": "FRANZIDO",
+   "operacao": "Franzir ...",
+   "maquina": "Reta",
+   "informacao": "Franzir entre os picks seguindo a tabela de medidas para cada tamanho. Franzir com pé de franzir.",
+   "observacao": ""
+  },
+  {
+   "grupo": "FRANZIDO",
+   "operacao": "Passar reta no franzido",
+   "maquina": "Reta",
+   "informacao": "A segunda reta deve ser com bastante pressão, fixando o franzido e ajustando no tamanho da peça.  Seguir medidas da cintura na tabela de medidas.",
+   "observacao": ""
+  },
+  {
+   "grupo": "BOTÃO E COLCHETE",
+   "operacao": "Pregar botão/ colchete ...",
+   "maquina": "MANUAL",
+   "informacao": "Pregar com mini ponto reforçado com 6 voltas. OBSERVAR PILOTO!",
+   "observacao": ""
+  },
+  {
+   "grupo": "FAIXA E TIRA",
+   "operacao": "Fechar...",
+   "maquina": "RETA",
+   "informacao": "Margem de 0,7cm. Nas pontas fechar com perna de linha para fazer o cantinho quadrado",
+   "observacao": ""
+  },
+  {
+   "grupo": "MANTA BOJO",
+   "operacao": "Fixar manta bojo ...",
+   "maquina": "RETA",
+   "informacao": "Fixar sob o pesponto do recorte ...",
+   "observacao": ""
+  },
+  {
+   "grupo": "RETA SEGURA FIO",
+   "operacao": "Passar reta segura fio na ...",
+   "maquina": "RETA",
+   "informacao": "Em ambas as partes. Margem de XX cm. Reta somente para segurar o fio. Não deve travar",
+   "observacao": ""
+  },
+  {
+   "grupo": "PONTO DE OVERLOCK",
+   "operacao": "Chulear...",
+   "maquina": "",
+   "informacao": "ATENÇÃO: REGULAR PONTO DA OVELORQUE, PONTO BEM FECHADO E PEQUENO DE ACORDO COM A ESTÉTICA E PADRÃO DA MARCA, O PONTO SE ASSEMELHA AO PONTINHO.",
+   "observacao": ""
+  },
+  {
+   "grupo": "FECHAR VIVO COM ...",
+   "operacao": "Fechar vivo com ...",
+   "maquina": "RETA",
+   "informacao": "Utilizar pé de zíper, deixando o vivo bem justo na corda",
+   "observacao": ""
+  },
+  {
+   "grupo": "TECNICA PARA NÃO QUEBRAR O FIO NA MALHA",
+   "operacao": "Decote, cavas , laterais ou barras de malha",
+   "maquina": "RETA",
+   "informacao": "REGULAR O PONTO DA RETA PARA DEIXAR MALEÁVEL E NÃO QUEBRAR AO VESTIR. (DIFERENTE DA TECNICA DE MALHA)",
+   "observacao": ""
+  },
+  {
+   "grupo": "TAPETA DO ZIPER",
+   "operacao": "Fechar pontas da tapeta do ziper",
+   "maquina": "RETA",
+   "informacao": "Margem de 0,5 cm.",
+   "observacao": ""
+  },
+  {
+   "grupo": "ALINHAVAR TAPETA DO ZIPER",
+   "operacao": "Alinhavar bordas da tapeta do ziper",
+   "maquina": "RETA",
+   "informacao": "A tapeta deve ficar pronta com largura de 0,5 cm.",
+   "observacao": ""
+  },
+  {
+   "grupo": "ALINHAVAR TAPETA DO ZIPER",
+   "operacao": "Alinhavar tapeta no centro costas",
+   "maquina": "RETA",
+   "informacao": "Alinhavar iniciando nos picks de indicação. A tapeta deve ficar pronta com largura de 0,5 cm",
+   "observacao": ""
+  },
+  {
+   "grupo": "ACABAMENTO DE ZIPER quando centro traseiro for na costura francesa",
+   "operacao": "ZIPER",
+   "maquina": "RETA",
+   "informacao": "Costura francesa com margem de 0,5 cm com duas viradas. na primeira costura francesa terminar 2,5 cm antes do pick do ziper para o encaixe da costura francesa, na segunda costura vai até o pick do ziper fazendo o encaixe (ver video)",
+   "observacao": ""
+  },
+  {
+   "grupo": "FECHAMENTO DO FORRO DE HELANCA",
+   "operacao": "Fechar 30 cm das laterais apartir da cintura interna. (forro)",
+   "maquina": "RETA",
+   "informacao": "Atenção: Seguir rigorosamente a tecnica utilizada para fechamento do forro de helanca, para que a peça tenha um caimento perfeito",
+   "observacao": ""
+  },
+  {
+   "grupo": "FECHAMENTO DO FORRO DE HELANCA",
+   "operacao": "Fechar 15 cm  das laterais e entrepernas da barra interna (forro)",
+   "maquina": "",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "FECHAMENTO DO FORRO DE HELANCA",
+   "operacao": "Unir 10 cm do entrepernas (forro)  apartir da união do gancho interno",
+   "maquina": "",
+   "informacao": "",
+   "observacao": ""
+  },
+  {
+   "grupo": "FECHAMENTO DO FORRO DE HELANCA",
+   "operacao": "Chulear laterais e entrepernas (forro)",
+   "maquina": "",
+   "informacao": "Fechando as partes abertas e as que receberam reta de segurança",
+   "observacao": ""
+  },
+  {
+   "grupo": "TÉCNICA DE COSTURA DE RETA NA MALHA: COSTURAR DANDO UMA LEVE ESTICADA NO TECIDO, PARA DEIXAR MALEÁVEL E NÃO QUEBRAR AO VESTIR",
+   "operacao": "",
+   "maquina": "",
+   "informacao": "",
+   "observacao": "inserir informação antes da sequência operacional no campo \"OBSERVAÇÃO\""
+  }
+ ],
+ "codigosMedida": [
+  {
+   "codigo": "1",
+   "nome": "ABAIXO DO BUSTO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "2",
+   "nome": "ABAIXO DO BUSTO DIREITO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "3",
+   "nome": "ABAIXO DO BUSTO ESQUERDO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "4",
+   "nome": "RECORTE DO BUSTO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "6",
+   "nome": "DEGOLO FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "7",
+   "nome": "DEGOLO COSTAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "8",
+   "nome": "DECOTE DO BUSTO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "9",
+   "nome": "DECOTE FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "10",
+   "nome": "DECOTE COSTAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "11",
+   "nome": "DECOTE FRENTE DIREITO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "12",
+   "nome": "DECOTE FRENTE ESQUERDO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "13",
+   "nome": "DECOTE COSTAS DIREITO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "14",
+   "nome": "DECOTE COSTAS ESQUERDO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "15",
+   "nome": "DECOTE COSTAS SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "16",
+   "nome": "ALTURA DO ENTREMEIO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "17",
+   "nome": "TIRA DE ENTREMEIO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "18",
+   "nome": "CIRCUNFERÊNCIA DA CINTURA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "19",
+   "nome": "CINTURA FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "20",
+   "nome": "CINTURA COSTAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "21",
+   "nome": "CINTURA DIREITA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "22",
+   "nome": "CINTURA ESQUERDA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "23",
+   "nome": "PARTE SUPERIOR DA MANGA",
+   "mix": "SAIA / VESTIDO / SHORT / CALCA"
+  },
+  {
+   "codigo": "24",
+   "nome": "PARTE SUPERIOR DA PALA",
+   "mix": "SAIA / VESTIDO / SHORT / CALCA"
+  },
+  {
+   "codigo": "25",
+   "nome": "BARRA DA PALA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "26",
+   "nome": "DECOTE DA PALA",
+   "mix": "SAIA"
+  },
+  {
+   "codigo": "27",
+   "nome": "LATERAL DA PALA",
+   "mix": "SAIA / VESTIDO / SHORT / CALCA"
+  },
+  {
+   "codigo": "28",
+   "nome": "LARGURA DO DOBRAO",
+   "mix": ""
+  },
+  {
+   "codigo": "29",
+   "nome": "ALTURA DA PENCE DO BUSTO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "31",
+   "nome": "ALTURA DA PENCE TRASEIRA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "32",
+   "nome": "ALTURA DA PENCE DO OMBRO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "33",
+   "nome": "ALTURA DA PENCE DA BARRA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "34",
+   "nome": "DETALHE BARBATANA",
+   "mix": ""
+  },
+  {
+   "codigo": "35",
+   "nome": "LARGURA DO TRANSPASSE",
+   "mix": ""
+  },
+  {
+   "codigo": "36",
+   "nome": "LATERAL SUPERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "37",
+   "nome": "LATERAL",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "38",
+   "nome": "LATERAL DO BUSTO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "39",
+   "nome": "LATERAL DA SAIA",
+   "mix": ""
+  },
+  {
+   "codigo": "40",
+   "nome": "LATERAL DO SHORT",
+   "mix": ""
+  },
+  {
+   "codigo": "41",
+   "nome": "LATERAL DO VESTIDO",
+   "mix": ""
+  },
+  {
+   "codigo": "42",
+   "nome": "ALTURA DO FITILHO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "43",
+   "nome": "COMPRIMENTO DA PREGA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "44",
+   "nome": "COMPRIMENTO DA PALA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "45",
+   "nome": "LARGURA DA PALA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "46",
+   "nome": "COMPRIMENTO DA FAIXA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "47",
+   "nome": "LARGURA DA FAIXA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "48",
+   "nome": "COMPRIMENTO DO FRANZIDO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "49",
+   "nome": "COMPRIMENTO DO FRANZIDO SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "50",
+   "nome": "COMPRIMENTO DO FRANZIDO INFERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "51",
+   "nome": "COMPRIMENTO DO VAZADO LATERAL",
+   "mix": ""
+  },
+  {
+   "codigo": "52",
+   "nome": "COMPRIMENTO DO VAZADO FRENTE SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "53",
+   "nome": "COMPRIMENTO DO VAZADO COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "54",
+   "nome": "COMPRIMENTO DO CENTRO TRASEIRO",
+   "mix": ""
+  },
+  {
+   "codigo": "55",
+   "nome": "COMPRIMENTO DO VAZADO FRENTE INFERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "56",
+   "nome": "COMPRIMENTO DO VAZADO COSTAS SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "57",
+   "nome": "COMPRIMENTO DO VAZADO FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "58",
+   "nome": "COMPRIMENTO DO VAZADO COSTAS INFERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "59",
+   "nome": "COMPRIMENTO DO BABADO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "60",
+   "nome": "LARGURA DO BABADO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "61",
+   "nome": "COMPRIMENTO DO CENTRO FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "62",
+   "nome": "COMPRIMENTO DO CENTRO COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "63",
+   "nome": "COMPRIMENTO CENTRO FRENTE SUPERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "64",
+   "nome": "COMPRIMENTO CENTRO COSTAS SUPERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "65",
+   "nome": "COMPRIMENTO CENTRO FRENTE INFERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "66",
+   "nome": "COMPRIMENTO CENTRO COSTAS INFERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "67",
+   "nome": "BARRA FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "68",
+   "nome": "BARRA COSTAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "69",
+   "nome": "BARRA DO SHORT 1/2",
+   "mix": ""
+  },
+  {
+   "codigo": "70",
+   "nome": "BARRA LATERAL FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "71",
+   "nome": "BARRA CENTRO FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "72",
+   "nome": "BARRA FRENTE DIREITA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "73",
+   "nome": "BARRA FRENTE ESQUERDA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "74",
+   "nome": "BARRA COSTAS DIREITA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "75",
+   "nome": "BARRA COSTAS ESQUERDA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "76",
+   "nome": "BARRA DA CALÇA 1/2",
+   "mix": ""
+  },
+  {
+   "codigo": "77",
+   "nome": "ENTREPERNAS",
+   "mix": ""
+  },
+  {
+   "codigo": "78",
+   "nome": "GANCHO FRENTE",
+   "mix": ""
+  },
+  {
+   "codigo": "79",
+   "nome": "GANCHO COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "80",
+   "nome": "ALTURA DO ZÍPER",
+   "mix": ""
+  },
+  {
+   "codigo": "81",
+   "nome": "OMBRO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "82",
+   "nome": "LATERAL DA MANGA (CAVA ATÉ A BARRA/PUNHO)",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "83",
+   "nome": "COMPRIMENTO DA MANGA (OMBRO ATÉ BARRA/PUNNHO)",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "84",
+   "nome": "COMPRIMENTO DO PUNHO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "85",
+   "nome": "ALTURA DO PUNHO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "86",
+   "nome": "COMPRIMENTO DA ALÇA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "87",
+   "nome": "LARGURA DA ALÇA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "88",
+   "nome": "PARTE INTERNA DA ALÇA FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "89",
+   "nome": "PARTE INTERNA DA ALÇA COSTAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "90",
+   "nome": "COMPRIMENTO DA TIRA COSTAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "91",
+   "nome": "COMPRIMENTO DA TIRA/ALÇA DE AMARRAÇÃO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "92",
+   "nome": "COMPRIMENTO DA TIRA DO BOTÃO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "93",
+   "nome": "COMPRIMENTO DA TIRA DE ASELHA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "94",
+   "nome": "ALTURA DAS ASELHAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "95",
+   "nome": "RECORTE FRENTE",
+   "mix": ""
+  },
+  {
+   "codigo": "96",
+   "nome": "RECORTE COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "97",
+   "nome": "CAVA FRENTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "98",
+   "nome": "CAVA COSTAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "99",
+   "nome": "ALTURA DA PENCE DA SAIA",
+   "mix": ""
+  },
+  {
+   "codigo": "100",
+   "nome": "COMPRIMENTO DA GOLA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "101",
+   "nome": "LARGURA DA GOLA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "102",
+   "nome": "COMPRIMENTO DO PÉ DE GOLA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "103",
+   "nome": "LARGURA DO PÉ DE GOLA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "104",
+   "nome": "ALTURA DO ZIPER COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "105",
+   "nome": "COMPRIMENTO DO CENTRO TRASEIRO",
+   "mix": ""
+  },
+  {
+   "codigo": "106",
+   "nome": "ABERTURA DA TAPETA",
+   "mix": ""
+  },
+  {
+   "codigo": "107",
+   "nome": "COMPRIMENTO DA TAPETA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "108",
+   "nome": "LARGURA DA TAPETA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "109",
+   "nome": "PONTA DA GOLA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "110",
+   "nome": "COMPRIMENTO DA LAPELA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "111",
+   "nome": "ALTURA DA LAPELA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "112",
+   "nome": "BARRA DO BABADO FRENTE",
+   "mix": ""
+  },
+  {
+   "codigo": "113",
+   "nome": "BARRA DO BABADO COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "114",
+   "nome": "BARRA DA MANGA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "115",
+   "nome": "LARGURA DA BARRA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "116",
+   "nome": "COMPRIMENTO DA TIRA DA CASA DE BOTÃO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "117",
+   "nome": "COMPRIMENTO DA TIRA SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "118",
+   "nome": "COMPRIMENTO DA TIRA INFERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "119",
+   "nome": "ALTURA DA FENDA EXTERNA COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "120",
+   "nome": "ALTURA DA FENDA INTERNA COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "121",
+   "nome": "COMPRIMENTO LAPELA INFERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "122",
+   "nome": "ALTURA LAPELA INFERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "123",
+   "nome": "COMPRIMENTO DA TIRA CINTO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "124",
+   "nome": "LATERAL DIREITA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "125",
+   "nome": "LATERAL ESQUERDA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "126",
+   "nome": "CINTURA COSTAS SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "127",
+   "nome": "ABERTURA DO BOLSO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "128",
+   "nome": "COMPRIMENTO DA ALÇA ESPAGUETE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "129",
+   "nome": "COMPRIMENTO DO VIVO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "130",
+   "nome": "SUPERIOR ABA DIREITA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "131",
+   "nome": "INFERIOR ABA DIREITA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "132",
+   "nome": "SUPERIOR ABA ESQUERDA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "133",
+   "nome": "INFERIOR ABA ESQUERDA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "134",
+   "nome": "LATERAL ABA DIREITA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "135",
+   "nome": "LATERAL ABA ESQUERDA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "136",
+   "nome": "ABERTURA LATERAL",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "137",
+   "nome": "CINTURA COSTAS INFERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "138",
+   "nome": "COMPRIMENTO DA BRAGUILHA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "139",
+   "nome": "LARGURA DA BRAGUILHA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "140",
+   "nome": "LARGURA DO CURVO DA BRAGUILHA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "141",
+   "nome": "ALTURA DO CÓS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "142",
+   "nome": "PROFUNDIDADE DA PREGA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "143",
+   "nome": "LATERAL DA SAIA INTERNA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "144",
+   "nome": "ATACA DO LAÇO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "145",
+   "nome": "COMPRIMENTO  DO LAÇO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "146",
+   "nome": "DISTÂNCIA ENTRE TEXTURAS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "147",
+   "nome": "TRANSPASSE DO CÓS",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "148",
+   "nome": "TIRA DECOTE",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "149",
+   "nome": "TIRA CAVA",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "150",
+   "nome": "ZÍPER DESTACÁVEL",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "151",
+   "nome": "LARGURA DA ATACA DO LAÇO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "152",
+   "nome": "ALTURA DO LAÇO",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "153",
+   "nome": "ALTURA DO DEBRUM",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "154",
+   "nome": "CINTURA FRENTE SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "155",
+   "nome": "CINTURA FRENTE INFERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "158",
+   "nome": "LARGURA DO TULE",
+   "mix": "TIRA"
+  },
+  {
+   "codigo": "159",
+   "nome": "CINTURA LATERAL",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "160",
+   "nome": "DECOTE LATERAL",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "161",
+   "nome": "LARGURA DO ENTREMEIO SUPERIOR",
+   "mix": "BLUSA / CAMISA / CROPPED / TOP"
+  },
+  {
+   "codigo": "162",
+   "nome": "LARGURA DO ENTREMEIO INFERIOR",
+   "mix": "SAIA / VESTIDO / SHORT / CALCA"
+  },
+  {
+   "codigo": "163",
+   "nome": "TRANSPASSE FRENTE",
+   "mix": ""
+  },
+  {
+   "codigo": "164",
+   "nome": "TRANSPASSE COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "165",
+   "nome": "CIRCUFERÊNCIA DO CÒS",
+   "mix": ""
+  },
+  {
+   "codigo": "166",
+   "nome": "CAVA DA PERNA FRENTE",
+   "mix": ""
+  },
+  {
+   "codigo": "167",
+   "nome": "CAVA DA PERNA COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "168",
+   "nome": "COMPRIMENTO DO FIXADO",
+   "mix": ""
+  },
+  {
+   "codigo": "169",
+   "nome": "ALTURA DO FIXADO",
+   "mix": ""
+  },
+  {
+   "codigo": "170",
+   "nome": "ALTURA DO PASSANTE",
+   "mix": ""
+  },
+  {
+   "codigo": "171",
+   "nome": "COMPRIMENTO FENDA FRENTE",
+   "mix": ""
+  },
+  {
+   "codigo": "172",
+   "nome": "COMPRIMENTO FENDA COSTAS",
+   "mix": ""
+  },
+  {
+   "codigo": "173",
+   "nome": "DIFERENÇA DE ALTURA DO FORRO INTERNO",
+   "mix": ""
+  },
+  {
+   "codigo": "174",
+   "nome": "CURVA DO QUADRIL FRENTE",
+   "mix": ""
+  },
+  {
+   "codigo": "175",
+   "nome": "CURVA DO QUADRIL COSTA",
+   "mix": ""
+  },
+  {
+   "codigo": "176",
+   "nome": "LARGURA DO VAZADO",
+   "mix": ""
+  },
+  {
+   "codigo": "177",
+   "nome": "LATERAL DO PEPLUM",
+   "mix": ""
+  },
+  {
+   "codigo": "178",
+   "nome": "COMPRIMENTO CENTRO COSTAS DO PEPLUM",
+   "mix": ""
+  },
+  {
+   "codigo": "179",
+   "nome": "BARRA FRENTE DO PEPLUM",
+   "mix": ""
+  },
+  {
+   "codigo": "180",
+   "nome": "BARRA COSTAS DO PEPLUM",
+   "mix": ""
+  },
+  {
+   "codigo": "181",
+   "nome": "CAVA DO BUSTO",
+   "mix": ""
+  },
+  {
+   "codigo": "182",
+   "nome": "CABEÇA DA MANGA",
+   "mix": ""
+  },
+  {
+   "codigo": "183",
+   "nome": "SOBREPOSIÇÃO SUPERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "184",
+   "nome": "SOBREPOSIÇÃO INFERIOR",
+   "mix": ""
+  },
+  {
+   "codigo": "185",
+   "nome": "BOCA DO BOLSO",
+   "mix": ""
+  }
+ ],
+ "aviamentos": [
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE 12MM",
+   "fornecedor": "",
+   "codigo": "0273",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.056",
+   "imposto": "0.2",
+   "custo": "1"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE 20MM",
+   "fornecedor": "",
+   "codigo": "0612",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.099",
+   "imposto": "0.2",
+   "custo": "1"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE 22MM",
+   "fornecedor": "",
+   "codigo": "0886",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.21",
+   "imposto": "0.2",
+   "custo": "1"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE 26MM",
+   "fornecedor": "",
+   "codigo": "0592",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.47",
+   "imposto": "0.2",
+   "custo": "1"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE 40MM",
+   "fornecedor": "",
+   "codigo": "",
+   "unidade": "",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE 1/2 BOLA ( GUARDA - CHUVA)",
+   "fornecedor": "",
+   "codigo": "874",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "",
+   "custo": ""
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE FURADO 12MM",
+   "fornecedor": "",
+   "codigo": "",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.12",
+   "imposto": "0.2",
+   "custo": "1"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BOMBE FURADO 24MM",
+   "fornecedor": "",
+   "codigo": "",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.09",
+   "imposto": "0.2",
+   "custo": "1"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO PASTILHA DE 22 MM",
+   "fornecedor": "",
+   "codigo": "0877",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.2",
+   "imposto": "0.2",
+   "custo": "1"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO DE PE DE 20 MM METAL DOURADO",
+   "fornecedor": "",
+   "codigo": "0932",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.7",
+   "imposto": "0.2",
+   "custo": "2.04"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO DE MASSA PEROLADO",
+   "fornecedor": "",
+   "codigo": "1693",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.17",
+   "imposto": "0.2",
+   "custo": "0.2"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO PEROLADO PEZINHO",
+   "fornecedor": "",
+   "codigo": "1692",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.35",
+   "imposto": "0.2",
+   "custo": "0.42"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO BRASÃO",
+   "fornecedor": "",
+   "codigo": "1915",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO MOEDA VINTAGE",
+   "fornecedor": "",
+   "codigo": "1916",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.39",
+   "imposto": "0.2",
+   "custo": "1.67"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTÃO TARTARUGA",
+   "fornecedor": "",
+   "codigo": "1941",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.35",
+   "imposto": "0.2",
+   "custo": "0.42"
+  },
+  {
+   "grupo": "BOTÕES",
+   "nome": "BOTAO VINTAGE GATINHO",
+   "fornecedor": "",
+   "codigo": "2044",
+   "unidade": "UNIDADE",
+   "precoUnitario": "2,71",
+   "imposto": "",
+   "custo": ""
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "COLCHETE DE PRESSÃO 19MM",
+   "fornecedor": "",
+   "codigo": "848",
+   "unidade": "UNIDADE",
+   "precoUnitario": "2.7",
+   "imposto": "0.2",
+   "custo": "3.24"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "COLCHETE DE PRESSÃO 12MM",
+   "fornecedor": "",
+   "codigo": "430",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.55",
+   "imposto": "0.2",
+   "custo": "1.86"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FIVELA DE CINTO",
+   "fornecedor": "",
+   "codigo": "",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.2",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "COLCHETE SAPO",
+   "fornecedor": "",
+   "codigo": "1732",
+   "unidade": "PAR",
+   "precoUnitario": "2.17",
+   "imposto": "0.2",
+   "custo": "2.61"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FIVELA GANCHO ROLETE",
+   "fornecedor": "",
+   "codigo": "1681",
+   "unidade": "UNIDADE",
+   "precoUnitario": "4.95",
+   "imposto": "0.2",
+   "custo": "5.95"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FIVELA GANCHEIRA",
+   "fornecedor": "",
+   "codigo": "0931",
+   "unidade": "PAR",
+   "precoUnitario": "3.08",
+   "imposto": "0.2",
+   "custo": "3.64"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FECHO PRESSÃO GUCCI P",
+   "fornecedor": "",
+   "codigo": "921",
+   "unidade": "UNIDADE",
+   "precoUnitario": "5.28",
+   "imposto": "",
+   "custo": "6.33"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FECHO PRESSÃO GUCCI M",
+   "fornecedor": "",
+   "codigo": "921",
+   "unidade": "UNIDADE",
+   "precoUnitario": "5.52",
+   "imposto": "0.2",
+   "custo": "6.62"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FECHO PRESSÃO GUCCI G",
+   "fornecedor": "",
+   "codigo": "921",
+   "unidade": "UNIDADE",
+   "precoUnitario": "6.32",
+   "imposto": "0.2",
+   "custo": "7.58"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FIVELA DE ENCAIXE GANCHO",
+   "fornecedor": "",
+   "codigo": "1741",
+   "unidade": "UNIDADE",
+   "precoUnitario": "4.8",
+   "imposto": "0.2",
+   "custo": "5.76"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "FIVELA QUADRADA DE METAL 1,2 CM",
+   "fornecedor": "",
+   "codigo": "1930",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.45",
+   "imposto": "20%%",
+   "custo": "1.74"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "COLCHETE DE GANCHO (TESOURA)",
+   "fornecedor": "",
+   "codigo": "0314",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.2",
+   "imposto": "0.2",
+   "custo": "1.44"
+  },
+  {
+   "grupo": "FECHAMENTOS",
+   "nome": "COLCHETE DE GANCHO SIMPLES 0,3",
+   "fornecedor": "",
+   "codigo": "1109",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.06",
+   "imposto": "20 %",
+   "custo": "0.07"
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "SACO PP 20X30",
+   "fornecedor": "",
+   "codigo": "",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "SACO PP 22X40",
+   "fornecedor": "",
+   "codigo": "0935",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "SACO PP 22X45",
+   "fornecedor": "",
+   "codigo": "0866",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "SACO PP 25X35 (CROPPED/SHORT/ SAIA)",
+   "fornecedor": "",
+   "codigo": "0242",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "SACO PP 40X60 BLAZER/VESTIDO/CALÇA)",
+   "fornecedor": "",
+   "codigo": "0936",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "ETIQUETA DE PREÇO",
+   "fornecedor": "",
+   "codigo": "0213",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "ETIQUETA BORDADA OKEY OFF+PEROLA 20X105MM",
+   "fornecedor": "",
+   "codigo": "1135",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "ETIQUETA BORDADA OKEY OFF+PEROLA 40X75MM",
+   "fornecedor": "",
+   "codigo": "1140",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "ETIQUETA BORDADA OKEY OFF+PEROLA 75X180MM",
+   "fornecedor": "",
+   "codigo": "1145",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "ETIQUETA LOV CLUB (BEGE)",
+   "fornecedor": "",
+   "codigo": "0487",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "TAG OKEY STORE",
+   "fornecedor": "",
+   "codigo": "0212",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "TAG LOV CLUBE",
+   "fornecedor": "",
+   "codigo": "654",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "TRAVANEL - CORDÃO PRETO PARA EMBALAGEM",
+   "fornecedor": "",
+   "codigo": "1495",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "FITILHO- ESTIQUETA ESTAMPADA",
+   "fornecedor": "",
+   "codigo": "0628",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "1.82"
+  },
+  {
+   "grupo": "PRODUÇÃO",
+   "nome": "FITILHO CETIM LISO 7 MM",
+   "fornecedor": "",
+   "codigo": "1559",
+   "unidade": "METRO",
+   "precoUnitario": "0.11",
+   "imposto": "0.2",
+   "custo": "0.13"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "ASPA DE 5 MM",
+   "fornecedor": "",
+   "codigo": "1500",
+   "unidade": "METRO",
+   "precoUnitario": "0.26",
+   "imposto": "0.2",
+   "custo": "0.31"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "ASPA LARGA DE 7 MM",
+   "fornecedor": "",
+   "codigo": "0408",
+   "unidade": "METRO",
+   "precoUnitario": "0.27",
+   "imposto": "0.2",
+   "custo": "0.6"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "ARCO PLASTICO TERLIZZI",
+   "fornecedor": "",
+   "codigo": "1749",
+   "unidade": "PAR",
+   "precoUnitario": "0.138",
+   "imposto": "0.2",
+   "custo": "0.17"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "ILHÓS IL 120.060.050.L/LATÃO",
+   "fornecedor": "",
+   "codigo": "1065",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.22",
+   "imposto": "0.2",
+   "custo": "0.26"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "BARBATANA COSTURAVEL DE 10MM",
+   "fornecedor": "",
+   "codigo": "1223",
+   "unidade": "METRO",
+   "precoUnitario": "13.5",
+   "imposto": "0.2",
+   "custo": "16.2"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "CORRENTE ELO DOURADO  113/572",
+   "fornecedor": "METALTIK",
+   "codigo": "1552",
+   "unidade": "METRO",
+   "precoUnitario": "8",
+   "imposto": "0.2",
+   "custo": "8.8"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "ARGOLA PASSANTE TERLIZE 7 MM",
+   "fornecedor": "",
+   "codigo": "1271",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.27",
+   "imposto": "0.2",
+   "custo": "0.32"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "TASSEL DUPLO",
+   "fornecedor": "",
+   "codigo": "321",
+   "unidade": "UNIDADE",
+   "precoUnitario": "12",
+   "imposto": "0.2",
+   "custo": "14.5"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "TASSEL UNITÁRIO 6 CM",
+   "fornecedor": "",
+   "codigo": "1959",
+   "unidade": "UNIDADE",
+   "precoUnitario": "3.5",
+   "imposto": "0.2",
+   "custo": "4.2"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "TASSEL CORTINA (12cm)",
+   "fornecedor": "",
+   "codigo": "2012",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "",
+   "custo": "17"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "CANUTILHO",
+   "fornecedor": "",
+   "codigo": "1844",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "PIN BRASIL",
+   "fornecedor": "",
+   "codigo": "1933",
+   "unidade": "UNIDADE",
+   "precoUnitario": "6,OO",
+   "imposto": "0.2",
+   "custo": "7.2"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "TASSEL CORTINA DUPLO (12CM)",
+   "fornecedor": "",
+   "codigo": "",
+   "unidade": "UNIDADE",
+   "precoUnitario": "14.64",
+   "imposto": "",
+   "custo": "19"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "PLUMAS",
+   "fornecedor": "",
+   "codigo": "614",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "53"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "STRASS (CHANTON)",
+   "fornecedor": "",
+   "codigo": "390",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "0.5"
+  },
+  {
+   "grupo": "AVIAMENTOS DE APLICAÇÃO",
+   "nome": "Ponteira cilindrica",
+   "fornecedor": "",
+   "codigo": "2047",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.6",
+   "imposto": "",
+   "custo": ""
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 20CM / COMUM",
+   "fornecedor": "",
+   "codigo": "14",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "2"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 40CM / COMUM",
+   "fornecedor": "",
+   "codigo": "0574",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "3"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 50CM / COMUM",
+   "fornecedor": "",
+   "codigo": "1212",
+   "unidade": "UNIDADE",
+   "precoUnitario": "0.66",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 60CM / COMUM",
+   "fornecedor": "",
+   "codigo": "1213",
+   "unidade": "UNIDADE",
+   "precoUnitario": "1.5",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 10CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "0416",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "5"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 15CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "0465",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "5"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 20CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "0547",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "5"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 25CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "0484",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "5"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 30CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "267",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "5"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 35CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "1219",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "6"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 40CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "1220",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "6"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 60CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "2670",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "6"
+  },
+  {
+   "grupo": "ZÍPERES",
+   "nome": "ZIPER 80CM DESTACAVEL",
+   "fornecedor": "",
+   "codigo": "1221",
+   "unidade": "UNIDADE",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "6"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "CORDA N°8   12MM",
+   "fornecedor": "",
+   "codigo": "1464",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "1.87"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "CORDA N°10   15MM",
+   "fornecedor": "",
+   "codigo": "1425",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "2.4"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "CORDÃO CRU 5MM",
+   "fornecedor": "",
+   "codigo": "660",
+   "unidade": "METRO",
+   "precoUnitario": "0.24",
+   "imposto": "0.2",
+   "custo": "0.29"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "CORDÃO CRU 6MM",
+   "fornecedor": "",
+   "codigo": "1900",
+   "unidade": "METRO",
+   "precoUnitario": "1.38",
+   "imposto": "0.2",
+   "custo": "1.66"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "ELASTICO RÍGIDO 2CM",
+   "fornecedor": "",
+   "codigo": "1264",
+   "unidade": "METRO",
+   "precoUnitario": "0.5",
+   "imposto": "0.2",
+   "custo": "2.9"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "ELÁSTICO RÍGIDO  6CM",
+   "fornecedor": "",
+   "codigo": "0952",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "4.5"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "ELASTICO ROLETÊ 4MM",
+   "fornecedor": "",
+   "codigo": "1426",
+   "unidade": "METRO",
+   "precoUnitario": "0.53",
+   "imposto": "0.2",
+   "custo": "0.63"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "ELÁSTICO  10 MM",
+   "fornecedor": "",
+   "codigo": "409",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "1.2"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "CORDAO RABO DE RATO ACETINADO",
+   "fornecedor": "",
+   "codigo": "1451",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "0.25"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "ELÁSTICO RABO DE RATO",
+   "fornecedor": "",
+   "codigo": "2048",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "",
+   "custo": "1"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "LASTEX OFF",
+   "fornecedor": "",
+   "codigo": "1751",
+   "unidade": "METRO",
+   "precoUnitario": "0.02",
+   "imposto": "0.2",
+   "custo": "0.03"
+  },
+  {
+   "grupo": "CORDAS/ELÁSTICOS",
+   "nome": "LASTEX PRETO",
+   "fornecedor": "",
+   "codigo": "1752",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": ""
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "RENDA CHANTILLY",
+   "fornecedor": "",
+   "codigo": "1682",
+   "unidade": "METRO",
+   "precoUnitario": "1.44",
+   "imposto": "0.2",
+   "custo": "1.72"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA RENDA MONALISA",
+   "fornecedor": "",
+   "codigo": "1889",
+   "unidade": "METRO",
+   "precoUnitario": "4.8",
+   "imposto": "",
+   "custo": "5"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA GORGURÃO CHARLOTE",
+   "fornecedor": "",
+   "codigo": "1902",
+   "unidade": "METRO",
+   "precoUnitario": "2.75",
+   "imposto": "0.2",
+   "custo": "3.3"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA GORGURÃO 10MM",
+   "fornecedor": "",
+   "codigo": "1899",
+   "unidade": "METRO",
+   "precoUnitario": "0.54",
+   "imposto": "0.2",
+   "custo": "0.65"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA GORGURÃO 15MM",
+   "fornecedor": "",
+   "codigo": "1911",
+   "unidade": "METRO",
+   "precoUnitario": "0.4",
+   "imposto": "0.2",
+   "custo": "0.48"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA GORGURÃO 22MM",
+   "fornecedor": "",
+   "codigo": "1920",
+   "unidade": "METRO",
+   "precoUnitario": "0.4",
+   "imposto": "0.2",
+   "custo": "0.48"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA DE VELUDO 10 MM",
+   "fornecedor": "",
+   "codigo": "1948",
+   "unidade": "METRO",
+   "precoUnitario": "0.9",
+   "imposto": "",
+   "custo": "2"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA DE VELUDO 38 MM",
+   "fornecedor": "ZIGG ZAGG",
+   "codigo": "2063",
+   "unidade": "METRO",
+   "precoUnitario": "",
+   "imposto": "",
+   "custo": "2.9"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FRANJA FIO DE SEDA LISA 15 CM",
+   "fornecedor": "",
+   "codigo": "1758",
+   "unidade": "METRO",
+   "precoUnitario": "24.37",
+   "imposto": "0.2",
+   "custo": "35"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FRANJA FIO DE SEDA LISA 10 CM",
+   "fornecedor": "",
+   "codigo": "1887",
+   "unidade": "METRO",
+   "precoUnitario": "12.98",
+   "imposto": "0.2",
+   "custo": "15.6"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FRANJA FIO DE SEDA LUREX",
+   "fornecedor": "Fashionista",
+   "codigo": "",
+   "unidade": "METRO",
+   "precoUnitario": "30",
+   "imposto": "0.2",
+   "custo": "40"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "RENDA FITA ELISA",
+   "fornecedor": "",
+   "codigo": "1974",
+   "unidade": "UNIDADE",
+   "precoUnitario": "5,OO",
+   "imposto": "",
+   "custo": ""
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "RENDA FITA CHANTILLY INGLESA",
+   "fornecedor": "",
+   "codigo": "1966",
+   "unidade": "METRO",
+   "precoUnitario": "6.6",
+   "imposto": "0.2",
+   "custo": "12"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "RENDA CHANTILLY 10 CM",
+   "fornecedor": "",
+   "codigo": "1940",
+   "unidade": "METRO",
+   "precoUnitario": "2.9",
+   "imposto": "0.2",
+   "custo": "3.5"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FRANJA LUREX 10 cm",
+   "fornecedor": "Ludan",
+   "codigo": "",
+   "unidade": "METRO",
+   "precoUnitario": "18.93",
+   "imposto": "0.3",
+   "custo": "25"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FRANJA LUREX 15 cm",
+   "fornecedor": "Ludan",
+   "codigo": "",
+   "unidade": "METRO",
+   "precoUnitario": "25.12",
+   "imposto": "0.3",
+   "custo": "32"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "BICO INGLÊS",
+   "fornecedor": "",
+   "codigo": "1976",
+   "unidade": "METRO",
+   "precoUnitario": "1.92",
+   "imposto": "0.2",
+   "custo": "2.3"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "FITA DE CETIM P,M,G",
+   "fornecedor": "",
+   "codigo": "1260",
+   "unidade": "METRO",
+   "precoUnitario": "0.27",
+   "imposto": "0.2",
+   "custo": "0.32"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "VIÉS DE CETIM",
+   "fornecedor": "",
+   "codigo": "1258",
+   "unidade": "METRO",
+   "precoUnitario": "0.85",
+   "imposto": "0.2",
+   "custo": "1.02"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "VIÉS DE ALGODÃO",
+   "fornecedor": "",
+   "codigo": "1070",
+   "unidade": "METRO",
+   "precoUnitario": "1.13",
+   "imposto": "0.2",
+   "custo": "1.35"
+  },
+  {
+   "grupo": "RENDAS/FITAS/FRANJAS",
+   "nome": "GALÃO NGLES",
+   "fornecedor": "ZIGG ZAGG",
+   "codigo": "2062",
+   "unidade": "METRO",
+   "precoUnitario": "1.2",
+   "imposto": "0.2",
+   "custo": "1.5"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "ENTRETELA MANTA ADESIVA (7877 AS)",
+   "fornecedor": "",
+   "codigo": "2042",
+   "unidade": "METRO",
+   "precoUnitario": "14.36",
+   "imposto": "0.2",
+   "custo": "19"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "PERLON PADRÃO OKEY (PD 9223)",
+   "fornecedor": "",
+   "codigo": "177",
+   "unidade": "METRO",
+   "precoUnitario": "5.77",
+   "imposto": "0.2",
+   "custo": "8"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "PERLON FINO LOV",
+   "fornecedor": "",
+   "codigo": "2011",
+   "unidade": "METRO",
+   "precoUnitario": "5.67",
+   "imposto": "0.2",
+   "custo": "8"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "ENTRETELA ESTRUTURA (3240 C)",
+   "fornecedor": "",
+   "codigo": "",
+   "unidade": "",
+   "precoUnitario": "10.9",
+   "imposto": "0.2",
+   "custo": "14.5"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "MANTA ACRILICA",
+   "fornecedor": "",
+   "codigo": "333",
+   "unidade": "METRO",
+   "precoUnitario": "4.79",
+   "imposto": "0.2",
+   "custo": "6.5"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "MANTA BOJO",
+   "fornecedor": "",
+   "codigo": "0332",
+   "unidade": "METRO",
+   "precoUnitario": "35",
+   "imposto": "0.2",
+   "custo": "42"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "OMBREIRA DE ESPUMA 100% POLIURETANO",
+   "fornecedor": "",
+   "codigo": "0837",
+   "unidade": "",
+   "precoUnitario": "3.2",
+   "imposto": "0.2",
+   "custo": "3.84"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "OMBREIRA ESPUMA MAX L12CM X C11,5 CM X ALT6 CM",
+   "fornecedor": "",
+   "codigo": "1492",
+   "unidade": "UNIDADE",
+   "precoUnitario": "2.6",
+   "imposto": "0.2",
+   "custo": "3.12"
+  },
+  {
+   "grupo": "PERLONS/MANTAS/ ENTRETELAS/OMBREIRAS",
+   "nome": "OMBREIRA SK-199 (normal)",
+   "fornecedor": "",
+   "codigo": "604",
+   "unidade": "",
+   "precoUnitario": "",
+   "imposto": "0.2",
+   "custo": "3.2"
+  }
+ ],
+ "tecidos": [
+  {
+   "nome": "Alf. Barbie",
+   "valor": "14",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Milano",
+   "valor": "28",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha cosmos",
+   "valor": "30",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Cross time",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Carise",
+   "valor": "16",
+   "composicao": ""
+  },
+  {
+   "nome": "Crepe Angelina",
+   "valor": "12",
+   "composicao": ""
+  },
+  {
+   "nome": "Perlon",
+   "valor": "8",
+   "composicao": ""
+  },
+  {
+   "nome": "Tule Micro e Tule Intimus",
+   "valor": "15",
+   "composicao": ""
+  },
+  {
+   "nome": "Poly texturado",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Tibi",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "London Span",
+   "valor": "24",
+   "composicao": "90% Poliéster 10% Elastano"
+  },
+  {
+   "nome": "Cetim Pompidou",
+   "valor": "20",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Zara",
+   "valor": "47",
+   "composicao": ""
+  },
+  {
+   "nome": "Renda Cotton",
+   "valor": "45",
+   "composicao": ""
+  },
+  {
+   "nome": "Tule Mince",
+   "valor": "29.5",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Sfilata",
+   "valor": "32",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Hermes",
+   "valor": "16",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Luxemburgo",
+   "valor": "35",
+   "composicao": ""
+  },
+  {
+   "nome": "Helanca",
+   "valor": "6",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Ares",
+   "valor": "19",
+   "composicao": ""
+  },
+  {
+   "nome": "Risca de Giz Soho",
+   "valor": "19",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Italy",
+   "valor": "28",
+   "composicao": ""
+  },
+  {
+   "nome": "Chiffon Saab",
+   "valor": "18",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Zendaya",
+   "valor": "25",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Madrid",
+   "valor": "35",
+   "composicao": ""
+  },
+  {
+   "nome": "Cetim Liso",
+   "valor": "10.7",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Onix",
+   "valor": "32",
+   "composicao": ""
+  },
+  {
+   "nome": "Dolce Vitta",
+   "valor": "15",
+   "composicao": ""
+  },
+  {
+   "nome": "Forro Light",
+   "valor": "12",
+   "composicao": ""
+  },
+  {
+   "nome": "Rayon Shine",
+   "valor": "20.5",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Moncler",
+   "valor": "18",
+   "composicao": "84% Poliéster 14%Viscose 2%Elastano"
+  },
+  {
+   "nome": "Organza Estrutura",
+   "valor": "21",
+   "composicao": ""
+  },
+  {
+   "nome": "Organza Estrutura Estampada",
+   "valor": "28",
+   "composicao": ""
+  },
+  {
+   "nome": "Zibeline",
+   "valor": "23.5",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Divine",
+   "valor": "34",
+   "composicao": ""
+  },
+  {
+   "nome": "Hermes Acetinado",
+   "valor": "26",
+   "composicao": ""
+  },
+  {
+   "nome": "Organza Cristal",
+   "valor": "12",
+   "composicao": ""
+  },
+  {
+   "nome": "Sport Max",
+   "valor": "22.7",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Risca Cotton",
+   "valor": "13.1",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Onda",
+   "valor": "17.9",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Life Wear",
+   "valor": "21",
+   "composicao": ""
+  },
+  {
+   "nome": "New Span",
+   "valor": "14.3",
+   "composicao": ""
+  },
+  {
+   "nome": "For Way",
+   "valor": "15",
+   "composicao": ""
+  },
+  {
+   "nome": "Helanca",
+   "valor": "6",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Prada (RAITEX)",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Fendi",
+   "valor": "24",
+   "composicao": "92% Poliéster 8% Elastano"
+  },
+  {
+   "nome": "Treviso",
+   "valor": "17",
+   "composicao": ""
+  },
+  {
+   "nome": "Tule Onda 3D",
+   "valor": "58.45",
+   "composicao": ""
+  },
+  {
+   "nome": "Musseline",
+   "valor": "13.1",
+   "composicao": ""
+  },
+  {
+   "nome": "Listra Risca Verano",
+   "valor": "15",
+   "composicao": ""
+  },
+  {
+   "nome": "Cetim Monalisa 2",
+   "valor": "28",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Hermes",
+   "valor": "16",
+   "composicao": ""
+  },
+  {
+   "nome": "Rayon Glow",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Anshita",
+   "valor": "65",
+   "composicao": ""
+  },
+  {
+   "nome": "Jacquard Nanda Devi",
+   "valor": "89",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Joy Life",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "Pied Poule UK",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "Nordic Preppy",
+   "valor": "55",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Glow",
+   "valor": "22",
+   "composicao": ""
+  },
+  {
+   "nome": "Tartan GB",
+   "valor": "30",
+   "composicao": ""
+  },
+  {
+   "nome": "Tweed Cestaria",
+   "valor": "55",
+   "composicao": ""
+  },
+  {
+   "nome": "Renda Roses",
+   "valor": "38",
+   "composicao": ""
+  },
+  {
+   "nome": "Cetim Classic",
+   "valor": "28",
+   "composicao": ""
+  },
+  {
+   "nome": "Tule Mince",
+   "valor": "35",
+   "composicao": ""
+  },
+  {
+   "nome": "Silky Plissê Brilho",
+   "valor": "24",
+   "composicao": ""
+  },
+  {
+   "nome": "Crepe Paris",
+   "valor": "16",
+   "composicao": ""
+  },
+  {
+   "nome": "Tailoring Balenciaga",
+   "valor": "20",
+   "composicao": ""
+  },
+  {
+   "nome": "Crepe Amanda",
+   "valor": "16",
+   "composicao": ""
+  },
+  {
+   "nome": "Palha Twill",
+   "valor": "18",
+   "composicao": ""
+  },
+  {
+   "nome": "Teddy Fleece",
+   "valor": "39.5",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Saint Amanda",
+   "valor": "9.84",
+   "composicao": ""
+  },
+  {
+   "nome": "Tweed Craft Cotton",
+   "valor": "45",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Venetta",
+   "valor": "14",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Premium",
+   "valor": "14",
+   "composicao": ""
+  },
+  {
+   "nome": "Mousseline",
+   "valor": "12.9",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Laurent (Boston)",
+   "valor": "29",
+   "composicao": "93% Poliéster 7% Elastano"
+  },
+  {
+   "nome": "Alf. Celine (Monte Carlo)",
+   "valor": "24",
+   "composicao": "95% Poliéster 5% Elastano"
+  },
+  {
+   "nome": "Alf.Lavin",
+   "valor": "31.5",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Veneza",
+   "valor": "15",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Twill Hadid",
+   "valor": "13",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Metal",
+   "valor": "20.6",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Bologna",
+   "valor": "14",
+   "composicao": "92% Poliéster 8% Elastano"
+  },
+  {
+   "nome": "Alf. Marnie",
+   "valor": "24",
+   "composicao": "97% Poliéster 3% Elastano"
+  },
+  {
+   "nome": "Jacquard Gardênia",
+   "valor": "34",
+   "composicao": ""
+  },
+  {
+   "nome": "Piquet Chloe",
+   "valor": "45",
+   "composicao": ""
+  },
+  {
+   "nome": "Entretela estrutura",
+   "valor": "20",
+   "composicao": ""
+  },
+  {
+   "nome": "Lanvin BH",
+   "valor": "30.36",
+   "composicao": "94% Poliéster 6% Elastano"
+  },
+  {
+   "nome": "Tule Delicato",
+   "valor": "12",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Satin",
+   "valor": "16",
+   "composicao": ""
+  },
+  {
+   "nome": "Tule Tutu",
+   "valor": "10.2",
+   "composicao": ""
+  },
+  {
+   "nome": "Parasol",
+   "valor": "16",
+   "composicao": ""
+  },
+  {
+   "nome": "Tule Intimus Poá",
+   "valor": "8.5",
+   "composicao": "95% Poliéster 5% Elastano"
+  },
+  {
+   "nome": "Alf. Turim",
+   "valor": "16",
+   "composicao": "100% Poliéster"
+  },
+  {
+   "nome": "Alf. Gênova",
+   "valor": "14",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Bologna",
+   "valor": "14",
+   "composicao": "92% POLIESTER 8% ELASTANO"
+  },
+  {
+   "nome": "Tule Francês",
+   "valor": "4",
+   "composicao": ""
+  },
+  {
+   "nome": "Jacquard Antoinette",
+   "valor": "24",
+   "composicao": "100% Poliéster"
+  },
+  {
+   "nome": "Alf. Velvet",
+   "valor": "47",
+   "composicao": "97% Poliéster 3% Elastano"
+  },
+  {
+   "nome": "Sarja Armani",
+   "valor": "26",
+   "composicao": "100% Poliéster"
+  },
+  {
+   "nome": "Tela MiuMiu",
+   "valor": "85",
+   "composicao": "86% Poliamida 14% Poliéster"
+  },
+  {
+   "nome": "Sarja Trianon",
+   "valor": "105",
+   "composicao": "100% Algodão"
+  },
+  {
+   "nome": "Renda Chenille",
+   "valor": "24",
+   "composicao": "100% Poliéster"
+  },
+  {
+   "nome": "Alf. Belgica",
+   "valor": "22",
+   "composicao": "79% Poliéster 21% Viscose"
+  },
+  {
+   "nome": "Alf. San Diego",
+   "valor": "17",
+   "composicao": ""
+  },
+  {
+   "nome": "Puffer MiuMiu",
+   "valor": "33",
+   "composicao": ""
+  },
+  {
+   "nome": "Tweed Alpes",
+   "valor": "33",
+   "composicao": "100% Poliéster"
+  },
+  {
+   "nome": "Sarja Urban",
+   "valor": "16",
+   "composicao": "97% Poliéster 3% Elastano"
+  },
+  {
+   "nome": "Risca Joy Life",
+   "valor": "22",
+   "composicao": "92% Viscose 8% Poliéster"
+  },
+  {
+   "nome": "Malha Poliamida",
+   "valor": "21",
+   "composicao": "88% POLIAMIDA 12%ELASTANO"
+  },
+  {
+   "nome": "Twill Linnen Look Casa Blanca",
+   "valor": "21",
+   "composicao": "100% Poliéster"
+  },
+  {
+   "nome": "Malha Tweed",
+   "valor": "20",
+   "composicao": ""
+  },
+  {
+   "nome": "London Lov",
+   "valor": "16",
+   "composicao": "96% Poliéster 4% Elastano"
+  },
+  {
+   "nome": "Paetê Lugano",
+   "valor": "29",
+   "composicao": ""
+  },
+  {
+   "nome": "Paetê Paris",
+   "valor": "30",
+   "composicao": ""
+  },
+  {
+   "nome": "Paetê London",
+   "valor": "32",
+   "composicao": ""
+  },
+  {
+   "nome": "Malha Yukon",
+   "valor": "26.5",
+   "composicao": ""
+  },
+  {
+   "nome": "Alf. Ferragamo",
+   "valor": "24",
+   "composicao": "97% Poliéster 3% Elastano"
+  },
+  {
+   "nome": "Alf. Caterine",
+   "valor": "17",
+   "composicao": "90% Poliéster 10% Elastano"
+  }
+ ],
+ "costura": [
+  {
+   "marca": "Lov Club",
+   "peca": "SHORT",
+   "nivel": "N1",
+   "valor": "9",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SHORT",
+   "nivel": "N2",
+   "valor": "10",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SHORT",
+   "nivel": "N3",
+   "valor": "11",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SAIA",
+   "nivel": "N1",
+   "valor": "9",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SAIA",
+   "nivel": "N2",
+   "valor": "10",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SAIA",
+   "nivel": "N3",
+   "valor": "11",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SHORT SAIA",
+   "nivel": "N1",
+   "valor": "10",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SHORT SAIA",
+   "nivel": "N2",
+   "valor": "11",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "SHORT SAIA",
+   "nivel": "N3",
+   "valor": "13",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "CROPPED",
+   "nivel": "N1",
+   "valor": "9",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "CROPPED",
+   "nivel": "N2",
+   "valor": "10",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "CROPPED",
+   "nivel": "N3",
+   "valor": "12",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "VESTIDO",
+   "nivel": "N1",
+   "valor": "14",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "VESTIDO",
+   "nivel": "N2",
+   "valor": "15",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "VESTIDO",
+   "nivel": "N3",
+   "valor": "16",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "MACACO",
+   "nivel": "N1",
+   "valor": "14",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "MACACO",
+   "nivel": "N2",
+   "valor": "15",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "MACACO",
+   "nivel": "N3",
+   "valor": "16",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "TOP",
+   "nivel": "N1",
+   "valor": "7",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "TOP",
+   "nivel": "N2",
+   "valor": "8",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Lov Club",
+   "peca": "TOP",
+   "nivel": "N3",
+   "valor": "X",
+   "valorAte": "",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT",
+   "nivel": "N1",
+   "valor": "12",
+   "valorAte": "14",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT",
+   "nivel": "N2",
+   "valor": "16",
+   "valorAte": "18",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT",
+   "nivel": "N3",
+   "valor": "20",
+   "valorAte": "22",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT",
+   "nivel": "N4",
+   "valor": "24",
+   "valorAte": "26",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT",
+   "nivel": "N5",
+   "valor": "28",
+   "valorAte": "30",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SAIA",
+   "nivel": "N1",
+   "valor": "10",
+   "valorAte": "14",
+   "observacao": "- AS SAIAS BÁSICAS SAEM A 10, SE TIVER CHULEADO, FICA A 11"
+  },
+  {
+   "marca": "Okey",
+   "peca": "SAIA",
+   "nivel": "N2",
+   "valor": "16",
+   "valorAte": "18",
+   "observacao": "- AS SAIAS BÁSICAS SAEM A 10, SE TIVER CHULEADO, FICA A 11"
+  },
+  {
+   "marca": "Okey",
+   "peca": "SAIA",
+   "nivel": "N3",
+   "valor": "20",
+   "valorAte": "22",
+   "observacao": "- AS SAIAS BÁSICAS SAEM A 10, SE TIVER CHULEADO, FICA A 11"
+  },
+  {
+   "marca": "Okey",
+   "peca": "SAIA",
+   "nivel": "N4",
+   "valor": "24",
+   "valorAte": "26",
+   "observacao": "- AS SAIAS BÁSICAS SAEM A 10, SE TIVER CHULEADO, FICA A 11"
+  },
+  {
+   "marca": "Okey",
+   "peca": "SAIA",
+   "nivel": "N5",
+   "valor": "28",
+   "valorAte": "30",
+   "observacao": "- AS SAIAS BÁSICAS SAEM A 10, SE TIVER CHULEADO, FICA A 11"
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT SAIA",
+   "nivel": "N1",
+   "valor": "14",
+   "valorAte": "16",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT SAIA",
+   "nivel": "N2",
+   "valor": "18",
+   "valorAte": "20",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT SAIA",
+   "nivel": "N3",
+   "valor": "22",
+   "valorAte": "24",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT SAIA",
+   "nivel": "N4",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "SHORT SAIA",
+   "nivel": "N5",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CROPPED",
+   "nivel": "N1",
+   "valor": "12",
+   "valorAte": "14",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CROPPED",
+   "nivel": "N2",
+   "valor": "16",
+   "valorAte": "18",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CROPPED",
+   "nivel": "N3",
+   "valor": "20",
+   "valorAte": "22",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CROPPED",
+   "nivel": "N4",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CROPPED",
+   "nivel": "N5",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "VESTIDO",
+   "nivel": "N1",
+   "valor": "18",
+   "valorAte": "20",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "VESTIDO",
+   "nivel": "N2",
+   "valor": "22",
+   "valorAte": "24",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "VESTIDO",
+   "nivel": "N3",
+   "valor": "25",
+   "valorAte": "28",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "VESTIDO",
+   "nivel": "N4",
+   "valor": "30",
+   "valorAte": "34",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "VESTIDO",
+   "nivel": "N5",
+   "valor": "35",
+   "valorAte": "38",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "BLAZER",
+   "nivel": "N1",
+   "valor": "24",
+   "valorAte": "26",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "BLAZER",
+   "nivel": "N2",
+   "valor": "28",
+   "valorAte": "30",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "BLAZER",
+   "nivel": "N3",
+   "valor": "32",
+   "valorAte": "36",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "BLAZER",
+   "nivel": "N4",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "BLAZER",
+   "nivel": "N5",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "TOP",
+   "nivel": "N1",
+   "valor": "10",
+   "valorAte": "12",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "TOP",
+   "nivel": "N2",
+   "valor": "14",
+   "valorAte": "16",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "TOP",
+   "nivel": "N3",
+   "valor": "18",
+   "valorAte": "20",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "TOP",
+   "nivel": "N4",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "TOP",
+   "nivel": "N5",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO",
+   "nivel": "N1",
+   "valor": "18",
+   "valorAte": "20",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO",
+   "nivel": "N2",
+   "valor": "22",
+   "valorAte": "24",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO",
+   "nivel": "N3",
+   "valor": "25",
+   "valorAte": "28",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO",
+   "nivel": "N4",
+   "valor": "30",
+   "valorAte": "34",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO",
+   "nivel": "N5",
+   "valor": "35",
+   "valorAte": "38",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO LONGO",
+   "nivel": "N1",
+   "valor": "18",
+   "valorAte": "20",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO LONGO",
+   "nivel": "N2",
+   "valor": "22",
+   "valorAte": "24",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO LONGO",
+   "nivel": "N3",
+   "valor": "26",
+   "valorAte": "28",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO LONGO",
+   "nivel": "N4",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "MACACO LONGO",
+   "nivel": "N5",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CALÇA",
+   "nivel": "N1",
+   "valor": "16",
+   "valorAte": "18",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CALÇA",
+   "nivel": "N2",
+   "valor": "20",
+   "valorAte": "22",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CALÇA",
+   "nivel": "N3",
+   "valor": "24",
+   "valorAte": "26",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CALÇA",
+   "nivel": "N4",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  },
+  {
+   "marca": "Okey",
+   "peca": "CALÇA",
+   "nivel": "N5",
+   "valor": "X",
+   "valorAte": "X",
+   "observacao": ""
+  }
+ ],
+ "precoVenda": [
+  {
+   "marca": "Okey",
+   "categoria": "CROPPED",
+   "porte": "P1",
+   "maximo": "48",
+   "atacado": "217",
+   "varejo": "459.9",
+   "especialAtacado": "260",
+   "especialVarejo": "549.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CROPPED",
+   "porte": "P2",
+   "maximo": "57",
+   "atacado": "247",
+   "varejo": "519.9",
+   "especialAtacado": "297",
+   "especialVarejo": "619.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CROPPED",
+   "porte": "P3",
+   "maximo": "68",
+   "atacado": "285",
+   "varejo": "599.9",
+   "especialAtacado": "340",
+   "especialVarejo": "709.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CROPPED",
+   "porte": "P4",
+   "maximo": "77",
+   "atacado": "325",
+   "varejo": "669.9",
+   "especialAtacado": "397",
+   "especialVarejo": "809.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CROPPED",
+   "porte": "P5",
+   "maximo": "107",
+   "atacado": "397",
+   "varejo": "809.9",
+   "especialAtacado": "470",
+   "especialVarejo": "969.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "TOP",
+   "porte": "P1",
+   "maximo": "36",
+   "atacado": "167",
+   "varejo": "359.9",
+   "especialAtacado": "207",
+   "especialVarejo": "429.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "TOP",
+   "porte": "P2",
+   "maximo": "48",
+   "atacado": "207",
+   "varejo": "439.9",
+   "especialAtacado": "250",
+   "especialVarejo": "529.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "TOP",
+   "porte": "P3",
+   "maximo": "58",
+   "atacado": "237",
+   "varejo": "499.9",
+   "especialAtacado": "287",
+   "especialVarejo": "599.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "TOP",
+   "porte": "P4",
+   "maximo": "75",
+   "atacado": "287",
+   "varejo": "599.9",
+   "especialAtacado": "350",
+   "especialVarejo": "719.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "TOP",
+   "porte": "P5",
+   "maximo": "90",
+   "atacado": "357",
+   "varejo": "719.9",
+   "especialAtacado": "427",
+   "especialVarejo": "859.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CORSET",
+   "porte": "P1",
+   "maximo": "57",
+   "atacado": "257",
+   "varejo": "539.9",
+   "especialAtacado": "317",
+   "especialVarejo": "649.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CORSET",
+   "porte": "P2",
+   "maximo": "68",
+   "atacado": "295",
+   "varejo": "619.9",
+   "especialAtacado": "357",
+   "especialVarejo": "749.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CORSET",
+   "porte": "P3",
+   "maximo": "87",
+   "atacado": "360",
+   "varejo": "749.9",
+   "especialAtacado": "437",
+   "especialVarejo": "909.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CORSET",
+   "porte": "P4",
+   "maximo": "95",
+   "atacado": "397",
+   "varejo": "819.9",
+   "especialAtacado": "480",
+   "especialVarejo": "969.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CORSET",
+   "porte": "P5",
+   "maximo": "130",
+   "atacado": "487",
+   "varejo": "969.9",
+   "especialAtacado": "580",
+   "especialVarejo": "1169.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BODY",
+   "porte": "P1",
+   "maximo": "48",
+   "atacado": "217",
+   "varejo": "459.9",
+   "especialAtacado": "260",
+   "especialVarejo": "559.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BODY",
+   "porte": "P2",
+   "maximo": "58",
+   "atacado": "277",
+   "varejo": "579.9",
+   "especialAtacado": "337",
+   "especialVarejo": "689.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BODY",
+   "porte": "P3",
+   "maximo": "68",
+   "atacado": "285",
+   "varejo": "599.9",
+   "especialAtacado": "340",
+   "especialVarejo": "719.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BODY",
+   "porte": "P4",
+   "maximo": "78",
+   "atacado": "325",
+   "varejo": "669.9",
+   "especialAtacado": "397",
+   "especialVarejo": "809.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLUSA / CAMISAS",
+   "porte": "P1",
+   "maximo": "36",
+   "atacado": "167",
+   "varejo": "359.9",
+   "especialAtacado": "207",
+   "especialVarejo": "439.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLUSA / CAMISAS",
+   "porte": "P2",
+   "maximo": "57",
+   "atacado": "230",
+   "varejo": "519.9",
+   "especialAtacado": "300",
+   "especialVarejo": "629.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLUSA / CAMISAS",
+   "porte": "P3",
+   "maximo": "68",
+   "atacado": "285",
+   "varejo": "599.9",
+   "especialAtacado": "340",
+   "especialVarejo": "719.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER CURTO",
+   "porte": "P1",
+   "maximo": "72",
+   "atacado": "327",
+   "varejo": "679.9",
+   "especialAtacado": "380",
+   "especialVarejo": "819.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER CURTO",
+   "porte": "P2",
+   "maximo": "93",
+   "atacado": "405",
+   "varejo": "829.9",
+   "especialAtacado": "480",
+   "especialVarejo": "989.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER CURTO",
+   "porte": "P3",
+   "maximo": "107",
+   "atacado": "445",
+   "varejo": "919.9",
+   "especialAtacado": "540",
+   "especialVarejo": "1099.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER CURTO",
+   "porte": "P4",
+   "maximo": "130",
+   "atacado": "540",
+   "varejo": "1099.9",
+   "especialAtacado": "650",
+   "especialVarejo": "1319.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER",
+   "porte": "P1",
+   "maximo": "87",
+   "atacado": "395",
+   "varejo": "819.9",
+   "especialAtacado": "480",
+   "especialVarejo": "989.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER",
+   "porte": "P2",
+   "maximo": "108",
+   "atacado": "467",
+   "varejo": "959.9",
+   "especialAtacado": "560",
+   "especialVarejo": "1149.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER",
+   "porte": "P3",
+   "maximo": "118",
+   "atacado": "485",
+   "varejo": "989.9",
+   "especialAtacado": "580",
+   "especialVarejo": "1189.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER",
+   "porte": "P4",
+   "maximo": "128",
+   "atacado": "527",
+   "varejo": "1079.9",
+   "especialAtacado": "640",
+   "especialVarejo": "1299.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "BLAZER",
+   "porte": "P5",
+   "maximo": "170",
+   "atacado": "640",
+   "varejo": "1299.9",
+   "especialAtacado": "770",
+   "especialVarejo": "1569.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT CURTO",
+   "porte": "P1",
+   "maximo": "72",
+   "atacado": "320",
+   "varejo": "679.9",
+   "especialAtacado": "380",
+   "especialVarejo": "769.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT CURTO",
+   "porte": "P2",
+   "maximo": "85",
+   "atacado": "367",
+   "varejo": "669.9",
+   "especialAtacado": "440",
+   "especialVarejo": "899.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT CURTO",
+   "porte": "P3",
+   "maximo": "103",
+   "atacado": "427",
+   "varejo": "859.9",
+   "especialAtacado": "520",
+   "especialVarejo": "1039.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT CURTO",
+   "porte": "P4",
+   "maximo": "115",
+   "atacado": "467",
+   "varejo": "969.9",
+   "especialAtacado": "560",
+   "especialVarejo": "1169.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT CURTO",
+   "porte": "P5",
+   "maximo": "150",
+   "atacado": "567",
+   "varejo": "1169.9",
+   "especialAtacado": "670",
+   "especialVarejo": "1369.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT LONGO",
+   "porte": "P1",
+   "maximo": "103",
+   "atacado": "467",
+   "varejo": "939.9",
+   "especialAtacado": "560",
+   "especialVarejo": "1129.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT LONGO",
+   "porte": "P2",
+   "maximo": "118",
+   "atacado": "507",
+   "varejo": "1039.9",
+   "especialAtacado": "610",
+   "especialVarejo": "1239.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT LONGO",
+   "porte": "P3",
+   "maximo": "128",
+   "atacado": "530",
+   "varejo": "1,079,90",
+   "especialAtacado": "640",
+   "especialVarejo": "1329.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "JUMPSUIT LONGO",
+   "porte": "P4",
+   "maximo": "170",
+   "atacado": "640",
+   "varejo": "1319.9",
+   "especialAtacado": "760",
+   "especialVarejo": "1589.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CALÇA",
+   "porte": "P1",
+   "maximo": "80",
+   "atacado": "370",
+   "varejo": "769.9",
+   "especialAtacado": "450",
+   "especialVarejo": "809.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CALÇA",
+   "porte": "P2",
+   "maximo": "90",
+   "atacado": "405",
+   "varejo": "829.9",
+   "especialAtacado": "480",
+   "especialVarejo": "989.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CALÇA",
+   "porte": "P3",
+   "maximo": "110",
+   "atacado": "445",
+   "varejo": "919.9",
+   "especialAtacado": "540",
+   "especialVarejo": "1099.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "CALÇA",
+   "porte": "P4",
+   "maximo": "140",
+   "atacado": "507",
+   "varejo": "1039.9",
+   "especialAtacado": "620",
+   "especialVarejo": "1249.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT",
+   "porte": "P1",
+   "maximo": "55",
+   "atacado": "257",
+   "varejo": "539.9",
+   "especialAtacado": "320",
+   "especialVarejo": "649.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT",
+   "porte": "P2",
+   "maximo": "65",
+   "atacado": "295",
+   "varejo": "619.9",
+   "especialAtacado": "360",
+   "especialVarejo": "749.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT",
+   "porte": "P3",
+   "maximo": "75",
+   "atacado": "325",
+   "varejo": "669.9",
+   "especialAtacado": "407",
+   "especialVarejo": "819.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT",
+   "porte": "P4",
+   "maximo": "87",
+   "atacado": "360",
+   "varejo": "749.9",
+   "especialAtacado": "440",
+   "especialVarejo": "919.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT",
+   "porte": "P5",
+   "maximo": "103",
+   "atacado": "425",
+   "varejo": "859.9",
+   "especialAtacado": "520",
+   "especialVarejo": "1049.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT SAIA",
+   "porte": "P1",
+   "maximo": "66",
+   "atacado": "297",
+   "varejo": "696",
+   "especialAtacado": "360",
+   "especialVarejo": "849.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT SAIA",
+   "porte": "P2",
+   "maximo": "87",
+   "atacado": "380",
+   "varejo": "769.9",
+   "especialAtacado": "460",
+   "especialVarejo": "949.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT SAIA",
+   "porte": "P3",
+   "maximo": "97",
+   "atacado": "397",
+   "varejo": "819.9",
+   "especialAtacado": "480",
+   "especialVarejo": "979.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT SAIA",
+   "porte": "P4",
+   "maximo": "130",
+   "atacado": "480",
+   "varejo": "969.9",
+   "especialAtacado": "580",
+   "especialVarejo": "1179.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SHORT SAIA",
+   "porte": "P5",
+   "maximo": "157",
+   "atacado": "580",
+   "varejo": "1169.9",
+   "especialAtacado": "690",
+   "especialVarejo": "1399.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA CURTA",
+   "porte": "P1",
+   "maximo": "55",
+   "atacado": "257",
+   "varejo": "539.9",
+   "especialAtacado": "320",
+   "especialVarejo": "649.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA CURTA",
+   "porte": "P2",
+   "maximo": "65",
+   "atacado": "295",
+   "varejo": "619.9",
+   "especialAtacado": "360",
+   "especialVarejo": "749.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA CURTA",
+   "porte": "P3",
+   "maximo": "75",
+   "atacado": "325",
+   "varejo": "669.9",
+   "especialAtacado": "407",
+   "especialVarejo": "819.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA CURTA",
+   "porte": "P4",
+   "maximo": "87",
+   "atacado": "360",
+   "varejo": "749.9",
+   "especialAtacado": "440",
+   "especialVarejo": "919.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA CURTA",
+   "porte": "P5",
+   "maximo": "103",
+   "atacado": "425",
+   "varejo": "859.9",
+   "especialAtacado": "520",
+   "especialVarejo": "1049.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA MIDI",
+   "porte": "P1",
+   "maximo": "61",
+   "atacado": "260",
+   "varejo": "539.9",
+   "especialAtacado": "320",
+   "especialVarejo": "649.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA MIDI",
+   "porte": "P2",
+   "maximo": "71",
+   "atacado": "307",
+   "varejo": "609.9",
+   "especialAtacado": "370",
+   "especialVarejo": "739.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA MIDI",
+   "porte": "P3",
+   "maximo": "90",
+   "atacado": "385",
+   "varejo": "749.9",
+   "especialAtacado": "460",
+   "especialVarejo": "949.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA MIDI",
+   "porte": "P4",
+   "maximo": "110",
+   "atacado": "457",
+   "varejo": "879.9",
+   "especialAtacado": "547",
+   "especialVarejo": "1059.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "SAIA MIDI",
+   "porte": "P5",
+   "maximo": "140",
+   "atacado": "547",
+   "varejo": "1059.9",
+   "especialAtacado": "670",
+   "especialVarejo": "1289.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO",
+   "porte": "P1",
+   "maximo": "72",
+   "atacado": "320",
+   "varejo": "679.9",
+   "especialAtacado": "380",
+   "especialVarejo": "769.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO",
+   "porte": "P2",
+   "maximo": "85",
+   "atacado": "367",
+   "varejo": "759.9",
+   "especialAtacado": "440",
+   "especialVarejo": "899.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO",
+   "porte": "P3",
+   "maximo": "103",
+   "atacado": "427",
+   "varejo": "859.9",
+   "especialAtacado": "520",
+   "especialVarejo": "1039.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO",
+   "porte": "P4",
+   "maximo": "115",
+   "atacado": "467",
+   "varejo": "969.9",
+   "especialAtacado": "560",
+   "especialVarejo": "1169.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO",
+   "porte": "P5",
+   "maximo": "150",
+   "atacado": "567",
+   "varejo": "1169.9",
+   "especialAtacado": "670",
+   "especialVarejo": "1369.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO LONGO",
+   "porte": "P1",
+   "maximo": "74",
+   "atacado": "355",
+   "varejo": "739.9",
+   "especialAtacado": "430",
+   "especialVarejo": "879.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO LONGO",
+   "porte": "P2",
+   "maximo": "82",
+   "atacado": "365",
+   "varejo": "749.9",
+   "especialAtacado": "440",
+   "especialVarejo": "899.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO LONGO",
+   "porte": "P3",
+   "maximo": "92",
+   "atacado": "385",
+   "varejo": "799.9",
+   "especialAtacado": "460",
+   "especialVarejo": "989.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO LONGO",
+   "porte": "P4",
+   "maximo": "120",
+   "atacado": "430",
+   "varejo": "949.9",
+   "especialAtacado": "560",
+   "especialVarejo": "1159.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VESTIDO LONGO",
+   "porte": "P5",
+   "maximo": "150",
+   "atacado": "557",
+   "varejo": "1149.9",
+   "especialAtacado": "670",
+   "especialVarejo": "1379.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VEST MIDI",
+   "porte": "P1",
+   "maximo": "96",
+   "atacado": "432",
+   "varejo": "889.9",
+   "especialAtacado": "530",
+   "especialVarejo": "1079.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VEST MIDI",
+   "porte": "P2",
+   "maximo": "115",
+   "atacado": "490",
+   "varejo": "1019.9",
+   "especialAtacado": "590",
+   "especialVarejo": "1229.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "VEST MIDI",
+   "porte": "P3",
+   "maximo": "130",
+   "atacado": "527",
+   "varejo": "1079.9",
+   "especialAtacado": "640",
+   "especialVarejo": "1309.9"
+  },
+  {
+   "marca": "Okey",
+   "categoria": "Atacado",
+   "porte": "3.3",
+   "maximo": "",
+   "atacado": "Atacado",
+   "varejo": "2.84",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Okey",
+   "categoria": "Varejo",
+   "porte": "7.2",
+   "maximo": "",
+   "atacado": "Varejo",
+   "varejo": "5.5",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "CROPPED",
+   "porte": "P1",
+   "maximo": "27",
+   "atacado": "108",
+   "varejo": "209.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "CROPPED",
+   "porte": "P2",
+   "maximo": "32",
+   "atacado": "120",
+   "varejo": "239.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "CROPPED",
+   "porte": "P3",
+   "maximo": "39",
+   "atacado": "145",
+   "varejo": "289.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "CROPPED",
+   "porte": "P4",
+   "maximo": "42",
+   "atacado": "155",
+   "varejo": "309.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "VESTIDO/  JUMPSUIT",
+   "porte": "P1",
+   "maximo": "46",
+   "atacado": "180",
+   "varejo": "359.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "VESTIDO/  JUMPSUIT",
+   "porte": "P2",
+   "maximo": "50",
+   "atacado": "190",
+   "varejo": "379.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "VESTIDO/  JUMPSUIT",
+   "porte": "P3",
+   "maximo": "57",
+   "atacado": "205",
+   "varejo": "409.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "VESTIDO/  JUMPSUIT",
+   "porte": "P4",
+   "maximo": "60",
+   "atacado": "220",
+   "varejo": "439.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SAIA/SHORT",
+   "porte": "P1",
+   "maximo": "27",
+   "atacado": "108",
+   "varejo": "209.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SAIA/SHORT",
+   "porte": "P2",
+   "maximo": "32",
+   "atacado": "120",
+   "varejo": "239.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SAIA/SHORT",
+   "porte": "P3",
+   "maximo": "39",
+   "atacado": "145",
+   "varejo": "289.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SAIA/SHORT",
+   "porte": "P4",
+   "maximo": "42",
+   "atacado": "155",
+   "varejo": "309.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SHORT SAIA",
+   "porte": "P1",
+   "maximo": "32",
+   "atacado": "126",
+   "varejo": "249.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SHORT SAIA",
+   "porte": "P2",
+   "maximo": "36",
+   "atacado": "135",
+   "varejo": "269.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SHORT SAIA",
+   "porte": "P3",
+   "maximo": "45",
+   "atacado": "159",
+   "varejo": "319.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  },
+  {
+   "marca": "Lov Club",
+   "categoria": "SHORT SAIA",
+   "porte": "P4",
+   "maximo": "52",
+   "atacado": "175",
+   "varejo": "349.9",
+   "especialAtacado": "",
+   "especialVarejo": ""
+  }
+ ],
+ "medidasBase": [
+  {
+   "tamanho": "36",
+   "busto": "88CM",
+   "cintura": "66CM",
+   "quadril": "97CM"
+  },
+  {
+   "tamanho": "38",
+   "busto": "92CM",
+   "cintura": "70CM",
+   "quadril": "101CM"
+  },
+  {
+   "tamanho": "40",
+   "busto": "96CM",
+   "cintura": "74CM",
+   "quadril": "105CM"
+  }
+ ]
+}

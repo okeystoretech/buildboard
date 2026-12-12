@@ -3,16 +3,25 @@ import { notFound } from "next/navigation";
 import { FichaPrototipo } from "@/components/ficha/ficha-prototipo";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { acharFicha } from "@/lib/ficha-db";
+import { acharFicha, pastaDaFicha } from "@/lib/ficha-db";
 
 // Sem generateStaticParams: a ficha muda, e prerenderizar no build entregaria
 // a versao do deploy para sempre. Alem disso exigiria DATABASE_URL no build.
 
 async function Folha({ params }: { params: Promise<{ referencia: string }> }) {
   const { referencia } = await params;
-  const ficha = await acharFicha(referencia);
+  // Em paralelo: a ficha e a pasta de onde ela veio, que e para onde o
+  // "Voltar" tem de cair. Em serie seriam duas idas ao banco uma depois da
+  // outra para montar o mesmo cabecalho.
+  const [ficha, pastaId] = await Promise.all([acharFicha(referencia), pastaDaFicha(referencia)]);
   if (!ficha) notFound();
-  return <FichaPrototipo chave={`ficha:${ficha.referencia}`} inicial={ficha} />;
+  return (
+    <FichaPrototipo
+      chave={`ficha:${ficha.referencia}`}
+      inicial={ficha}
+      voltarPara={pastaId === null ? "/ficha-tecnica" : `/ficha-tecnica/pasta/${pastaId}`}
+    />
+  );
 }
 
 // A promessa de params desce inteira para dentro do Suspense em vez de ser

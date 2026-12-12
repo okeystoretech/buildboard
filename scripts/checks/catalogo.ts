@@ -1,0 +1,235 @@
+// O catalogo tem dois riscos, e sao diferentes dos da ficha.
+//
+// O primeiro e a gravacao: sete tabelas passam pelo mesmo caminho generico, e
+// um campo que nao chega la nao da erro nenhum — a coluna fica vazia e quem
+// consulta o preco ve um branco onde havia um numero. Por isso o portao grava
+// e le de volta em TODAS as vistas, e apaga o que criou.
+//
+// O segundo e a fronteira: a gravacao e Server Action, logo endpoint publico.
+// Campo que a vista nao tem nao pode passar — seria escrever em coluna que a
+// tela nao mostra.
+import { readFileSync, readdirSync } from "node:fs";
+import {
+  camposDaTabela,
+  LIMITE_TEXTO,
+  VISTAS_CATALOGO,
+  validarLinha,
+  vistaPorId,
+  type VistaCatalogo,
+} from "@/lib/catalogo";
+import { excluirLinhaCatalogo, gravarLinhaCatalogo, lerCatalogo } from "@/lib/catalogo-db";
+import { ABAS_FICHA } from "@/lib/ficha";
+import { ler } from "../ler";
+
+const falhas: string[] = [];
+const MARCA = "__portao_catalogo__";
+
+// 1. As vistas: id unico, coluna obrigatoria que existe, rotulo em toda coluna.
+const vistas: readonly VistaCatalogo[] = VISTAS_CATALOGO;
+const ids = new Set<string>();
+for (const vista of vistas) {
+  if (ids.has(vista.id)) falhas.push(`vista duplicada: ${vista.id}`);
+  ids.add(vista.id);
+  if (!/^[a-z0-9-]+$/.test(vista.id)) falhas.push(`id de vista com caractere estranho: ${vista.id}`);
+  if (vista.colunas.length === 0) falhas.push(`${vista.id}: vista sem coluna`);
+  if (!vista.colunas.some((c) => c.campo === vista.obrigatorio)) {
+    falhas.push(`${vista.id}: obrigatorio "${vista.obrigatorio}" nao e coluna da vista`);
+  }
+  for (const coluna of vista.colunas) {
+    if (coluna.rotulo.trim() === "") falhas.push(`${vista.id}.${coluna.campo}: coluna sem rotulo`);
+  }
+  if (vistaPorId(vista.id) !== vista) falhas.push(`vistaPorId nao achou ${vista.id}`);
+}
+if (vistaPorId("tabela-pirata") !== null) falhas.push("vistaPorId aceitou vista que nao existe");
+
+// 2. Duas vistas na mesma tabela precisam de filtro preso, senao Preco Okey
+// mostra o preco da Lov Club — e editar uma mexeria na outra.
+const porTabela = new Map<string, VistaCatalogo[]>();
+for (const vista of vistas) {
+  porTabela.set(vista.tabela, [...(porTabela.get(vista.tabela) ?? []), vista]);
+}
+for (const [tabela, vistas] of porTabela) {
+  if (vistas.length === 1) continue;
+  for (const vista of vistas) {
+    if (!vista.fixo || Object.keys(vista.fixo).length === 0) {
+      falhas.push(`${vista.id}: divide a tabela ${tabela} com outra vista e nao tem filtro preso`);
+    }
+  }
+  const assinaturas = new Set(vistas.map((v) => JSON.stringify(v.fixo ?? {})));
+  if (assinaturas.size !== vistas.length) falhas.push(`${tabela}: duas vistas com o mesmo filtro`);
+  // O campo preso nao pode ser coluna editavel: editar a marca na tela moveria
+  // a linha para a outra vista por um caminho que ninguem desenhou.
+  for (const vista of vistas) {
+    for (const campo of Object.keys(vista.fixo ?? {})) {
+      if (vista.colunas.some((c) => c.campo === campo)) {
+        falhas.push(`${vista.id}: ${campo} e preso e editavel ao mesmo tempo`);
+      }
+    }
+  }
+}
+
+// 3. O catalogo nao e aba da ficha: ele nao imprime, nao conta no estado de
+// preenchimento e nao disputa id com as oito folhas.
+if (ABAS_FICHA.length !== 8) falhas.push(`a ficha deixou de ter 8 folhas (${ABAS_FICHA.length}): o catalogo virou aba?`);
+for (const folha of readdirSync("src/components/ficha").filter((f) => f.startsWith("folha-"))) {
+  // O catalogo e consulta, nao conteudo da ficha: dentro de uma folha ele
+  // entraria no papel e no calculo de preenchimento da aba.
+  if (/GavetaCatalogo|catalogo-db|acoes-catalogo/.test(ler(`src/components/ficha/${folha}`))) {
+    falhas.push(`${folha} puxa o catalogo: ele entraria na impressao da ficha`);
+  }
+}
+const gaveta = ler("src/components/ficha/gaveta-catalogo.tsx");
+if (!/<dialog[\s\S]{0,400}nao-imprime/.test(gaveta)) {
+  falhas.push("a gaveta do catalogo nao e marcada nao-imprime: o catalogo sairia no papel da ficha");
+}
+if (/role="tab"/.test(gaveta)) falhas.push("a gaveta se declara aba: ela nao e uma folha da ficha");
+const prototipo = ler("src/components/ficha/ficha-prototipo.tsx");
+if (/<AbasFicha[^>]*>[\s\S]*<GavetaCatalogo/.test(prototipo.replace(/\s+/g, " ").replace(/\/>/g, ">"))) {
+  // AbasFicha e um tablist: um botao que nao e aba dentro dele quebra o que o
+  // leitor de tela promete.
+  const dentro = /role="tablist"[\s\S]*GavetaCatalogo[\s\S]*<\/div>\s*<\/div>/.test(prototipo);
+  if (dentro) falhas.push("a gaveta esta dentro do tablist das abas");
+}
+
+// 4. A fronteira: campo desconhecido, valor que nao e texto e obrigatorio em
+// branco sao recusados; o que passa vem aparado.
+const aviamentos = vistaPorId("aviamentos")!;
+const bom = validarLinha(aviamentos, { nome: "  BOTAO X  ", codigo: "123" });
+if (!bom.ok) falhas.push(`validarLinha recusou linha boa: ${bom.erros.join("; ")}`);
+else {
+  if (bom.valores.nome !== "BOTAO X") falhas.push("validarLinha nao aparou o texto");
+  if (bom.valores.custo !== "") falhas.push("coluna ausente devia virar texto vazio");
+  if (Object.keys(bom.valores).length !== aviamentos.colunas.length) {
+    falhas.push("validarLinha devolveu campo que a vista nao tem");
+  }
+}
+for (const [caso, entrada] of [
+  ["campo desconhecido", { nome: "X", ordem: "9999" }],
+  ["coluna de outra vista", { nome: "X", quadril: "100" }],
+  ["valor que nao e texto", { nome: 42 }],
+  ["obrigatorio em branco", { nome: "   ", codigo: "1" }],
+  ["texto gigante", { nome: "x".repeat(LIMITE_TEXTO + 1) }],
+  ["linha que nao e objeto", "nome=X"],
+  ["lista no lugar da linha", ["X"]],
+] as const) {
+  if (validarLinha(aviamentos, entrada).ok) falhas.push(`validarLinha aceitou ${caso}`);
+}
+
+// 5. O JSON da planilha tem exatamente os campos que as tabelas esperam. Um
+// campo a mais seria descartado em silencio pelo seed; um a menos entraria
+// como coluna vazia e ninguem veria.
+const bruto = JSON.parse(readFileSync("prisma/catalogo.json", "utf8")) as Record<string, Record<string, string>[]>;
+const CHAVES: Record<string, string> = {
+  operacional: "operacao",
+  codigosMedida: "codigoMedida",
+  aviamentos: "aviamento",
+  tecidos: "tecido",
+  costura: "precoCostura",
+  precoVenda: "precoVenda",
+  medidasBase: "medidaBase",
+};
+for (const [chave, tabela] of Object.entries(CHAVES)) {
+  const linhas = bruto[chave];
+  if (!Array.isArray(linhas) || linhas.length === 0) {
+    falhas.push(`catalogo.json: ${chave} vazio`);
+    continue;
+  }
+  for (const linha of linhas) {
+    const sobrando = Object.keys(linha).filter((k) => !camposDaTabela(tabela as never).includes(k));
+    if (sobrando.length > 0) {
+      falhas.push(`catalogo.json: ${chave} tem campo que a tabela nao guarda: ${sobrando.join(", ")}`);
+      break;
+    }
+    if (!Object.values(linha).some((v) => String(v).trim() !== "")) {
+      falhas.push(`catalogo.json: ${chave} tem linha inteiramente vazia`);
+      break;
+    }
+  }
+}
+
+async function main() {
+  // Uma rodada que morreu no meio deixa linha marcada no catalogo de verdade:
+  // varre antes de comecar, para o portao nunca sujar a lista da equipe.
+  for (const vista of vistas) {
+    for (const linha of await lerCatalogo(vista.id)) {
+      if (Object.values(linha.valores).some((v) => v.includes(MARCA))) {
+        await excluirLinhaCatalogo(vista.id, linha.id);
+      }
+    }
+  }
+
+  // 6. Ida e volta em todas as vistas: grava pelo proprio caminho da tela, le
+  // de volta, edita e apaga. Uma coluna que nao chega ao banco aparece aqui.
+  for (const vista of vistas) {
+    const valores = Object.fromEntries(vista.colunas.map((c, i) => [c.campo, `${MARCA}-${c.campo}-${i}`]));
+    const criada = await gravarLinhaCatalogo(vista.id, null, valores);
+    if (!criada.ok) {
+      falhas.push(`${vista.id}: gravacao recusada — ${criada.erros.join("; ")}`);
+      continue;
+    }
+
+    const lidas = await lerCatalogo(vista.id);
+    const minha = lidas.find((l) => l.id === criada.id);
+    if (!minha) {
+      falhas.push(`${vista.id}: a linha gravada nao voltou na leitura da vista`);
+    } else {
+      for (const coluna of vista.colunas) {
+        if (minha.valores[coluna.campo] !== valores[coluna.campo]) {
+          falhas.push(`${vista.id}.${coluna.campo}: gravou "${valores[coluna.campo]}", leu "${minha.valores[coluna.campo]}"`);
+        }
+      }
+    }
+
+    // Editar muda so o que foi mandado, e nao tira a linha da vista — o campo
+    // preso (a marca) tem de continuar valendo depois do update.
+    const editada = await gravarLinhaCatalogo(vista.id, criada.id, {
+      ...valores,
+      [vista.obrigatorio]: `${MARCA}-editado`,
+    });
+    if (!editada.ok) falhas.push(`${vista.id}: edicao recusada — ${editada.erros.join("; ")}`);
+    const depois = (await lerCatalogo(vista.id)).find((l) => l.id === criada.id);
+    if (depois?.valores[vista.obrigatorio] !== `${MARCA}-editado`) {
+      falhas.push(`${vista.id}: a edicao nao chegou ao banco`);
+    }
+
+    // Vazamento entre vistas da mesma tabela: a linha da Lov Club nao pode
+    // aparecer — nem ser editavel — na lista do Preco Okey.
+    for (const outra of vistas) {
+      if (outra.tabela !== vista.tabela || outra.id === vista.id) continue;
+      if ((await lerCatalogo(outra.id)).some((l) => l.id === criada.id)) {
+        falhas.push(`${outra.id} mostra uma linha de ${vista.id}: o filtro preso nao esta valendo`);
+      }
+    }
+
+    const apagada = await excluirLinhaCatalogo(vista.id, criada.id);
+    if (!apagada.ok) falhas.push(`${vista.id}: exclusao recusada`);
+    if ((await lerCatalogo(vista.id)).some((l) => l.id === criada.id)) {
+      falhas.push(`${vista.id}: a linha excluida continuou na vista`);
+    }
+  }
+
+  // 7. Vista que nao existe nao grava nem le — e id de vista vem do navegador.
+  if ((await gravarLinhaCatalogo("tabela-pirata", null, { nome: "x" })).ok) {
+    falhas.push("gravarLinhaCatalogo aceitou vista que nao existe");
+  }
+  if ((await lerCatalogo("tabela-pirata")).length !== 0) falhas.push("lerCatalogo inventou linhas para vista que nao existe");
+
+  // 8. O catalogo foi semeado: gaveta vazia nao serve para consultar nada.
+  for (const vista of vistas) {
+    if ((await lerCatalogo(vista.id)).length === 0) falhas.push(`${vista.id}: nenhuma linha no banco — rode npm run db:seed`);
+  }
+
+  if (falhas.length) {
+    console.error(`catalogo: ${falhas.length} falha(s)`);
+    for (const f of falhas) console.error(`  - ${f}`);
+    process.exit(1);
+  }
+  const linhas = vistas.length;
+  console.log(`catalogo: ${linhas} vistas com ida e volta pelo banco, fronteira recusa campo estranho, e o catalogo nao e aba nem sai no papel.`);
+  process.exit(0);
+}
+
+main().catch((erro) => {
+  console.error("catalogo: erro —", erro instanceof Error ? erro.message : erro);
+  process.exit(1);
+});

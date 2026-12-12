@@ -721,8 +721,11 @@ export function tecidosEmFolhas<T>(tecidos: readonly T[], porFolha = TECIDOS_POR
 
 // Abre com um tecido so: a maioria das pecas usa um, e o "+" na Base cuida do
 // resto. Dois campos em branco por padrao viram duas pendencias falsas.
-export function rascunhoDaMarca(marca: Marca): FichaTecnica {
-  return { ...RASCUNHO_VAZIO, marca: marca.nome, tecidos: [tecidoVazio()] };
+// Marca e referencia vem da pasta: a marca e dela, e a referencia e a proxima
+// livre do pool do ano. Os dois continuam editaveis na folha — corrigir a
+// referencia de uma ficha nova e trocar de numero, nao criar uma segunda.
+export function rascunhoDaPasta(marca: Marca, referencia: string): FichaTecnica {
+  return { ...RASCUNHO_VAZIO, marca: marca.nome, referencia, tecidos: [tecidoVazio()] };
 }
 
 export type ModoArraste = "mover" | "tamanho" | "p1" | "p2" | "desenhar";
@@ -808,12 +811,12 @@ export type Completude = "vazia" | "parcial" | "completa";
 // Lista explicita em vez de comparar a ficha com RASCUNHO_VAZIO: JSON.stringify
 // depende da ordem das chaves, e daBase monta a ficha noutra ordem que o
 // literal deste arquivo — a comparacao daria "tocada" numa ficha intacta.
-// marca fica de fora: ja vem escolhida quando a ficha nasce, e contar isso como
-// preenchimento deixaria toda ficha nova em amarelo.
+// marca e referencia ficam de fora: as duas ja vem preenchidas da pasta
+// quando a ficha nasce — a marca e dela, a referencia e a proxima livre do
+// ano — e conta-las como preenchimento deixaria toda ficha nova em amarelo.
 function prototipoTocado(f: FichaTecnica): boolean {
   return (
     [
-      f.referencia,
       f.descricao,
       f.colecao,
       f.estilista,

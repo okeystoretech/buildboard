@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
 import { AbasFicha } from "@/components/ficha/abas";
 import { BotaoImprimir } from "@/components/ficha/botao-imprimir";
+import { GavetaCatalogo } from "@/components/ficha/gaveta-catalogo";
 import { FolhaDescritivo } from "@/components/ficha/folha-descritivo";
 import { FolhaMedidas } from "@/components/ficha/folha-medidas";
 import { FolhaImagens } from "@/components/ficha/folha-imagens";
@@ -28,7 +29,21 @@ import { salvarFicha } from "@/lib/acoes-ficha";
 import { limparRascunho, useRascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
-export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: FichaTecnica }) {
+// pastaId so na ficha nova: e a pasta onde ela nasce. Na edicao vem undefined
+// e a pasta fica como esta — mudar de pasta e o menu do card.
+export function FichaPrototipo({
+  chave,
+  inicial,
+  pastaId,
+  voltarPara = "/ficha-tecnica",
+}: {
+  chave: string;
+  inicial: FichaTecnica;
+  pastaId?: string;
+  // Para onde o "Voltar" leva. A ficha nasce e vive dentro de uma pasta, e
+  // cair na lista de pastas obriga a entrar nela de novo a cada ida e volta.
+  voltarPara?: string;
+}) {
   const [rascunho, atualizar] = useRascunho(chave, inicial);
   const [impressas, setImpressas] = useState<string[]>(ABAS_FICHA.map((a) => a.id));
   const [aba, setAba] = useState<AbaFicha>("prototipo");
@@ -59,12 +74,12 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
 
   const salvar = () =>
     iniciarGravacao(async () => {
-      const r = await salvarFicha(f, referenciaOriginal);
+      const r = await salvarFicha(f, referenciaOriginal, pastaId ?? null);
       setErros(r.ok ? [] : r.erros);
       setGravado(r.ok ? JSON.stringify(f) : null);
       if (r.ok && referenciaOriginal === null) {
-        // O rascunho da marca sai antes de navegar, senao a proxima ficha
-        // daquela marca abriria com esta dentro.
+        // O rascunho da pasta sai antes de navegar, senao a proxima ficha
+        // daquela pasta abriria com esta dentro.
         limparRascunho(chave);
         router.push(`/ficha-tecnica/${r.referencia}`);
       }
@@ -95,7 +110,7 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
     <article className="ficha flex flex-col gap-gutter-md print:gap-px">
       <div className="nao-imprime flex items-center justify-between gap-gutter-sm">
         {/* <button> dentro de <a> e HTML invalido: o link usa o estilo do botao. */}
-        <Link href="/ficha-tecnica" className={estiloBotao({ variant: "secondary", size: "sm" })}>
+        <Link href={voltarPara} className={estiloBotao({ variant: "secondary", size: "sm" })}>
           <ArrowLeft className="size-[18px]" aria-hidden />
           Voltar
         </Link>
@@ -108,7 +123,13 @@ export function FichaPrototipo({ chave, inicial }: { chave: string; inicial: Fic
         </span>
       </div>
 
-      <AbasFicha ativa={aba} aoTrocar={setAba} completudes={completudes} />
+      {/* O catalogo fica ao lado das abas, nao dentro delas: um botao que nao
+          e aba nao entra num role="tablist", e o que ele abre nao e uma folha
+          da ficha. */}
+      <div className="nao-imprime flex flex-wrap items-end justify-between gap-gutter-sm">
+        <AbasFicha ativa={aba} aoTrocar={setAba} completudes={completudes} />
+        <GavetaCatalogo />
+      </div>
 
       {/* Gravacao e da ficha inteira, nao de uma aba: os avisos ficam acima
           das folhas para nao sumirem quando alguem troca de aba. */}

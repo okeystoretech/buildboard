@@ -90,12 +90,19 @@ async function main() {
     await prisma.$transaction(async (tx) => {
       const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, ...campos } =
         paraBanco(MODELO);
+      // A pasta entra na mesma transacao: a ficha nao existe fora de uma, e a
+      // marca que daBase devolve vem dela. Com a marca da pasta diferente da
+      // do MODELO a conferencia provaria nada — ela e que tem de voltar.
+      const pasta = await tx.pasta.create({
+        data: { nome: SENTINELA, marca: MODELO.marca, ano: 2026 },
+      });
       await tx.ficha.create({
-        data: { ...campos, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+        data: { ...campos, pastaId: pasta.id, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
       });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
         include: {
+          pasta: true,
           tecidos: { orderBy: { ordem: "asc" } },
           partesMolde: true,
           materiasPrimas: true,
@@ -113,7 +120,9 @@ async function main() {
     if (!(e instanceof Reverter)) throw e;
   }
 
-  for (const k of ["referencia", "marca", "descricao", "colecao", "estilista", "pilotista",
+  // A marca nao e coluna da ficha: vem da pasta, e e de la que daBase a le.
+  conferir("marca", lido!.pasta.marca);
+  for (const k of ["referencia", "descricao", "colecao", "estilista", "pilotista",
                    "time", "categoria", "ticketProducao", "grade", "tamanhoPiloto",
                    "margemCostura", "observacaoCostura", "calcadores", "gabaritos",
                    "informacoesPeca"] as const) {

@@ -24,6 +24,27 @@ export function filtrarFichas<T extends { readonly referencia: string; readonly 
   return fichas.filter((f) => normalizar(f.referencia).includes(alvo) || normalizar(f.descricao).includes(alvo));
 }
 
+/**
+ * Pastas cujo nome, marca ou ano contem o termo. Termo vazio nao filtra.
+ *
+ * A busca da topbar e a mesma em toda a aplicacao: na pagina inicial ela
+ * encontra pastas, e dentro da pasta encontra fichas. Sem isto a caixa de
+ * busca ficaria na tela sem fazer nada na primeira pagina.
+ */
+export function filtrarPastas<T extends { readonly nome: string; readonly marca: string; readonly ano: number }>(
+  pastas: readonly T[],
+  termo: string,
+): readonly T[] {
+  const alvo = normalizar(termo);
+  if (alvo === "") return pastas;
+  return pastas.filter(
+    (p) =>
+      normalizar(p.nome).includes(alvo) ||
+      normalizar(p.marca).includes(alvo) ||
+      String(p.ano).includes(alvo),
+  );
+}
+
 /** Quantas paginas os itens ocupam. Lista vazia continua sendo uma pagina. */
 export function totalDePaginas(total: number, porPagina = CARDS_POR_PAGINA): number {
   return Math.max(1, Math.ceil(total / porPagina));

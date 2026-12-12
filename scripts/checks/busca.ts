@@ -3,7 +3,7 @@
 // checagem fecha as duas, e guarda os dois limites que o usuario pediu: cinco
 // cards por linha, quinze por pagina, e a barra da topbar ligada de verdade.
 import { ler } from "../ler";
-import { CARDS_POR_PAGINA, filtrarFichas, normalizar, paginar, totalDePaginas } from "@/lib/busca";
+import { CARDS_POR_PAGINA, filtrarPastas, filtrarFichas, normalizar, paginar, totalDePaginas } from "@/lib/busca";
 
 const falhas: string[] = [];
 const igual = (achado: unknown, esperado: unknown, o_que: string) => {
@@ -59,6 +59,18 @@ const cartoes = ler("src/components/ficha/cartoes-ficha.tsx");
 if (!cartoes.includes("xl:grid-cols-5")) falhas.push("cartoes-ficha: o pedido era chegar a 5 cards por linha");
 const colunas = [...cartoes.matchAll(/grid-cols-(\d+)/g)].map((m) => Number(m[1]));
 for (const n of colunas) if (n > 5) falhas.push(`cartoes-ficha: ${n} colunas passam do limite de 5 por linha`);
+
+// A mesma barra procura pasta na pagina inicial e ficha dentro da pasta. Sem
+// isto a caixa de busca ficaria na tela sem fazer nada na primeira pagina.
+const pastas = [
+  { nome: "1º Dezembro", marca: "Okey", ano: 2026 },
+  { nome: "Verão", marca: "Lov Club", ano: 2027 },
+];
+if (filtrarPastas(pastas, "").length !== 2) falhas.push("termo vazio devia devolver todas as pastas");
+if (filtrarPastas(pastas, "verao")[0]?.nome !== "Verão") falhas.push("a busca de pasta nao ignora o acento");
+if (filtrarPastas(pastas, "lov")[0]?.ano !== 2027) falhas.push("a busca de pasta nao acha pela marca");
+if (filtrarPastas(pastas, "2026")[0]?.nome !== "1º Dezembro") falhas.push("a busca de pasta nao acha pelo ano");
+if (filtrarPastas(pastas, "inverno").length !== 0) falhas.push("a busca de pasta achou o que nao existe");
 
 // Sem value/onChange a barra volta a ser enfeite, e a busca morre sem erro.
 const shell = ler("src/components/shell/app-shell.tsx");
