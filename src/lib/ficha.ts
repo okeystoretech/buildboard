@@ -1043,7 +1043,7 @@ export function marcacaoDegenerada(m: Marcacao): boolean {
 // A ordem vale para a tela e para o papel: os blocos de ficha-prototipo.tsx
 // saem na mesma sequencia, e o portao abas confere que as duas nao se soltem.
 export const ABAS_FICHA = [
-  { id: "prototipo", nome: "Ficha Protótipo" },
+  { id: "prototipo", nome: "Ficha de Protótipo" },
   { id: "pre-custo", nome: "Pré Custo" },
   { id: "tecnica", nome: "Ficha Técnica" },
   { id: "operacional", nome: "Ficha Operacional" },

@@ -420,7 +420,7 @@ export function FolhaTecnica({
                 composicao livre para discordar de si mesma. */}
             {f.tecidos.length === 0 ? (
               <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
-                Os tecidos vêm da Base, na aba Ficha Protótipo.
+                Os tecidos vêm da Base, na aba Ficha de Protótipo.
               </p>
             ) : (
               // Uma linha por tecido, nao quatro: empilhados, os dois tecidos

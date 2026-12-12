@@ -119,7 +119,7 @@ guarda só o caminho — nunca o arquivo.
 
 | # | Aba | Commit | O que tem de particular |
 |---|---|---|---|
-| 1 | Ficha Protótipo | `5bc2797` | croqui com notas e setas, Base de tecidos |
+| 1 | Ficha de Protótipo | `5bc2797` | croqui com notas e setas, Base de tecidos |
 | 2 | Pré Custo | `7d283f1` | total bate com a planilha (R$ 93,273); **o total não é coluna** |
 | 3 | Ficha Técnica | `7b614a4` | aviamentos, calçadores, gabaritos, tiras/viés, agulha por máquina, linha/fio/zíper por cor |
 | 4 | Descritivo do Molde | `5bd9653`, `fe28ce9`, `dfe6fd2` | numeração sobre o desenho, num gesto só |

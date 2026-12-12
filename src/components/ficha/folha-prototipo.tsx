@@ -97,7 +97,7 @@ export function FolhaPrototipo({
     <>
       <CabecalhoFolha
         marca={daMarca?.nome ?? f.marca}
-        aba="Ficha Protótipo"
+        aba="Ficha de Protótipo"
         descricao={f.descricao}
         referencia={f.referencia}
       />
