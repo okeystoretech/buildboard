@@ -6,8 +6,8 @@ acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
 técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
 da ficha, banco Postgres, impressão em A4, **login com permissão por ferramenta e
-por aba** e 19 portões de verificação. 71 commits — **os 11 últimos ainda não foram
-enviados** (ver Pendências).
+por aba** e 19 portões de verificação. 72 commits, todos publicados em
+`okeystoretech/buildboard` (privado).
 
 ---
 
@@ -410,9 +410,8 @@ próprio Next manda fazer com `cacheComponents` — sem isso o build para.
   `prisma generate` → `migrate deploy` → semente → `tsc` → `lint` → os portões →
   `build`. A sequência foi ensaiada contra um banco criado zerado e passa inteira.
 - **GitHub CLI instalado** (2.106.1), ainda sem login.
-- **Desde 12/12 o push não passa**: a conta do git mudou e o gerenciador de
-  credenciais ficou esperando um login que ninguém respondeu. Cinco commits estão
-  só nesta máquina.
+- **O push ficou travado algumas horas em 12/12**, depois que a conta do git mudou:
+  o gerenciador de credenciais esperava um login. Resolvido — tudo publicado.
 
 ### Como o projeto se verifica
 
@@ -474,15 +473,8 @@ a folha dela — sem página em branco na frente, que era o risco da aba única.
 
 ### Imediato
 
-1. **Enviar os commits.** Onze estão só nesta máquina, de `e9c36f1` a `21a7841`
-   (`git log origin/feat/shell-atelierflow..HEAD` lista). O `git push` passou a ficar pendurado no
-   gerenciador de credenciais depois que a conta do git mudou de
-   `marcoslucasxxiii@gmail.com` para `okeytecnologia@gmail.com` — provavelmente há
-   uma janela de login esperando resposta. Rode `git push` num terminal seu e
-   termine o login. **Enquanto isso não acontece, o trabalho das últimas horas
-   existe num disco só** — foi exatamente o risco que o remoto resolveu em 11/12.
-2. **Ver a CI.** Ela nunca foi olhada, nem na estreia nem nos quatro commits de
-   12/12. Três caminhos, os três fechados hoje: o `gh` está instalado (2.106.1) e
+1. **Ver a CI.** Ela nunca foi olhada — nem na estreia, nem nos quinze commits de
+   12/12, que agora estão todos no remoto e portanto já rodaram lá. Três caminhos, os três fechados hoje: o `gh` está instalado (2.106.1) e
    **sem login**; o navegador da máquina está logado em **outra conta**, que não
    enxerga o repositório privado (a página de Actions devolve 404); e ler a
    credencial que o próprio `git push` usa, para consultar a API, foi **bloqueado
@@ -492,9 +484,9 @@ a folha dela — sem página em branco na frente, que era o risco da aba única.
    (`$env:Path += ";C:\Program Files\GitHub CLI"`). Já descartada a causa nº 1 de CI
    vermelha na estreia: a caixa dos imports confere com o disco (Linux diferencia
    maiúsculas, Windows não).
-3. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
+2. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
    `master` está vazia.
-4. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
+3. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
    de preços, os fatores Okey (atacado 3,3 / varejo 7,2) e Lov Club (2,84 / 5,5).
    Eles entravam como se fossem duas linhas de preço e foram removidos de lá; se
    servem para precificar, precisam de um lugar próprio — e ninguém decidiu qual.
