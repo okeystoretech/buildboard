@@ -1,0 +1,73 @@
+# Os mesmos portões que rodam na máquina, rodando em máquina limpa a cada
+# push. O que isto pega e a máquina não pega: dependência que só existe no
+# node_modules local, arquivo esquecido fora do git (o cliente do Prisma e a
+# pasta uploads são dois), e migration que nunca foi aplicada em banco vazio.
+name: portões
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  portoes:
+    runs-on: ubuntu-latest
+
+    services:
+      # Postgres 18, a mesma versão maior do docker-compose.yml. Aqui na 5432
+      # porque o runner não tem outro Postgres competindo pela porta.
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: buildboard
+          POSTGRES_PASSWORD: buildboard
+          POSTGRES_DB: buildboard
+        ports: ["5432:5432"]
+        # Sem o healthcheck o primeiro passo do Prisma corre antes do banco
+        # aceitar conexão, e o job falha por tempo, não por defeito no código.
+        options: >-
+          --health-cmd "pg_isready -U buildboard -d buildboard"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Senha de brinquedo de propósito: este banco nasce e morre com o job e a
+      # porta não sai do runner. A senha de verdade mora no .env, fora do git.
+      DATABASE_URL: postgresql://buildboard:buildboard@localhost:5432/buildboard
+
+    steps:
+      # v4 porque é a versão que se tem certeza que existe e segue rodando.
+      # Pode haver major mais nova; subir é uma linha quando se confirmar qual.
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # A mesma major do desenvolvimento (v24).
+          node-version: 24
+          cache: npm
+
+      # ci e não install: instala exatamente o package-lock.json, que é o
+      # ponto de um portão em máquina limpa.
+      - run: npm ci
+
+      # O cliente do Prisma é gerado, não versionado (/src/generated está no
+      # .gitignore): sem isto o tsc não acha os tipos e os portões não acham o
+      # banco. O build gera também, mas ele é o último passo.
+      - run: npx prisma generate
+
+      - run: npx prisma migrate deploy
+
+      # O portão do banco recusa tabela vazia: ele grava pelo próprio mapeador
+      # e lê de volta, e sem semente não haveria o que ler.
+      - run: npm run db:seed
+
+      - run: npx tsc --noEmit
+
+      - run: npm run lint
+
+      # Os 15 portões. Cada um roda em processo próprio e lê o DATABASE_URL do
+      # ambiente — em CI não existe .env.
+      - run: npm run check
+
+      - run: npm run build
