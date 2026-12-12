@@ -5,8 +5,9 @@ acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
 técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
-da ficha, banco Postgres, impressão em A4 e 17 portões de verificação. 58 commits,
-publicados em `okeystoretech/buildboard` (privado).
+da ficha, banco Postgres, impressão em A4, **login com permissão por ferramenta e
+por aba** e 19 portões de verificação. 66 commits — **os 5 últimos ainda não foram
+enviados** (ver Pendências).
 
 ---
 
@@ -19,10 +20,32 @@ publicados em `okeystoretech/buildboard` (privado).
 | Remoto             | `https://github.com/okeystoretech/buildboard.git`, privado                        |
 | Banco              | Postgres 18 em Docker, porta 5433 (`docker compose up -d`)                        |
 | Rodar              | `npm run dev` → http://localhost:3000                                             |
-| Verificar          | `npm run check` (17 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+| Verificar          | `npm run check` (19 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+| Entrar             | `/login`. **Com a tabela de usuários vazia, a própria porta cria o primeiro Admin** |
 | Ficha de exemplo   | `/ficha-tecnica/2922026` — Vestido Flacon, dado real da planilha                  |
 | Pastas             | a página inicial lista pastas por marca; ficha só nasce dentro de uma             |
 | Banco de Dados     | gaveta na ficha com as 7 tabelas da planilha em 8 vistas, editáveis               |
+| Carga de teste     | `npm run db:carga` põe 23 fichas numa pasta de 2027; `-- limpar` desfaz           |
+
+### Para retomar numa sessão nova
+
+```bash
+docker compose up -d                      # Postgres 18 na porta 5433
+npm install                               # se for um clone novo
+npx prisma generate && npx prisma migrate deploy
+npm run db:seed                           # ficha de exemplo + catálogo da casa
+npm run dev                               # http://localhost:3000
+```
+
+Sem o `.env` (que não vai para o git) nada sobe: ele guarda o `DATABASE_URL`.
+
+Na primeira vez, `/login` mostra **"Criar primeiro acesso"** porque não há ninguém
+cadastrado — o acesso nasce Admin, e a senha é sorteada e mostrada uma vez só.
+Se já houver gente e ninguém souber a senha, hoje só se resolve pelo banco
+(`prisma studio`) ou apagando a tabela `Usuario` para a porta voltar a oferecer o
+primeiro acesso.
+
+Antes de mexer em qualquer coisa: `npm run check`. Ele é a rede.
 
 Documentos irmãos: `PRODUCT.md` (o que o produto é), `DESIGN.md` (sistema visual,
 normativo), `AGENTS.md` (regras para quem programa aqui), `docs/handoff/` (o detalhe
@@ -96,6 +119,32 @@ Na ordem em que apareceu.
     dinheiro convertido para dinheiro.
 25. Renomear a aba para **"Ficha de Protótipo"**.
 
+### Ajustes nas abas — 12/12 (tarde)
+
+26. **Pré Custo:** converter o valor para real.
+27. **Ficha Operacional:** ao digitar a operação, sugerir operações já existentes no
+    banco, no máximo 3, e ao escolher uma preencher todos os campos.
+28. **Descritivo do Molde:** mover os botões de baixo para cima, como na edição de
+    imagem do croqui.
+29. **Medidas e Medidas do Molde:** converter os valores para centímetros.
+
+### Usuários, permissão e acesso — 12/12 (tarde)
+
+30. **Página de cadastro de usuários** em "Configurações e equipe", com "+ Novo
+    usuário", campos básicos (nome, sobrenome, usuário, senha) e **checkboxes das
+    ferramentas** para gerenciar o acesso, com dois perfis: **Admin** (tudo, podendo
+    editar e excluir) e **User** (acesso a tudo, sem editar nem excluir); sem nenhum
+    dos dois marcados, a pessoa edita e exclui dentro das ferramentas liberadas.
+31. **Usuário gerado automaticamente** do nome com o sufixo `#BB`
+    ("Marcos Lucas" → `MarcosLucas#BB`).
+32. **Senha aleatória** e, no primeiro acesso, a pergunta: trocar a senha ou
+    continuar com a mesma.
+33. **Permissão por aba** na Ficha Técnica: liberar a ficha exige escolher quais abas
+    (fora o Banco de Dados).
+34. **Modal ao concluir o cadastro** com botão de copiar usuário e senha.
+35. **Login e sessão** (pedido depois, ao ver que a permissão não protegia nada sem
+    porta), e em seguida **redefinir senha** no cadastro, para quem esquece a sua.
+
 ### Onde cada pedido parou
 
 | #   | Pedido                                            | Estado                                                 |
@@ -125,10 +174,25 @@ Na ordem em que apareceu.
 | 23  | Nova ordem das abas                               | **feito**                                              |
 | 24  | Dinheiro e porcentagem no banco                   | **feito**                                              |
 | 25  | "Ficha de Protótipo"                              | **feito**                                              |
+| 26  | Pré Custo em real                                 | **feito** (ao sair do campo)                           |
+| 27  | Sugestão de operação, máximo 3                    | **feito** (`<datalist>`, catálogo da casa)             |
+| 28  | Botões do Descritivo em cima                      | **feito**                                              |
+| 29  | Medidas em centímetros                            | **feito** (ao sair do campo)                           |
+| 30  | Cadastro de usuários com perfis                   | **feito** — Admin/User/por ferramenta são **radio**    |
+| 31  | Usuário gerado com `#BB`                          | **feito** (sem acento; homônimo ganha número)          |
+| 32  | Senha aleatória e pergunta no 1º acesso           | **feito**                                              |
+| 33  | Permissão por aba da ficha                        | **feito**                                              |
+| 34  | Modal com copiar usuário e senha                  | **feito** — o copiar não foi visto num navegador real  |
+| 35  | Login, sessão e redefinir senha                   | **feito**, conferido no navegador                      |
 
-Nada do que foi pedido está por fazer. O que falta é **verificação** (a CI, o papel,
-o celular, dado em volume) e **duas decisões suas** — a proporção do croqui e o
-destino dos multiplicadores de preço.
+Nada do que foi pedido está por fazer. O que falta é **enviar os commits**,
+**verificação** (a CI, o papel, o celular) e **duas decisões suas** — a proporção do
+croqui e o destino dos multiplicadores de preço.
+
+Uma coisa foi feita diferente do pedido, de propósito: **Admin, User e "por
+ferramenta" são radio, não checkbox**. Os três casos se excluem pela própria
+descrição do pedido, e duas caixas deixariam marcar Admin e User ao mesmo tempo sem
+nada na tela dizendo qual vale.
 
 ---
 
@@ -255,7 +319,46 @@ papel saísse da impressora.
 a aba, o diálogo de impressão e o subtítulo da folha. O id continua `prototipo`, então
 nenhum rascunho salvo em navegador se perdeu.
 
+### A carga de teste e a Ficha Técnica medida — 12/12
+
+`9db746b`, `2146cfc`
+
+`npm run db:carga` enche uma pasta de 2027 com 23 fichas derivadas da peça da
+planilha, uma a cada quatro mais cheia; `-- limpar` desfaz. Fica fora do
+`prisma/seed.ts` de propósito: a CI e a base de quem usa não devem nascer com ficha
+inventada dentro. O script se recusa a terminar se as fichas derem menos de duas
+páginas de card — carga que não exercita a paginação não serve.
+
+Com ela veio a medida que faltava: **a Ficha Técnica comportava 10 aviamentos, e a
+peça da planilha tem 9.** Um aviamento a mais e a folha vazava para uma segunda
+página **sem cabeçalho** — a folha que a facção recebe sem saber de que peça é.
+Duas mudanças de layout, nenhuma de tamanho de letra: a Costura saiu para a coluna
+da direita, e Linha, Fio e Zíper passaram a sair lado a lado. A folha passou a
+comportar **14**; do 15º em diante os aviamentos vão para uma continuação com
+cabeçalho próprio e página própria, como a Base já faz com o terceiro tecido.
+
+### Os quatro ajustes das abas — 12/12
+
+`e9c36f1`
+
+Pré Custo escreve o valor em reais e Medidas (e Medidas do Molde) em centímetros,
+**ao sair do campo** — durante a digitação não, que tiraria a vírgula da mão de quem
+digita; campo em branco fica em branco. Para isso `interpretarDecimal` passou a ler
+de volta o texto com unidade: sem isso a segunda edição de um campo já formatado
+zerava o valor que estava certo.
+
+A Ficha Operacional sugere até três operações do catálogo da casa enquanto se digita,
+e escolher uma preenche máquina e instrução junto. A lista é um `<datalist>` do
+navegador — teclado, leitor de tela e teclado de celular sem CSS nenhum, e nada no
+papel. O portão que proibia catálogo dentro de folha ficou mais preciso em vez de
+sair: gaveta, tabela e banco continuam proibidos; a leitura só passa na Ficha
+Operacional, só dentro de `<datalist>` e só para ler.
+
+No Descritivo do Molde as ações subiram para cima do desenho.
+
 ### A porta: usuários, login e permissão — 12/12
+
+`584a2fe` → `312bdde`
 
 Configurações deixou de ser casca. **Cadastro de usuários** com login gerado do
 nome (`MarcosLucas#BB`, sem acento, com número se houver homônimo), senha
@@ -294,13 +397,16 @@ próprio Next manda fazer com `cacheComponents` — sem isso o build para.
 - **Remoto criado e enviado**: `okeystoretech/buildboard`, privado. Era o maior risco
   do projeto — 52 commits existiam num disco só.
 - **CI** (`035177b`): `.github/workflows/ci.yml` com Postgres 18 como serviço, rodando
-  `prisma generate` → `migrate deploy` → semente → `tsc` → `lint` → os 17 portões →
+  `prisma generate` → `migrate deploy` → semente → `tsc` → `lint` → os portões →
   `build`. A sequência foi ensaiada contra um banco criado zerado e passa inteira.
 - **GitHub CLI instalado** (2.106.1), ainda sem login.
+- **Desde 12/12 o push não passa**: a conta do git mudou e o gerenciador de
+  credenciais ficou esperando um login que ninguém respondeu. Cinco commits estão
+  só nesta máquina.
 
 ### Como o projeto se verifica
 
-**17 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
+**19 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
 tokens nos dois temas, contraste WCAG, formatação pt-BR, navegação, impressão em A4,
 travessia de caminho no upload do croqui, ida e volta da ficha pelo banco (grava pelo
 próprio mapeador e lê de volta — campo novo sem conferência **derruba o portão**),
@@ -311,6 +417,16 @@ Lov Club não aparece na lista da Okey, e dinheiro e porcentagem saem escritos d
 jeito da casa — inclusive ao reformatar o que já estava gravado. Um assert amarra a
 ordem das abas à ordem das folhas no papel.
 
+Os dois portões novos são os do acesso. **`usuarios`**: o login sai do nome sem
+acento, homônimo ganha número, as três regras de acesso valem, a fronteira recusa
+ferramenta e aba que não existem, a senha é sorteada de verdade, tem sal por usuário,
+não aparece em claro na linha gravada, e redefinir derruba a anterior e fecha a
+sessão. **`sessao`**: toda página atrás de porta, o croqui só para quem entrou, as
+marcas do cookie, o relógio da sessão, a sessão caindo junto com o usuário — e,
+o mais importante, **ele lê todos os arquivos de ação e exige guarda em cada função
+exportada**. Server Action nova sem guarda derruba o build, que é a única coisa que
+impede o esquecimento.
+
 A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 
 ---
@@ -319,7 +435,14 @@ A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 
 ### Imediato
 
-1. **Ver a CI.** Ela nunca foi olhada, nem na estreia nem nos quatro commits de
+1. **Enviar os commits.** Cinco estão só nesta máquina: `e9c36f1`, `584a2fe`,
+   `aed4e9d`, `6a46b88` e `312bdde`. O `git push` passou a ficar pendurado no
+   gerenciador de credenciais depois que a conta do git mudou de
+   `marcoslucasxxiii@gmail.com` para `okeytecnologia@gmail.com` — provavelmente há
+   uma janela de login esperando resposta. Rode `git push` num terminal seu e
+   termine o login. **Enquanto isso não acontece, o trabalho das últimas horas
+   existe num disco só** — foi exatamente o risco que o remoto resolveu em 11/12.
+2. **Ver a CI.** Ela nunca foi olhada, nem na estreia nem nos quatro commits de
    12/12. Três caminhos, os três fechados hoje: o `gh` está instalado (2.106.1) e
    **sem login**; o navegador da máquina está logado em **outra conta**, que não
    enxerga o repositório privado (a página de Actions devolve 404); e ler a
@@ -330,9 +453,9 @@ A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
    (`$env:Path += ";C:\Program Files\GitHub CLI"`). Já descartada a causa nº 1 de CI
    vermelha na estreia: a caixa dos imports confere com o disco (Linux diferencia
    maiúsculas, Windows não).
-2. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
+3. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
    `master` está vazia.
-3. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
+4. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
    de preços, os fatores Okey (atacado 3,3 / varejo 7,2) e Lov Club (2,84 / 5,5).
    Eles entravam como se fossem duas linhas de preço e foram removidos de lá; se
    servem para precificar, precisam de um lugar próprio — e ninguém decidiu qual.
@@ -345,7 +468,7 @@ A regra de trabalho: **todo assert novo foi visto falhando antes de passar.**
 | 13 — CI                      | **feita**, nunca vista verde                                              |
 | 10 — `Ctrl+P` de verdade     | pendente: as medidas vieram do Chrome headless, não de uma impressão real |
 | 11 — paginação com dado real | **feito**: `npm run db:carga` põe 23 fichas numa pasta, 2 páginas |
-| 12 — largura no celular      | pendente: nunca verificada                                                |
+| 12 — largura no celular      | pendente: nunca verificada. O Chrome headless **não serve** — ele desenha a página a ~800px e só recorta a imagem em 390. Precisa de emulação de verdade ou de um telefone |
 
 ### Decisão aberta com o usuário
 
@@ -363,6 +486,7 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
 | `folha-descritivo.tsx`                     | a chamada se posiciona por clique, não por arraste           |
 | `prisma/schema.prisma`                     | o catálogo guarda preço como texto, não como `Decimal`       |
 | `src/lib/pasta-db.ts`                      | duas abas abertas na mesma hora pedem a mesma referência     |
+| `src/components/ficha/folha-pre-custo.tsx` | ao voltar ao campo a unidade continua lá ("R$ 8,00")         |
 
 ### Não verificado
 
@@ -379,6 +503,17 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
   croqui não têm desfazer.
 - Selecionar a seta **com o mouse** nunca foi visto de ponta a ponta.
 - O `README.md` não diz que, sem o `.env` (que não vai para o git), um clone não sobe.
+- **O botão "Copiar usuário e senha"** nunca foi visto funcionando: o Chrome sem
+  janela nega a área de transferência (`NotAllowedError`). O código não mente — só
+  diz "Copiado" quando copiou —, mas num navegador de verdade isso é desconhecido.
+- **Duas sessões ao mesmo tempo.** Trocar ou redefinir a senha fecha as outras
+  sessões da pessoa, e o portão confere a regra no código e no banco; com dois
+  navegadores abertos de verdade, não.
+- **Nada roda em HTTPS ainda.** O cookie só ganha `secure` em produção
+  (`NODE_ENV === "production"`), o que nunca foi exercitado.
+- **O cache do roteador do Next** pode mostrar por um instante a casca de uma
+  ferramenta negada numa navegação dentro da mesma aba. O dado não vem — as páginas
+  leem atrás da porta —, mas a casca sim. Carregar a URL do zero sempre redireciona.
 
 ---
 
@@ -402,5 +537,23 @@ coluna e não pelo formato dos croquis reais — o do Vestido Flacon é quase qu
   sem mexer nos blocos de `ficha-prototipo.tsx` derruba o portão `abas`.
 - **O catálogo não é a nona aba.** É consulta da casa, não conteúdo da peça: mora numa
   gaveta sobre a ficha, fora do papel e fora do cálculo de preenchimento.
+- **A sessão é tabela, não cookie assinado.** Assim ela se revoga de verdade:
+  excluir alguém fecha o acesso dele no mesmo instante (cascade), e não no dia em que
+  o cookie vencer. Em troca, cada visita faz uma leitura a mais — barata perto de uma
+  ficha inteira. E não há segredo em `.env` para alguém perder.
+- **A permissão vale no servidor, nunca na tela.** Esconder o botão é cortesia:
+  Server Action é endpoint próprio e quem sabe o nome dela chama direto. Toda ação
+  começa exigindo sessão, ferramenta ou edição, e o portão `sessao` derruba o build
+  se uma ação nova esquecer. Nunca troque a guarda do servidor por um `if` na tela.
+- **A sessão desce como promessa, desembrulhada atrás de `<Suspense>`.** Com
+  `cacheComponents`, esperar o cookie no corpo do layout prende `{children}` inteiro
+  atrás do pedido e **o build para**. É o padrão do guia de autenticação do Next
+  instalado (`node_modules/next/dist/docs/app/guides/authentication-with-cache-components.md`),
+  e `export const dynamic` não é alternativa: o Next o recusa com `cacheComponents`.
+- **Senha só como hash, com sal por usuário** (scrypt do `node:crypto`, sem
+  dependência nova). A senha em claro existe na tela que a entrega e em nenhum outro
+  lugar; perdida, só redefinindo.
+- **Usuário inexistente e senha errada dão a mesma resposta.** Dizer qual dos dois
+  falhou entrega a lista de quem trabalha na casa a quem estiver tentando.
 - **No catálogo, o que não é número fica como está.** `X`, na costura, quer dizer "a
   combinar" — virar `R$ X` seria mentira.
