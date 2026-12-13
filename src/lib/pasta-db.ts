@@ -71,6 +71,36 @@ export async function editarPasta(
 }
 
 /**
+ * Apaga a pasta e tudo que esta dentro dela.
+ *
+ * O schema poe Restrict entre ficha e pasta de proposito: ninguem perde uma
+ * colecao inteira por clicar errado. Aqui o apagar e explicito, pedido e
+ * confirmado por senha na acao, entao as fichas saem antes da pasta, na mesma
+ * transacao — pela metade sobraria pasta sem ficha ou ficha orfa, e ficha sem
+ * pasta nao tem nem marca nem referencia.
+ *
+ * O que esta pendurado na ficha (tecidos, medidas, passos, aviamentos) cai com
+ * ela pelo Cascade do schema. Os arquivos de croqui ficam em disco: o nome
+ * deles e o sha256 do conteudo, entao a mesma imagem pode estar numa ficha que
+ * ninguem mandou apagar.
+ */
+export async function excluirPasta(
+  id: string,
+): Promise<{ ok: true; fichas: number } | { ok: false; erros: string[] }> {
+  const pasta = await prisma.pasta.findUnique({
+    where: { id },
+    select: { _count: { select: { fichas: true } } },
+  });
+  if (pasta === null) return { ok: false, erros: ["Esta pasta não existe mais."] };
+
+  await prisma.$transaction([
+    prisma.ficha.deleteMany({ where: { pastaId: id } }),
+    prisma.pasta.delete({ where: { id } }),
+  ]);
+  return { ok: true, fichas: pasta._count.fichas };
+}
+
+/**
  * A proxima referencia livre do ano, ou null se as 500 acabaram.
  *
  * O pool e do ano e nao da pasta: a referencia e chave no sistema inteiro, e

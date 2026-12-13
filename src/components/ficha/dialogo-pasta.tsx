@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { Trash2 } from "lucide-react";
+import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { MARCAS, marcaPorNome, type Marca } from "@/lib/marcas";
@@ -24,6 +26,8 @@ export function DialogoPasta({
   confirmar,
   inicial,
   aoConfirmar,
+  aoExcluir,
+  fichas = 0,
 }: {
   rotulo: string;
   icone: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
@@ -37,13 +41,23 @@ export function DialogoPasta({
   // sairia com o ano do build para sempre.
   inicial: DadosPasta | null;
   aoConfirmar: (dados: DadosPasta) => Promise<Resposta>;
+  // So a edicao exclui: pasta que ainda nao existe nao tem o que apagar. A
+  // senha vem junto porque esta e a unica acao do sistema que apaga trabalho
+  // sem volta.
+  aoExcluir?: (senha: string) => Promise<Resposta>;
+  fichas?: number;
 }) {
+  const { podeExcluir } = useSessao();
   const [aberto, setAberto] = useState(false);
   const [marca, setMarca] = useState<Marca>(() => (inicial && marcaPorNome(inicial.marca)) || MARCAS[0]);
   const [ano, setAno] = useState<number | null>(inicial?.ano ?? null);
   const [nome, setNome] = useState(inicial?.nome ?? "");
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
+  // O passo de apagar mora no mesmo <dialog>: abrir um segundo por cima do
+  // primeiro empilharia duas prisoes de foco, e o Esc fecharia os dois.
+  const [excluindo, setExcluindo] = useState(false);
+  const [senha, setSenha] = useState("");
   const dialogo = useRef<HTMLDialogElement>(null);
 
   // Mesmo <dialog> nativo da gaveta do shell: Esc, prisao de foco e inert do
@@ -62,6 +76,8 @@ export function DialogoPasta({
     setAno(inicial?.ano ?? new Date().getFullYear());
     setNome(inicial?.nome ?? "");
     setErros([]);
+    setExcluindo(false);
+    setSenha("");
     setAberto(true);
   };
 
@@ -69,6 +85,18 @@ export function DialogoPasta({
     if (ano === null) return;
     setOcupado(true);
     const r = await aoConfirmar({ nome, marca: marca.nome, ano });
+    setOcupado(false);
+    if (!r.ok) {
+      setErros(r.erros);
+      return;
+    }
+    setAberto(false);
+  };
+
+  const excluirAgora = async () => {
+    if (aoExcluir === undefined) return;
+    setOcupado(true);
+    const r = await aoExcluir(senha);
     setOcupado(false);
     if (!r.ok) {
       setErros(r.erros);
@@ -93,10 +121,33 @@ export function DialogoPasta({
         className="m-auto w-full max-w-md rounded-lg bg-surface-container-lowest text-on-surface p-gutter-lg backdrop:bg-inverse-surface/40 open:flex flex-col gap-gutter-md"
       >
         <h2 id={idTitulo} className="font-headline text-headline-md">
-          {titulo}
+          {excluindo ? "Excluir pasta" : titulo}
         </h2>
-        <p className="font-body text-body-md text-on-surface-variant">{descricao}</p>
+        <p className="font-body text-body-md text-on-surface-variant">
+          {excluindo
+            ? fichas === 0
+              ? `“${inicial?.nome ?? ""}” está vazia: não leva ficha nenhuma junto. Não há como desfazer.`
+              : `Apagar “${inicial?.nome ?? ""}” apaga junto ${fichas === 1 ? "a referência" : `as ${fichas} referências`} dentro dela, com croqui, medidas e sequência. Não há como desfazer.`
+            : descricao}
+        </p>
 
+        {!excluindo ? null : (
+          <Field label="Sua senha" obrigatorio ajuda="A mesma com que você entrou. É o que impede um clique numa sessão deixada aberta.">
+            {(props) => (
+              <Input
+                {...props}
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                // new-password, nao current-password: nao e um login, e e o
+                // que impede o Chrome de oferecer a senha salva aqui.
+                autoComplete="new-password"
+              />
+            )}
+          </Field>
+        )}
+
+        {excluindo ? null : (
         <fieldset className="flex flex-col gap-gutter-xs">
           <legend className="font-body text-label-sm text-on-surface-variant mb-gutter-xs">Marca</legend>
           {MARCAS.map((m) => (
@@ -121,8 +172,9 @@ export function DialogoPasta({
             </label>
           ))}
         </fieldset>
+        )}
 
-        {ano === null ? null : (
+        {excluindo || ano === null ? null : (
           <Field label="Ano">
             {(props) => (
               <select
@@ -141,17 +193,19 @@ export function DialogoPasta({
           </Field>
         )}
 
-        <Field label="Nome da pasta" obrigatorio ajuda="Como a equipe chama a coleção: “1º Dezembro”, “Verão”.">
-          {(props) => (
-            <Input
-              {...props}
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              placeholder="1º Dezembro"
-              autoComplete="off"
-            />
-          )}
-        </Field>
+        {excluindo ? null : (
+          <Field label="Nome da pasta" obrigatorio ajuda="Como a equipe chama a coleção: “1º Dezembro”, “Verão”.">
+            {(props) => (
+              <Input
+                {...props}
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                placeholder="Ex.: 1º Dezembro"
+                autoComplete="off"
+              />
+            )}
+          </Field>
+        )}
 
         {erros.length === 0 ? null : (
           <p
@@ -162,13 +216,40 @@ export function DialogoPasta({
           </p>
         )}
 
-        <div className="flex justify-end gap-gutter-sm">
-          <Button variant="secondary" onClick={() => setAberto(false)}>
-            Cancelar
+        <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
+          {/* podeExcluir: esconder o botao e cortesia, e quem manda e a acao
+              no servidor — mas oferecer o que vai ser recusado e pior que
+              nao oferecer. */}
+          {excluindo || aoExcluir === undefined || !podeExcluir ? null : (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setErros([]);
+                setSenha("");
+                setExcluindo(true);
+              }}
+              className="mr-auto text-error hover:bg-error-container hover:text-on-error-container"
+            >
+              <Trash2 className="size-[18px]" aria-hidden />
+              Excluir pasta
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            onClick={() => (excluindo ? setExcluindo(false) : setAberto(false))}
+            disabled={ocupado}
+          >
+            {excluindo ? "Voltar" : "Cancelar"}
           </Button>
-          <Button onClick={confirmarAgora} disabled={nome.trim() === "" || ocupado} carregando={ocupado}>
-            {confirmar}
-          </Button>
+          {excluindo ? (
+            <Button onClick={excluirAgora} disabled={senha === "" || ocupado} carregando={ocupado}>
+              Excluir definitivamente
+            </Button>
+          ) : (
+            <Button onClick={confirmarAgora} disabled={nome.trim() === "" || ocupado} carregando={ocupado}>
+              {confirmar}
+            </Button>
+          )}
         </div>
       </dialog>
     </>

@@ -27,6 +27,10 @@ export function SearchInput({ rotulo, tom = "claro", className, ...props }: Prop
       />
       <input
         type="search"
+        // Sem isto o Chrome enche a busca com o usuario salvo assim que
+        // qualquer campo de senha aparece na pagina — foi o que aconteceu ao
+        // abrir a confirmacao de excluir pasta.
+        autoComplete="off"
         aria-label={rotulo}
         {...props}
         className={cn(

@@ -50,6 +50,16 @@ for (const arquivo of readdirSync("src/lib").filter((f) => f.startsWith("acoes-"
   }
 }
 
+// 1b. Apagar pasta apaga as fichas junto, e isso nao volta. A sessao deixada
+// aberta na mesa e o risco real da confeccao, entao a acao confere a senha de
+// quem esta na sessao antes de apagar — exigirExclusao sozinho so diz que o
+// perfil pode, nao que e a pessoa.
+const acoesPasta = ler("src/lib/acoes-pasta.ts");
+const corpoExcluir = acoesPasta.slice(acoesPasta.indexOf("export async function excluirPasta"));
+if (!/conferirSenha\(senha,/.test(corpoExcluir.slice(0, 900))) {
+  falhas.push("excluirPasta nao confere a senha: um clique numa sessao aberta apaga a pasta e as fichas");
+}
+
 // 2. Toda pagina do app atras de uma porta. O layout ja exige sessao; isto e
 // a ferramenta: quem digita /relatorios sem ter a ferramenta e mandado de
 // volta em vez de ver a tela.
@@ -183,7 +193,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao e toda que apaga exigindo exclusao, nenhuma tela oferecendo excluir a quem nao exclui, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
+    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao e toda que apaga exigindo exclusao, pasta so apagando com a senha conferida, nenhuma tela oferecendo excluir a quem nao exclui, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
   );
   process.exit(0);
 }

@@ -40,11 +40,18 @@ export function CartoesPasta({ pastas }: { pastas: readonly ResumoPasta[] }) {
   }
 
   return (
-    <div className="flex flex-col gap-gutter-lg">
+    // Kanban: uma coluna por marca, lado a lado. auto-fit em vez de um numero
+    // de colunas porque MARCAS ainda vai crescer — com tres marcas a terceira
+    // entra sozinha, sem mexer aqui. items-start para que a coluna curta nao
+    // estique ate a altura da maior.
+    <div className="grid grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(22rem,1fr))] gap-gutter-lg items-start">
       {porMarca(encontradas).map(([marca, suas]) => {
         const cor = marcaPorNome(marca);
         return (
-          <section key={marca} className="flex flex-col gap-gutter-md">
+          <section
+            key={marca}
+            className="flex flex-col gap-gutter-md rounded-lg bg-surface-container-low p-gutter-md"
+          >
             {/* O separador leva a cor da marca, como a faixa da ficha: e o
                 mesmo tom no claro, no noturno e no papel. */}
             <h2 className="flex items-center gap-gutter-sm font-headline text-headline-md text-on-surface">
@@ -59,20 +66,24 @@ export function CartoesPasta({ pastas }: { pastas: readonly ResumoPasta[] }) {
               </span>
             </h2>
 
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter-md">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-gutter-md">
               {suas.map((p) => (
                 <li key={p.id} className="flex">
                   <Link
                     href={`/ficha-tecnica/pasta/${p.id}`}
                     className="flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    <Card className="h-full p-gutter-md flex items-start gap-gutter-sm hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
-                      <Folder className="size-6 shrink-0 text-on-surface-variant" aria-hidden />
-                      <span className="flex flex-col gap-gutter-xs min-w-0">
-                        <CardTitle className="text-label-lg text-balance">{p.nome}</CardTitle>
-                        <span className="font-body text-body-sm text-on-surface-variant">
-                          {p.ano} · {p.fichas} ficha{p.fichas === 1 ? "" : "s"}
-                        </span>
+                    <Card className="h-full p-gutter-md flex flex-col items-center text-center gap-gutter-xs hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change ease-state-change">
+                      {/* O icone e o cartao: o traco segue o tema e o miolo
+                          leva a cor da marca, a mesma faixa da ficha. */}
+                      <Folder
+                        className="size-14 shrink-0 text-on-surface-variant"
+                        style={cor ? { fill: cor.faixa } : undefined}
+                        aria-hidden
+                      />
+                      <CardTitle className="text-label-lg text-balance">{p.nome}</CardTitle>
+                      <span className="font-body text-body-sm text-on-surface-variant">
+                        {p.ano} · {p.fichas} ficha{p.fichas === 1 ? "" : "s"}
                       </span>
                     </Card>
                   </Link>

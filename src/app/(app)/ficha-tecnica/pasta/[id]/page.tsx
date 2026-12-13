@@ -42,6 +42,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
             <BotaoEditarPasta
               id={pasta.id}
               pasta={{ nome: pasta.nome, marca: pasta.marca, ano: pasta.ano }}
+              fichas={fichas.length}
             />
             <BotaoNovaReferencia pastaId={pasta.id} proxima={proxima} />
           </>
