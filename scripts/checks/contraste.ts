@@ -30,7 +30,7 @@ function razao(a: string, b: string): number {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-const ETAPAS = ["em-corte", "em-costura", "acabamento", "concluido", "atrasado"];
+const ETAPAS = ["modelagem", "em-corte", "em-costura", "acabamento", "concluido", "atrasado"];
 const SUPERFICIES = [
   "surface",
   "surface-container-lowest",

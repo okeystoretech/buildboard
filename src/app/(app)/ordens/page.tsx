@@ -1,8 +1,35 @@
-import { PageHeader } from "@/components/shell/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Card } from "@/components/ui/card";
 import { Suspense } from "react";
+import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
+import { QuadroOrdens } from "@/components/ordens/quadro-ordens";
+import { PageHeader } from "@/components/shell/page-header";
 import { Porta } from "@/components/shell/porta";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { listarOrdens, proximoNumero, referenciasParaOrdem } from "@/lib/ordens-db";
+
+async function Quadro() {
+  const [ordens, referencias, proximo] = await Promise.all([
+    listarOrdens(),
+    referenciasParaOrdem(),
+    proximoNumero(),
+  ]);
+
+  if (ordens.length === 0) {
+    return (
+      <Card>
+        <EmptyState
+          titulo="Nenhuma ordem no quadro"
+          descricao="A ordem de produção é o lote andando pelo chão de fábrica: uma peça da ficha técnica, uma quantidade e uma etapa."
+          acao={<BotaoNovaOrdem referencias={referencias} proximo={proximo} />}
+        />
+      </Card>
+    );
+  }
+
+  // O "agora" sai daqui e desce como texto: calculado no navegador, o tempo na
+  // coluna daria um numero no servidor e outro na hidratacao.
+  return <QuadroOrdens ordens={ordens} agora={new Date().toISOString()} />;
+}
 
 export default function Pagina() {
   // A porta desta ferramenta, dentro de um <Suspense> porque ela le o cookie
@@ -12,12 +39,34 @@ export default function Pagina() {
     <Suspense fallback={null}>
       <Porta ferramenta="/ordens">
         <>
-          <PageHeader titulo="Ordens de produção" descricao="Quadro por etapa: corte, costura, acabamento e revisão, com o atraso em primeiro lugar." />
-          <Card>
-            <EmptyState titulo="Em construção" descricao="Esta ferramenta ainda não foi construída. O shell, os tokens e os primitivos já estão de pé." />
-          </Card>
+          <PageHeader
+            titulo="Ordens de produção"
+            descricao="O quadro por etapa: modelagem, corte, costura, acabamento e revisão, com a entrega mais próxima em cima."
+            acoes={
+              <Suspense fallback={null}>
+                <Acoes />
+              </Suspense>
+            }
+          />
+
+          {/* O quadro vem do Postgres, que com cacheComponents e dinamico por
+              padrao: a casca da pagina sai prerenderizada e isto entra depois. */}
+          <Suspense
+            fallback={
+              <Card>
+                <EmptyState titulo="Carregando o quadro…" descricao="Buscando as ordens no banco." />
+              </Card>
+            }
+          >
+            <Quadro />
+          </Suspense>
         </>
       </Porta>
     </Suspense>
   );
+}
+
+async function Acoes() {
+  const [referencias, proximo] = await Promise.all([referenciasParaOrdem(), proximoNumero()]);
+  return <BotaoNovaOrdem referencias={referencias} proximo={proximo} />;
 }

@@ -1,9 +1,10 @@
 import { ETAPAS, type Etapa } from "@/components/ui/status-pill";
 
 const esperado: Record<Etapa, string> = {
-  "em-corte": "Em corte",
-  "em-costura": "Em costura",
-  acabamento: "Acabamento",
+  modelagem: "Modelagem",
+  "em-corte": "Corte",
+  "em-costura": "Costura",
+  acabamento: "Acabamento e revisão",
   concluido: "Concluído",
   atrasado: "Atrasado",
 };

@@ -4,29 +4,224 @@
   "title": "Design System: Build.Board",
   "extensions": {
     "colorMeta": {
-      "primary": { "role": "primary", "displayName": "Índigo Profundo", "canonical": "#1A3A5C", "tonalRamp": ["#0E151B", "#0D2338", "#1A3A5C", "#3C5365", "#5C7285", "#689CD4", "#C9D4DC", "#E8EFF4"] },
-      "secondary": { "role": "secondary", "displayName": "Aço Sóbrio", "canonical": "#3D6B85", "tonalRamp": ["#0E151B", "#0D2634", "#2E3C48", "#3C5365", "#45758F", "#7AA8C2", "#C9D4DC", "#E8EFF4"] },
-      "tertiary": { "role": "tertiary", "displayName": "Folha de Eucalipto", "canonical": "#2D4A3E", "tonalRamp": ["#0C1310", "#16261E", "#2D4A3E", "#3C6252", "#518570", "#86B6A2", "#C6DCD3", "#E9F2EE"] },
-      "error": { "role": "error", "displayName": "Vermelho de Bloqueio", "canonical": "#B4271F", "tonalRamp": ["#1A0604", "#390C0A", "#690003", "#910809", "#B4271F", "#E3615A", "#FFB4AA", "#FFDAD5"] },
-      "surface": { "role": "neutral", "displayName": "Giz Claro", "canonical": "#F5F8FA", "tonalRamp": ["#0E151B", "#0D2634", "#2E3C48", "#3C5365", "#45758F", "#7EA5BE", "#C9D4DC", "#E8EFF4"] },
-      "on-surface": { "role": "neutral", "displayName": "Tinta Profunda", "canonical": "#0F212F", "tonalRamp": ["#0E151B", "#0F212F", "#2E3C48", "#3C5365", "#5C7285", "#6CA4D0", "#C9D4DC", "#E8EFF4"] },
-      "outline-variant": { "role": "neutral", "displayName": "Borda Fantasma", "canonical": "#C9D4DC", "tonalRamp": ["#0E151B", "#0F212F", "#2E3C48", "#3C5365", "#45758F", "#89A1B3", "#C9D4DC", "#E8EFF4"] },
-      "em-corte": { "role": "secondary", "displayName": "Aço de Enfesto", "canonical": "#45758F", "tonalRamp": ["#0E151B", "#0D2634", "#2E3C48", "#3C5365", "#45758F", "#7CA8C0", "#C9D4DC", "#E8EFF4"] },
-      "em-costura": { "role": "primary", "displayName": "Índigo de Linha", "canonical": "#1A3A5C", "tonalRamp": ["#0E151B", "#0D2338", "#1A3A5C", "#3C5365", "#5C7285", "#689CD4", "#C9D4DC", "#E8EFF4"] },
-      "acabamento": { "role": "tertiary", "displayName": "Verdete de Passadoria", "canonical": "#1F5B5E", "tonalRamp": ["#081617", "#0E2C2E", "#23494B", "#277377", "#359CA1", "#6DCACF", "#BAE6E8", "#E4F5F6"] },
-      "concluido": { "role": "tertiary", "displayName": "Folha de Liberação", "canonical": "#2D4A3E", "tonalRamp": ["#0C1310", "#16261E", "#2D4A3E", "#3C6252", "#518570", "#86B6A2", "#C6DCD3", "#E9F2EE"] },
-      "atrasado": { "role": "tertiary", "displayName": "Terracota de Alerta", "canonical": "#8B4513", "tonalRamp": ["#1B0D04", "#331F0E", "#63310D", "#8B4513", "#BC5E1A", "#E89255", "#F4CBAE", "#F5EAE2"] }
+      "primary": {
+        "role": "primary",
+        "displayName": "Índigo Profundo",
+        "canonical": "#1A3A5C",
+        "tonalRamp": [
+          "#0E151B",
+          "#0D2338",
+          "#1A3A5C",
+          "#3C5365",
+          "#5C7285",
+          "#689CD4",
+          "#C9D4DC",
+          "#E8EFF4"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Aço Sóbrio",
+        "canonical": "#3D6B85",
+        "tonalRamp": [
+          "#0E151B",
+          "#0D2634",
+          "#2E3C48",
+          "#3C5365",
+          "#45758F",
+          "#7AA8C2",
+          "#C9D4DC",
+          "#E8EFF4"
+        ]
+      },
+      "tertiary": {
+        "role": "tertiary",
+        "displayName": "Folha de Eucalipto",
+        "canonical": "#2D4A3E",
+        "tonalRamp": [
+          "#0C1310",
+          "#16261E",
+          "#2D4A3E",
+          "#3C6252",
+          "#518570",
+          "#86B6A2",
+          "#C6DCD3",
+          "#E9F2EE"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Vermelho de Bloqueio",
+        "canonical": "#B4271F",
+        "tonalRamp": [
+          "#1A0604",
+          "#390C0A",
+          "#690003",
+          "#910809",
+          "#B4271F",
+          "#E3615A",
+          "#FFB4AA",
+          "#FFDAD5"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Giz Claro",
+        "canonical": "#F5F8FA",
+        "tonalRamp": [
+          "#0E151B",
+          "#0D2634",
+          "#2E3C48",
+          "#3C5365",
+          "#45758F",
+          "#7EA5BE",
+          "#C9D4DC",
+          "#E8EFF4"
+        ]
+      },
+      "on-surface": {
+        "role": "neutral",
+        "displayName": "Tinta Profunda",
+        "canonical": "#0F212F",
+        "tonalRamp": [
+          "#0E151B",
+          "#0F212F",
+          "#2E3C48",
+          "#3C5365",
+          "#5C7285",
+          "#6CA4D0",
+          "#C9D4DC",
+          "#E8EFF4"
+        ]
+      },
+      "outline-variant": {
+        "role": "neutral",
+        "displayName": "Borda Fantasma",
+        "canonical": "#C9D4DC",
+        "tonalRamp": [
+          "#0E151B",
+          "#0F212F",
+          "#2E3C48",
+          "#3C5365",
+          "#45758F",
+          "#89A1B3",
+          "#C9D4DC",
+          "#E8EFF4"
+        ]
+      },
+      "em-corte": {
+        "role": "secondary",
+        "displayName": "Aço de Enfesto",
+        "canonical": "#45758F",
+        "tonalRamp": [
+          "#0E151B",
+          "#0D2634",
+          "#2E3C48",
+          "#3C5365",
+          "#45758F",
+          "#7CA8C0",
+          "#C9D4DC",
+          "#E8EFF4"
+        ]
+      },
+      "em-costura": {
+        "role": "primary",
+        "displayName": "Índigo de Linha",
+        "canonical": "#1A3A5C",
+        "tonalRamp": [
+          "#0E151B",
+          "#0D2338",
+          "#1A3A5C",
+          "#3C5365",
+          "#5C7285",
+          "#689CD4",
+          "#C9D4DC",
+          "#E8EFF4"
+        ]
+      },
+      "acabamento": {
+        "role": "tertiary",
+        "displayName": "Verdete de Passadoria",
+        "canonical": "#1F5B5E",
+        "tonalRamp": [
+          "#081617",
+          "#0E2C2E",
+          "#23494B",
+          "#277377",
+          "#359CA1",
+          "#6DCACF",
+          "#BAE6E8",
+          "#E4F5F6"
+        ]
+      },
+      "concluido": {
+        "role": "tertiary",
+        "displayName": "Folha de Liberação",
+        "canonical": "#2D4A3E",
+        "tonalRamp": [
+          "#0C1310",
+          "#16261E",
+          "#2D4A3E",
+          "#3C6252",
+          "#518570",
+          "#86B6A2",
+          "#C6DCD3",
+          "#E9F2EE"
+        ]
+      },
+      "atrasado": {
+        "role": "tertiary",
+        "displayName": "Terracota de Alerta",
+        "canonical": "#8B4513",
+        "tonalRamp": [
+          "#1B0D04",
+          "#331F0E",
+          "#63310D",
+          "#8B4513",
+          "#BC5E1A",
+          "#E89255",
+          "#F4CBAE",
+          "#F5EAE2"
+        ]
+      }
     },
     "typographyMeta": {
-      "display-lg": { "displayName": "Display", "purpose": "Valor de KPI. Um por cartão, nunca em texto corrido." },
-      "headline-lg": { "displayName": "Título de página", "purpose": "Um por tela." },
-      "headline-md": { "displayName": "Título de seção", "purpose": "Cabeçalho de cartão e de seção." },
-      "title-md": { "displayName": "Título de bloco", "purpose": "Bloco interno e marca na sidebar." },
-      "body-md": { "displayName": "Corpo", "purpose": "Interface, célula de tabela, item de menu." },
-      "body-sm": { "displayName": "Corpo denso", "purpose": "Célula densa e metadado." },
-      "label-lg": { "displayName": "Rótulo de ação", "purpose": "Botão e item de menu ativo." },
-      "label-sm": { "displayName": "Rótulo pequeno", "purpose": "Grupo da sidebar, cabeçalho de tabela, pílula de etapa." },
-      "mono-sm": { "displayName": "Código técnico", "purpose": "OP, SKU, referência de peça, metragem de rolo. Só identificador." }
+      "display-lg": {
+        "displayName": "Display",
+        "purpose": "Valor de KPI. Um por cartão, nunca em texto corrido."
+      },
+      "headline-lg": {
+        "displayName": "Título de página",
+        "purpose": "Um por tela."
+      },
+      "headline-md": {
+        "displayName": "Título de seção",
+        "purpose": "Cabeçalho de cartão e de seção."
+      },
+      "title-md": {
+        "displayName": "Título de bloco",
+        "purpose": "Bloco interno e marca na sidebar."
+      },
+      "body-md": {
+        "displayName": "Corpo",
+        "purpose": "Interface, célula de tabela, item de menu."
+      },
+      "body-sm": {
+        "displayName": "Corpo denso",
+        "purpose": "Célula densa e metadado."
+      },
+      "label-lg": {
+        "displayName": "Rótulo de ação",
+        "purpose": "Botão e item de menu ativo."
+      },
+      "label-sm": {
+        "displayName": "Rótulo pequeno",
+        "purpose": "Grupo da sidebar, cabeçalho de tabela, pílula de etapa."
+      },
+      "mono-sm": {
+        "displayName": "Código técnico",
+        "purpose": "OP, SKU, referência de peça, metragem de rolo. Só identificador."
+      }
     },
     "themes": {
       "dark": {
@@ -58,9 +253,14 @@
         "surface-container-high": "#26333E",
         "surface-container-highest": "#2E3C48",
         "outline": "#7E8F9C",
-        "outline-variant": "#33414D", "preenchido": "#FF8A80",
+        "outline-variant": "#33414D",
+        "preenchido": "#FF8A80",
         "inverse-surface": "#EAF1F6",
         "inverse-on-surface": "#121A21",
+        "modelagem": "#B6ADC8",
+        "on-modelagem": "#211B2B",
+        "modelagem-container": "#3C3650",
+        "on-modelagem-container": "#E4DEEE",
         "em-corte": "#8FB6CC",
         "on-em-corte": "#0D2634",
         "em-corte-container": "#2C4A5E",
@@ -85,15 +285,39 @@
     },
     "shadows": [],
     "motion": [
-      { "name": "state-change", "value": "120ms ease-out", "purpose": "Mudança de estado em botão, item de menu, linha de tabela e campo. Só colors e opacity." },
-      { "name": "surface-enter", "value": "220ms cubic-bezier(0.2, 0, 0, 1)", "purpose": "Entrada de painel, gaveta e popover." },
-      { "name": "surface-exit", "value": "150ms cubic-bezier(0.3, 0, 1, 1)", "purpose": "Saída de painel, gaveta e popover." }
+      {
+        "name": "state-change",
+        "value": "120ms ease-out",
+        "purpose": "Mudança de estado em botão, item de menu, linha de tabela e campo. Só colors e opacity."
+      },
+      {
+        "name": "surface-enter",
+        "value": "220ms cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Entrada de painel, gaveta e popover."
+      },
+      {
+        "name": "surface-exit",
+        "value": "150ms cubic-bezier(0.3, 0, 1, 1)",
+        "purpose": "Saída de painel, gaveta e popover."
+      }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
     ],
     "notes": [
       "Os nomes de token não carregam prefixo de tema: o valor claro vive no frontmatter de DESIGN.md e o noturno em extensions.themes.dark. No código, as duas declarações ficam em :root e .dark de src/app/globals.css.",
@@ -173,15 +397,51 @@
       "Transições de 120ms em estado, 220ms em superfície; nada além disso"
     ],
     "rules": [
-      { "name": "A Regra da Cor Funcional", "body": "Cor saturada pertence às cinco etapas de produção, à ação principal e ao erro. Qualquer outro uso de cor é defeito. Teste: tire as pílulas de etapa da tela; se ainda houver mancha de cor, apague-a.", "section": "colors" },
-      { "name": "A Regra do Par on-", "body": "Nenhum texto ou ícone recebe cor que não seja o on-* da superfície em que está. bg-tertiary-container exige text-on-tertiary-container.", "section": "colors" },
-      { "name": "A Regra dos Dois Temas", "body": "Token novo nasce declarado em :root e em .dark, no mesmo commit. Um token declarado só no claro compila, passa no build e sai sem cor na tela noturna.", "section": "colors" },
-      { "name": "A Regra da Escala Fixa", "body": "Os tamanhos são rem/px fixos, nunca clamp() fluido. A responsividade aqui é estrutural, não tipográfica.", "section": "typography" },
-      { "name": "A Regra do Número Alinhado", "body": "Todo número em coluna, contador, data ou percentual recebe tabular-nums, e alinhamento à direita quando é quantidade.", "section": "typography" },
-      { "name": "A Regra do Mono Escasso", "body": "Source Code Pro só em identificador técnico. Mono em rótulo, botão ou prosa é ruído.", "section": "typography" },
-      { "name": "A Regra Sem Sombra", "body": "box-shadow não entra no sistema, nem em hover, nem em dropdown, nem em modal. Camada acima = superfície mais clara + borda.", "section": "elevation" },
-      { "name": "A Regra da Pílula Reservada", "body": "Raio full pertence à pílula de status e ao campo de busca; botão em pílula só na ação de topo de página.", "section": "shapes" },
-      { "name": "A Regra da Densidade Honesta", "body": "Tabela com muitas linhas e painel com muitos rótulos são bem-vindos. O que não se admite é espaçamento inconsistente entre blocos equivalentes.", "section": "layout" }
+      {
+        "name": "A Regra da Cor Funcional",
+        "body": "Cor saturada pertence às cinco etapas de produção, à ação principal e ao erro. Qualquer outro uso de cor é defeito. Teste: tire as pílulas de etapa da tela; se ainda houver mancha de cor, apague-a.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Par on-",
+        "body": "Nenhum texto ou ícone recebe cor que não seja o on-* da superfície em que está. bg-tertiary-container exige text-on-tertiary-container.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra dos Dois Temas",
+        "body": "Token novo nasce declarado em :root e em .dark, no mesmo commit. Um token declarado só no claro compila, passa no build e sai sem cor na tela noturna.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra da Escala Fixa",
+        "body": "Os tamanhos são rem/px fixos, nunca clamp() fluido. A responsividade aqui é estrutural, não tipográfica.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Número Alinhado",
+        "body": "Todo número em coluna, contador, data ou percentual recebe tabular-nums, e alinhamento à direita quando é quantidade.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Mono Escasso",
+        "body": "Source Code Pro só em identificador técnico. Mono em rótulo, botão ou prosa é ruído.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra Sem Sombra",
+        "body": "box-shadow não entra no sistema, nem em hover, nem em dropdown, nem em modal. Camada acima = superfície mais clara + borda.",
+        "section": "elevation"
+      },
+      {
+        "name": "A Regra da Pílula Reservada",
+        "body": "Raio full pertence à pílula de status e ao campo de busca; botão em pílula só na ação de topo de página.",
+        "section": "shapes"
+      },
+      {
+        "name": "A Regra da Densidade Honesta",
+        "body": "Tabela com muitas linhas e painel com muitos rótulos são bem-vindos. O que não se admite é espaçamento inconsistente entre blocos equivalentes.",
+        "section": "layout"
+      }
     ],
     "dos": [
       "Do nomear o token sem prefixo de tema (bg-surface, text-on-surface) e declarar o par em :root e .dark no mesmo commit.",

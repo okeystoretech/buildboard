@@ -40,64 +40,64 @@ model Ficha {
   // ano da pasta ("0012027"), e o pool de 001 a 500 e do ano e nao da pasta —
   // duas pastas de 2027 repetiriam 001 e a segunda ficha sobrescreveria a
   // primeira. A rota o trata como unico no sistema inteiro.
-  referencia     String    @id
+  referencia              String    @id
   // Restrict e nao Cascade: apagar a pasta levaria consigo a peca inteira, e
   // ficha e contrato. Pasta com ficha dentro nao se apaga.
-  pastaId        String
-  pasta          Pasta     @relation(fields: [pastaId], references: [id], onDelete: Restrict)
-  descricao      String
-  colecao        String
-  estilista      String
-  pilotista      String
-  time           String
-  categoria      String
-  ticketProducao String
+  pastaId                 String
+  pasta                   Pasta     @relation(fields: [pastaId], references: [id], onDelete: Restrict)
+  descricao               String
+  colecao                 String
+  estilista               String
+  pilotista               String
+  time                    String
+  categoria               String
+  ticketProducao          String
   // Array nativo do Postgres: a grade nunca e consultada por tamanho isolado.
-  grade          String[]
-  tamanhoPiloto  String
-  dataPilotagem  DateTime?
-  dataProva      DateTime?
+  grade                   String[]
+  tamanhoPiloto           String
+  dataPilotagem           DateTime?
+  dataProva               DateTime?
   // O croqui e caminho, nunca blob: o arquivo mora em disco (stack-base 5).
-  croquiUrl      String?
-  croquiAlt      String?
+  croquiUrl               String?
+  croquiAlt               String?
   // Desenho tecnico do molde, da aba 2. Mesmo cofre do croqui: caminho aqui,
   // arquivo em disco.
-  moldeUrl       String?
-  moldeAlt       String?
+  moldeUrl                String?
+  moldeAlt                String?
   // Uniao discriminada quadrado|seta com coordenadas em %, ja validada por
   // MarcacaoSchema. Em tabela virariam colunas nulaveis por tipo sem ganho:
   // nada consulta marcacao fora da ficha que a desenha.
-  marcacoes      Json      @default("[]")
+  marcacoes               Json      @default("[]")
   // Pautas da prova, em branco ate alguem escrever. O indice e a ordem na folha.
-  alteracoes     String[]
+  alteracoes              String[]
   // Cabecalho da Ficha Operacional: valem para a sequencia inteira, nao para
   // um passo, e e assim que a planilha os escreve.
-  margemCostura      String @default("")
-  observacaoCostura  String @default("")
+  margemCostura           String    @default("")
+  observacaoCostura       String    @default("")
   // Aba 3. Calcador e gabarito sao equipamento da fabrica: a lista de nomes
   // vive no codigo (CALCADORES/GABARITOS) e aqui ficam so os marcados, como
   // a grade. Tabela de ligacao para sete nomes fixos nao pagaria o join.
-  calcadores         String[]
-  gabaritos          String[]
+  calcadores              String[]
+  gabaritos               String[]
   // Tiras/Rolote e Vies: os dois blocos de cinco campos da folha. Colunas e
   // nao tabela porque sao exatamente dois, nomeados, sem ordem nem repeticao.
-  tirasComprimentoLargura String @default("")
-  tirasSentido            String @default("")
-  tirasTecido             String @default("")
-  tirasAparelho           String @default("")
-  tirasQuantidade         String @default("")
-  viesComprimentoLargura  String @default("")
-  viesSentido             String @default("")
-  viesTecido              String @default("")
-  viesAparelho            String @default("")
-  viesQuantidade          String @default("")
-  informacoesPeca    String @default("")
+  tirasComprimentoLargura String    @default("")
+  tirasSentido            String    @default("")
+  tirasTecido             String    @default("")
+  tirasAparelho           String    @default("")
+  tirasQuantidade         String    @default("")
+  viesComprimentoLargura  String    @default("")
+  viesSentido             String    @default("")
+  viesTecido              String    @default("")
+  viesAparelho            String    @default("")
+  viesQuantidade          String    @default("")
+  informacoesPeca         String    @default("")
   // Foto das cores da peca, ao lado do croqui na folha. Mesmo cofre: caminho
   // aqui, arquivo em disco.
-  combinacaoUrl      String?
-  combinacaoAlt      String?
-  criadaEm       DateTime  @default(now())
-  atualizadaEm   DateTime  @updatedAt
+  combinacaoUrl           String?
+  combinacaoAlt           String?
+  criadaEm                DateTime  @default(now())
+  atualizadaEm            DateTime  @updatedAt
 
   tecidos        Tecido[]
   partesMolde    ParteMolde[]
@@ -108,6 +108,7 @@ model Ficha {
   aviamentos     Aviamento[]
   agulhas        Agulha[]
   acabamentos    Acabamento[]
+  ordens         OrdemProducao[]
 }
 
 model Aviamento {
@@ -186,7 +187,7 @@ model ParteMolde {
 
 model MateriaPrima {
   fichaReferencia String
-  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  ficha           Ficha   @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
   ordem           Int
   nome            String
   // Decimal e nao Float, porque isto e dinheiro: 1.82 guardado como double
@@ -248,7 +249,7 @@ model PassoOperacional {
 
 model ImagemAuxiliar {
   fichaReferencia String
-  ficha           Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  ficha           Ficha   @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
   // Ordem em que as fotos saem na folha. O Postgres nao garante ordem de
   // linha, e aqui a legenda tem de continuar debaixo da sua foto.
   ordem           Int
@@ -260,7 +261,7 @@ model ImagemAuxiliar {
   // Mesma marcacao do croqui, ja validada por MarcacaoSchema. Em tabela
   // viraria coluna nulavel por tipo sem ganho: nada consulta marcacao fora
   // da ficha que a desenha.
-  marcacoes       Json   @default("[]")
+  marcacoes       Json    @default("[]")
 
   @@id([fichaReferencia, ordem])
 }
@@ -367,27 +368,27 @@ model MedidaBase {
 // nao existe, e por isso `precisaTrocarSenha` ja fica gravado: e a pergunta
 // que o primeiro acesso vai fazer quando houver primeiro acesso.
 model Usuario {
-  id        String @id @default(uuid())
-  nome      String
-  sobrenome String
+  id                 String   @id @default(uuid())
+  nome               String
+  sobrenome          String
   // Gerado do nome com o sufixo da casa ("MarcosLucas#BB"), nunca digitado:
   // e a chave com que a pessoa entra, e dois iguais seriam duas pessoas
   // disputando o mesmo login.
-  usuario   String @unique
+  usuario            String   @unique
   // scrypt com sal por usuario, no formato "scrypt$N$sal$hash". A senha em
   // claro existe uma vez so, na tela que a entrega a quem cadastrou, e nunca
   // chega ao banco.
-  senhaHash String
+  senhaHash          String
   // "admin", "user" ou vazio. Vazio e o terceiro caso do pedido: a pessoa tem
   // as ferramentas marcadas e, nelas, pode editar e excluir.
-  perfil    String?
+  perfil             String?
   // Arrays nativos do Postgres: ninguem consulta usuario por ferramenta.
   // Guardam o href da ferramenta e o id da aba, as mesmas chaves da navegacao
   // e de ABAS_FICHA — rotulo muda, chave nao.
-  ferramentas String[]
-  abasFicha   String[]
-  precisaTrocarSenha Boolean @default(true)
-  criadoEm  DateTime @default(now())
+  ferramentas        String[]
+  abasFicha          String[]
+  precisaTrocarSenha Boolean  @default(true)
+  criadoEm           DateTime @default(now())
 
   sessoes Sessao[]
 }
@@ -407,4 +408,31 @@ model Sessao {
   expiraEm  DateTime
 
   @@index([usuarioId])
+}
+
+// A Ordem de Producao: o lote que anda pelo quadro. Guarda o que a ficha nao
+// tem — quantas pecas, em que oficina, para quando — e aponta para a
+// referencia, de onde vem marca, descricao, grade e croqui. Uma peca pode
+// render varias OPs (lotes diferentes), por isso referencia nao e unica.
+model OrdemProducao {
+  numero          String    @id
+  referencia      String?
+  ficha           Ficha?    @relation(fields: [referencia], references: [referencia], onDelete: SetNull)
+  // Chave de ETAPAS_ORDEM, validada pelo zod antes de entrar. String e nao
+  // enum do banco pela mesma razao do resto do schema: etapa nova e uma linha
+  // na constante, nao uma migracao.
+  etapa           String
+  dificuldade     String    @default("indefinida")
+  pecas           Int
+  oficina         String    @default("")
+  descricao       String    @default("")
+  entregaEm       DateTime?
+  // Quando o lote entrou na etapa em que esta. E fato gravado, nao valor
+  // derivado: os dias na coluna saem desta data na hora de desenhar.
+  entrouNaEtapaEm DateTime  @default(now())
+  criadaEm        DateTime  @default(now())
+  atualizadaEm    DateTime  @updatedAt
+
+  @@index([etapa])
+  @@index([referencia])
 }
