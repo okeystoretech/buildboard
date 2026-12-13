@@ -280,7 +280,19 @@
         "atrasado": "#E0B999",
         "on-atrasado": "#331F0E",
         "atrasado-container": "#664022",
-        "on-atrasado-container": "#F5EAE2"
+        "on-atrasado-container": "#F5EAE2",
+        "ameixa": "#D7A9C4",
+        "on-ameixa": "#331A28",
+        "ameixa-container": "#533047",
+        "on-ameixa-container": "#F3E3EC",
+        "indigo": "#AEB1E6",
+        "on-indigo": "#1B1D45",
+        "indigo-container": "#353877",
+        "on-indigo-container": "#E5E6F8",
+        "grafite": "#B3BBC6",
+        "on-grafite": "#1C2127",
+        "grafite-container": "#39414B",
+        "on-grafite-container": "#E7EBEF"
       }
     },
     "shadows": [],

@@ -2,7 +2,9 @@
 // moram aqui, onde o portao consegue chamar direto, sem passar pelo Next.
 import { prisma } from "@/lib/db";
 import {
+  EtapaSchema,
   OrdemSchema,
+  RotuloEtapaSchema,
   ehEtapa,
   formatarNumero,
   nomeDaEtapa,
@@ -14,7 +16,7 @@ import {
 export type ResumoOrdem = {
   readonly numero: string;
   readonly referencia: string | null;
-  readonly etapa: EtapaOrdem;
+  readonly etapa: string;
   readonly dificuldade: string;
   readonly pecas: number;
   readonly oficina: string;
@@ -29,6 +31,10 @@ export type ResumoOrdem = {
   readonly grade: readonly string[];
 };
 
+// Teto de colunas. Nao e limite tecnico: a partir daqui o quadro nao cabe na
+// tela sem rolagem horizontal, e quadro que se rola deixa de ser quadro.
+const LIMITE_ETAPAS = 8;
+
 // marca mora na pasta, nao na ficha: e a pasta que e a colecao de uma marca.
 const DA_FICHA = { select: { descricao: true, grade: true, pasta: { select: { marca: true } } } } as const;
 
@@ -41,7 +47,7 @@ export async function listarOrdens(): Promise<ResumoOrdem[]> {
   return ordens.map((o) => ({
     numero: o.numero,
     referencia: o.referencia,
-    etapa: o.etapa as EtapaOrdem,
+    etapa: o.etapa,
     dificuldade: o.dificuldade,
     pecas: o.pecas,
     oficina: o.oficina,
@@ -53,6 +59,141 @@ export async function listarOrdens(): Promise<ResumoOrdem[]> {
     marca: o.ficha?.pasta.marca ?? null,
     grade: o.ficha?.grade ?? [],
   }));
+}
+
+/**
+ * As colunas do quadro, na ordem do fluxo. Uma leitura so, partilhada pela
+ * pagina inteira: a cor do cabecalho, o rotulo do card e o menu de mover sao
+ * a mesma lista, senao voltam a divergir.
+ */
+export async function listarEtapas(): Promise<EtapaOrdem[]> {
+  const etapas = await prisma.etapaProducao.findMany({ orderBy: [{ posicao: "asc" }, { rotulo: "asc" }] });
+  return etapas.map((e) => ({ id: e.id, rotulo: e.rotulo, cor: e.cor, posicao: e.posicao }));
+}
+
+/**
+ * Cria a coluna sempre antes da ultima: a ultima e a que encerra o lote, e
+ * uma coluna depois dela faria o que ja saiu da fabrica voltar a poder
+ * atrasar. Renumera o quadro inteiro na mesma transacao — sao poucas linhas,
+ * e posicao com buraco acaba em duas colunas disputando o mesmo lugar.
+ */
+export async function criarEtapa(entrada: unknown): Promise<{ ok: true; id: string } | { ok: false; erros: string[] }> {
+  const r = EtapaSchema.safeParse(entrada);
+  if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+
+  const etapas = await listarEtapas();
+  if (etapas.some((e) => e.rotulo.toLocaleLowerCase("pt-BR") === r.data.rotulo.toLocaleLowerCase("pt-BR"))) {
+    return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
+  }
+  if (etapas.length >= LIMITE_ETAPAS) {
+    return { ok: false, erros: [`O quadro comporta ${LIMITE_ETAPAS} colunas, e já tem ${etapas.length}.`] };
+  }
+
+  const posicao = Math.max(etapas.length - 1, 0);
+  const antes = etapas.slice(0, posicao);
+  const depois = etapas.slice(posicao);
+  try {
+    const criada = await prisma.$transaction(async (tx) => {
+      const nova = await tx.etapaProducao.create({ data: { rotulo: r.data.rotulo, cor: r.data.cor, posicao } });
+      for (const [i, e] of [...antes, nova, ...depois].entries()) {
+        if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
+      }
+      return nova;
+    });
+    return { ok: true, id: criada.id };
+  } catch (erro) {
+    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
+    }
+    throw erro;
+  }
+}
+
+/**
+ * Renomeia a coluna. Nao toca em lote nenhum de proposito: a OP guarda o id,
+ * e o historico ja escrito guarda o rotulo do dia do movimento — reescrever
+ * o passado para casar com o nome de hoje seria editar log.
+ */
+export async function renomearEtapa(id: unknown, rotulo: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Coluna não informada."] };
+  const r = RotuloEtapaSchema.safeParse(rotulo);
+  if (!r.success) return { ok: false, erros: ["O nome da coluna não pode ficar em branco."] };
+
+  const etapas = await listarEtapas();
+  if (!etapas.some((e) => e.id === id)) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  if (etapas.some((e) => e.id !== id && e.rotulo.toLocaleLowerCase("pt-BR") === r.data.toLocaleLowerCase("pt-BR"))) {
+    return { ok: false, erros: [`Já existe uma coluna chamada "${r.data}".`] };
+  }
+
+  try {
+    await prisma.etapaProducao.update({ where: { id }, data: { rotulo: r.data } });
+    return { ok: true };
+  } catch (erro) {
+    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      return { ok: false, erros: [`Já existe uma coluna chamada "${r.data}".`] };
+    }
+    throw erro;
+  }
+}
+
+/**
+ * Apaga a coluna e leva os lotes dela para `destino`, cada um com o seu
+ * evento no historico: lote que muda de coluna sem deixar rastro e lote que
+ * alguem vai procurar na coluna errada amanha.
+ *
+ * Tudo numa transacao — apagada a coluna com os lotes ainda apontando para
+ * ela, o quadro perderia os cards de vista sem nada na tela dizendo por que.
+ */
+export async function apagarEtapa(
+  id: unknown,
+  destino: unknown,
+  usuarioId: string | null = null,
+): Promise<{ ok: true; movidos: number } | { ok: false; erros: string[] }> {
+  const etapas = await listarEtapas();
+  if (typeof id !== "string" || !ehEtapa(etapas, id)) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  if (typeof destino !== "string" || !ehEtapa(etapas, destino)) {
+    return { ok: false, erros: ["Escolha para qual coluna vão os lotes."] };
+  }
+  if (id === destino) return { ok: false, erros: ["Os lotes precisam ir para outra coluna."] };
+  // A ultima coluna e a que encerra o lote. Apagada, a coluna anterior
+  // herdaria esse papel em silencio e tudo que estava nela deixaria de poder
+  // atrasar — mudanca que ninguem pediu e que nao aparece na tela. Renomear
+  // resolve o caso real, que e o nome estar errado.
+  if (etapas[etapas.length - 1]?.id === id) {
+    return { ok: false, erros: ["A última coluna encerra o lote e não se apaga. Renomeie-a, ou apague outra."] };
+  }
+  if (etapas.length <= 2) {
+    return { ok: false, erros: ["O quadro precisa de pelo menos duas colunas: uma de trabalho e a que encerra."] };
+  }
+
+  const nome = nomeDaEtapa(etapas, id);
+  const nomeDestino = nomeDaEtapa(etapas, destino);
+  const lotes = await prisma.ordemProducao.findMany({ where: { etapa: id }, select: { numero: true } });
+
+  const restantes = etapas.filter((e) => e.id !== id);
+  await prisma.$transaction(async (tx) => {
+    if (lotes.length > 0) {
+      await tx.ordemProducao.updateMany({
+        where: { etapa: id },
+        data: { etapa: destino, entrouNaEtapaEm: new Date() },
+      });
+      await tx.eventoOrdem.createMany({
+        data: lotes.map((l) => ({
+          numero: l.numero,
+          usuarioId,
+          tipo: "moveu",
+          campo: "etapa",
+          de: nome,
+          para: nomeDestino,
+        })),
+      });
+    }
+    await tx.etapaProducao.delete({ where: { id } });
+    for (const [i, e] of restantes.entries()) {
+      if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
+    }
+  });
+  return { ok: true, movidos: lotes.length };
 }
 
 /** As referencias que podem virar OP, para o campo de escolha. */
@@ -82,6 +223,11 @@ export async function criarOrdem(
     if (ficha === null) return { ok: false, erros: [`A referência ${r.data.referencia} não existe.`] };
   }
 
+  // A coluna existe? O zod so conferiu a forma do id. Server Action e
+  // endpoint publico: o id pode vir de uma coluna apagada ha um segundo.
+  const etapas = await listarEtapas();
+  if (!ehEtapa(etapas, r.data.etapa)) return { ok: false, erros: ["Esta coluna não existe no quadro."] };
+
   // O numero sai aqui e nao na tela: duas pessoas criando ao mesmo tempo
   // veriam a mesma sugestao, e a chave primaria recusaria a segunda.
   const numero = await proximoNumero();
@@ -95,7 +241,7 @@ export async function criarOrdem(
     const [o] = await prisma.$transaction([
       prisma.ordemProducao.create({ data: { ...r.data, numero } }),
       prisma.eventoOrdem.create({
-        data: { numero, usuarioId, tipo: "criou", campo: "etapa", para: nomeDaEtapa(r.data.etapa) },
+        data: { numero, usuarioId, tipo: "criou", campo: "etapa", para: nomeDaEtapa(etapas, r.data.etapa) },
       }),
     ]);
     return { ok: true, numero: o.numero };
@@ -132,7 +278,8 @@ export async function moverOrdem(
   usuarioId: string | null = null,
 ): Promise<{ ok: true } | { ok: false; erros: string[] }> {
   if (typeof numero !== "string" || numero === "") return { ok: false, erros: ["Ordem não informada."] };
-  if (!ehEtapa(destino)) return { ok: false, erros: ["Esta etapa não existe no quadro."] };
+  const etapas = await listarEtapas();
+  if (!ehEtapa(etapas, destino)) return { ok: false, erros: ["Esta etapa não existe no quadro."] };
 
   const ordem = await prisma.ordemProducao.findUnique({ where: { numero } });
   if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
@@ -151,8 +298,8 @@ export async function moverOrdem(
         usuarioId,
         tipo: "moveu",
         campo: "etapa",
-        de: nomeDaEtapa(ordem.etapa as EtapaOrdem),
-        para: nomeDaEtapa(destino),
+        de: nomeDaEtapa(etapas, ordem.etapa),
+        para: nomeDaEtapa(etapas, destino),
       },
     }),
   ]);

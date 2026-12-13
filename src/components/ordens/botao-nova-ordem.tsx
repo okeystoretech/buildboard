@@ -6,19 +6,27 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { criarOrdem } from "@/lib/acoes-ordens";
-import { DIFICULDADES, ETAPAS_ORDEM, nomeDaEtapa, type Dificuldade, type EtapaOrdem } from "@/lib/ordens";
+import { DIFICULDADES, type Dificuldade, type EtapaOrdem } from "@/lib/ordens";
 
 type Referencia = { referencia: string; descricao: string; marca: string };
 
 const SELECT =
   "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md";
 
-export function BotaoNovaOrdem({ referencias, proximo }: { referencias: readonly Referencia[]; proximo: string }) {
+export function BotaoNovaOrdem({
+  referencias,
+  etapas,
+  proximo,
+}: {
+  referencias: readonly Referencia[];
+  etapas: readonly EtapaOrdem[];
+  proximo: string;
+}) {
   const router = useRouter();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [aberto, setAberto] = useState(false);
   const [referencia, setReferencia] = useState("");
-  const [etapa, setEtapa] = useState<EtapaOrdem>(ETAPAS_ORDEM[0]);
+  const [etapa, setEtapa] = useState(etapas[0]?.id ?? "");
   const [dificuldade, setDificuldade] = useState<Dificuldade>("indefinida");
   const [pecas, setPecas] = useState("");
   const [oficina, setOficina] = useState("");
@@ -37,7 +45,7 @@ export function BotaoNovaOrdem({ referencias, proximo }: { referencias: readonly
 
   const abrir = () => {
     setReferencia("");
-    setEtapa(ETAPAS_ORDEM[0]);
+    setEtapa(etapas[0]?.id ?? "");
     setDificuldade("indefinida");
     setPecas("");
     setOficina("");
@@ -112,12 +120,12 @@ export function BotaoNovaOrdem({ referencias, proximo }: { referencias: readonly
               <select
                 {...props}
                 value={etapa}
-                onChange={(e) => setEtapa(e.target.value as EtapaOrdem)}
+                onChange={(e) => setEtapa(e.target.value)}
                 className={SELECT}
               >
-                {ETAPAS_ORDEM.map((e) => (
-                  <option key={e} value={e}>
-                    {nomeDaEtapa(e)}
+                {etapas.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.rotulo}
                   </option>
                 ))}
               </select>

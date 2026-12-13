@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { marcaPorNome } from "@/lib/marcas";
-import { ETAPAS_ORDEM, atrasada, dificuldadeDe, diasNaEtapa, nomeDaEtapa, type EtapaOrdem } from "@/lib/ordens";
+import { atrasada, dificuldadeDe, diasNaEtapa, type EtapaOrdem } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
@@ -21,16 +21,22 @@ function tempoNaEtapa(dias: number): string {
 
 export function CartaoOrdem({
   ordem: o,
+  etapas,
+  ehFinal,
   agora,
   aoMover,
 }: {
   ordem: ResumoOrdem;
+  etapas: readonly EtapaOrdem[];
+  // Se a OP esta na coluna que encerra o lote. Vem pronto do quadro, que ja
+  // tem a lista na ordem: o card sozinho nao sabe qual e a ultima coluna.
+  ehFinal: boolean;
   agora: Date;
-  aoMover: (destino: EtapaOrdem) => void;
+  aoMover: (destino: string) => void;
 }) {
   const dificuldade = dificuldadeDe(o.dificuldade);
   const cor = marcaPorNome(o.marca);
-  const atrasou = atrasada(o.entregaEm, o.etapa, agora);
+  const atrasou = atrasada(o.entregaEm, ehFinal, agora);
 
   return (
     <Card className="flex flex-col gap-gutter-xs p-gutter-sm">
@@ -45,7 +51,7 @@ export function CartaoOrdem({
         {/* Arrastar e o caminho do mouse; este e o do teclado. Quadro que so
             anda no arraste exclui quem navega por Tab, e isso a casa nao
             corta. */}
-        <MoverOrdem ordem={o} aoMover={aoMover} />
+        <MoverOrdem ordem={o} etapas={etapas} aoMover={aoMover} />
       </div>
 
       <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
@@ -84,7 +90,15 @@ export function CartaoOrdem({
   );
 }
 
-function MoverOrdem({ ordem: o, aoMover }: { ordem: ResumoOrdem; aoMover: (destino: EtapaOrdem) => void }) {
+function MoverOrdem({
+  ordem: o,
+  etapas,
+  aoMover,
+}: {
+  ordem: ResumoOrdem;
+  etapas: readonly EtapaOrdem[];
+  aoMover: (destino: string) => void;
+}) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [aberto, setAberto] = useState(false);
 
@@ -111,19 +125,19 @@ function MoverOrdem({ ordem: o, aoMover }: { ordem: ResumoOrdem; aoMover: (desti
       >
         <h2 className="font-headline text-title-md">Mover {o.numero}</h2>
         <ul className="flex flex-col gap-gutter-xs">
-          {ETAPAS_ORDEM.map((etapa) => (
-            <li key={etapa}>
+          {etapas.map((etapa) => (
+            <li key={etapa.id}>
               <Button
                 variant="secondary"
                 className="w-full justify-start"
-                disabled={etapa === o.etapa}
+                disabled={etapa.id === o.etapa}
                 onClick={() => {
                   setAberto(false);
-                  aoMover(etapa);
+                  aoMover(etapa.id);
                 }}
               >
-                {nomeDaEtapa(etapa)}
-                {etapa === o.etapa ? " (onde está)" : ""}
+                {etapa.rotulo}
+                {etapa.id === o.etapa ? " (onde está)" : ""}
               </Button>
             </li>
           ))}

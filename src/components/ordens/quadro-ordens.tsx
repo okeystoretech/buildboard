@@ -6,10 +6,9 @@ import { useBusca } from "@/components/shell/contexto-busca";
 import { CartaoOrdem } from "@/components/ordens/cartao-ordem";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ETAPAS } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { moverOrdem } from "@/lib/acoes-ordens";
-import { ETAPAS_ORDEM, type EtapaOrdem } from "@/lib/ordens";
+import { corDaEtapa, ehEtapaFinal, type EtapaOrdem } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 
 // A busca da topbar vale aqui como vale nas pastas: numero da OP, peca,
@@ -23,11 +22,21 @@ function combina(o: ResumoOrdem, termo: string): boolean {
   );
 }
 
-export function QuadroOrdens({ ordens, agora }: { ordens: readonly ResumoOrdem[]; agora: string }) {
+export function QuadroOrdens({
+  ordens,
+  etapas,
+  agora,
+}: {
+  ordens: readonly ResumoOrdem[];
+  // As colunas vem do servidor na ordem do fluxo. Uma lista so para o quadro
+  // inteiro: o cabecalho, o filtro dos cards e o menu de mover leem dela.
+  etapas: readonly EtapaOrdem[];
+  agora: string;
+}) {
   const { termo } = useBusca();
   const router = useRouter();
   const [arrastando, setArrastando] = useState<string | null>(null);
-  const [sobre, setSobre] = useState<EtapaOrdem | null>(null);
+  const [sobre, setSobre] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   const encontradas = ordens.filter((o) => combina(o, termo));
@@ -39,7 +48,7 @@ export function QuadroOrdens({ ordens, agora }: { ordens: readonly ResumoOrdem[]
   // Sem estado otimista de proposito: o card so anda depois que o servidor
   // gravou. Mover na tela antes e ter que desfazer quando a acao recusa e
   // pior do que esperar os milissegundos.
-  const mover = async (numero: string, destino: EtapaOrdem) => {
+  const mover = async (numero: string, destino: string) => {
     setArrastando(null);
     setSobre(null);
     const r = await moverOrdem(numero, destino);
@@ -73,20 +82,21 @@ export function QuadroOrdens({ ordens, agora }: { ordens: readonly ResumoOrdem[]
         </p>
       )}
 
-      {/* Rolagem horizontal: cinco colunas nao cabem num telefone, e espremer
+      {/* Rolagem horizontal: as colunas nao cabem num telefone, e espremer
           card ate caber e o que faz quadro virar lista ilegivel. */}
       <div className="flex gap-gutter-md overflow-x-auto pb-gutter-sm">
-        {ETAPAS_ORDEM.map((etapa) => (
+        {etapas.map((etapa) => (
           <Coluna
-            key={etapa}
+            key={etapa.id}
             etapa={etapa}
-            ordens={encontradas.filter((o) => o.etapa === etapa)}
+            etapas={etapas}
+            ordens={encontradas.filter((o) => o.etapa === etapa.id)}
             agora={momento}
-            alvo={sobre === etapa && arrastando !== null}
-            aoEntrar={() => setSobre(etapa)}
-            aoSair={() => setSobre((s) => (s === etapa ? null : s))}
+            alvo={sobre === etapa.id && arrastando !== null}
+            aoEntrar={() => setSobre(etapa.id)}
+            aoSair={() => setSobre((s) => (s === etapa.id ? null : s))}
             aoSoltar={() => {
-              if (arrastando !== null) void mover(arrastando, etapa);
+              if (arrastando !== null) void mover(arrastando, etapa.id);
             }}
             aoArrastar={setArrastando}
             aoMover={mover}
@@ -99,6 +109,7 @@ export function QuadroOrdens({ ordens, agora }: { ordens: readonly ResumoOrdem[]
 
 function Coluna({
   etapa,
+  etapas,
   ordens,
   agora,
   alvo,
@@ -109,6 +120,7 @@ function Coluna({
   aoMover,
 }: {
   etapa: EtapaOrdem;
+  etapas: readonly EtapaOrdem[];
   ordens: readonly ResumoOrdem[];
   agora: Date;
   alvo: boolean;
@@ -116,11 +128,11 @@ function Coluna({
   aoSair: () => void;
   aoSoltar: () => void;
   aoArrastar: (numero: string | null) => void;
-  aoMover: (numero: string, destino: EtapaOrdem) => void;
+  aoMover: (numero: string, destino: string) => void;
 }) {
   return (
     <section
-      aria-label={`${ETAPAS[etapa].rotulo}, ${ordens.length} ordem(ns)`}
+      aria-label={`${etapa.rotulo}, ${ordens.length} ordem(ns)`}
       // preventDefault no dragOver e o que torna a coluna um alvo valido: sem
       // ele o navegador recusa o drop e o card volta sozinho.
       onDragOver={(e) => {
@@ -141,10 +153,10 @@ function Coluna({
       <h2 className="flex items-center gap-gutter-sm px-gutter-xs font-headline text-title-md text-on-surface">
         {/* A cor da etapa no cabecalho, como a faixa da marca nas pastas. O
             rotulo em texto vem junto: cor nunca carrega o significado sozinha.
-            ETAPAS[etapa].ponto e nao a classe montada na hora: classe que o
-            Tailwind nao ve escrita compila e sai sem cor. */}
-        <span aria-hidden className={cn("h-5 w-1.5 shrink-0 rounded-full", ETAPAS[etapa].ponto)} />
-        {ETAPAS[etapa].rotulo}
+            A classe sai de corDaEtapa, escrita por extenso na paleta: classe
+            montada na hora compila e sai sem cor. */}
+        <span aria-hidden className={cn("h-5 w-1.5 shrink-0 rounded-full", corDaEtapa(etapa.cor).ponto)} />
+        {etapa.rotulo}
         <span className="ml-auto font-body text-label-lg text-on-surface-variant tabular-nums">{ordens.length}</span>
       </h2>
 
@@ -168,7 +180,13 @@ function Coluna({
               onDragEnd={() => aoArrastar(null)}
               className="cursor-grab active:cursor-grabbing"
             >
-              <CartaoOrdem ordem={o} agora={agora} aoMover={(destino) => aoMover(o.numero, destino)} />
+              <CartaoOrdem
+                ordem={o}
+                etapas={etapas}
+                ehFinal={ehEtapaFinal(etapas, o.etapa)}
+                agora={agora}
+                aoMover={(destino) => aoMover(o.numero, destino)}
+              />
             </li>
           ))}
         </ul>

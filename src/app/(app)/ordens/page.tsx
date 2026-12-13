@@ -1,15 +1,17 @@
 import { Suspense } from "react";
+import { BotaoColunas } from "@/components/ordens/botao-colunas";
 import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
 import { QuadroOrdens } from "@/components/ordens/quadro-ordens";
 import { PageHeader } from "@/components/shell/page-header";
 import { Porta } from "@/components/shell/porta";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listarOrdens, proximoNumero, referenciasParaOrdem } from "@/lib/ordens-db";
+import { listarEtapas, listarOrdens, proximoNumero, referenciasParaOrdem } from "@/lib/ordens-db";
 
 async function Quadro() {
-  const [ordens, referencias, proximo] = await Promise.all([
+  const [ordens, etapas, referencias, proximo] = await Promise.all([
     listarOrdens(),
+    listarEtapas(),
     referenciasParaOrdem(),
     proximoNumero(),
   ]);
@@ -20,7 +22,7 @@ async function Quadro() {
         <EmptyState
           titulo="Nenhuma ordem no quadro"
           descricao="A ordem de produção é o lote andando pelo chão de fábrica: uma peça da ficha técnica, uma quantidade e uma etapa."
-          acao={<BotaoNovaOrdem referencias={referencias} proximo={proximo} />}
+          acao={<BotaoNovaOrdem referencias={referencias} etapas={etapas} proximo={proximo} />}
         />
       </Card>
     );
@@ -28,7 +30,7 @@ async function Quadro() {
 
   // O "agora" sai daqui e desce como texto: calculado no navegador, o tempo na
   // coluna daria um numero no servidor e outro na hidratacao.
-  return <QuadroOrdens ordens={ordens} agora={new Date().toISOString()} />;
+  return <QuadroOrdens ordens={ordens} etapas={etapas} agora={new Date().toISOString()} />;
 }
 
 export default function Pagina() {
@@ -41,7 +43,7 @@ export default function Pagina() {
         <>
           <PageHeader
             titulo="Ordens de produção"
-            descricao="O quadro por etapa: modelagem, corte, costura, acabamento e revisão, com a entrega mais próxima em cima."
+            descricao="O quadro por etapa, com a entrega mais próxima em cima de cada coluna."
             acoes={
               <Suspense fallback={null}>
                 <Acoes />
@@ -67,6 +69,15 @@ export default function Pagina() {
 }
 
 async function Acoes() {
-  const [referencias, proximo] = await Promise.all([referenciasParaOrdem(), proximoNumero()]);
-  return <BotaoNovaOrdem referencias={referencias} proximo={proximo} />;
+  const [referencias, etapas, proximo] = await Promise.all([
+    referenciasParaOrdem(),
+    listarEtapas(),
+    proximoNumero(),
+  ]);
+  return (
+    <div className="flex items-center gap-gutter-sm">
+      <BotaoColunas etapas={etapas} />
+      <BotaoNovaOrdem referencias={referencias} etapas={etapas} proximo={proximo} />
+    </div>
+  );
 }

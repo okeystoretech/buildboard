@@ -31,6 +31,9 @@ function razao(a: string, b: string): number {
 }
 
 const ETAPAS = ["modelagem", "em-corte", "em-costura", "acabamento", "concluido", "atrasado"];
+// As cores da paleta de coluna que nenhuma etapa de fabrica usa por padrao:
+// entram no portao porque uma coluna criada na tela pode vestir qualquer uma.
+const CORES_LIVRES = ["ameixa", "indigo", "grafite"];
 const SUPERFICIES = [
   "surface",
   "surface-container-lowest",
@@ -42,7 +45,7 @@ const SUPERFICIES = [
 
 const pares: [string, string][] = [];
 for (const s of SUPERFICIES) for (const t of ["on-surface", "on-surface-variant"]) pares.push([s, t]);
-for (const papel of ["primary", "secondary", "tertiary", "error", ...ETAPAS]) {
+for (const papel of ["primary", "secondary", "tertiary", "error", ...ETAPAS, ...CORES_LIVRES]) {
   pares.push([papel, `on-${papel}`]);
   pares.push([`${papel}-container`, `on-${papel}-container`]);
 }

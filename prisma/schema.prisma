@@ -415,13 +415,38 @@ model Sessao {
 // tem — quantas pecas, em que oficina, para quando — e aponta para a
 // referencia, de onde vem marca, descricao, grade e croqui. Uma peca pode
 // render varias OPs (lotes diferentes), por isso referencia nao e unica.
+// As colunas do quadro. Eram constante no codigo e viraram dado no dia em que
+// a casa passou a criar e renomear coluna.
+//
+// O que nao vira dado e a cor: o Tailwind compila as classes no build, entao
+// `cor` guarda a chave de uma paleta fechada (CORES_ETAPA) e nunca um hex —
+// uma cor inventada na tela nao existiria no CSS e a coluna sairia sem cor.
+model EtapaProducao {
+  // Estavel e opaco: a OP guarda isto. As cinco primeiras nasceram com as
+  // chaves da constante antiga ("modelagem", "em-corte"...) e as novas nascem
+  // com uuid, porque o rotulo muda e a chave nao pode mudar junto.
+  id      String @id @default(uuid())
+  // Dois nomes iguais no mesmo quadro seriam duas colunas que ninguem
+  // distingue ao mover um lote.
+  rotulo  String @unique
+  cor     String
+  // A posicao no fluxo, renumerada de uma vez a cada insercao. A ultima
+  // coluna e a que encerra o lote (nela nada atrasa), e coluna nova entra
+  // sempre antes dela.
+  posicao Int
+
+  @@index([posicao])
+}
+
 model OrdemProducao {
   numero          String    @id
   referencia      String?
   ficha           Ficha?    @relation(fields: [referencia], references: [referencia], onDelete: SetNull)
-  // Chave de ETAPAS_ORDEM, validada pelo zod antes de entrar. String e nao
-  // enum do banco pela mesma razao do resto do schema: etapa nova e uma linha
-  // na constante, nao uma migracao.
+  // O id da EtapaProducao. Chave e nao rotulo: renomear a coluna na tela nao
+  // pode mexer em lote nenhum. Sem relacao declarada de proposito — apagar
+  // uma coluna move os lotes dela numa transacao propria (moverLotesEApagar),
+  // e um onDelete aqui ou levaria OP junto (Cascade) ou travaria a tela com
+  // um erro do banco (Restrict) em vez da mensagem que a casa precisa ler.
   etapa           String
   dificuldade     String    @default("indefinida")
   pecas           Int

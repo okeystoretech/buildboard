@@ -58,6 +58,18 @@ colors:
   on-atrasado: "#FFFFFF"
   atrasado-container: "#F5E8DD"
   on-atrasado-container: "#4A2C17"
+  ameixa: "#6B3A5B"
+  on-ameixa: "#FFFFFF"
+  ameixa-container: "#F0E3EB"
+  on-ameixa-container: "#2A1722"
+  indigo: "#3B3F8F"
+  on-indigo: "#FFFFFF"
+  indigo-container: "#E3E4F5"
+  on-indigo-container: "#1A1C42"
+  grafite: "#4B5563"
+  on-grafite: "#FFFFFF"
+  grafite-container: "#E5E8EC"
+  on-grafite-container: "#1F242B"
 typography:
   display-lg:
     fontFamily: "Mulish, system-ui, sans-serif"

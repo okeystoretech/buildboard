@@ -2,40 +2,84 @@
 // e a etapa. Numero repetido e dois lotes com a mesma identidade no chao de
 // fabrica; etapa que a tela conhece e o banco nao e card que some do quadro
 // sem avisar ninguem.
-import { ETAPAS } from "@/components/ui/status-pill";
 import { prisma } from "@/lib/db";
 import {
+  CORES_ETAPA,
   DIFICULDADES,
-  ETAPAS_ORDEM,
+  EtapaSchema,
   OrdemSchema,
   PRIMEIRA_SEQUENCIA_OP,
   SEQUENCIA_MAXIMA_OP,
   atrasada,
+  corDaEtapa,
   diasNaEtapa,
   ehEtapa,
+  ehEtapaFinal,
   formatarNumero,
   proximaSequencia,
   sequenciaDoNumero,
 } from "@/lib/ordens";
-import { criarOrdem, historicoDaOrdem, moverOrdem } from "@/lib/ordens-db";
+import {
+  apagarEtapa,
+  criarEtapa,
+  criarOrdem,
+  historicoDaOrdem,
+  listarEtapas,
+  moverOrdem,
+  renomearEtapa,
+} from "@/lib/ordens-db";
 import { ler } from "../ler";
 
 const falhas: string[] = [];
 
-// 1. Uma lista de etapa so. A coluna do quadro e a pilula de status saem do
-// mesmo lugar: duas listas divergem no primeiro nome novo, e a cor da coluna
-// deixa de ser a cor da etapa.
-for (const etapa of ETAPAS_ORDEM) {
-  if (!(etapa in ETAPAS)) falhas.push(`a coluna ${etapa} nao existe em ETAPAS: a cor dela nao existe`);
+// 1. A paleta das colunas e fechada e escrita por extenso. A cor e a unica
+// parte da coluna que nao pode virar dado: o Tailwind so gera o que ve escrito
+// no codigo, e uma cor inventada na tela sairia sem cor nenhuma.
+if (CORES_ETAPA.length < 2) falhas.push("a paleta de coluna tem menos de duas cores: nao da para distinguir coluna");
+for (const c of CORES_ETAPA) {
+  if (c.nome.trim() === "") falhas.push(`a cor ${c.id} nao tem nome em texto para quem escolhe`);
+  if (!c.pilula.includes(`-${c.id}-container`) || !c.ponto.endsWith(`-${c.id}`)) {
+    falhas.push(`a cor ${c.id} nao aponta para os proprios tokens`);
+  }
 }
-if ((ETAPAS_ORDEM as readonly string[]).includes("atrasado")) {
-  falhas.push("atrasado virou coluna: atraso e data vencida em qualquer etapa, e como coluna esconde onde o lote parou");
+if (new Set(CORES_ETAPA.map((c) => c.id)).size !== CORES_ETAPA.length) {
+  falhas.push("a paleta tem cor repetida: duas colunas sairiam indistinguiveis");
 }
-if (ETAPAS_ORDEM.length !== 5) falhas.push(`o quadro tem ${ETAPAS_ORDEM.length} colunas, e foram cinco as acordadas`);
-if (ETAPAS_ORDEM[0] !== "modelagem" || ETAPAS_ORDEM[ETAPAS_ORDEM.length - 1] !== "concluido") {
-  falhas.push("a ordem das colunas nao e a do fluxo: modelagem abre e concluido fecha");
+// `atrasado` e pilula de atraso, nao cor de coluna: vestida numa coluna, a
+// casa leria a coluna inteira como atrasada.
+if ((CORES_ETAPA as readonly { id: string }[]).some((c) => c.id === "atrasado")) {
+  falhas.push("atrasado entrou na paleta de coluna: a cor do atraso deixaria de significar atraso");
 }
-if (!ehEtapa("em-corte") || ehEtapa("atrasado") || ehEtapa("")) falhas.push("ehEtapa deixou passar etapa que nao existe");
+// Cor que sumiu da paleta nao pode derrubar a tela: o banco guarda o id.
+if (corDaEtapa("uma-cor-que-nao-existe") !== CORES_ETAPA[0]) {
+  falhas.push("corDaEtapa nao tem queda para cor que saiu da paleta");
+}
+
+// 1b. O fim do fluxo e a ultima coluna, e nao uma chave fixa: "Concluido" se
+// renomeia. Coluna nova entra antes dela — por isso o fim continua no fim.
+{
+  const q = [
+    { id: "a", rotulo: "A", cor: "modelagem", posicao: 0 },
+    { id: "z", rotulo: "Z", cor: "concluido", posicao: 1 },
+  ];
+  if (!ehEtapaFinal(q, "z") || ehEtapaFinal(q, "a")) falhas.push("ehEtapaFinal nao achou a ultima coluna");
+  if (ehEtapaFinal([], "z")) falhas.push("quadro sem coluna devolveu etapa final");
+  if (!ehEtapa(q, "a") || ehEtapa(q, "atrasado") || ehEtapa(q, "")) {
+    falhas.push("ehEtapa deixou passar etapa que nao existe no quadro");
+  }
+}
+
+// 1c. O nome da coluna e fronteira como qualquer outro campo.
+for (const [caso, entrada] of [
+  ["em branco", { rotulo: "   ", cor: "modelagem" }],
+  ["cor fora da paleta", { rotulo: "Piloto", cor: "#ff0000" }],
+  ["cor que nao existe", { rotulo: "Piloto", cor: "arco-iris" }],
+] as const) {
+  if (EtapaSchema.safeParse(entrada).success) falhas.push(`EtapaSchema aceitou coluna ${caso}`);
+}
+if (!EtapaSchema.safeParse({ rotulo: "Piloto", cor: "indigo" }).success) {
+  falhas.push("EtapaSchema recusou uma coluna valida");
+}
 
 // 2. O numero. Mesma regra da referencia da ficha: a menor livre, para que OP
 // cancelada devolva o numero ao pool.
@@ -69,10 +113,10 @@ if (diasNaEtapa(new Date("2027-01-03T12:00:00Z"), agora) !== 7) falhas.push("set
 if (diasNaEtapa(new Date("2027-02-01T12:00:00Z"), agora) !== 0) falhas.push("data no futuro devia dar zero, nao negativo");
 
 // 4. Atraso: entrega vencida com o lote ainda em producao. Concluido ja saiu.
-if (!atrasada(new Date("2027-01-09T00:00:00Z"), "em-costura", agora)) falhas.push("entrega de ontem nao marcou atraso");
-if (atrasada(new Date("2027-01-20T00:00:00Z"), "em-costura", agora)) falhas.push("entrega futura marcou atraso");
-if (atrasada(new Date("2027-01-09T00:00:00Z"), "concluido", agora)) falhas.push("lote concluido marcou atraso: ja saiu");
-if (atrasada(null, "em-costura", agora)) falhas.push("ordem sem data de entrega marcou atraso");
+if (!atrasada(new Date("2027-01-09T00:00:00Z"), false, agora)) falhas.push("entrega de ontem nao marcou atraso");
+if (atrasada(new Date("2027-01-20T00:00:00Z"), false, agora)) falhas.push("entrega futura marcou atraso");
+if (atrasada(new Date("2027-01-09T00:00:00Z"), true, agora)) falhas.push("lote na coluna final marcou atraso: ja saiu");
+if (atrasada(null, false, agora)) falhas.push("ordem sem data de entrega marcou atraso");
 
 // 5. O schema e fronteira: Server Action e endpoint publico, e o que chega
 // dela nao e de confianca.
@@ -90,8 +134,7 @@ let recusadas = 0;
 for (const [caso, entrada] of [
   ["lote de zero peca", { ...base, pecas: 0 }],
   ["peca fracionada", { ...base, pecas: 1.5 }],
-  ["etapa que nao existe", { ...base, etapa: "enfesto" }],
-  ["atrasado como etapa", { ...base, etapa: "atrasado" }],
+  ["etapa em branco", { ...base, etapa: "   " }],
   ["dificuldade inventada", { ...base, dificuldade: "impossivel" }],
   ["referencia vazia em vez de nula", { ...base, referencia: "" }],
 ] as const) {
@@ -114,8 +157,19 @@ const quadro = ler("src/components/ordens/quadro-ordens.tsx").replace(/\/\*[\s\S
 if (/`[^`]*bg-\$\{/.test(quadro)) {
   falhas.push("quadro-ordens monta classe de cor em tempo de execucao: a coluna sairia sem cor nenhuma");
 }
-if (!quadro.includes("ETAPAS[etapa].rotulo")) {
+if (!quadro.includes("etapa.rotulo")) {
   falhas.push("a coluna perdeu o rotulo em texto: sobraria a cor sozinha carregando o significado");
+}
+// A tela de colunas pinta a mesma amostra, e cai no mesmo buraco se montar a
+// classe na hora.
+const telaColunas = ler("src/components/ordens/botao-colunas.tsx").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+if (/`[^`]*bg-\$\{/.test(telaColunas)) {
+  falhas.push("botao-colunas monta classe de cor em tempo de execucao: a amostra sairia sem cor");
+}
+// Quem nao exclui nao pode ver o caminho de apagar coluna: ele move lote dos
+// outros, e termina em recusa do servidor.
+if (!telaColunas.includes("podeExcluir")) {
+  falhas.push("a tela de colunas oferece apagar sem perguntar podeExcluir");
 }
 // 7b. Arrastar e o caminho do mouse. Quadro que so anda no arraste exclui
 // quem navega por teclado, e o drag-and-drop do HTML nao tem equivalente de
@@ -140,6 +194,19 @@ async function main() {
   if (inventada.ok) {
     falhas.push("criarOrdem aceitou referencia que nao existe");
     await prisma.ordemProducao.delete({ where: { numero: inventada.numero } });
+  }
+
+  // A coluna existe? Quem responde e o banco: o zod so confere a forma do id.
+  // Card apontando para coluna que nao existe some do quadro sem avisar.
+  for (const [caso, etapa] of [
+    ["etapa que nao existe", "enfesto"],
+    ["atrasado como etapa", "atrasado"],
+  ] as const) {
+    const r = await criarOrdem({ ...base, etapa });
+    if (r.ok) {
+      falhas.push(`criarOrdem aceitou ${caso}`);
+      await prisma.ordemProducao.delete({ where: { numero: r.numero } });
+    }
   }
 
   const criada = await criarOrdem(base);
@@ -194,6 +261,86 @@ async function main() {
     }
   }
 
+  // 9. As colunas, contra o banco. Criar, renomear e apagar sao o que a casa
+  // faz na tela, e cada um tem um jeito proprio de estragar o quadro.
+  const originais = await listarEtapas();
+  const fim = originais[originais.length - 1];
+
+  const nova = await criarEtapa({ rotulo: "Enfesto (portao)", cor: "indigo" });
+  if (!nova.ok) falhas.push(`criarEtapa recusou coluna valida: ${nova.erros.join("; ")}`);
+  else {
+    const comNova = await listarEtapas();
+    // Entra antes da ultima: depois dela, o lote ja entregue voltaria a poder
+    // atrasar, e o fim do fluxo deixaria de ser o fim.
+    if (comNova[comNova.length - 1]?.id !== fim.id) {
+      falhas.push("a coluna nova foi parar depois da ultima: o fim do fluxo mudou de lugar");
+    }
+    if (comNova[comNova.length - 2]?.id !== nova.id) falhas.push("a coluna nova nao entrou logo antes da ultima");
+    // Posicao sem buraco e sem empate: duas colunas no mesmo lugar sairiam
+    // em ordem que o Postgres escolhe, e o quadro mudaria de forma sozinho.
+    if (comNova.some((e, i) => e.posicao !== i)) falhas.push("as posicoes das colunas sairam com buraco ou empate");
+
+    // Nome repetido: duas colunas que ninguem distingue ao mover um lote.
+    const repetida = await criarEtapa({ rotulo: "enfesto (PORTAO)", cor: "ameixa" });
+    if (repetida.ok) {
+      falhas.push("criarEtapa aceitou nome repetido (so a caixa alta mudou)");
+      await prisma.etapaProducao.delete({ where: { id: repetida.id } });
+    }
+
+    // Renomear nao pode encostar em lote nenhum: a OP guarda o id.
+    const lote = await criarOrdem({ ...base, etapa: nova.id });
+    if (!lote.ok) falhas.push(`criarOrdem recusou a coluna recem-criada: ${lote.erros.join("; ")}`);
+    else {
+      const renomeada = await renomearEtapa(nova.id, "Enfesto e risco (portao)");
+      if (!renomeada.ok) falhas.push(`renomearEtapa recusou nome valido: ${renomeada.erros.join("; ")}`);
+      const depois = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: lote.numero } });
+      if (depois.etapa !== nova.id) falhas.push("renomear a coluna mexeu na etapa do lote: a OP guarda o id, nao o rotulo");
+      // O historico guarda o rotulo do dia do movimento. Reescrito para casar
+      // com o nome de hoje, deixaria de ser historico.
+      const h = await historicoDaOrdem(lote.numero);
+      if (h.at(-1)?.para !== "Enfesto (portao)") {
+        falhas.push(`renomear reescreveu o historico: o evento de criacao diz "${h.at(-1)?.para}"`);
+      }
+      if ((await renomearEtapa(nova.id, "   ")).ok) falhas.push("renomearEtapa aceitou nome em branco");
+      if ((await renomearEtapa(nova.id, fim.rotulo)).ok) falhas.push("renomearEtapa aceitou o nome de outra coluna");
+
+      // Apagar move os lotes e deixa rastro: lote que troca de coluna sem
+      // evento e lote que alguem procura na coluna errada amanha.
+      const antesDoApagar = (await historicoDaOrdem(lote.numero)).length;
+      const apagada = await apagarEtapa(nova.id, fim.id);
+      if (!apagada.ok) falhas.push(`apagarEtapa recusou um caso valido: ${apagada.erros.join("; ")}`);
+      else if (apagada.movidos !== 1) falhas.push(`apagarEtapa disse ter movido ${apagada.movidos} lote(s), e era 1`);
+      const mudado = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: lote.numero } });
+      if (mudado.etapa !== fim.id) falhas.push("apagar a coluna deixou o lote apontando para coluna que nao existe");
+      if ((await historicoDaOrdem(lote.numero)).length !== antesDoApagar + 1) {
+        falhas.push("apagar a coluna moveu o lote sem gravar evento: o historico perde o pulo");
+      }
+      if ((await listarEtapas()).some((e) => e.id === nova.id)) falhas.push("apagarEtapa nao apagou a coluna");
+      await prisma.ordemProducao.delete({ where: { numero: lote.numero } });
+    }
+    await prisma.etapaProducao.deleteMany({ where: { id: nova.id } });
+  }
+
+  // A ultima coluna nao se apaga: sem ela, a anterior herdaria em silencio o
+  // papel de encerrar o lote.
+  if ((await apagarEtapa(fim.id, originais[0].id)).ok) {
+    falhas.push("apagarEtapa apagou a coluna que encerra o lote");
+    // Repoe o que a falha derrubou. Este portao mexe no quadro de verdade, e
+    // coluna estrutural apagada por uma regressao deixaria a casa sem fim de
+    // fluxo depois de um `npm run check` que so devia acusar o problema.
+    await prisma.etapaProducao.create({ data: fim });
+  }
+  if ((await apagarEtapa(originais[0].id, originais[0].id)).ok) {
+    falhas.push("apagarEtapa aceitou mandar os lotes para a propria coluna apagada");
+  }
+  if ((await apagarEtapa("coluna-que-nao-existe", fim.id)).ok) falhas.push("apagarEtapa aceitou coluna inventada");
+  if ((await apagarEtapa(originais[0].id, "coluna-que-nao-existe")).ok) {
+    falhas.push("apagarEtapa aceitou destino inventado");
+  }
+  if ((await listarEtapas()).length !== originais.length) {
+    falhas.push("o portao deixou coluna de teste no banco");
+  }
+
   if (await prisma.ordemProducao.findFirst({ where: { oficina: "", pecas: 10, referencia: null } })) {
     // So falha se o portao tiver deixado a sua propria ordem para tras: a
     // busca e exatamente a forma da ordem de teste.
@@ -206,7 +353,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: ${ETAPAS_ORDEM.length} colunas vindas de ETAPAS e atrasado fora delas, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao e o historico nao se apaga — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, renomear nao toca em lote nem reescreve historico, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao e o historico nao se apaga — conferido contra o banco.`,
   );
   process.exit(0);
 }
