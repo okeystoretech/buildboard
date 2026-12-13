@@ -11,8 +11,9 @@ Tudo publicado em
 `okeystoretech/buildboard` (privado).
 
 **Um pedido está no meio do caminho, e de propósito:** o Kanban, entregue em fatias —
-duas das cinco combinadas estão de pé. Fora dele, o que resta são verificações que
-pedem mãos humanas (papel, telefone e o próprio quadro na tela) e duas decisões
+duas das cinco combinadas estão de pé, mais as colunas editáveis e as 16 etapas do
+fluxo da casa, que vieram depois. Fora dele, o que resta são verificações que pedem
+mãos humanas (papel e telefone), a leitura da imagem de referência e duas decisões
 suas — estão na seção 3, em primeiro lugar.
 
 ---
@@ -182,6 +183,23 @@ Na ordem em que apareceu.
 49. **Detalhar em forma de pergunta** tudo o que eu precisava saber para executar os
     três pontos abertos.
 
+### As colunas do quadro — 13/12 (manhã e tarde)
+
+50. **Rodar os testes** com o dev server ligado.
+51. **Apagar as duas ordens de teste.**
+52. **Poder criar colunas novas e editar o nome das já criadas.**
+53. **As colunas em pílula**, no mesmo formato e organização das cores, e clicar numa
+    delas abre para editar.
+54. **Trocar o botão "Colunas" por "+ Nova coluna".**
+55. **As 16 colunas do fluxo da casa** nascendo com o sistema — Pesquisa,
+    Planejamento, Compras, Croqui, 1° Triagem, Pré Custo, 2° Triagem, Desenho
+    Digital, Tema, Lineup, Ficha de Pilotagem, Textura - Bordado, Passagem Ficha,
+    Lineup OKEY, Lineup Lov, Apresentação — com a casa podendo editar ou excluir
+    depois. **As cores sendo `#ff595e`, `#ffca3a`, `#8ac926`, `#1982c4`, `#6a4c93`**,
+    com liberdade para criar outros tons, **se comportando mais ou menos como na
+    imagem anexada**. E **uma análise dos filtros e ferramentas da imagem** para
+    decidir o que entra no sistema.
+
 ### Onde cada pedido parou
 
 | #   | Pedido                                            | Estado                                                 |
@@ -235,6 +253,15 @@ Na ordem em que apareceu.
 | 48  | Plano antes de codar                              | **feito** — `docs/plano-kanban-ordens.md`              |
 | 49  | As perguntas detalhadas                           | **feito** — respondidas, menos as de impressão e preço |
 | 47  | Kanban no módulo de Produção                      | **2 das 5 fatias** — lê e move; falta abrir o card, tags e filtro |
+| 50  | Rodar os testes                                   | **feito** — 20/20, e o quadro visto no navegador pela 1ª vez      |
+| 51  | Apagar as duas ordens de teste                    | **feito**                                                         |
+| 52  | Criar coluna e renomear coluna                    | **feito** (`4d87f7d`), com apagar movendo os lotes                |
+| 53  | Colunas em pílula, clique abre para editar        | **feito** (`6ffbae2`)                                             |
+| 54  | Botão "+ Nova coluna"                             | **feito** (`6ffbae2`)                                             |
+| 55a | As 16 colunas nascendo com o sistema              | **feito** (`39ccc77`)                                             |
+| 55b | As 5 cores pedidas, e outros tons                 | **feito** — paleta de 10, os 5 hex exatos no tema claro           |
+| 55c | A cor se comportando como na imagem               | **feito** — tom claro na coluna, saturado só no pingo             |
+| 55d | Análise dos filtros e ferramentas da imagem       | **pendente** — a imagem saiu do contexto; precisa ser reanexada   |
 
 Só o Kanban está no meio do caminho, e por fatia combinada, não por esquecimento.
 Fora dele o que falta é **verificação** (o papel, o celular e o próprio quadro na
@@ -623,6 +650,64 @@ criando um Admin. Duas ferramentas e **uma aba só**: a barra mostra as duas, a 
 abre com a única aba selecionada, a seta do teclado não sai dela, e no papel sai só
 a folha dela — sem página em branco na frente, que era o risco da aba única.
 
+### As colunas viram dado, e o quadro ganha cor — 13/12
+
+**As colunas deixaram de ser constante no código** (`4d87f7d`). Tabela
+`EtapaProducao`: rótulo, cor e posição. A OP guarda o **id** da coluna, nunca o
+rótulo — renomear uma coluna não toca em lote nenhum e não reescreve o histórico.
+Não há relação declarada entre as duas tabelas, de propósito: apagar coluna move os
+lotes na transação dela, e um `onDelete` aqui levaria as OPs junto (Cascade) ou
+travaria a tela com erro de banco (Restrict).
+
+Três regras que o portão guarda: **coluna nova entra sempre antes da última**, para
+o fim do fluxo continuar sendo o fim; **a última não se apaga**, só se renomeia, por
+ser ela quem encerra o lote; e **apagar move os lotes para a coluna escolhida**,
+gravando um evento por lote com os rótulos do dia.
+
+A cor não vira dado: o Tailwind compila as classes no build, então a coluna guarda a
+**chave de uma paleta fechada**, nunca um hex — cor inventada na tela não existiria
+no CSS e a coluna sairia sem cor.
+
+**As colunas em pílula** (`6ffbae2`). A lista de colunas passou a ser uma grade de
+pílulas igual à das cores, clicar numa abre o painel de edição logo abaixo, e o
+botão do topo virou "+ Nova coluna".
+
+**As 16 colunas da casa e a paleta viva** (`39ccc77`). O quadro nascia com 5 colunas
+de exemplo; passa a nascer com as 16 etapas do fluxo real. A paleta tem 10 tons: os
+5 pedidos, exatos no tema claro, mais laranja, verde, turquesa, índigo e rosa
+espalhados pela roda, para que nenhuma coluna fique ao lado de outra da mesma cor.
+
+A cor mudou de papel. Era um tracinho no cabeçalho sobre coluna cinza; agora **o tom
+claro veste a coluna inteira e o saturado fica só no pingo**, com o cartão branco por
+cima — como na imagem de referência. Os 40 pares novos passaram em AA antes de entrar
+no arquivo; o portão de contraste confere os 110.
+
+`LIMITE_ETAPAS` subiu de 8 para 24. O 8 vinha da ideia de que quadro não devia rolar
+na horizontal; o fluxo da casa tem 16 etapas, então a ideia caiu e está escrito no
+código que caiu.
+
+A migração **só apaga as 5 colunas antigas que não estiverem segurando lote**: coluna
+apagada com OP dentro deixaria o cartão apontando para o vazio.
+
+O portão `ordens` deixou de fixar `"modelagem"`/`"em-costura"` e passou a usar as
+colunas que o quadro tem hoje — rename ou reseed não o quebram mais. Cinco asserts
+novos foram **vistos falhando** antes de passar: coluna nova caindo depois da última,
+renomear mexendo na etapa do lote, apagar movendo lote sem gravar evento, a última
+coluna sendo apagada, e nome repetido só com a caixa alta trocada.
+
+### O que foi conferido no navegador — 13/12, conta Admin
+
+- **O quadro, pela primeira vez.** Login, as colunas na ordem, "Atrasado" como
+  pílula de card e não como coluna, numeração começando em OP-2055, o botão "Mover"
+  listando as colunas com a atual desabilitada.
+- **Arrastar funciona.** OP movida de Costura para Acabamento, contadores seguindo,
+  histórico conferido no Postgres (`criou` + `moveu` com de/para, `entrouNaEtapaEm`
+  batendo com o evento). Soltar na mesma coluna **não gravou nada**.
+- **Criar, renomear e apagar coluna**, com os lotes indo para o destino escolhido e
+  o histórico registrando o pulo; "Concluído" com lápis e sem lixeira.
+- **As 16 colunas e a paleta**, nos dois temas, com 4 lotes de teste depois apagados.
+  Console limpo.
+
 ---
 
 ## 3. O que está pendente
@@ -641,6 +726,16 @@ a folha dela — sem página em branco na frente, que era o risco da aba única.
    arco-íris e a cor de etapa perde a função.
 5. **Busca, filtro e ordenação** do topo da imagem de referência. A busca da topbar
    já filtra o quadro por número, peça, oficina e referência; falta filtro e ordem.
+   **Depende da análise da imagem (pedido 55d), que não foi feita.**
+
+E duas coisas que o pedido 55 deixou em aberto:
+
+6. **A análise dos filtros e ferramentas da imagem.** A imagem saiu do contexto na
+   compactação da conversa e não foi lida de novo. Preferi deixar pendente a chutar
+   uma lista de filtros que você não viu lá — reanexe a imagem e isso sai.
+7. **Trocar a cor de uma coluna que já existe.** Dá para escolher a cor ao criar, e
+   renomear depois; trocar a cor de uma coluna existente não foi construído, porque
+   o pedido 52 falava só do nome.
 
 ### Duas decisões esperam você
 
@@ -697,11 +792,12 @@ Kanban mais a numeração e o perfil de leitura (13/12).
 
 ### Não verificado
 
-- **O quadro de Ordens nunca foi visto na tela.** As duas fatias passam nos 20
-  portões, no `tsc`, no `lint` e no build, e a rota responde 200 — mas a extensão do
-  Chrome desconectou no meio da sessão e nada do Kanban foi aberto no navegador. O
-  **arrastar** é o que mais depende de olho: o portão garante que a gravação está
-  certa, não que o card acompanha o cursor.
+- **O quadro foi visto na tela em 13/12** — inclusive o arrastar. O que continua sem
+  olho é o quadro **no celular** e nos perfis **User** e **"por ferramenta"**: tudo o
+  que foi conferido saiu da conta Admin, num monitor.
+- **As pílulas de dificuldade no card** (Baixa, Média) ainda usam os tons antigos
+  `concluido` e `atrasado`, que eram cor de etapa e hoje não são mais. Dentro do
+  cartão branco funcionam, mas destoam da paleta nova.
 - **A impressão dos itens 39 a 41 não foi vista.** O resto de 12/12 à noite foi
   conferido no navegador com a conta Admin (kanban, pastas grandes, perfil na topbar,
   croqui de largura inteira, código antes do aviamento com preenchimento automático,
@@ -802,11 +898,12 @@ Kanban mais a numeração e o perfil de leitura (13/12).
 
 ## 5. Onde a sessão de 13/12 parou
 
-Último commit: `a19101b`, no remoto. O banco local tem **um usuário**
-(`AdminMarcos#BB`, Admin), as pastas de trabalho mais a "Carga de teste" com 23
-fichas — se ela atrapalhar, `npm run db:carga -- limpar` a remove inteira — e o
-quadro de Ordens **vazio**: nenhuma OP foi criada além das do portão, que ele mesmo
-apaga.
+Último commit: `39ccc77`. **Três commits à frente do `origin`** (`4d87f7d`,
+`6ffbae2`, `39ccc77`): ainda não foi decidido se sobem. O banco local tem **um
+usuário** (`AdminMarcos#BB`, Admin), as pastas de trabalho mais a "Carga de teste"
+com 23 fichas — se ela atrapalhar, `npm run db:carga -- limpar` a remove inteira — e
+o quadro de Ordens com as **16 colunas** e **nenhuma OP**: as de teste foram apagadas
+e as do portão ele mesmo apaga.
 
 O servidor de desenvolvimento foi deixado no ar, como manda o combinado, mas uma
 sessão nova começa pela receita da seção 0.
