@@ -216,6 +216,7 @@ export async function sessaoDaTela(): Promise<{
   nome: string;
   sobrenome: string;
   usuario: string;
+  perfil: Perfil | null;
   ferramentas: readonly string[];
   podeExcluir: boolean;
 }> {
@@ -226,6 +227,7 @@ export async function sessaoDaTela(): Promise<{
     nome: s.usuario.nome,
     sobrenome: s.usuario.sobrenome,
     usuario: s.usuario.usuario,
+    perfil: s.usuario.perfil,
     ferramentas: s.ferramentas,
     podeExcluir: s.podeExcluir,
   };

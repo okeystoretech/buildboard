@@ -10,11 +10,12 @@ import { sair } from "@/lib/acoes-sessao";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useTema } from "@/components/use-tema";
+import { nomeDoPerfil } from "@/lib/usuarios";
 
 // Quem entrou, as iniciais e o que pode. Componente proprio porque e a unica
 // parte da barra que depende da sessao.
 function Perfil() {
-  const { nome, sobrenome, usuario, podeExcluir } = useSessao();
+  const { nome, sobrenome, perfil } = useSessao();
   return (
     <span className="hidden sm:flex items-center gap-gutter-sm shrink-0">
       <span className="size-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline text-label-lg">
@@ -24,11 +25,12 @@ function Perfil() {
         <span className="font-body text-label-lg truncate">
           {nome} {sobrenome}
         </span>
-        {/* O que a pessoa pode, e nao um cargo inventado: quem so le
-            precisa saber disso antes de procurar um botao que nao vai
-            achar. */}
+        {/* So o perfil. O login (MarcosLucas#BB) e o resumo da permissao
+            saiam daqui a pedido: quem esta dentro ja entrou, e nao precisa
+            do proprio login na tela o dia inteiro. Quem administra continua
+            vendo os dois em Configuracoes e equipe. */}
         <span className="font-body text-label-sm text-on-primary-container-variant truncate">
-          {usuario} · {podeExcluir ? "pode editar e excluir" : "edita, não exclui"}
+          {nomeDoPerfil(perfil)}
         </span>
       </span>
     </span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, useContext, type ReactNode } from "react";
+import type { Perfil } from "@/lib/usuarios";
 
 // O que a tela precisa saber de quem entrou. Quem decide o que a pessoa pode
 // e sessao.ts, no servidor, a cada Server Action: aqui so se desenha.
@@ -8,6 +9,7 @@ export type SessaoNaTela = {
   readonly nome: string;
   readonly sobrenome: string;
   readonly usuario: string;
+  readonly perfil: Perfil | null;
   readonly ferramentas: readonly string[];
   readonly podeExcluir: boolean;
 };

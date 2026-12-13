@@ -37,6 +37,21 @@ export const PERFIS = [
 ] as const;
 export type Perfil = (typeof PERFIS)[number]["id"];
 
+/**
+ * Como o perfil aparece para quem entrou, na barra do topo.
+ *
+ * "Usuario" e nao "User" como em PERFIS: ali e o rotulo do controle no
+ * cadastro, que espelha o nome do perfil no sistema; aqui e o que a pessoa le
+ * sobre si mesma, e ela le em portugues. Sem perfil e o terceiro caso do
+ * pedido — alcanca so as ferramentas marcadas —, e ele precisa de nome
+ * proprio: deixar em branco faria a barra parecer quebrada.
+ */
+export function nomeDoPerfil(perfil: Perfil | null): string {
+  if (perfil === "admin") return "Admin";
+  if (perfil === "user") return "Usuário";
+  return "Acesso por ferramenta";
+}
+
 /** O sufixo da casa no nome de usuario. */
 export const SUFIXO_USUARIO = "#BB";
 
