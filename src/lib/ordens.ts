@@ -94,10 +94,15 @@ export const EtapaSchema = z.object({
  * por ela que o quadro ordena. Em texto livre "dificil" e "DIFÍCIL" seriam
  * duas, e nenhuma ordenaria.
  */
+// A rampa vem da paleta das colunas e nao dos tons de etapa: "Média" vestia
+// `atrasado`, o mesmo par da pilula "Atrasado" que o card desenha ao lado —
+// duas pilulas de cor identica dizendo coisas diferentes no mesmo cartao.
+// Alta fica no `error` de proposito: e o unico tom da casa que ja quer dizer
+// "olhe para isto", e nao disputa com cor de coluna nem de tag.
 export const DIFICULDADES = [
   { id: "indefinida", nome: "Indefinida", pilula: "bg-surface-container-high text-on-surface-variant" },
-  { id: "baixa", nome: "Baixa", pilula: "bg-concluido-container text-on-concluido-container" },
-  { id: "media", nome: "Média", pilula: "bg-atrasado-container text-on-atrasado-container" },
+  { id: "baixa", nome: "Baixa", pilula: "bg-verde-container text-on-verde-container" },
+  { id: "media", nome: "Média", pilula: "bg-ambar-container text-on-ambar-container" },
   { id: "alta", nome: "Alta", pilula: "bg-error-container text-on-error-container" },
 ] as const;
 

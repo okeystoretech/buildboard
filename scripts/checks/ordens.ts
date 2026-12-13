@@ -36,6 +36,7 @@ import {
   moverOrdem,
   renomearEtapa,
 } from "@/lib/ordens-db";
+import { ETAPAS } from "@/components/ui/status-pill";
 import { ler } from "../ler";
 
 const falhas: string[] = [];
@@ -431,6 +432,21 @@ async function main() {
     if ((await prisma.eventoOrdem.count({ where: { numero: criada.numero } })) !== 0) {
       falhas.push("apagar a ordem deixou o historico orfao no banco");
     }
+  }
+
+  // 8c. A escala de dificuldade nao veste tom de etapa. "Média" usava o par
+  // de `atrasado`, que e a pilula que o card desenha ao lado quando a entrega
+  // vence: duas pilulas de cor identica, dizendo coisas diferentes, no mesmo
+  // cartao. Cor nunca carrega o significado sozinha nesta casa, mas tambem
+  // nao pode contradizer o rotulo.
+  const deEtapa = new Set(Object.values(ETAPAS).map((e) => e.pilula));
+  for (const d of DIFICULDADES) {
+    if (deEtapa.has(d.pilula)) {
+      falhas.push(`a dificuldade "${d.nome}" veste o mesmo par de uma etapa: duas pilulas iguais no mesmo card`);
+    }
+  }
+  if (new Set(DIFICULDADES.map((d) => d.pilula)).size !== DIFICULDADES.length) {
+    falhas.push("duas dificuldades vestem o mesmo par: a escala deixa de se distinguir no card");
   }
 
   // 9. As colunas, contra o banco. Criar, renomear e apagar sao o que a casa
