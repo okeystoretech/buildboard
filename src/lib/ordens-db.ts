@@ -1,10 +1,15 @@
 // As OPs no banco. Mesma fronteira de pasta-db: a validacao e a gravacao
 // moram aqui, onde o portao consegue chamar direto, sem passar pelo Next.
+import type { Prisma } from "@/generated/prisma/client";
+import { limparConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { prisma } from "@/lib/db";
 import {
+  EdicaoOrdemSchema,
   EtapaSchema,
   OrdemSchema,
   RotuloEtapaSchema,
+  diaDaEntrega,
+  dificuldadeDe,
   ehEtapa,
   formatarNumero,
   nomeDaEtapa,
@@ -20,9 +25,10 @@ export type ResumoOrdem = {
   readonly dificuldade: string;
   readonly pecas: number;
   readonly oficina: string;
-  readonly descricao: string;
+  readonly conteudo: Conteudo;
   readonly entregaEm: Date | null;
   readonly entrouNaEtapaEm: Date;
+  readonly criadaEm: Date;
   readonly atualizadaEm: Date;
   // Da ficha apontada, quando ha uma: e o que o card mostra sem copiar dado
   // nenhum para dentro da OP.
@@ -38,6 +44,11 @@ export type ResumoOrdem = {
 const LIMITE_ETAPAS = 24;
 
 // marca mora na pasta, nao na ficha: e a pasta que e a colecao de uma marca.
+// O Prisma quer assinatura de indice numa coluna Json; o nosso documento e
+// tipado de proposito, com os nos que conteudo.ts aceita. A conversao e so
+// para o cliente aceitar o valor — o que vai gravado ja saiu da limpeza.
+const comoJson = (c: Conteudo) => c as unknown as Prisma.InputJsonObject;
+
 const DA_FICHA = { select: { descricao: true, grade: true, pasta: { select: { marca: true } } } } as const;
 
 /** Entrega mais proxima primeiro: dentro da coluna, o que aperta fica em cima. */
@@ -53,9 +64,10 @@ export async function listarOrdens(): Promise<ResumoOrdem[]> {
     dificuldade: o.dificuldade,
     pecas: o.pecas,
     oficina: o.oficina,
-    descricao: o.descricao,
+    conteudo: limparConteudo(o.conteudo),
     entregaEm: o.entregaEm,
     entrouNaEtapaEm: o.entrouNaEtapaEm,
+    criadaEm: o.criadaEm,
     atualizadaEm: o.atualizadaEm,
     peca: o.ficha?.descricao ?? null,
     marca: o.ficha?.pasta.marca ?? null,
@@ -241,7 +253,7 @@ export async function criarOrdem(
     // A ordem e o primeiro evento nascem juntos: historico que comeca no
     // segundo movimento nao diz de onde o lote veio.
     const [o] = await prisma.$transaction([
-      prisma.ordemProducao.create({ data: { ...r.data, numero } }),
+      prisma.ordemProducao.create({ data: { ...r.data, conteudo: comoJson(r.data.conteudo), numero } }),
       prisma.eventoOrdem.create({
         data: { numero, usuarioId, tipo: "criou", campo: "etapa", para: nomeDaEtapa(etapas, r.data.etapa) },
       }),
@@ -306,6 +318,77 @@ export async function moverOrdem(
     }),
   ]);
   return { ok: true };
+}
+
+/**
+ * Edita o lote: dificuldade, pecas, oficina, descricao e entrega.
+ *
+ * Cada campo que muda vira um evento proprio no historico, com o valor de
+ * antes e o de depois. Um evento so dizendo "editou" nao responde a pergunta
+ * que a casa faz ao abrir o card ("quem mudou a entrega, e de que dia para
+ * que dia?"), e e para responder isso que o historico existe.
+ *
+ * A etapa nao se toca aqui: quem move e `moverOrdem`, que reinicia o relogio
+ * da coluna junto. Gravado por este caminho, o lote mudaria de coluna com o
+ * cronometro da anterior ainda correndo.
+ */
+export async function editarOrdem(
+  numero: unknown,
+  entrada: unknown,
+  usuarioId: string | null = null,
+): Promise<{ ok: true; mudancas: number } | { ok: false; erros: string[] }> {
+  if (typeof numero !== "string" || numero === "") return { ok: false, erros: ["Ordem não informada."] };
+  const r = EdicaoOrdemSchema.safeParse(entrada);
+  if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+
+  const ordem = await prisma.ordemProducao.findUnique({ where: { numero } });
+  if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
+
+  // Rotulo em texto, nao chave: o historico e para ler, e "indefinida ->
+  // alta" obriga quem le a saber a escala por dentro.
+  const mudancas: { campo: string; de: string; para: string }[] = [];
+  if (r.data.dificuldade !== ordem.dificuldade) {
+    mudancas.push({
+      campo: "Dificuldade",
+      de: dificuldadeDe(ordem.dificuldade).nome,
+      para: dificuldadeDe(r.data.dificuldade).nome,
+    });
+  }
+  if (r.data.pecas !== ordem.pecas) {
+    mudancas.push({ campo: "Peças", de: String(ordem.pecas), para: String(r.data.pecas) });
+  }
+  if (r.data.oficina !== ordem.oficina) {
+    mudancas.push({ campo: "Oficina", de: ordem.oficina, para: r.data.oficina });
+  }
+  // Documento comparado como texto gravado: dois JSON iguais campo a campo
+  // tem a mesma serializacao, porque os dois sairam da mesma limpeza.
+  const descricaoAntes = textoDoConteudo(ordem.conteudo);
+  const descricaoDepois = textoDoConteudo(r.data.conteudo);
+  if (JSON.stringify(limparConteudo(ordem.conteudo)) !== JSON.stringify(r.data.conteudo)) {
+    // O texto inteiro, dos dois lados: quem apaga uma observacao de lote sem
+    // querer precisa poder ler no historico o que estava escrito. A tela e
+    // que corta na hora de desenhar. Imagem vira "[imagem]" — o historico e
+    // linha de texto, nao galeria.
+    mudancas.push({ campo: "Descrição", de: descricaoAntes, para: descricaoDepois });
+  }
+  if ((r.data.entregaEm?.getTime() ?? null) !== (ordem.entregaEm?.getTime() ?? null)) {
+    mudancas.push({ campo: "Entrega", de: diaDaEntrega(ordem.entregaEm), para: diaDaEntrega(r.data.entregaEm) });
+  }
+
+  // Salvar sem ter mudado nada nao e alteracao: gravar isso encheria o
+  // historico de linhas vazias e mexeria na "ultima atualizacao" do card.
+  // Mesma regra de soltar o card na coluna onde ele ja estava.
+  if (mudancas.length === 0) return { ok: true, mudancas: 0 };
+
+  await prisma.$transaction([
+    // So os cinco campos do schema: `etapa` e `entrouNaEtapaEm` ficam de fora
+    // porque mover e outro caminho, com outro relogio.
+    prisma.ordemProducao.update({ where: { numero }, data: { ...r.data, conteudo: comoJson(r.data.conteudo) } }),
+    prisma.eventoOrdem.createMany({
+      data: mudancas.map((m) => ({ numero, usuarioId, tipo: "editou", ...m })),
+    }),
+  ]);
+  return { ok: true, mudancas: mudancas.length };
 }
 
 /** O historico de uma OP, do mais novo para o mais velho. */

@@ -1,14 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { salvarCroqui } from "@/lib/croqui-arquivo";
 import {
   apagarEtapa as apagarColuna,
   criarEtapa as gravarEtapa,
   criarOrdem as gravarOrdem,
+  editarOrdem as gravarEdicao,
+  historicoDaOrdem,
   moverOrdem as gravarMovimento,
   renomearEtapa as gravarRotulo,
 } from "@/lib/ordens-db";
-import { exigirEdicao, exigirExclusao } from "@/lib/sessao";
+import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
 
 // Fronteira fina, como acoes-pasta: a validacao e a gravacao vivem em
 // ordens-db, e aqui fica so o que depende do Next.
@@ -24,6 +27,54 @@ export async function moverOrdem(numero: unknown, destino: unknown) {
   const r = await gravarMovimento(numero, destino, s.usuario.id);
   if (r.ok) revalidatePath("/ordens");
   return r;
+}
+
+export async function editarOrdem(numero: unknown, entrada: unknown) {
+  const s = await exigirEdicao("/ordens");
+  const r = await gravarEdicao(numero, entrada, s.usuario.id);
+  if (r.ok) revalidatePath("/ordens");
+  return r;
+}
+
+/**
+ * O historico de uma OP, lido quando o card abre.
+ *
+ * Fica fora da leitura do quadro de proposito: a pagina ja desce com todas as
+ * ordens, e os eventos de todas elas junto cresceriam sem teto a cada
+ * movimentacao — o quadro ficaria mais pesado a cada semana de uso. Aqui ele
+ * custa uma consulta so, do card que a pessoa abriu.
+ *
+ * Leitura, entao basta ter a ferramenta: ver o historico nao e editar nada.
+ */
+export async function lerHistorico(numero: unknown) {
+  await exigirFerramenta("/ordens");
+  if (typeof numero !== "string" || numero === "") return [];
+  return historicoDaOrdem(numero);
+}
+
+/**
+ * A imagem que entra na descricao de um lote.
+ *
+ * Mesmo cofre do croqui, de proposito: o arquivo passa pelo mesmo sharp (gira
+ * pelo EXIF, limita o lado, recusa o que nao e imagem, trava a bomba de
+ * descompressao) e ganha o mesmo nome — o sha256 do conteudo ja processado.
+ * Um segundo cofre seria um segundo lugar para errar essas cinco coisas.
+ *
+ * O documento guarda so o endereco; a imagem nunca entra no JSON.
+ */
+export async function enviarImagemDaOrdem(
+  dados: FormData,
+): Promise<{ ok: true; url: string } | { ok: false; erro: string }> {
+  await exigirEdicao("/ordens");
+  const arquivo = dados.get("imagem");
+  if (!(arquivo instanceof File)) return { ok: false, erro: "Nenhum arquivo recebido." };
+  try {
+    const { url } = await salvarCroqui(new Uint8Array(await arquivo.arrayBuffer()));
+    return { ok: true, url };
+  } catch (e) {
+    // A mensagem do sharp para arquivo corrompido nao ajuda quem esta na tela.
+    return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível ler a imagem." };
+  }
 }
 
 // As colunas do quadro. Criar e renomear sao edicao; apagar e exclusao, e

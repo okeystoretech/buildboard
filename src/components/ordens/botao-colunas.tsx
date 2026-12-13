@@ -5,13 +5,11 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { apagarEtapa, criarEtapa, renomearEtapa } from "@/lib/acoes-ordens";
 import { CORES_ETAPA, corDaEtapa, type EtapaOrdem } from "@/lib/ordens";
 import { cn } from "@/lib/utils";
 
-const SELECT =
-  "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md";
 
 // Coluna e cor se escolhem do mesmo jeito: pilula com o ponto da cor, em
 // grade que quebra a linha. Uma forma so para as duas listas — eram linha
@@ -159,7 +157,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
                 <div className="flex items-end gap-gutter-xs">
                   <Field label="Levar os lotes para" className="flex-1">
                     {(props) => (
-                      <select {...props} value={destino} onChange={(e) => setDestino(e.target.value)} className={SELECT}>
+                      <Select {...props} value={destino} onChange={(e) => setDestino(e.target.value)}>
                         <option value="">Escolha a coluna</option>
                         {etapas
                           .filter((e) => e.id !== emEdicao.id)
@@ -168,7 +166,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
                               {e.rotulo}
                             </option>
                           ))}
-                      </select>
+                      </Select>
                     )}
                   </Field>
                   <Button

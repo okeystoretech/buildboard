@@ -2,7 +2,9 @@
 // e a etapa. Numero repetido e dois lotes com a mesma identidade no chao de
 // fabrica; etapa que a tela conhece e o banco nao e card que some do quadro
 // sem avisar ninguem.
+import { CONTEUDO_VAZIO, textoDoConteudo } from "@/lib/conteudo";
 import { prisma } from "@/lib/db";
+import { SEM_VALOR } from "@/lib/format";
 import {
   CORES_ETAPA,
   DIFICULDADES,
@@ -10,12 +12,17 @@ import {
   OrdemSchema,
   PRIMEIRA_SEQUENCIA_OP,
   SEQUENCIA_MAXIMA_OP,
+  EdicaoOrdemSchema,
   atrasada,
   corDaEtapa,
+  deInputEntrega,
+  descreverEvento,
+  diaDaEntrega,
   diasNaEtapa,
   ehEtapa,
   ehEtapaFinal,
   formatarNumero,
+  paraInputEntrega,
   proximaSequencia,
   sequenciaDoNumero,
 } from "@/lib/ordens";
@@ -23,6 +30,7 @@ import {
   apagarEtapa,
   criarEtapa,
   criarOrdem,
+  editarOrdem,
   historicoDaOrdem,
   listarEtapas,
   moverOrdem,
@@ -126,7 +134,7 @@ const base = {
   dificuldade: "indefinida",
   pecas: 10,
   oficina: "",
-  descricao: "",
+  conteudo: CONTEUDO_VAZIO,
   entregaEm: null,
 };
 if (!OrdemSchema.safeParse(base).success) falhas.push("OrdemSchema recusou uma ordem valida");
@@ -147,6 +155,65 @@ for (const [caso, entrada] of [
 if (DIFICULDADES[0].id !== "indefinida") falhas.push("a dificuldade nao nasce indefinida");
 for (const d of DIFICULDADES) {
   if (d.nome.trim() === "") falhas.push(`a dificuldade ${d.id} nao tem rotulo em texto`);
+}
+
+// 6b. Editar o card nao move o lote. A etapa e a referencia ficam fora do
+// schema de edicao de proposito: quem move e moverOrdem, que reinicia o
+// relogio da coluna junto, e um campo de etapa aqui seria um segundo caminho
+// de mover sem esse relogio.
+{
+  const chaves = Object.keys(EdicaoOrdemSchema.shape);
+  for (const proibida of ["etapa", "referencia"]) {
+    if (chaves.includes(proibida)) {
+      falhas.push(`EdicaoOrdemSchema deixa editar ${proibida}: o card moveria o lote sem reiniciar o tempo na coluna`);
+    }
+  }
+  // E continua sendo fronteira para o que ele guarda.
+  const valida = { dificuldade: "alta", pecas: 10, oficina: "Mesa 01", conteudo: CONTEUDO_VAZIO, entregaEm: null };
+  if (!EdicaoOrdemSchema.safeParse(valida).success) falhas.push("EdicaoOrdemSchema recusou uma edicao valida");
+  for (const [caso, entrada] of [
+    ["lote de zero peca", { ...valida, pecas: 0 }],
+    ["dificuldade inventada", { ...valida, dificuldade: "impossivel" }],
+  ] as const) {
+    if (EdicaoOrdemSchema.safeParse(entrada).success) falhas.push(`EdicaoOrdemSchema aceitou ${caso}`);
+  }
+}
+
+// 6c. A entrega e um dia de calendario gravado a meia-noite UTC, e lido de
+// volta em UTC. Lida em America/Sao_Paulo — a convencao da ficha — a
+// meia-noite UTC cai no dia anterior, e a data da OP andaria um dia para tras
+// a cada ida e volta pelo formulario.
+{
+  const entrega = deInputEntrega("2027-01-18");
+  if (entrega === null) falhas.push("deInputEntrega nao leu a data do formulario");
+  else {
+    if (entrega.toISOString() !== "2027-01-18T00:00:00.000Z") {
+      falhas.push(`a entrega nao foi gravada a meia-noite UTC: ${entrega.toISOString()}`);
+    }
+    if (diaDaEntrega(entrega) !== "18/01") falhas.push(`a entrega saiu como ${diaDaEntrega(entrega)}, esperado 18/01`);
+    if (paraInputEntrega(entrega) !== "2027-01-18") falhas.push("a entrega nao voltou igual para o formulario");
+  }
+  if (deInputEntrega("") !== null) falhas.push("campo de entrega em branco devia dar nulo, nao data");
+  if (diaDaEntrega(null) !== "") falhas.push("ordem sem entrega devia sair sem texto de data");
+}
+
+// 6d. O historico e para ler. Cada evento vira uma linha de portugues com o
+// rotulo do dia em que o fato aconteceu — nunca o id da coluna nem a chave da
+// dificuldade, que nao dizem nada a quem abre o card.
+{
+  const linhas = [
+    [{ tipo: "criou", campo: "etapa", de: "", para: "Corte" }, "Ordem criada em Corte"],
+    [{ tipo: "moveu", campo: "etapa", de: "Corte", para: "Costura" }, "Movida de Corte para Costura"],
+    [{ tipo: "editou", campo: "Dificuldade", de: "Indefinida", para: "Alta" }, "Dificuldade: Indefinida → Alta"],
+  ] as const;
+  for (const [evento, esperado] of linhas) {
+    const saiu = descreverEvento(evento);
+    if (saiu !== esperado) falhas.push(`descreverEvento: "${saiu}", esperado "${esperado}"`);
+  }
+  // Campo que estava vazio nao vira linha truncada: o travessao e o vazio.
+  if (!descreverEvento({ tipo: "editou", campo: "Oficina", de: "", para: "Mesa 01" }).includes(SEM_VALOR)) {
+    falhas.push("evento com valor anterior vazio nao marcou o vazio: a linha some do historico");
+  }
 }
 
 // 7. A cor da coluna nao pode ser classe montada na hora: o Tailwind so gera
@@ -185,6 +252,22 @@ for (const arquivo of ["src/lib/ordens-db.ts", "src/lib/acoes-ordens.ts"]) {
   if (/eventoOrdem\.(delete|deleteMany|update|updateMany)/.test(ler(arquivo))) {
     falhas.push(`${arquivo} apaga ou edita evento: o historico deixa de ser historico`);
   }
+}
+
+// 7d. O card aberto mostra o historico e nao oferece mexer nele. Log com
+// botao de apagar nao responde pergunta nenhuma, e a tela e onde a tentacao
+// aparece primeiro.
+// Sem comentarios e sem os imports: o que explica a regra costuma cita-la, e
+// `descreverEvento` no topo do arquivo diz so que ele foi importado — nao que
+// alguma linha do historico e desenhada com ele.
+const dialogoCard = ler("src/components/ordens/dialogo-ordem.tsx")
+  .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "")
+  .replace(/^import[\s\S]*?;$/gm, "");
+if (/(apagar|excluir|remover)\s*(evento|historico|histórico)/i.test(dialogoCard)) {
+  falhas.push("o card aberto oferece apagar historico: log que se apaga deixa de ser log");
+}
+if (!dialogoCard.includes("descreverEvento")) {
+  falhas.push("o card aberto nao desenha o historico: a fatia existe para ele aparecer");
 }
 
 // 8. Contra o banco: a OP que aponta para referencia que nao existe nao entra.
@@ -255,6 +338,87 @@ async function main() {
     if ((await historicoDaOrdem(criada.numero)).length !== 2) {
       falhas.push("mover para a mesma coluna gravou evento: o historico enche de linha vazia");
     }
+
+    // 8b. Editar o card. Cada campo que muda deixa o seu proprio evento, com o
+    // valor de antes e o de depois: um evento so dizendo "editou" nao responde
+    // a pergunta que a casa faz ao abrir o card — quem mudou a entrega, e de
+    // que dia para que dia.
+    const antesDaEdicao = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+    const edicao = {
+      dificuldade: "alta",
+      pecas: 42,
+      oficina: "Mesa 01 (portao)",
+      conteudo: {
+        type: "doc",
+        content: [{ type: "paragraph", content: [{ type: "text", text: "lote do portao" }] }],
+      },
+      entregaEm: deInputEntrega("2027-01-18"),
+    };
+    const editada = await editarOrdem(criada.numero, edicao);
+    if (!editada.ok) falhas.push(`editarOrdem recusou uma edicao valida: ${editada.erros.join("; ")}`);
+    else {
+      if (editada.mudancas !== 5) falhas.push(`a edicao contou ${editada.mudancas} mudanca(s), esperadas 5`);
+      const agoraNoBanco = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+      if (
+        agoraNoBanco.dificuldade !== "alta" ||
+        agoraNoBanco.pecas !== 42 ||
+        agoraNoBanco.oficina !== edicao.oficina ||
+        textoDoConteudo(agoraNoBanco.conteudo) !== "lote do portao"
+      ) {
+        falhas.push("editarOrdem nao gravou os campos do card");
+      }
+      if (agoraNoBanco.entregaEm?.toISOString() !== "2027-01-18T00:00:00.000Z") {
+        falhas.push(`a entrega gravada foi ${agoraNoBanco.entregaEm?.toISOString()}, nao a meia-noite UTC do dia 18`);
+      }
+      // Editar nao move: quem move e moverOrdem, que reinicia o relogio da
+      // coluna. Gravado por aqui, o lote mudaria de coluna com o cronometro
+      // da anterior ainda correndo — e o card diria "7 dias em Costura" de um
+      // lote que entrou nela agora.
+      if (agoraNoBanco.etapa !== antesDaEdicao.etapa) falhas.push("editar o card mudou a etapa do lote");
+      if (agoraNoBanco.entrouNaEtapaEm.getTime() !== antesDaEdicao.entrouNaEtapaEm.getTime()) {
+        falhas.push("editar o card reiniciou o relogio da coluna: o tempo na etapa voltou a zero sem o lote andar");
+      }
+
+      const comEdicao = await historicoDaOrdem(criada.numero);
+      const editados = comEdicao.filter((e) => e.tipo === "editou");
+      if (editados.length !== 5) falhas.push(`a edicao gravou ${editados.length} evento(s), esperado um por campo (5)`);
+      const campos = new Set(editados.map((e) => e.campo));
+      for (const campo of ["Dificuldade", "Peças", "Oficina", "Descrição", "Entrega"]) {
+        if (!campos.has(campo)) falhas.push(`a edicao nao deixou evento de ${campo} no historico`);
+      }
+      const dePecas = editados.find((e) => e.campo === "Peças");
+      if (dePecas?.de !== String(antesDaEdicao.pecas) || dePecas?.para !== "42") {
+        falhas.push(`o evento de peças nao guardou de->para: "${dePecas?.de}" -> "${dePecas?.para}"`);
+      }
+      // A data no historico sai como a fabrica le, nao como o banco guarda.
+      const deEntrega = editados.find((e) => e.campo === "Entrega");
+      if (deEntrega?.para !== "18/01") falhas.push(`o evento de entrega guardou "${deEntrega?.para}", esperado 18/01`);
+      // O rotulo da escala, nao a chave: "indefinida -> alta" obriga quem le a
+      // saber a escala por dentro.
+      const deDificuldade = editados.find((e) => e.campo === "Dificuldade");
+      if (deDificuldade?.para !== "Alta") {
+        falhas.push(`o evento de dificuldade guardou "${deDificuldade?.para}", esperado o rotulo "Alta"`);
+      }
+
+      // Salvar sem ter mudado nada nao e alteracao: gravar isso encheria o
+      // historico de linha vazia e mexeria na "ultima atualizacao" do card.
+      const antesDoSalvarVazio = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+      const semMudanca = await editarOrdem(criada.numero, edicao);
+      if (!semMudanca.ok) falhas.push("editarOrdem recusou salvar os mesmos valores");
+      else if (semMudanca.mudancas !== 0) falhas.push(`salvar sem mudar nada contou ${semMudanca.mudancas} mudanca(s)`);
+      if ((await historicoDaOrdem(criada.numero)).length !== comEdicao.length) {
+        falhas.push("salvar sem mudar nada gravou evento: o historico enche de linha que nao conta nada");
+      }
+      const depoisDoSalvarVazio = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+      if (depoisDoSalvarVazio.atualizadaEm.getTime() !== antesDoSalvarVazio.atualizadaEm.getTime()) {
+        falhas.push("salvar sem mudanca mexeu na ultima atualizacao: o card diria que algo mudou agora");
+      }
+    }
+
+    const fantasma = await editarOrdem("OP-9998", edicao);
+    if (fantasma.ok) falhas.push("editarOrdem disse ok para ordem que nao existe");
+    const zeroPecas = await editarOrdem(criada.numero, { ...edicao, pecas: 0 });
+    if (zeroPecas.ok) falhas.push("editarOrdem aceitou lote de zero peca");
 
     const inexistente = await moverOrdem(criada.numero, "enfesto");
     if (inexistente.ok) falhas.push("moverOrdem aceitou etapa que nao existe no quadro");
@@ -361,7 +525,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, renomear nao toca em lote nem reescreve historico, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao e o historico nao se apaga — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, renomear nao toca em lote nem reescreve historico, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga — conferido contra o banco.`,
   );
   process.exit(0);
 }

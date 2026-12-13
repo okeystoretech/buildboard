@@ -9,6 +9,13 @@ const data = new Intl.DateTimeFormat("pt-BR", {
   month: "2-digit",
   year: "numeric",
 });
+const momento = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: FUSO,
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 const quantidade = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const percentual = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 // Largura de rolo e consumo sempre com duas casas: "0,3m" na planilha e "0,30 m"
@@ -35,6 +42,17 @@ const numeroInvalido = (n: unknown): boolean => typeof n !== "number" || !Number
 export function formatarData(d: Date | null | undefined): string {
   if (!(d instanceof Date) || Number.isNaN(d.getTime())) return SEM_VALOR;
   return data.format(d);
+}
+
+/**
+ * Dia e hora, para carimbo de historico: "13/12, 14:32".
+ *
+ * Aqui o fuso de Sao Paulo e o certo, e nao UTC como na entrega da OP: isto e
+ * um instante em que alguem clicou, nao um dia de calendario.
+ */
+export function formatarMomento(d: Date | null | undefined): string {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return SEM_VALOR;
+  return momento.format(d);
 }
 
 export function formatarQuantidade(n: number | null | undefined): string {

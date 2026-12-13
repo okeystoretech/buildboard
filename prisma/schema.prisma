@@ -451,7 +451,12 @@ model OrdemProducao {
   dificuldade     String    @default("indefinida")
   pecas           Int
   oficina         String    @default("")
-  descricao       String    @default("")
+  // A descricao e documento rico (texto formatado e imagens), guardado como
+  // JSON do editor e nunca como HTML: HTML guardado precisaria de um limpador
+  // na saida, e limpador de HTML escrito a mao e onde moram os buracos de
+  // XSS. Quem decide o que pode estar aqui dentro e src/lib/conteudo.ts, no
+  // servidor. O texto puro sai dele na hora — nao e coluna.
+  conteudo        Json
   entregaEm       DateTime?
   // Quando o lote entrou na etapa em que esta. E fato gravado, nao valor
   // derivado: os dias na coluna saem desta data na hora de desenhar.

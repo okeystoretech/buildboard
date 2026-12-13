@@ -7,8 +7,13 @@ import { sessaoAtual } from "@/lib/sessao";
 // conteudo, mas endereco vaza — por e-mail, por print, pelo historico.
 export async function GET(_req: Request, { params }: { params: Promise<{ arquivo: string }> }) {
   // Quem alcanca a ficha alcanca o croqui: e a mesma peca, pela mesma porta.
+  // As ordens entram na lista porque a descricao de um lote leva imagem, e
+  // ela mora neste mesmo cofre. Nao e porteira aberta: o nome do arquivo e o
+  // sha256 do conteudo, entao nao se adivinha nem se lista — so chega aqui
+  // quem ja leu o endereco num documento que alcanca.
   const s = await sessaoAtual();
-  if (s === null || !s.ferramentas.includes("/ficha-tecnica")) {
+  const PORTAS = ["/ficha-tecnica", "/ordens"];
+  if (s === null || !PORTAS.some((p) => s.ferramentas.includes(p))) {
     return new Response("Não encontrado", { status: 404 });
   }
 

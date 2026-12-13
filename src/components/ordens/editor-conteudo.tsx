@@ -1,0 +1,365 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { Placeholder } from "@tiptap/extensions";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { Color, TextStyle } from "@tiptap/extension-text-style";
+import Highlight from "@tiptap/extension-highlight";
+import TextAlign from "@tiptap/extension-text-align";
+import Image from "@tiptap/extension-image";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Code,
+  ImagePlus,
+  Italic,
+  Link2,
+  Link2Off,
+  List,
+  ListChecks,
+  ListOrdered,
+  Quote,
+  Redo2,
+  Strikethrough,
+  Underline as UnderlineIcon,
+  Undo2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
+import { enviarImagemDaOrdem } from "@/lib/acoes-ordens";
+import { CORES_REALCE, CORES_TEXTO, type Conteudo } from "@/lib/conteudo";
+
+// O desenho do conteudo dentro do editor. Em variante de classe e nao em CSS
+// global: o reset do Tailwind tira a aparencia de h1, ul e blockquote, e
+// devolve-la aqui mantem a regra ao lado de quem a usa, na escala de fonte da
+// casa.
+const CORPO = [
+  "min-h-40 w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-3 py-2",
+  "font-body text-body-md text-on-surface focus-visible:border-primary",
+  "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-36",
+  "[&_h1]:font-headline [&_h1]:text-headline-md [&_h2]:font-headline [&_h2]:text-title-md [&_h3]:font-headline [&_h3]:text-label-lg",
+  "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5",
+  "[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0",
+  "[&_li[data-checked]]:flex [&_li[data-checked]]:items-start [&_li[data-checked]]:gap-gutter-xs",
+  "[&_li[data-checked]>label]:shrink-0 [&_li[data-checked]>div]:min-w-0 [&_li[data-checked]>div]:flex-1",
+  "[&_blockquote]:border-l-2 [&_blockquote]:border-outline-variant [&_blockquote]:pl-gutter-sm [&_blockquote]:text-on-surface-variant",
+  "[&_pre]:bg-surface-container [&_pre]:rounded-sm [&_pre]:p-gutter-sm [&_pre]:font-mono [&_pre]:text-mono-sm",
+  "[&_code]:font-mono [&_code]:text-mono-sm",
+  "[&_a]:text-primary [&_a]:underline",
+  "[&_img]:max-w-full [&_img]:rounded-sm",
+  // A dica cinza do paragrafo vazio, no padrao "Ex.:" da casa.
+  "[&_p.is-editor-empty:first-child::before]:text-on-surface-variant/70 [&_p.is-editor-empty:first-child::before]:float-left",
+  "[&_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_p.is-editor-empty:first-child::before]:pointer-events-none",
+  "[&_p.is-editor-empty:first-child::before]:h-0",
+].join(" ");
+
+export function EditorConteudo({
+  inicial,
+  aoMudar,
+}: {
+  inicial: Conteudo;
+  aoMudar: (c: Conteudo) => void;
+}) {
+  const arquivo = useRef<HTMLInputElement>(null);
+  const [link, setLink] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const editor = useEditor({
+    // Sem isto o editor desenha no servidor e o React reclama de hidratacao:
+    // o conteudo do ProseMirror so existe depois que o navegador o monta.
+    immediatelyRender: false,
+    extensions: [
+      StarterKit.configure({
+        // O link abre em aba nova e sem passar forca para o site de destino.
+        // openOnClick desligado: dentro do editor, clicar no link e para
+        // edita-lo, nao para sair da pagina.
+        link: {
+          openOnClick: false,
+          autolink: false,
+          HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
+        },
+      }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      TextStyle,
+      Color,
+      Highlight.configure({ multicolor: true }),
+      TextAlign.configure({ types: ["heading", "paragraph"] }),
+      Image.configure({ inline: false }),
+      Placeholder.configure({ placeholder: "Ex.: lote dividido em duas remessas, a primeira sai dia 18" }),
+    ],
+    content: inicial,
+    editorProps: {
+      attributes: { class: "focus:outline-none" },
+      // Colar e arrastar imagem sao os gestos naturais de quem monta uma
+      // observacao de lote. Cada arquivo sobe para o mesmo cofre do croqui —
+      // o editor nunca guarda a imagem dentro do documento.
+      handlePaste: (_vista, evento) => enviarDoEvento(evento.clipboardData),
+      handleDrop: (_vista, evento) => enviarDoEvento((evento as DragEvent).dataTransfer),
+    },
+    // A copia nao e zelo: `getJSON()` devolve os `attrs` vivos do editor, e a
+    // Server Action os perde no caminho — o link, a cor e o alinhamento
+    // chegavam ao servidor sem atributo nenhum e morriam na limpeza. Cortar o
+    // laco aqui entrega um objeto chao, que atravessa inteiro.
+    onUpdate: ({ editor: e }) => aoMudar(JSON.parse(JSON.stringify(e.getJSON())) as Conteudo),
+  });
+
+  function enviarDoEvento(dados: DataTransfer | null): boolean {
+    const imagens = Array.from(dados?.files ?? []).filter((f) => f.type.startsWith("image/"));
+    if (imagens.length === 0) return false;
+    void subir(imagens[0]);
+    // true: o editor para de tratar o evento, senao ele colaria tambem o
+    // caminho do arquivo como texto ao lado da imagem.
+    return true;
+  }
+
+  async function subir(f: File) {
+    setEnviando(true);
+    setErro(null);
+    const dados = new FormData();
+    dados.set("imagem", f);
+    const r = await enviarImagemDaOrdem(dados);
+    setEnviando(false);
+    if (!r.ok) {
+      setErro(r.erro);
+      return;
+    }
+    editor?.chain().focus().setImage({ src: r.url, alt: f.name.replace(/\.[^.]+$/, "") }).run();
+  }
+
+  if (editor === null) return <div className={CORPO} aria-busy />;
+
+  return (
+    <div className="flex flex-col gap-gutter-sm">
+      <Barra
+        editor={editor}
+        enviando={enviando}
+        aoPedirImagem={() => arquivo.current?.click()}
+        link={link}
+        aoLink={setLink}
+      />
+
+      <input
+        ref={arquivo}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          // Limpa o campo: escolher a mesma imagem duas vezes seguidas nao
+          // dispara change nenhum se o valor continuar la.
+          e.target.value = "";
+          if (f) void subir(f);
+        }}
+      />
+
+      {erro === null ? null : (
+        <p role="alert" className="font-body text-body-sm text-error">
+          {erro}
+        </p>
+      )}
+
+      <EditorContent editor={editor} className={CORPO} />
+    </div>
+  );
+}
+
+const BOTAO = "size-8 rounded-sm";
+
+function Ferramenta({
+  rotulo,
+  icone: Icone,
+  ativo,
+  aoClicar,
+  desabilitado,
+}: {
+  rotulo: string;
+  icone: typeof Bold;
+  ativo?: boolean;
+  aoClicar: () => void;
+  desabilitado?: boolean;
+}) {
+  return (
+    <Button
+      variant={ativo ? "primary" : "icon"}
+      size="icon"
+      className={BOTAO}
+      // aria-pressed e o que diz a um leitor de tela que o negrito esta
+      // ligado: a cor do botao sozinha nao conta isso a ninguem.
+      aria-pressed={ativo}
+      aria-label={rotulo}
+      title={rotulo}
+      disabled={desabilitado}
+      onClick={aoClicar}
+    >
+      <Icone className="size-[16px]" aria-hidden />
+    </Button>
+  );
+}
+
+function Barra({
+  editor,
+  enviando,
+  aoPedirImagem,
+  link,
+  aoLink,
+}: {
+  editor: Editor;
+  enviando: boolean;
+  aoPedirImagem: () => void;
+  link: string | null;
+  aoLink: (v: string | null) => void;
+}) {
+  const nivel = editor.isActive("heading", { level: 1 })
+    ? "1"
+    : editor.isActive("heading", { level: 2 })
+      ? "2"
+      : editor.isActive("heading", { level: 3 })
+        ? "3"
+        : "0";
+
+  return (
+    // Grudada no topo: a descricao longa rola, e uma barra que sobe junto com
+    // o texto deixa quem escreve sem negrito na metade de baixo. O fundo e o
+    // da folha porque sem ele o texto passaria por tras dos botoes.
+    <div className="sticky top-0 z-10 flex flex-col gap-gutter-xs bg-surface-container-lowest pt-gutter-md">
+      {/* role=toolbar junta os botoes num grupo so para quem navega por
+          teclado, em vez de vinte paradas de Tab antes do texto. */}
+      <div role="toolbar" aria-label="Ferramentas de texto" className="flex flex-wrap items-center gap-gutter-xs">
+        <Ferramenta rotulo="Desfazer" icone={Undo2} aoClicar={() => editor.chain().focus().undo().run()} desabilitado={!editor.can().undo()} />
+        <Ferramenta rotulo="Refazer" icone={Redo2} aoClicar={() => editor.chain().focus().redo().run()} desabilitado={!editor.can().redo()} />
+
+        <Select
+          aria-label="Nível do título"
+          value={nivel}
+          className="h-8 min-h-0 py-0 text-label-sm"
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === "0") editor.chain().focus().setParagraph().run();
+            else editor.chain().focus().toggleHeading({ level: Number(v) as 1 | 2 | 3 }).run();
+          }}
+        >
+          <option value="0">Parágrafo</option>
+          <option value="1">Título 1</option>
+          <option value="2">Título 2</option>
+          <option value="3">Título 3</option>
+        </Select>
+
+        <Ferramenta rotulo="Negrito" icone={Bold} ativo={editor.isActive("bold")} aoClicar={() => editor.chain().focus().toggleBold().run()} />
+        <Ferramenta rotulo="Itálico" icone={Italic} ativo={editor.isActive("italic")} aoClicar={() => editor.chain().focus().toggleItalic().run()} />
+        <Ferramenta rotulo="Sublinhado" icone={UnderlineIcon} ativo={editor.isActive("underline")} aoClicar={() => editor.chain().focus().toggleUnderline().run()} />
+        <Ferramenta rotulo="Tachado" icone={Strikethrough} ativo={editor.isActive("strike")} aoClicar={() => editor.chain().focus().toggleStrike().run()} />
+
+        {/* Paleta fechada nas duas: a cor vai para um style inline, e valor
+            livre ali e CSS de terceiro dentro da pagina. O servidor recusa o
+            que nao estiver nesta lista. */}
+        <Select
+          aria-label="Cor do texto"
+          value={CORES_TEXTO.find((c) => editor.isActive("textStyle", { color: c.id }))?.id ?? ""}
+          className="h-8 min-h-0 py-0 text-label-sm"
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === "") editor.chain().focus().unsetColor().run();
+            else editor.chain().focus().setColor(v).run();
+          }}
+        >
+          <option value="">Cor</option>
+          {CORES_TEXTO.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          aria-label="Realce"
+          value={CORES_REALCE.find((c) => editor.isActive("highlight", { color: c.id }))?.id ?? ""}
+          className="h-8 min-h-0 py-0 text-label-sm"
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === "") editor.chain().focus().unsetHighlight().run();
+            else editor.chain().focus().toggleHighlight({ color: v }).run();
+          }}
+        >
+          <option value="">Realce</option>
+          {CORES_REALCE.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </Select>
+
+        <Ferramenta
+          rotulo="Link"
+          icone={Link2}
+          ativo={editor.isActive("link")}
+          aoClicar={() => aoLink(link === null ? (editor.getAttributes("link").href ?? "") : null)}
+        />
+        {editor.isActive("link") ? (
+          <Ferramenta rotulo="Tirar o link" icone={Link2Off} aoClicar={() => editor.chain().focus().unsetLink().run()} />
+        ) : null}
+
+        <Ferramenta rotulo="Lista com marcadores" icone={List} ativo={editor.isActive("bulletList")} aoClicar={() => editor.chain().focus().toggleBulletList().run()} />
+        <Ferramenta rotulo="Lista numerada" icone={ListOrdered} ativo={editor.isActive("orderedList")} aoClicar={() => editor.chain().focus().toggleOrderedList().run()} />
+        <Ferramenta rotulo="Lista de tarefas" icone={ListChecks} ativo={editor.isActive("taskList")} aoClicar={() => editor.chain().focus().toggleTaskList().run()} />
+
+        <Ferramenta rotulo="Alinhar à esquerda" icone={AlignLeft} ativo={editor.isActive({ textAlign: "left" })} aoClicar={() => editor.chain().focus().setTextAlign("left").run()} />
+        <Ferramenta rotulo="Centralizar" icone={AlignCenter} ativo={editor.isActive({ textAlign: "center" })} aoClicar={() => editor.chain().focus().setTextAlign("center").run()} />
+        <Ferramenta rotulo="Alinhar à direita" icone={AlignRight} ativo={editor.isActive({ textAlign: "right" })} aoClicar={() => editor.chain().focus().setTextAlign("right").run()} />
+
+        <Ferramenta rotulo="Citação" icone={Quote} ativo={editor.isActive("blockquote")} aoClicar={() => editor.chain().focus().toggleBlockquote().run()} />
+        <Ferramenta rotulo="Código" icone={Code} ativo={editor.isActive("codeBlock")} aoClicar={() => editor.chain().focus().toggleCodeBlock().run()} />
+        <Ferramenta rotulo="Imagem" icone={ImagePlus} aoClicar={aoPedirImagem} desabilitado={enviando} />
+      </div>
+
+      {link === null ? null : (
+        <div className="flex items-center gap-gutter-xs">
+          <Input
+            autoFocus
+            value={link}
+            placeholder="Ex.: https://..."
+            aria-label="Endereço do link"
+            className="h-9 min-h-0 flex-1 py-1 text-body-sm"
+            onChange={(e) => aoLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") aoLink(null);
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              aplicarLink(editor, link);
+              aoLink(null);
+            }}
+          />
+          <Button
+            size="sm"
+            onClick={() => {
+              aplicarLink(editor, link);
+              aoLink(null);
+            }}
+          >
+            Aplicar
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** So http e https: `javascript:` num href e codigo rodando a um clique. */
+function aplicarLink(editor: Editor, href: string) {
+  const limpo = href.trim();
+  if (limpo === "") {
+    editor.chain().focus().unsetLink().run();
+    return;
+  }
+  // Quem digita "exemplo.com" quer um link, e nao o botao que nao faz nada.
+  // So o endereco sem esquema nenhum ganha o https; `javascript:` ja trouxe o
+  // seu, e continua sendo recusado.
+  const endereco = /^[a-z][a-z0-9+.-]*:/i.test(limpo) ? limpo : `https://${limpo}`;
+  if (!/^https?:\/\//i.test(endereco)) return;
+  editor.chain().focus().extendMarkRange("link").setLink({ href: endereco }).run();
+}

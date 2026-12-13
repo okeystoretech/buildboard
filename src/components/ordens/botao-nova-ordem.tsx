@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { criarOrdem } from "@/lib/acoes-ordens";
+import { CONTEUDO_VAZIO } from "@/lib/conteudo";
 import { DIFICULDADES, type Dificuldade, type EtapaOrdem } from "@/lib/ordens";
 
 type Referencia = { referencia: string; descricao: string; marca: string };
 
-const SELECT =
-  "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md";
 
 export function BotaoNovaOrdem({
   referencias,
@@ -62,7 +61,7 @@ export function BotaoNovaOrdem({
       dificuldade,
       pecas: Number(pecas),
       oficina,
-      descricao: "",
+      conteudo: CONTEUDO_VAZIO,
       // Data sem hora, lida como UTC: a OP marca um dia de calendario, e
       // new Date("2026-12-18") no fuso local viraria 17/12 em meio mundo.
       entregaEm: entrega === "" ? null : new Date(`${entrega}T00:00:00Z`),
@@ -98,11 +97,10 @@ export function BotaoNovaOrdem({
 
         <Field label="Referência" ajuda="A peça da ficha técnica. De lá vêm a marca, a descrição e a grade do card.">
           {(props) => (
-            <select
+            <Select
               {...props}
               value={referencia}
               onChange={(e) => setReferencia(e.target.value)}
-              className={SELECT}
             >
               <option value="">Sem referência</option>
               {referencias.map((r) => (
@@ -110,42 +108,40 @@ export function BotaoNovaOrdem({
                   {r.referencia} · {r.descricao}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
 
         <div className="grid grid-cols-2 gap-gutter-sm">
           <Field label="Etapa">
             {(props) => (
-              <select
+              <Select
                 {...props}
                 value={etapa}
                 onChange={(e) => setEtapa(e.target.value)}
-                className={SELECT}
               >
                 {etapas.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.rotulo}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
 
           <Field label="Dificuldade">
             {(props) => (
-              <select
+              <Select
                 {...props}
                 value={dificuldade}
                 onChange={(e) => setDificuldade(e.target.value as Dificuldade)}
-                className={SELECT}
               >
                 {DIFICULDADES.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.nome}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         </div>

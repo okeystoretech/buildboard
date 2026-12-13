@@ -112,8 +112,18 @@ for (const caminho of componentes("src/components")) {
 // 3. O croqui e o desenho da peca do cliente: a rota que o entrega byte a
 // byte nao pode servir quem nao entrou.
 const rota = ler("src/app/croqui/[arquivo]/route.ts");
-if (!/sessaoAtual\(\)/.test(rota) || !/ferramentas\.includes\("\/ficha-tecnica"\)/.test(rota)) {
+if (!/sessaoAtual\(\)/.test(rota) || !/ferramentas\.includes\(/.test(rota) || !rota.includes('"/ficha-tecnica"')) {
   falhas.push("a rota do croqui voltou a servir sem sessao: quem tiver o endereco baixa a peca do cliente");
+}
+// As portas do cofre sao lista fechada, e esta escrita aqui tambem de
+// proposito: a descricao de uma OP leva imagem do mesmo cofre, entao /ordens
+// entrou. Qualquer porta nova amplia quem baixa a peca do cliente, e abri-la
+// tem de custar uma linha neste portao — nao pode passar despercebida.
+const PORTAS_DO_COFRE = ['"/ficha-tecnica"', '"/ordens"'];
+for (const porta of rota.match(/"\/[a-z-]+"/g) ?? []) {
+  if (!PORTAS_DO_COFRE.includes(porta)) {
+    falhas.push(`a rota do croqui serve ${porta}, que nao esta na lista acordada de portas do cofre`);
+  }
 }
 
 // 4. O cookie: so do servidor, e nao viaja para outro site.

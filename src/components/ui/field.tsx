@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 import { cn } from "@/lib/utils";
 
 type FieldProps = {
@@ -45,16 +51,28 @@ export function Field({ label, erro, ajuda, obrigatorio, className, children }: 
   );
 }
 
+/**
+ * A moldura de todo campo que se digita ou se escolhe, num lugar so.
+ *
+ * Era esta mesma string copiada em `botao-nova-ordem`, `botao-colunas` e
+ * `dialogo-pasta`, cada copia livre para divergir na proxima mexida de tema —
+ * e campo com borda de outra cor na mesma tela parece campo de outro tipo.
+ * Exportada como classe e nao como componente so, no mesmo espirito de
+ * `estiloBotao`: ha <textarea> no meio da folha que nao quer o componente.
+ */
+export const estiloCampo =
+  "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change placeholder:text-on-surface-variant/70 aria-invalid:border-error focus-visible:border-primary disabled:bg-surface-container disabled:text-on-surface-variant";
+
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      className={cn(
-        "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change",
-        "placeholder:text-on-surface-variant/70 aria-invalid:border-error focus-visible:border-primary",
-        "disabled:bg-surface-container disabled:text-on-surface-variant",
-        className,
-      )}
-    />
-  );
+  return <input {...props} className={cn(estiloCampo, className)} />;
+}
+
+export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={cn(estiloCampo, className)} />;
+}
+
+export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  // min-h-touch e altura de um clique, nao de um paragrafo: quem escreve
+  // observacao de lote precisa ver o que escreveu sem rolar o campo.
+  return <textarea {...props} className={cn(estiloCampo, "min-h-28 leading-relaxed", className)} />;
 }

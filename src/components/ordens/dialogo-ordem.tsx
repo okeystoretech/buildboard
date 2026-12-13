@@ -1,0 +1,368 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeftRight,
+  Building2,
+  CalendarDays,
+  Clock,
+  Gauge,
+  Layers,
+  RefreshCw,
+  X,
+} from "lucide-react";
+import { EditorConteudo } from "@/components/ordens/editor-conteudo";
+import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
+import { editarOrdem, lerHistorico } from "@/lib/acoes-ordens";
+import type { Conteudo } from "@/lib/conteudo";
+import { formatarMomento } from "@/lib/format";
+import {
+  DIFICULDADES,
+  atrasada,
+  corDaEtapa,
+  deInputEntrega,
+  descreverEvento,
+  diasNaEtapa,
+  dificuldadeDe,
+  ehEtapaFinal,
+  nomeDaEtapa,
+  paraInputEntrega,
+  type Dificuldade,
+  type EtapaOrdem,
+} from "@/lib/ordens";
+import type { EventoNaTela, ResumoOrdem } from "@/lib/ordens-db";
+import { cn } from "@/lib/utils";
+
+// Descricao e Historico lado a lado, como as abas da ficha. O historico nao
+// e um rodape do que se escreve: e a outra metade do que o card responde.
+const ABAS = [
+  { id: "descricao", nome: "Descrição" },
+  { id: "historico", nome: "Histórico" },
+] as const;
+
+type Aba = (typeof ABAS)[number]["id"];
+
+/**
+ * O card aberto: o lote de um lado, o que a casa precisa saber dele do outro.
+ *
+ * Duas colunas e a forma pedida: a esquerda e o conteudo que se escreve e se
+ * le — a descricao e tudo o que ja aconteceu —, e a direita e a ficha de
+ * propriedades do lote, cada uma com rotulo proprio. Num telefone a barra cai
+ * para baixo do conteudo, porque 20rem de propriedades ao lado de nada seria
+ * uma coluna espremida sobre a outra.
+ *
+ * O historico nao tem botao de apagar, e nao e esquecimento: log que se apaga
+ * nao responde pergunta nenhuma. A unica saida de um evento e o cascade da
+ * propria ordem.
+ */
+export function DialogoOrdem({
+  ordem: o,
+  etapas,
+  agora,
+  aoFechar,
+}: {
+  ordem: ResumoOrdem;
+  etapas: readonly EtapaOrdem[];
+  agora: Date;
+  aoFechar: () => void;
+}) {
+  const router = useRouter();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [dificuldade, setDificuldade] = useState<Dificuldade>(dificuldadeDe(o.dificuldade).id);
+  const [pecas, setPecas] = useState(String(o.pecas));
+  const [oficina, setOficina] = useState(o.oficina);
+  const [entrega, setEntrega] = useState(paraInputEntrega(o.entregaEm));
+  const [conteudo, setConteudo] = useState<Conteudo>(o.conteudo);
+  const [erros, setErros] = useState<string[]>([]);
+  const [ocupado, setOcupado] = useState(false);
+  // null enquanto nao chegou: historico vazio e "nunca aconteceu nada", que e
+  // outra coisa e nao existe (toda OP nasce com o evento "criou").
+  const [historico, setHistorico] = useState<EventoNaTela[] | null>(null);
+  const [aba, setAba] = useState<Aba>("descricao");
+
+  // Seta anda entre as abas, como na ficha: numa barra de abas o Tab entra e
+  // sai, e quem navega por teclado troca de aba com as setas.
+  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
+    const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (passo === 0) return;
+    e.preventDefault();
+    const i = ABAS.findIndex((a) => a.id === aba);
+    const proxima = ABAS[(i + passo + ABAS.length) % ABAS.length];
+    setAba(proxima.id);
+    document.getElementById(`aba-${proxima.id}-${o.numero}`)?.focus();
+  };
+
+  // Mesmo <dialog> nativo do resto do sistema: Esc, prisao de foco e inert do
+  // fundo vem do navegador. O card so monta este componente quando abre, entao
+  // os campos nascem do que esta gravado a cada abertura — fechar no Esc com o
+  // formulario sujo e reabrir mostraria a edicao abandonada como se fosse o
+  // que o banco tem.
+  useEffect(() => {
+    dialogo.current?.showModal();
+  }, []);
+
+  // O historico so e buscado quando o card abre, e nao junto do quadro: os
+  // eventos de todas as OPs cresceriam sem teto a cada movimentacao.
+  useEffect(() => {
+    let vivo = true;
+    void lerHistorico(o.numero).then((eventos) => {
+      if (vivo) setHistorico(eventos);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [o.numero]);
+
+  const salvar = async () => {
+    setOcupado(true);
+    const r = await editarOrdem(o.numero, {
+      dificuldade,
+      pecas: Number(pecas),
+      oficina,
+      conteudo,
+      entregaEm: deInputEntrega(entrega),
+    });
+    setOcupado(false);
+    if (!r.ok) {
+      setErros(r.erros);
+      return;
+    }
+    aoFechar();
+    router.refresh();
+  };
+
+  const etapa = corDaEtapa(etapas.find((e) => e.id === o.etapa)?.cor ?? "");
+  const dias = diasNaEtapa(o.entrouNaEtapaEm, agora);
+  const atrasou = atrasada(o.entregaEm, ehEtapaFinal(etapas, o.etapa), agora);
+  // Quem criou sai do proprio historico: e o evento "criou" que guarda a
+  // pessoa. Uma coluna "criadaPor" na OP seria a mesma informacao em dois
+  // lugares, livres para discordar.
+  const quemCriou = historico?.find((e) => e.tipo === "criou")?.quem ?? null;
+
+  return (
+    <dialog
+      ref={dialogo}
+      onClose={aoFechar}
+      aria-labelledby={`dialogo-${o.numero}`}
+      className="m-auto max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/40 open:flex"
+    >
+      <header className="flex items-start gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
+        <div className="flex flex-1 flex-col gap-gutter-xs">
+          <h2 id={`dialogo-${o.numero}`} className="font-headline text-headline-md text-balance">
+            {o.peca ?? "Ordem sem peça"}
+          </h2>
+          <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
+            {[
+              o.numero,
+              // Quem criou so aparece quando se sabe: a OP da carga de teste
+              // nasce sem pessoa por tras, e "Criada por  em 13/12" penduraria
+              // a frase no vazio.
+              quemCriou === null
+                ? `Criada em ${formatarMomento(o.criadaEm)}`
+                : `Criada por ${quemCriou} em ${formatarMomento(o.criadaEm)}`,
+              o.referencia,
+              o.grade.length === 0 ? null : `Grade ${o.grade.join("/")}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        <Button variant="icon" size="icon" onClick={aoFechar} aria-label={`Fechar ${o.numero}`}>
+          <X className="size-5" aria-hidden />
+        </Button>
+      </header>
+
+      <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1fr_21rem]">
+        <div className="flex min-h-0 flex-col overflow-hidden">
+          <div role="tablist" aria-label={`Conteúdo de ${o.numero}`} className="flex gap-gutter-md border-b border-outline-variant px-gutter-lg" onKeyDown={teclado}>
+            {ABAS.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                role="tab"
+                id={`aba-${a.id}-${o.numero}`}
+                aria-selected={aba === a.id}
+                aria-controls={`painel-${a.id}-${o.numero}`}
+                // Roving tabindex: o Tab entra na barra uma vez e as setas
+                // andam entre as abas. Duas paradas de Tab para duas abas
+                // fariam o teclado atravessar a barra em vez de entrar nela.
+                tabIndex={aba === a.id ? 0 : -1}
+                onClick={() => setAba(a.id)}
+                className={cn(
+                  "-mb-px border-b-2 py-gutter-sm font-body text-label-lg transition-colors duration-state-change",
+                  aba === a.id
+                    ? "border-primary text-primary"
+                    : "border-transparent text-on-surface-variant hover:text-on-surface",
+                )}
+              >
+                {a.nome}
+              </button>
+            ))}
+          </div>
+
+          {/* Sem folga em cima: a barra do editor gruda no topo daqui, e a folga
+              do container ficaria acima dela, com o texto passando por la. */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-gutter-lg pb-gutter-md">
+            {aba === "descricao" ? (
+              <div role="tabpanel" id={`painel-descricao-${o.numero}`} aria-labelledby={`aba-descricao-${o.numero}`}>
+                {/* Espaco livre, nao campo: texto formatado e imagem, com a
+                    barra de ferramentas em cima. O que ele devolve e o
+                    documento do editor, e quem decide o que pode estar la
+                    dentro e o servidor, em conteudo.ts. */}
+                <EditorConteudo inicial={o.conteudo} aoMudar={setConteudo} />
+              </div>
+            ) : (
+              <div
+                role="tabpanel"
+                id={`painel-historico-${o.numero}`}
+                aria-labelledby={`aba-historico-${o.numero}`}
+                className="flex flex-col gap-gutter-sm pt-gutter-md"
+              >
+                {historico === null ? (
+                  <p className="font-body text-body-sm text-on-surface-variant">Carregando o histórico…</p>
+                ) : (
+                  <ol className="flex flex-col gap-gutter-sm">
+                    {historico.map((e) => (
+                      <li key={e.id} className="flex flex-col gap-0.5">
+                        {/* line-clamp e so desenho: a descricao inteira esta
+                            gravada nos dois lados do evento, e e ela que
+                            responde "o que estava escrito antes". */}
+                        <p className="font-body text-body-md text-on-surface line-clamp-3">{descreverEvento(e)}</p>
+                        <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                          {formatarMomento(e.quando)}
+                          {e.quem === null ? " · pelo sistema" : ` · ${e.quem}`}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <aside
+          aria-label={`Propriedades de ${o.numero}`}
+          className="flex flex-col gap-gutter-sm overflow-y-auto bg-surface-container-low px-gutter-md py-gutter-md md:border-l md:border-outline-variant"
+        >
+          {/* Etapa e tempo sao fato gravado, nao campo: mover e o arraste ou o
+              botao "Mover", que reiniciam o relogio da coluna junto. */}
+          <Propriedade icone={ArrowLeftRight} rotulo="Etapa">
+            <span className={cn("inline-flex w-fit rounded-full px-2 py-0.5 font-body text-label-sm", etapa.pilula)}>
+              {nomeDaEtapa(etapas, o.etapa)}
+            </span>
+          </Propriedade>
+          <Propriedade icone={Clock} rotulo="Tempo na etapa">
+            <span className="font-body text-body-sm tabular-nums">
+              {dias === 0 ? "entrou hoje" : dias === 1 ? "1 dia" : `${dias} dias`}
+            </span>
+          </Propriedade>
+          <Propriedade icone={RefreshCw} rotulo="Última atualização">
+            <span className="font-body text-body-sm tabular-nums">{formatarMomento(o.atualizadaEm)}</span>
+          </Propriedade>
+
+          <hr className="border-outline-variant" />
+
+          <Propriedade icone={Gauge} rotulo="Dificuldade" campo>
+            {(id) => (
+              <Select id={id} value={dificuldade} onChange={(e) => setDificuldade(e.target.value as Dificuldade)}>
+                {DIFICULDADES.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nome}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Propriedade>
+          <Propriedade icone={Layers} rotulo="Peças" campo>
+            {(id) => (
+              <Input
+                id={id}
+                inputMode="numeric"
+                value={pecas}
+                onChange={(e) => setPecas(e.target.value.replace(/\D/g, ""))}
+              />
+            )}
+          </Propriedade>
+          <Propriedade icone={Building2} rotulo="Oficina" campo>
+            {(id) => (
+              <Input id={id} value={oficina} onChange={(e) => setOficina(e.target.value)} placeholder="Ex.: Mesa 01" />
+            )}
+          </Propriedade>
+          <Propriedade icone={CalendarDays} rotulo="Entrega" campo>
+            {(id) => (
+              <Input id={id} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} />
+            )}
+          </Propriedade>
+          {/* Atraso e texto, nao so cor: a pilula vermelha sozinha nao diz o
+              que esta vermelho para quem nao distingue a cor. */}
+          {atrasou ? (
+            <p className="rounded-md bg-error-container px-gutter-sm py-1 font-body text-label-sm text-on-error-container">
+              Entrega vencida.
+            </p>
+          ) : null}
+        </aside>
+      </div>
+
+      <footer className="flex flex-col gap-gutter-sm border-t border-outline-variant px-gutter-lg py-gutter-md">
+        {erros.length === 0 ? null : (
+          <p
+            role="alert"
+            className="rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
+          >
+            {erros.join(" ")}
+          </p>
+        )}
+        <div className="flex justify-end gap-gutter-sm">
+          <Button variant="secondary" onClick={aoFechar} disabled={ocupado}>
+            Cancelar
+          </Button>
+          <Button onClick={salvar} disabled={pecas === "" || ocupado} carregando={ocupado}>
+            Salvar
+          </Button>
+        </div>
+      </footer>
+    </dialog>
+  );
+}
+
+/**
+ * Uma linha da barra de propriedades: icone, rotulo e valor.
+ *
+ * Nao e o `Field` da casa, que poe o rotulo acima e serve formulario de
+ * coluna larga. Aqui o rotulo fica ao lado, numa coluna de 20rem, e metade
+ * das linhas nao e campo nenhum — e fato gravado, que nao se digita.
+ */
+function Propriedade({
+  icone: Icone,
+  rotulo,
+  campo,
+  children,
+}: {
+  icone: typeof Clock;
+  rotulo: string;
+  // Quando o valor e um campo, o rotulo precisa ser <label> preso a ele por
+  // id: rotulo solto ao lado de um <input> nao e lido como o nome dele.
+  campo?: boolean;
+  children: ReactNode | ((id: string) => ReactNode);
+}) {
+  const id = useId();
+  const Rotulo = campo ? "label" : "span";
+  return (
+    <div className="grid grid-cols-[7rem_1fr] items-center gap-gutter-sm">
+      <Rotulo
+        {...(campo ? { htmlFor: id } : {})}
+        className="flex items-center gap-gutter-xs font-body text-label-sm text-on-surface-variant"
+      >
+        <Icone className="size-[14px] shrink-0" aria-hidden />
+        {rotulo}
+      </Rotulo>
+      {/* min-w-0: em grade, a celula nasce com a largura minima do conteudo, e
+          um <input type="date"> e largo o bastante para estourar a barra
+          inteira para fora do dialogo. */}
+      <div className="flex min-w-0 flex-col">{typeof children === "function" ? children(id) : children}</div>
+    </div>
+  );
+}

@@ -8,6 +8,8 @@
 // `atrasado` nunca foi coluna e continua nao sendo: atraso e entrega vencida,
 // acontece em qualquer etapa, e como coluna esconderia onde o lote parou.
 import { z } from "zod";
+import { limparConteudo, type Conteudo } from "@/lib/conteudo";
+import { SEM_VALOR } from "@/lib/format";
 
 /** Uma coluna do quadro, como a tela a recebe. */
 export type EtapaOrdem = {
@@ -164,8 +166,65 @@ export const OrdemSchema = z.object({
   // tamanho do lote e a casa, nao este arquivo.
   pecas: z.number().int().min(1).max(100_000),
   oficina: z.string().trim().max(120),
-  descricao: z.string().trim().max(2000),
+  // Nao e validacao, e limpeza: o documento chega de fora e sai daqui
+  // reconstruido a partir da lista fechada de conteudo.ts. Recusar em vez de
+  // limpar faria quem colou de um e-mail perder o que escreveu por causa de
+  // um no que o editor nao conhece.
+  conteudo: z.unknown().transform((v): Conteudo => limparConteudo(v)),
   entregaEm: z.date().nullable(),
 });
 
 export type DadosOrdem = z.infer<typeof OrdemSchema>;
+
+/**
+ * O que o card deixa editar depois de criado.
+ *
+ * `etapa` fica de fora de proposito: coluna se muda arrastando ou pelo menu
+ * "Mover", e as duas gravam `entrouNaEtapaEm` e o evento juntos. Um select de
+ * etapa aqui seria um segundo caminho de mover, sem o relogio da coluna.
+ * `referencia` tambem: a peca e a identidade do lote, e troca-la depois faria
+ * o historico contar a vida de duas pecas diferentes.
+ */
+export const EdicaoOrdemSchema = OrdemSchema.omit({ referencia: true, etapa: true });
+
+export type DadosEdicaoOrdem = z.infer<typeof EdicaoOrdemSchema>;
+
+/**
+ * O dia da entrega, sem hora e sem fuso.
+ *
+ * A entrega da OP e um dia de calendario gravado a meia-noite UTC, e e lida de
+ * volta em UTC: "18/12" na fabrica nao muda com o relogio de quem abre a tela.
+ * Nao use `formatarData`/`paraInputData` daqui — elas trabalham em
+ * America/Sao_Paulo, que e a convencao da ficha, e sobre meia-noite UTC
+ * devolvem o dia anterior.
+ */
+const diaUTC = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+
+export function diaDaEntrega(d: Date | null): string {
+  return d === null ? "" : diaUTC.format(d);
+}
+
+/** O que o <input type="date"> mostra, na mesma convencao em que foi gravado. */
+export function paraInputEntrega(d: Date | null): string {
+  return d === null ? "" : d.toISOString().slice(0, 10);
+}
+
+export function deInputEntrega(valor: string): Date | null {
+  return valor === "" ? null : new Date(`${valor}T00:00:00Z`);
+}
+
+/**
+ * O evento em uma linha de portugues.
+ *
+ * O historico guarda rotulo e nao id — o do dia em que o fato aconteceu —,
+ * entao esta funcao so costura o que ja esta gravado. Renomear a coluna hoje
+ * nao reescreve o que ela se chamava ontem.
+ */
+export function descreverEvento(e: { tipo: string; campo: string; de: string; para: string }): string {
+  if (e.tipo === "criou") return e.para === "" ? "Ordem criada" : `Ordem criada em ${e.para}`;
+  if (e.tipo === "moveu") return `Movida de ${e.de} para ${e.para}`;
+  // editou, e qualquer tipo que venha a existir: campo, de onde, para onde.
+  const de = e.de === "" ? SEM_VALOR : e.de;
+  const para = e.para === "" ? SEM_VALOR : e.para;
+  return `${e.campo}: ${de} → ${para}`;
+}

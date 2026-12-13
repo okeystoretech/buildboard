@@ -2,17 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Clock, Layers, MoveRight } from "lucide-react";
+import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
+import { textoDoConteudo } from "@/lib/conteudo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { marcaPorNome } from "@/lib/marcas";
-import { atrasada, dificuldadeDe, diasNaEtapa, type EtapaOrdem } from "@/lib/ordens";
+import { atrasada, diaDaEntrega, dificuldadeDe, diasNaEtapa, type EtapaOrdem } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
-
-// Sem fuso e sem hora: a data da OP e um dia de calendario, e "12/12" lido na
-// fabrica nao muda com o relogio de quem abre a tela.
-const dia = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
 function tempoNaEtapa(dias: number): string {
   if (dias === 0) return "hoje";
@@ -34,12 +32,13 @@ export function CartaoOrdem({
   agora: Date;
   aoMover: (destino: string) => void;
 }) {
+  const [aberto, setAberto] = useState(false);
   const dificuldade = dificuldadeDe(o.dificuldade);
   const cor = marcaPorNome(o.marca);
   const atrasou = atrasada(o.entregaEm, ehFinal, agora);
 
   return (
-    <Card className="flex flex-col gap-gutter-xs p-gutter-sm">
+    <Card className="relative flex flex-col gap-gutter-xs p-gutter-sm">
       <div className="flex items-center gap-gutter-xs">
         <span className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
           {dificuldade.nome}
@@ -51,6 +50,8 @@ export function CartaoOrdem({
         {/* Arrastar e o caminho do mouse; este e o do teclado. Quadro que so
             anda no arraste exclui quem navega por Tab, e isso a casa nao
             corta. */}
+        {/* z-10 para ficar acima da sobreposicao que abre o card: sem isso o
+            clique em "Mover" cairia no diálogo do lote. */}
         <MoverOrdem ordem={o} etapas={etapas} aoMover={aoMover} />
       </div>
 
@@ -62,7 +63,17 @@ export function CartaoOrdem({
         {cor === null ? null : (
           <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor.faixa }} />
         )}
-        {o.peca ?? o.descricao.split("\n")[0] ?? "Sem peça"}
+        {/* O gatilho e um botao so, com a sobreposicao cobrindo o cartao
+            inteiro: clicar em qualquer canto abre, e mesmo assim nao ha botao
+            dentro de botao nem um segundo ponto de parada no Tab. */}
+        <button
+          type="button"
+          onClick={() => setAberto(true)}
+          aria-label={`${o.peca ?? "Ordem"} — abrir ${o.numero}`}
+          className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+        >
+          {o.peca ?? textoDoConteudo(o.conteudo).split("\n")[0] ?? "Sem peça"}
+        </button>
       </h3>
 
       {o.referencia === null && o.grade.length === 0 ? null : (
@@ -82,10 +93,21 @@ export function CartaoOrdem({
           // Atraso e texto, nao so cor vermelha: a pilula leva o rotulo.
           <span className="ml-auto inline-flex items-center gap-gutter-xs whitespace-nowrap tabular-nums">
             {atrasou ? <StatusPill etapa="atrasado" /> : null}
-            {dia.format(o.entregaEm)}
+            {diaDaEntrega(o.entregaEm)}
           </span>
         )}
       </p>
+
+      {/* Montado so quando abre: os campos nascem do que esta gravado, sem
+          efeito nenhum para devolve-los ao lugar depois de um Esc. */}
+      {aberto ? (
+        <DialogoOrdem
+          ordem={o}
+          etapas={etapas}
+          agora={agora}
+          aoFechar={() => setAberto(false)}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -113,7 +135,13 @@ function MoverOrdem({
 
   return (
     <>
-      <Button variant="icon" size="icon" className="size-7" onClick={() => setAberto(true)} aria-label={`Mover ${o.numero}`}>
+      <Button
+        variant="icon"
+        size="icon"
+        className="relative z-10 size-7"
+        onClick={() => setAberto(true)}
+        aria-label={`Mover ${o.numero}`}
+      >
         <MoveRight className="size-[16px]" aria-hidden />
       </Button>
 
