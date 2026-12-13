@@ -390,7 +390,8 @@ model Usuario {
   precisaTrocarSenha Boolean  @default(true)
   criadoEm           DateTime @default(now())
 
-  sessoes Sessao[]
+  sessoes      Sessao[]
+  eventosOrdem EventoOrdem[]
 }
 
 // A sessao aberta de alguem. Tabela e nao cookie assinado: assim ela se
@@ -433,6 +434,30 @@ model OrdemProducao {
   criadaEm        DateTime  @default(now())
   atualizadaEm    DateTime  @updatedAt
 
+  eventos EventoOrdem[]
+
   @@index([etapa])
   @@index([referencia])
+}
+
+// O historico da OP: so insere, nunca atualiza nem apaga. Log que se edita
+// nao e log, e e por ele que a casa descobre onde o lote parou e quem mexeu.
+// Sobrevive ao usuario (SetNull) e morre com a ordem: historico de ordem que
+// nao existe mais nao responde pergunta nenhuma.
+model EventoOrdem {
+  id        String        @id @default(uuid())
+  numero    String
+  ordem     OrdemProducao @relation(fields: [numero], references: [numero], onDelete: Cascade)
+  // Nulo e "o sistema": carga de teste e portao gravam sem pessoa por tras.
+  usuarioId String?
+  usuario   Usuario?      @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  quando    DateTime      @default(now())
+  // criou | moveu | editou
+  tipo      String
+  // O que mudou, e de onde para onde. Em "criou" os tres ficam vazios.
+  campo     String        @default("")
+  de        String        @default("")
+  para      String        @default("")
+
+  @@index([numero, quando])
 }

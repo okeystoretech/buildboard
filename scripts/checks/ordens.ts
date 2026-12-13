@@ -8,6 +8,7 @@ import {
   DIFICULDADES,
   ETAPAS_ORDEM,
   OrdemSchema,
+  PRIMEIRA_SEQUENCIA_OP,
   SEQUENCIA_MAXIMA_OP,
   atrasada,
   diasNaEtapa,
@@ -16,7 +17,7 @@ import {
   proximaSequencia,
   sequenciaDoNumero,
 } from "@/lib/ordens";
-import { criarOrdem } from "@/lib/ordens-db";
+import { criarOrdem, historicoDaOrdem, moverOrdem } from "@/lib/ordens-db";
 import { ler } from "../ler";
 
 const falhas: string[] = [];
@@ -38,14 +39,25 @@ if (!ehEtapa("em-corte") || ehEtapa("atrasado") || ehEtapa("")) falhas.push("ehE
 
 // 2. O numero. Mesma regra da referencia da ficha: a menor livre, para que OP
 // cancelada devolva o numero ao pool.
-if (formatarNumero(1) !== "OP-0001") falhas.push(`formatarNumero(1) = ${formatarNumero(1)}`);
+if (formatarNumero(2055) !== "OP-2055") falhas.push(`formatarNumero(2055) = ${formatarNumero(2055)}`);
 if (formatarNumero(53) !== "OP-0053") falhas.push("formatarNumero perdeu os zeros a esquerda");
-if (sequenciaDoNumero("OP-0053") !== 53) falhas.push("sequenciaDoNumero nao leu o numero de volta");
-if (proximaSequencia([]) !== 1) falhas.push("quadro vazio devia comecar em 1");
-if (proximaSequencia(["OP-0001", "OP-0003"]) !== 2) falhas.push("a proxima devia ser a menor livre (2)");
-if (proximaSequencia(["OP-0001", "OP-0002"]) !== 3) falhas.push("sem buraco, devia seguir em 3");
+if (sequenciaDoNumero("OP-2055") !== 2055) falhas.push("sequenciaDoNumero nao leu o numero de volta");
+// O caderno da casa parou na OP-2054, e o sistema continua de la: comecar em
+// 1 repetiria numero que ja existe no papel.
+const P = PRIMEIRA_SEQUENCIA_OP;
+if (P !== 2055) falhas.push(`a primeira OP do sistema e ${formatarNumero(P)}, e foi acordada a OP-2055`);
+if (proximaSequencia([]) !== P) falhas.push(`quadro vazio devia comecar em ${formatarNumero(P)}`);
+if (proximaSequencia([formatarNumero(P), formatarNumero(P + 2)]) !== P + 1) {
+  falhas.push("a proxima devia ser a menor livre, reaproveitando o buraco");
+}
+if (proximaSequencia([formatarNumero(P), formatarNumero(P + 1)]) !== P + 2) {
+  falhas.push("sem buraco, devia seguir no numero seguinte");
+}
+if (proximaSequencia([formatarNumero(1), formatarNumero(2)]) !== P) {
+  falhas.push("numero abaixo da primeira OP mexeu na conta: o pool do sistema comeca em 2055");
+}
 {
-  const cheio = Array.from({ length: SEQUENCIA_MAXIMA_OP }, (_, i) => formatarNumero(i + 1));
+  const cheio = Array.from({ length: SEQUENCIA_MAXIMA_OP - P + 1 }, (_, i) => formatarNumero(P + i));
   if (proximaSequencia(cheio) !== 0) falhas.push("pool cheio devia dar 0, para a criacao recusar em vez de repetir numero");
 }
 
@@ -105,6 +117,21 @@ if (/`[^`]*bg-\$\{/.test(quadro)) {
 if (!quadro.includes("ETAPAS[etapa].rotulo")) {
   falhas.push("a coluna perdeu o rotulo em texto: sobraria a cor sozinha carregando o significado");
 }
+// 7b. Arrastar e o caminho do mouse. Quadro que so anda no arraste exclui
+// quem navega por teclado, e o drag-and-drop do HTML nao tem equivalente de
+// teclado nenhum — o caminho alternativo e codigo nosso ou nao existe.
+const cartao = ler("src/components/ordens/cartao-ordem.tsx");
+if (quadro.includes("draggable") && !cartao.includes("aria-label={`Mover ")) {
+  falhas.push("o card arrasta e nao tem caminho por teclado: o quadro so anda com mouse");
+}
+
+// 7c. O historico nao se apaga, nem por quem administra: log que se edita nao
+// responde pergunta nenhuma. A unica saida e o cascade da ordem.
+for (const arquivo of ["src/lib/ordens-db.ts", "src/lib/acoes-ordens.ts"]) {
+  if (/eventoOrdem\.(delete|deleteMany|update|updateMany)/.test(ler(arquivo))) {
+    falhas.push(`${arquivo} apaga ou edita evento: o historico deixa de ser historico`);
+  }
+}
 
 // 8. Contra o banco: a OP que aponta para referencia que nao existe nao entra.
 // Card orfao no quadro e lote que a fabrica nao acha.
@@ -127,7 +154,44 @@ async function main() {
       const nascimento = Math.abs(gravada.entrouNaEtapaEm.getTime() - gravada.criadaEm.getTime());
       if (nascimento > 5000) falhas.push("a ordem nasceu com entrouNaEtapaEm longe da criacao");
     }
+    // Mover: etapa, data de entrada e evento mudam juntos. Gravados em
+    // passos separados, uma falha no meio deixaria o card numa coluna e o
+    // historico dizendo outra.
+    const antes = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+    const movida = await moverOrdem(criada.numero, "em-costura");
+    if (!movida.ok) falhas.push(`moverOrdem recusou destino valido: ${movida.erros.join("; ")}`);
+    const depois = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+    if (depois.etapa !== "em-costura") falhas.push(`mover nao trocou a etapa: ${depois.etapa}`);
+    if (depois.entrouNaEtapaEm.getTime() <= antes.entrouNaEtapaEm.getTime()) {
+      falhas.push("mover nao reiniciou entrouNaEtapaEm: o card diria que esta parado desde a etapa anterior");
+    }
+
+    const historico = await historicoDaOrdem(criada.numero);
+    if (historico.length !== 2) falhas.push(`o historico tem ${historico.length} evento(s), esperados 2 (criou + moveu)`);
+    const [ultimo] = historico;
+    if (ultimo?.tipo !== "moveu") falhas.push(`o evento mais novo e "${ultimo?.tipo}", esperado "moveu"`);
+    if (ultimo?.de !== "Modelagem" || ultimo?.para !== "Costura") {
+      falhas.push(`o evento nao guardou de->para: "${ultimo?.de}" -> "${ultimo?.para}"`);
+    }
+
+    // Soltar o card onde ele ja estava nao e movimentacao: gravar isso
+    // encheria o historico de linhas que nao contam nada.
+    await moverOrdem(criada.numero, "em-costura");
+    if ((await historicoDaOrdem(criada.numero)).length !== 2) {
+      falhas.push("mover para a mesma coluna gravou evento: o historico enche de linha vazia");
+    }
+
+    const inexistente = await moverOrdem(criada.numero, "enfesto");
+    if (inexistente.ok) falhas.push("moverOrdem aceitou etapa que nao existe no quadro");
+    const some = await moverOrdem("OP-9998", "em-corte");
+    if (some.ok) falhas.push("moverOrdem disse ok para ordem que nao existe");
+
     await prisma.ordemProducao.delete({ where: { numero: criada.numero } });
+    // O cascade e a unica saida do evento: historico de ordem que nao existe
+    // mais nao responde pergunta nenhuma.
+    if ((await prisma.eventoOrdem.count({ where: { numero: criada.numero } })) !== 0) {
+      falhas.push("apagar a ordem deixou o historico orfao no banco");
+    }
   }
 
   if (await prisma.ordemProducao.findFirst({ where: { oficina: "", pecas: 10, referencia: null } })) {
@@ -142,7 +206,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: ${ETAPAS_ORDEM.length} colunas vindas de ETAPAS e atrasado fora delas, numero OP de quatro digitos com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada — conferido contra o banco.`,
+    `ordens: ${ETAPAS_ORDEM.length} colunas vindas de ETAPAS e atrasado fora delas, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao e o historico nao se apaga — conferido contra o banco.`,
   );
   process.exit(0);
 }

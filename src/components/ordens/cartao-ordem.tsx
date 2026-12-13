@@ -1,10 +1,12 @@
 "use client";
 
-import { Clock, Layers } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Clock, Layers, MoveRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { marcaPorNome } from "@/lib/marcas";
-import { atrasada, dificuldadeDe, diasNaEtapa } from "@/lib/ordens";
+import { ETAPAS_ORDEM, atrasada, dificuldadeDe, diasNaEtapa, nomeDaEtapa, type EtapaOrdem } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +19,15 @@ function tempoNaEtapa(dias: number): string {
   return dias === 1 ? "1 dia" : `${dias} dias`;
 }
 
-export function CartaoOrdem({ ordem: o, agora }: { ordem: ResumoOrdem; agora: Date }) {
+export function CartaoOrdem({
+  ordem: o,
+  agora,
+  aoMover,
+}: {
+  ordem: ResumoOrdem;
+  agora: Date;
+  aoMover: (destino: EtapaOrdem) => void;
+}) {
   const dificuldade = dificuldadeDe(o.dificuldade);
   const cor = marcaPorNome(o.marca);
   const atrasou = atrasada(o.entregaEm, o.etapa, agora);
@@ -32,6 +42,10 @@ export function CartaoOrdem({ ordem: o, agora }: { ordem: ResumoOrdem; agora: Da
           <Clock className="size-[14px]" aria-hidden />
           {tempoNaEtapa(diasNaEtapa(o.entrouNaEtapaEm, agora))}
         </span>
+        {/* Arrastar e o caminho do mouse; este e o do teclado. Quadro que so
+            anda no arraste exclui quem navega por Tab, e isso a casa nao
+            corta. */}
+        <MoverOrdem ordem={o} aoMover={aoMover} />
       </div>
 
       <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
@@ -67,5 +81,57 @@ export function CartaoOrdem({ ordem: o, agora }: { ordem: ResumoOrdem; agora: Da
         )}
       </p>
     </Card>
+  );
+}
+
+function MoverOrdem({ ordem: o, aoMover }: { ordem: ResumoOrdem; aoMover: (destino: EtapaOrdem) => void }) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [aberto, setAberto] = useState(false);
+
+  // Mesmo <dialog> nativo do resto do sistema: Esc, prisao de foco e inert do
+  // fundo vem do navegador.
+  useEffect(() => {
+    const el = dialogo.current;
+    if (!el) return;
+    if (aberto && !el.open) el.showModal();
+    if (!aberto && el.open) el.close();
+  }, [aberto]);
+
+  return (
+    <>
+      <Button variant="icon" size="icon" className="size-7" onClick={() => setAberto(true)} aria-label={`Mover ${o.numero}`}>
+        <MoveRight className="size-[16px]" aria-hidden />
+      </Button>
+
+      <dialog
+        ref={dialogo}
+        onClose={() => setAberto(false)}
+        aria-label={`Mover ${o.numero}`}
+        className="m-auto w-full max-w-xs flex-col gap-gutter-md rounded-lg bg-surface-container-lowest p-gutter-lg text-on-surface backdrop:bg-inverse-surface/40 open:flex"
+      >
+        <h2 className="font-headline text-title-md">Mover {o.numero}</h2>
+        <ul className="flex flex-col gap-gutter-xs">
+          {ETAPAS_ORDEM.map((etapa) => (
+            <li key={etapa}>
+              <Button
+                variant="secondary"
+                className="w-full justify-start"
+                disabled={etapa === o.etapa}
+                onClick={() => {
+                  setAberto(false);
+                  aoMover(etapa);
+                }}
+              >
+                {nomeDaEtapa(etapa)}
+                {etapa === o.etapa ? " (onde está)" : ""}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <Button variant="secondary" onClick={() => setAberto(false)}>
+          Cancelar
+        </Button>
+      </dialog>
+    </>
   );
 }

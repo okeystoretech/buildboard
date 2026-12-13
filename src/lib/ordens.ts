@@ -42,6 +42,10 @@ export function dificuldadeDe(valor: string): (typeof DIFICULDADES)[number] {
   return DIFICULDADES.find((d) => d.id === valor) ?? DIFICULDADES[0];
 }
 
+// A casa ja numerou ate a OP-2054 no papel. O sistema continua de onde o
+// caderno parou: numero repetido entre o papel e a tela seria dois lotes com
+// a mesma identidade no chao de fabrica.
+export const PRIMEIRA_SEQUENCIA_OP = 2055;
 export const SEQUENCIA_MAXIMA_OP = 9999;
 
 /** "OP-0053": o prefixo da casa mais quatro digitos. */
@@ -54,12 +58,13 @@ export function sequenciaDoNumero(numero: string): number {
 }
 
 /**
- * A menor livre, nao o maximo mais um: OP cancelada devolve o numero ao pool
- * em vez de deixar um buraco permanente. Mesma regra da referencia da ficha.
+ * A menor livre a partir de PRIMEIRA_SEQUENCIA_OP, nao o maximo mais um: OP
+ * cancelada devolve o numero ao pool em vez de deixar um buraco permanente.
+ * Mesma regra da referencia da ficha.
  */
 export function proximaSequencia(usados: readonly string[]): number {
   const tomadas = new Set(usados.map(sequenciaDoNumero));
-  for (let n = 1; n <= SEQUENCIA_MAXIMA_OP; n += 1) if (!tomadas.has(n)) return n;
+  for (let n = PRIMEIRA_SEQUENCIA_OP; n <= SEQUENCIA_MAXIMA_OP; n += 1) if (!tomadas.has(n)) return n;
   return 0;
 }
 

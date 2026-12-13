@@ -1,16 +1,19 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { CartaoOrdem } from "@/components/ordens/cartao-ordem";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ETAPAS } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
+import { moverOrdem } from "@/lib/acoes-ordens";
 import { ETAPAS_ORDEM, type EtapaOrdem } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 
 // A busca da topbar vale aqui como vale nas pastas: numero da OP, peca,
-// oficina e referencia. Quem procura "OP-0012" ou "Aurora" nao quer abrir
+// oficina e referencia. Quem procura "OP-2055" ou "Aurora" nao quer abrir
 // cinco colunas no olho.
 function combina(o: ResumoOrdem, termo: string): boolean {
   const t = termo.trim().toLowerCase();
@@ -22,11 +25,31 @@ function combina(o: ResumoOrdem, termo: string): boolean {
 
 export function QuadroOrdens({ ordens, agora }: { ordens: readonly ResumoOrdem[]; agora: string }) {
   const { termo } = useBusca();
+  const router = useRouter();
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [sobre, setSobre] = useState<EtapaOrdem | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
   const encontradas = ordens.filter((o) => combina(o, termo));
   // Vem do servidor como texto para que a data seja a mesma nos dois lados e
   // o React nao reclame de hidratacao: "ha 3 dias" calculado no servidor e no
   // navegador em milissegundos diferentes dariam numeros diferentes.
   const momento = new Date(agora);
+
+  // Sem estado otimista de proposito: o card so anda depois que o servidor
+  // gravou. Mover na tela antes e ter que desfazer quando a acao recusa e
+  // pior do que esperar os milissegundos.
+  const mover = async (numero: string, destino: EtapaOrdem) => {
+    setArrastando(null);
+    setSobre(null);
+    const r = await moverOrdem(numero, destino);
+    if (!r.ok) {
+      setErro(r.erros.join(" "));
+      return;
+    }
+    setErro(null);
+    router.refresh();
+  };
 
   if (encontradas.length === 0 && termo.trim() !== "") {
     return (
@@ -40,12 +63,36 @@ export function QuadroOrdens({ ordens, agora }: { ordens: readonly ResumoOrdem[]
   }
 
   return (
-    // Rolagem horizontal: cinco colunas nao cabem num telefone, e espremer
-    // card ate caber e o que faz quadro virar lista ilegivel.
-    <div className="flex gap-gutter-md overflow-x-auto pb-gutter-sm">
-      {ETAPAS_ORDEM.map((etapa) => (
-        <Coluna key={etapa} etapa={etapa} ordens={encontradas.filter((o) => o.etapa === etapa)} agora={momento} />
-      ))}
+    <div className="flex flex-col gap-gutter-sm">
+      {erro === null ? null : (
+        <p
+          role="alert"
+          className="rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
+        >
+          {erro}
+        </p>
+      )}
+
+      {/* Rolagem horizontal: cinco colunas nao cabem num telefone, e espremer
+          card ate caber e o que faz quadro virar lista ilegivel. */}
+      <div className="flex gap-gutter-md overflow-x-auto pb-gutter-sm">
+        {ETAPAS_ORDEM.map((etapa) => (
+          <Coluna
+            key={etapa}
+            etapa={etapa}
+            ordens={encontradas.filter((o) => o.etapa === etapa)}
+            agora={momento}
+            alvo={sobre === etapa && arrastando !== null}
+            aoEntrar={() => setSobre(etapa)}
+            aoSair={() => setSobre((s) => (s === etapa ? null : s))}
+            aoSoltar={() => {
+              if (arrastando !== null) void mover(arrastando, etapa);
+            }}
+            aoArrastar={setArrastando}
+            aoMover={mover}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -54,21 +101,48 @@ function Coluna({
   etapa,
   ordens,
   agora,
+  alvo,
+  aoEntrar,
+  aoSair,
+  aoSoltar,
+  aoArrastar,
+  aoMover,
 }: {
   etapa: EtapaOrdem;
   ordens: readonly ResumoOrdem[];
   agora: Date;
+  alvo: boolean;
+  aoEntrar: () => void;
+  aoSair: () => void;
+  aoSoltar: () => void;
+  aoArrastar: (numero: string | null) => void;
+  aoMover: (numero: string, destino: EtapaOrdem) => void;
 }) {
   return (
     <section
       aria-label={`${ETAPAS[etapa].rotulo}, ${ordens.length} ordem(ns)`}
-      className="flex w-[18rem] shrink-0 flex-col gap-gutter-sm rounded-lg bg-surface-container-low p-gutter-sm"
+      // preventDefault no dragOver e o que torna a coluna um alvo valido: sem
+      // ele o navegador recusa o drop e o card volta sozinho.
+      onDragOver={(e) => {
+        e.preventDefault();
+        aoEntrar();
+      }}
+      onDragLeave={aoSair}
+      onDrop={(e) => {
+        e.preventDefault();
+        aoSoltar();
+      }}
+      className={cn(
+        "flex w-[18rem] shrink-0 flex-col gap-gutter-sm rounded-lg bg-surface-container-low p-gutter-sm",
+        "transition-colors duration-state-change",
+        alvo && "outline-2 -outline-offset-2 outline-dashed outline-primary",
+      )}
     >
       <h2 className="flex items-center gap-gutter-sm px-gutter-xs font-headline text-title-md text-on-surface">
         {/* A cor da etapa no cabecalho, como a faixa da marca nas pastas. O
-            rotulo em texto vem junto: cor nunca carrega o significado sozinha. */}
-        {/* ETAPAS[etapa].ponto e nao `bg-${etapa}`: classe montada em tempo
-            de execucao o Tailwind nao ve, e a cor sairia sem existir. */}
+            rotulo em texto vem junto: cor nunca carrega o significado sozinha.
+            ETAPAS[etapa].ponto e nao a classe montada na hora: classe que o
+            Tailwind nao ve escrita compila e sai sem cor. */}
         <span aria-hidden className={cn("h-5 w-1.5 shrink-0 rounded-full", ETAPAS[etapa].ponto)} />
         {ETAPAS[etapa].rotulo}
         <span className="ml-auto font-body text-label-lg text-on-surface-variant tabular-nums">{ordens.length}</span>
@@ -81,8 +155,20 @@ function Coluna({
       ) : (
         <ul className="flex flex-col gap-gutter-sm">
           {ordens.map((o) => (
-            <li key={o.numero}>
-              <CartaoOrdem ordem={o} agora={agora} />
+            <li
+              key={o.numero}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move";
+                // O numero vai no dataTransfer alem do estado: sem isso o
+                // Firefox nao inicia o arraste.
+                e.dataTransfer.setData("text/plain", o.numero);
+                aoArrastar(o.numero);
+              }}
+              onDragEnd={() => aoArrastar(null)}
+              className="cursor-grab active:cursor-grabbing"
+            >
+              <CartaoOrdem ordem={o} agora={agora} aoMover={(destino) => aoMover(o.numero, destino)} />
             </li>
           ))}
         </ul>
