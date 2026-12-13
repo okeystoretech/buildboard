@@ -13,8 +13,10 @@ import {
   camposDaTabela,
   formatarValor,
   LIMITE_TEXTO,
-  SUGESTOES_OPERACAO,
-  sugerirOperacoes,
+  acharLinha,
+  SUGESTOES,
+  sugerir,
+  type LinhaCatalogo,
   VISTAS_CATALOGO,
   validarLinha,
   vistaPorId,
@@ -82,20 +84,43 @@ for (const folha of readdirSync("src/components/ficha").filter((f) => f.startsWi
   if (/GavetaCatalogo|TabelaCatalogo|catalogo-db/.test(fonte)) {
     falhas.push(`${folha} puxa o catalogo: ele entraria na impressao da ficha`);
   }
-  // A excecao e a sugestao de operacao: a Ficha Operacional le o catalogo para
-  // sugerir enquanto se digita, e o que a sugestao escreve e campo da ficha,
-  // nao linha do catalogo. Vale so por <datalist>, que o navegador nao desenha
-  // e a impressora nao ve — uma lista visivel voltaria a ser catalogo na folha.
+  // A excecao e a sugestao enquanto se digita: a Ficha Operacional sugere a
+  // operacao e a Ficha Tecnica o aviamento, e o que a sugestao escreve e campo
+  // da ficha, nao linha do catalogo. Vale so por <datalist>, que o navegador
+  // nao desenha e a impressora nao ve — uma lista visivel voltaria a ser
+  // catalogo na folha.
+  const SUGEREM = ["folha-operacional.tsx", "folha-tecnica.tsx"];
   if (/acoes-catalogo/.test(fonte)) {
-    if (folha !== "folha-operacional.tsx") {
-      falhas.push(`${folha} le o catalogo: so a Ficha Operacional sugere operacao`);
-    } else if (!/<datalist id=/.test(fonte)) {
-      falhas.push("folha-operacional.tsx le o catalogo fora de um <datalist>: a sugestao viraria conteudo da folha");
+    if (!SUGEREM.includes(folha)) {
+      falhas.push(`${folha} le o catalogo: so ${SUGEREM.join(" e ")} sugerem`);
+    } else if (!dentroDeDatalist(fonte)) {
+      falhas.push(`${folha} le o catalogo fora de um <datalist>: a sugestao viraria conteudo da folha`);
     } else if (/salvarLinhaCatalogo|apagarLinhaCatalogo/.test(fonte)) {
-      falhas.push("folha-operacional.tsx grava no catalogo: a folha consulta, quem edita e a gaveta");
+      falhas.push(`${folha} grava no catalogo: a folha consulta, quem edita e a gaveta`);
     }
   }
 }
+/**
+ * Toda chamada de `sugerir` da folha esta dentro de um <datalist>?
+ *
+ * Exigir so que exista um <datalist> no arquivo nao basta: a Ficha Tecnica tem
+ * dois, e uma terceira sugestao solta no meio da folha passaria escondida
+ * atras deles. O que nao pode e linha de catalogo desenhada na folha — e e
+ * `sugerir` que desenha. `acharLinha` fica de fora de proposito: ela nao
+ * desenha nada, so copia o valor escolhido para o campo da ficha.
+ */
+function dentroDeDatalist(fonte: string): boolean {
+  const faixas = [...fonte.matchAll(/<datalist[\s\S]*?<\/datalist>/g)].map(
+    (m) => [m.index, m.index + m[0].length] as const,
+  );
+  for (const m of fonte.matchAll(/\bsugerir\(/g)) {
+    const linha = fonte.slice(fonte.lastIndexOf("\n", m.index) + 1, fonte.indexOf("\n", m.index));
+    if (linha.includes("@/lib/catalogo")) continue;
+    if (!faixas.some(([a, b]) => m.index > a && m.index < b)) return false;
+  }
+  return true;
+}
+
 const gaveta = ler("src/components/ficha/gaveta-catalogo.tsx");
 if (!/<dialog[\s\S]{0,400}nao-imprime/.test(gaveta)) {
   falhas.push("a gaveta do catalogo nao e marcada nao-imprime: o catalogo sairia no papel da ficha");
@@ -221,13 +246,35 @@ const catalogoFalso = [
   { id: "5", valores: { operacao: "FECHAR OMBRO", maquina: "RETA", informacao: "outra sequencia" } },
   { id: "6", valores: { operacao: "PREGAR ZÍPER", maquina: "RETA", informacao: "" } },
 ];
-const nomes = (termo: string) => sugerirOperacoes(catalogoFalso, termo).map((l) => l.valores.operacao);
-if (SUGESTOES_OPERACAO !== 3) falhas.push(`SUGESTOES_OPERACAO e ${SUGESTOES_OPERACAO}: o pedido eram 3`);
+const nomes = (termo: string) => sugerir(catalogoFalso, termo, "operacao").map((l) => l.valores.operacao);
+if (SUGESTOES !== 3) falhas.push(`SUGESTOES e ${SUGESTOES}: o pedido eram 3`);
 if (nomes("fechar").length !== 3) falhas.push(`"fechar" devia dar 3 sugestoes, deu ${nomes("fechar").length}`);
 if (nomes("").length !== 0) falhas.push("campo vazio nao devia sugerir nada");
 if (nomes("ziper")[0] !== "PREGAR ZÍPER") falhas.push(`busca sem acento falhou: ${JSON.stringify(nomes("ziper"))}`);
 if (nomes("fechar o").length !== 1) falhas.push(`"FECHAR OMBRO" repetido devia entrar uma vez: ${JSON.stringify(nomes("fechar o"))}`);
 if (nomes("nao existe").length !== 0) falhas.push("termo sem par nao devia sugerir nada");
+
+// A Ficha Tecnica procura o aviamento pelos dois lados: pelo nome, e pelo
+// codigo do fornecedor, que e o que esta escrito na etiqueta na mao de quem
+// digita. Um achando o outro e o que preenche a linha.
+const avFalsos: LinhaCatalogo[] = [
+  { id: "a", valores: { nome: "ZÍPER COMUM", codigo: "574", fornecedor: "RIRI" } },
+  { id: "b", valores: { nome: "Zíper Invisível", codigo: "575", fornecedor: "RIRI" } },
+  { id: "c", valores: { nome: "ETIQUETA", codigo: "1140", fornecedor: "X" } },
+];
+const porCodigo = sugerir(avFalsos, "57", "codigo").map((l) => l.valores.codigo);
+if (porCodigo.join(",") !== "574,575") falhas.push(`sugestao por codigo: ${JSON.stringify(porCodigo)}`);
+const porNome = sugerir(avFalsos, "ziper", "nome").map((l) => l.valores.codigo);
+if (porNome.join(",") !== "574,575") falhas.push(`sugestao por nome sem acento: ${JSON.stringify(porNome)}`);
+if (acharLinha(avFalsos, "574", "codigo")?.valores.nome !== "ZÍPER COMUM") {
+  falhas.push("o codigo nao achou o nome do aviamento");
+}
+if (acharLinha(avFalsos, "zíper comum", "nome")?.valores.codigo !== "574") {
+  falhas.push("o nome nao achou o codigo do aviamento");
+}
+if (acharLinha(avFalsos, "nao existe", "nome") !== undefined) {
+  falhas.push("valor fora do catalogo devia ficar como texto livre");
+}
 
 async function main() {
   // Uma rodada que morreu no meio deixa linha marcada no catalogo de verdade:

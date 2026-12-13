@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowUpRight, ImagePlus, StickyNote, Trash2 } from "lucide-react";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -12,6 +12,8 @@ import {
   TAMANHOS_MARCACAO,
   marcacaoDegenerada,
   marcacaoEm,
+  molduraDoDesenho,
+  PROPORCAO_CAIXA,
   saidaDaSeta,
   moverMarcacao,
   type CorMarcacao,
@@ -36,6 +38,31 @@ const NOME_TAMANHO: Record<TamanhoMarcacao, string> = { p: "P", m: "M", g: "G" }
 // branco e escura, senao desaparece em croqui de fundo claro.
 const halo = (cor: CorMarcacao) => (cor === "branco" ? "#111111" : "#FFFFFF");
 
+// A proporcao da imagem anexada, lida do arquivo em si. E dela que sai a
+// moldura que abraca o desenho dentro da caixa; enquanto a imagem nao chegou,
+// vale a da caixa, que e a moldura do tamanho inteiro — o mesmo que havia
+// antes desta medida existir.
+function useProporcaoCroqui(url: string | null): number {
+  const [medida, setMedida] = useState<{ url: string; proporcao: number } | null>(null);
+  useEffect(() => {
+    if (url === null) return;
+    const img = new Image();
+    let vivo = true;
+    img.onload = () => {
+      if (vivo && img.naturalHeight > 0) setMedida({ url, proporcao: img.naturalWidth / img.naturalHeight });
+    };
+    img.src = url;
+    return () => {
+      vivo = false;
+    };
+  }, [url]);
+  // A url fica guardada junto da medida: medida de outra imagem simplesmente
+  // nao serve, e e o que dispensa zerar o estado ao trocar de croqui — sem
+  // isso a moldura ficaria no formato da imagem anterior ate a nova carregar,
+  // e a marcacao junto.
+  return medida !== null && medida.url === url ? medida.proporcao : PROPORCAO_CAIXA;
+}
+
 export function Croqui({
   croqui,
   marcacoes = [],
@@ -54,10 +81,12 @@ export function Croqui({
   aoMudarMarcacoes?: (m: Marcacao[]) => void;
   rotulo?: string;
   // Camada propria por cima da imagem, dentro do mesmo <svg>: assim ela herda
-  // a caixa e as coordenadas em %, e cai no mesmo ponto na tela e no papel.
+  // a moldura do desenho e as coordenadas em %, e cai no mesmo ponto na tela e
+  // no papel. Recebe a proporcao porque o circulo numerado do Descritivo tira
+  // dela a altura: sem isso ele vira elipse em croqui que nao seja o da caixa.
   // E como as chamadas do Descritivo moram aqui sem este componente precisar
   // saber o que e uma parte do molde.
-  chamadas?: ReactNode;
+  chamadas?: (proporcao: number) => ReactNode;
   // Clique sobre a imagem quando nao ha ferramenta de marcacao armada, em %
   // da caixa. E o que coloca o circulo e a ponta da seta la.
   aoClicarNaImagem?: (ponto: { x: number; y: number }) => void;
@@ -246,10 +275,12 @@ export function Croqui({
 
   const sel = selecionada === null ? undefined : marcacoes[selecionada];
   const desenhando = ferramenta !== null;
+  const proporcao = useProporcaoCroqui(croqui?.url ?? null);
+  const moldura = molduraDoDesenho(proporcao);
   const escolhida = selecionada === null ? undefined : marcacoes[selecionada];
   const selecionadaEhQuadradoSemSeta = escolhida?.tipo === "quadrado" && escolhida.seta === null && alvo === "forma";
 
-  // Canto inferior esquerdo da forma escolhida, em % da caixa: e dali que o
+  // Canto inferior esquerdo da forma escolhida, em % da moldura: e dali que o
   // painel de formato desce. min/max porque o quadrado pode ter sido
   // arrastado para tras, e a seta nao tem "canto".
   const ancora =
@@ -364,18 +395,34 @@ export function Croqui({
             sobrevoando && "outline-2 -outline-offset-2 outline-dashed outline-primary",
           )}
         >
-          {croqui ? (
-            // object-contain: o croqui aparece inteiro dentro do quadro, sem
-            // corte e sem esticar a secao para caber. Quem manda no tamanho e
-            // o quadro, para a ficha inteira continuar cabendo numa folha.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={croqui.url} alt={croqui.alt} className="w-full h-full object-contain" />
-          ) : (
+          {croqui !== null ? null : (
+            // nao-imprime: no papel "Arraste uma imagem para ca" se le como
+            // conteudo da ficha. Quadro sem imagem sai vazio, que e a verdade
+            // — a mesma regra do placeholder dos campos.
             <EmptyState
-              className="self-center"
+              className="nao-imprime self-center"
               titulo="Nada anexado"
               descricao="Arraste uma imagem para cá, clique nesta área e cole (Ctrl+V) ou use “Escolher imagem”. A imagem fica neste navegador junto com o rascunho."
             />
+          )}
+
+          {/* A moldura do desenho: a caixa acima reserva o espaco na folha e
+              esta encolhe dentro dela ate a proporcao da imagem. E ela, e nao a
+              caixa, que e a unidade das coordenadas em % — por isso a imagem e
+              a camada de marcacao moram aqui dentro, e nao ao lado. */}
+          <div
+            className="croqui-desenho"
+            style={{ width: `${moldura.largura}%`, height: `${moldura.altura}%` }}
+          >
+          {croqui === null ? null : (
+            // object-contain: o croqui aparece inteiro dentro do quadro, sem
+            // corte e sem esticar a secao para caber. Quem manda no tamanho e
+            // o quadro, para a ficha inteira continuar cabendo numa folha. Com
+            // a moldura ja na proporcao da imagem ele nao tem mais o que
+            // encaixar, e continua aqui pelo instante antes de a medida chegar
+            // e pelo caso de o arquivo nao abrir.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={croqui.url} alt={croqui.alt} className="w-full h-full object-contain" />
           )}
 
           {croqui === null && marcacoes.length === 0 && chamadas === undefined ? null : (
@@ -560,9 +607,10 @@ export function Croqui({
                   className="pointer-events-auto touch-none cursor-crosshair"
                 />
               ) : null}
-              {chamadas}
+              {chamadas?.(proporcao)}
             </svg>
           )}
+          </div>
         </div>
       {!editando || sel === undefined || selecionada === null || ancora === null ? null : (
           // Logo abaixo da forma escolhida, nao no rodape do componente:
@@ -570,7 +618,13 @@ export function Croqui({
           // editando, e a cor escolhida so aparecia depois de rolar.
           // left preso em 55%: a partir dai o painel sairia pela direita.
           <div
-            style={{ left: `${Math.min(ancora.x, 55)}%`, top: `calc(${ancora.y}% + 0.5rem)` }}
+            style={{
+              // A ancora vem em % da moldura, e o painel pende do involucro,
+              // que tem a largura da caixa. Sem converter, moldura estreita
+              // deixa o painel deslocado da forma que se esta editando.
+              left: `${Math.min((100 - moldura.largura) / 2 + (ancora.x * moldura.largura) / 100, 55)}%`,
+              top: `calc(${(100 - moldura.altura) / 2 + (ancora.y * moldura.altura) / 100}% + 0.5rem)`,
+            }}
             className="nao-imprime absolute z-10 flex flex-wrap items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface-container px-gutter-sm py-gutter-sm"
           >
             <span className="font-body text-label-lg text-on-surface">
@@ -580,7 +634,7 @@ export function Croqui({
             <Input
               value={sel.texto}
               aria-label="Texto dentro da marcação"
-              placeholder="Texto da marcação"
+              placeholder="Ex.: pence"
               maxLength={60}
               className="w-44"
               onChange={(e) => trocar(selecionada, { ...sel, texto: e.target.value })}

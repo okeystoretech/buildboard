@@ -1017,6 +1017,25 @@ export const MARCACAO_PADRAO = {
   seta: null,
 } as const;
 
+// A caixa do croqui reserva um retangulo fixo na folha (.croqui-caixa, no
+// globals.css) e a moldura do desenho encolhe dentro dele ate ficar na
+// proporcao da imagem. O portao impressao confere que este numero e o mesmo do
+// CSS: a marcacao e gravada em % da moldura, e as duas medidas discordando
+// poriam a anotacao fora do lugar no papel.
+export const PROPORCAO_CAIXA = 209 / 135;
+
+// O encaixe que o object-contain da imagem ja fazia, agora em numero, para a
+// borda e a camada de marcacao acompanharem o desenho em vez da caixa: quanto
+// da caixa a moldura ocupa, em %. Croqui quase quadrado encolhe na largura,
+// croqui deitado na altura, e nenhum dos dois passa de 100% — crescer alem da
+// caixa esticaria a secao e empurraria a Base para a segunda folha.
+export function molduraDoDesenho(proporcao: number): { largura: number; altura: number } {
+  if (!Number.isFinite(proporcao) || proporcao <= 0) return { largura: 100, altura: 100 };
+  return proporcao < PROPORCAO_CAIXA
+    ? { largura: (proporcao / PROPORCAO_CAIXA) * 100, altura: 100 }
+    : { largura: 100, altura: (PROPORCAO_CAIXA / proporcao) * 100 };
+}
+
 // Nasce sem tamanho no ponto onde a pessoa comecou a arrastar: quem escolhe
 // onde e quao grande e ela, nao o sistema.
 export function marcacaoEm(

@@ -3,7 +3,7 @@
 // ter: o desenho do sistema, cor de verdade no papel e uma pagina so.
 import { readdirSync } from "node:fs";
 import { ler } from "../ler";
-import { AVIAMENTOS_POR_FOLHA, TECIDOS_POR_FOLHA } from "@/lib/ficha";
+import { AVIAMENTOS_POR_FOLHA, molduraDoDesenho, PROPORCAO_CAIXA, TECIDOS_POR_FOLHA } from "@/lib/ficha";
 
 const css = ler("src/app/globals.css");
 const falhas: string[] = [];
@@ -51,6 +51,95 @@ if (!/<img[^>]*className="w-full h-full object-contain"/.test(croquiTsx)) {
 // quadro corta o que passa. A linha precisa de altura propria.
 if (!/croqui-caixa[^"]*grid-rows-\[minmax\(0,1fr\)\]/.test(croquiTsx)) {
   falhas.push("quadro do croqui sem grid-rows-[minmax(0,1fr)]: a linha passa a medir a imagem e o croqui sai cortado");
+}
+
+// Sao duas caixas de proposito. A de fora (.croqui-caixa) reserva o espaco na
+// folha e nao muda de tamanho; a de dentro (.croqui-desenho) abraca o desenho,
+// na proporcao da imagem anexada. Se a imagem ditasse a altura, croqui em pe
+// esticaria a secao e empurraria a Base para a segunda folha — que e o que o
+// aspect-ratio da caixa existe para impedir. A moldura so encolhe dentro do que
+// ja foi reservado, entao o formato do croqui nunca muda o tamanho da folha.
+const molduraCss = css.match(/\.croqui-desenho \{\n([\s\S]*?)\n\}/);
+if (molduraCss === null) {
+  falhas.push("globals.css sem a regra .croqui-desenho: o croqui volta a flutuar na caixa, com faixa branca dos lados, e a marcacao cai ao lado do desenho");
+} else {
+  for (const [prop, porque] of [
+    ["position: absolute", "em fluxo, a moldura passa a medir a linha do grid e a caixa perde o controle da altura"],
+    ["inset: 0", "sem os quatro lados, margin: auto nao tem contra o que centrar"],
+    ["margin: auto", "a moldura encostaria num canto em vez de ficar onde o object-contain punha a imagem"],
+  ] as const) {
+    if (!molduraCss[1].includes(prop)) falhas.push(`.croqui-desenho sem ${prop}: ${porque}`);
+  }
+  // Medida absoluta aqui e o caminho de volta para a folha esticada: a moldura
+  // existe em % da caixa justamente para nao ter tamanho proprio.
+  for (const [, prop, valor] of molduraCss[1].matchAll(/\s*([a-z-]+): ([^;]*\d(?:cm|mm|in|pt|px)[^;]*);/g)) {
+    falhas.push(`.croqui-desenho com ${prop}: ${valor} — a moldura mede em % da caixa, sem tamanho proprio`);
+  }
+}
+
+// A proporcao da caixa esta escrita duas vezes, no CSS e no TS, e tem de ser a
+// mesma: a marcacao e gravada em % da moldura, e as duas discordando poriam a
+// anotacao fora do lugar no papel.
+if (proporcao !== null) {
+  const doCss = Number(proporcao[1]) / Number(proporcao[2]);
+  if (Math.abs(doCss - PROPORCAO_CAIXA) > 1e-9) {
+    falhas.push(`PROPORCAO_CAIXA e ${PROPORCAO_CAIXA} e o CSS diz ${doCss}: a marcacao sai do lugar ao imprimir`);
+  }
+}
+
+// O encaixe da moldura e o mesmo do object-contain: ela encolhe num dos lados e
+// nunca passa de 100% da caixa. Passar de 100% e exatamente o que esticaria a
+// folha, entao vale a pena medir, e nao so ler.
+for (const p of [0.5, 1, 1.108, PROPORCAO_CAIXA, 2, 3.5, 0, -1, Number.NaN]) {
+  const m = molduraDoDesenho(p);
+  if (m.largura > 100 + 1e-9 || m.altura > 100 + 1e-9 || m.largura <= 0 || m.altura <= 0) {
+    falhas.push(`molduraDoDesenho(${p}) da ${m.largura}x${m.altura}%: a moldura tem de caber na caixa`);
+  }
+  // Fora dos casos degenerados, um dos lados encosta na caixa e o outro guarda
+  // a proporcao da imagem: moldura menor nos dois lados seria desenho menor que
+  // o necessario, e em nenhum dos dois seria a caixa de novo.
+  if (Number.isFinite(p) && p > 0) {
+    const encosta = Math.abs(m.largura - 100) < 1e-9 || Math.abs(m.altura - 100) < 1e-9;
+    if (!encosta) falhas.push(`molduraDoDesenho(${p}) nao encosta em nenhum lado da caixa: o desenho sai menor do que cabia`);
+    if (Math.abs(m.largura / m.altura - p / PROPORCAO_CAIXA) > 1e-9) {
+      falhas.push(`molduraDoDesenho(${p}) nao guarda a proporcao da imagem: a faixa branca volta`);
+    }
+  }
+}
+
+// A imagem e a camada de marcacao moram dentro da moldura, nao da caixa: e o
+// que faz a coordenada em % cair sobre o desenho e nao sobre o vazio ao lado.
+const moldurraNoTsx = croquiTsx.indexOf('className="croqui-desenho"');
+if (moldurraNoTsx < 0) {
+  falhas.push("croqui.tsx nao usa .croqui-desenho: a imagem volta a flutuar na caixa e a marcacao sai do desenho");
+} else if (croquiTsx.indexOf("<img", moldurraNoTsx) < 0 || croquiTsx.indexOf("<svg", moldurraNoTsx) < 0) {
+  falhas.push("imagem ou camada de marcacao fora da moldura: a coordenada em % volta a ser da caixa");
+}
+
+// Croqui de largura inteira: so quando nao ha Combinacao, e so com teto de
+// altura. Dobrar a largura dobraria a altura pelo aspect-ratio (~90mm numa
+// folha que tinha ~24mm de folga), e manter o quadro vazio da Combinacao
+// impresso somaria a altura dele por cima. Qualquer um dos dois empurra a Base
+// para a folha 2 — que e exatamente o que o pedido de uma folha so proibe.
+const teto = css.match(/\.ficha \.croqui-largo \.croqui-caixa \{\s*\n\s*max-height: (\d+)mm;/);
+if (teto === null) {
+  falhas.push("globals.css sem teto de altura para .croqui-largo: o croqui de largura inteira estoura a folha");
+} else if (Number(teto[1]) > 70) {
+  falhas.push(`croqui-largo com teto de ${teto[1]}mm: acima dos 70mm que a folga medida da folha aguenta`);
+}
+if (!/f\.combinacao === null && "croqui-largo/.test(ler("src/components/ficha/folha-tecnica.tsx"))) {
+  falhas.push("a folha tecnica alarga o croqui sem olhar a Combinacao: os dois na mesma linha nao cabem");
+}
+if (!/f\.combinacao === null && "nao-imprime"/.test(ler("src/components/ficha/folha-tecnica.tsx"))) {
+  falhas.push("Combinacao vazia continua saindo no papel: quadro vazio nao e dado e rouba a altura do croqui");
+}
+
+// O circulo numerado do Descritivo mede em % da moldura e tira a altura da
+// proporcao dela. Fixa no arquivo, ele vira elipse em todo croqui que nao for
+// o da caixa — que agora e a maioria.
+const descritivoTsx = ler("src/components/ficha/folha-descritivo.tsx");
+if (/const PROPORCAO = \d/.test(descritivoTsx)) {
+  falhas.push("folha-descritivo.tsx com proporcao fixa: o circulo da chamada vira elipse na moldura do desenho");
 }
 
 // No papel o quadro nao tem medida propria: ocupa o que sobra da pagina e a
@@ -163,12 +252,13 @@ if (!/nao-imprime[^"]*"\s*>\s*\n\s*Nenhuma imagem auxiliar/.test(imagensTsx)) {
   falhas.push("aviso de folha de imagens vazia sem nao-imprime: o papel sai mandando clicar num botao");
 }
 
-// Impressora nao desenha o estado de um controle: a caixa de marcar sai
-// vazia no papel nos dois casos. Sem o X ao lado dela, a folha chega na
-// faccao com os sete calcadores listados e nenhum escolhido.
+// Impressora nao desenha o estado de um controle: a caixa de marcar sai vazia
+// no papel. Antes o X ao lado dela resolvia, porque a folha trazia os sete
+// nomes; agora ela traz so os marcados, e e a ausencia do nome que diz que o
+// calcador nao foi pedido. O que nao pode e a caixa sair impressa.
 const tecnicaTsx = ler("src/components/ficha/folha-tecnica.tsx");
-if (!/nao-imprime[^"]*"\s*\/?>/.test(tecnicaTsx) || !/print:inline[\s\S]{0,120}marcado \? "X"/.test(tecnicaTsx)) {
-  falhas.push("lista de calcador/gabarito sem o X de impressao: no papel nenhum dos nomes aparece marcado");
+if (!/type="checkbox"[\s\S]{0,200}className="nao-imprime/.test(tecnicaTsx)) {
+  falhas.push("caixa de marcar sem nao-imprime: ela sai vazia no papel ao lado de todo nome");
 }
 
 // A folha tecnica tem oito blocos e cabe em 19,0cm dos 19,8cm da pagina, mas
@@ -182,6 +272,31 @@ for (const [padrao, erro] of [
   [/<ul className=\{cn\("grid grid-cols-1[^"]*print:grid-cols-2/, "lista de calcador/gabarito numa coluna no papel: 5,0cm onde caberiam 3,2cm"],
 ] as const) {
   if (!padrao.test(tecnicaTsx)) falhas.push(erro);
+}
+
+// A dica do quadro vazio e ajuda de tela. No papel ela vira dado: "Arraste uma
+// imagem para ca" impresso dentro do quadro da Combinacao le-se como conteudo
+// da ficha, e e a mesma razao pela qual o placeholder dos campos some no
+// @media print.
+if (!/<EmptyState\s+className="nao-imprime/.test(croquiTsx)) {
+  falhas.push("a dica de quadro vazio sai no papel: a faccao leria \"Arraste uma imagem para ca\" como conteudo da ficha");
+}
+
+// Calcador e gabarito: na tela a lista inteira, que e onde se escolhe; no
+// papel so o marcado. A folha serve para separar equipamento, e os quatorze
+// nomes com dois marcados fazem a faccao procurar o que importa no meio do
+// que nao foi pedido.
+const tecnicaMarcavel = tecnicaTsx.match(/<li\n?\s*key=\{nome\}([\s\S]*?)<\/li>/);
+if (tecnicaMarcavel === null) falhas.push("nao achei a lista de calcador/gabarito para conferir o papel");
+else {
+  if (!/!marcado && "print:hidden"/.test(tecnicaMarcavel[1])) {
+    falhas.push("calcador/gabarito nao marcado continua saindo no papel");
+  }
+  // Com so os marcados na folha, o X perde a funcao que tinha: ele existia
+  // para distinguir numa lista que trazia todos.
+  if (/\{marcado \? "X" : ""\}/.test(tecnicaMarcavel[1])) {
+    falhas.push("o X continua na lista: numa folha so com os marcados ele nao distingue nada");
+  }
 }
 
 if (!ficha.includes("print:break-before-page")) {

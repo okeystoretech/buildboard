@@ -122,7 +122,7 @@ export function FolhaPrototipo({
         <CampoTexto rotulo="Time" valor={f.time} aoMudar={(v) => mudar("time", v)} />
         <CampoData rotulo="Data de prova" valor={f.dataProva} aoMudar={(v) => mudar("dataProva", v)} />
 
-        <CampoTexto rotulo="Grade" valor={texto("grade")} placeholder="36/38/40" aoMudar={mudarGrade} />
+        <CampoTexto rotulo="Grade" valor={texto("grade")} placeholder="Ex.: 36/38/40" aoMudar={mudarGrade} />
         <CampoTexto rotulo="Categoria" valor={f.categoria} aoMudar={(v) => mudar("categoria", v)} />
         <CampoTexto rotulo="Tam. piloto" valor={f.tamanhoPiloto} aoMudar={(v) => mudar("tamanhoPiloto", v)} />
         <CampoTexto
@@ -213,7 +213,7 @@ export function FolhaPrototipo({
                   <CampoTexto
                     rotulo="Largura"
                     valor={texto(`tecido${i}.largura`)}
-                    placeholder="1,44"
+                    placeholder="Ex.: 1,44"
                     inputMode="decimal"
                     unidade="em metros"
                     aoMudar={(v) => mudarMetros(i, "larguraM", `tecido${i}.largura`, v)}
@@ -221,13 +221,13 @@ export function FolhaPrototipo({
                   <CampoTexto
                     rotulo="Composição"
                     valor={tecido.composicao}
-                    placeholder="92% Poliéster 8% Elastano"
+                    placeholder="Ex.: 92% poliéster 8% elastano"
                     aoMudar={(v) => mudarTecido(i, "composicao", v)}
                   />
                   <CampoTexto
                     rotulo="Consumo"
                     valor={texto(`tecido${i}.consumo`)}
-                    placeholder="0,30"
+                    placeholder="Ex.: 0,30"
                     inputMode="decimal"
                     unidade="em metros"
                     aoMudar={(v) => mudarMetros(i, "consumoM", `tecido${i}.consumo`, v)}

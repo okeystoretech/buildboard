@@ -2,7 +2,7 @@
 
 import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR } from "@/components/ficha/folha";
 import { diferencaDoMolde, interpretarDecimal, medidaDoPiloto, sinalDaDiferenca } from "@/lib/ficha";
-import { formatarCm, formatarDiferencaCm } from "@/lib/format";
+import { formatarCm, formatarDiferencaCm, semUnidade } from "@/lib/format";
 import type { Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
@@ -118,9 +118,17 @@ export function FolhaMedidasMolde({
                         type="text"
                         inputMode="decimal"
                         value={texto(`medida${i}.molde`)}
-                        placeholder="18,2 cm"
+                        placeholder="Ex.: 18,2 cm"
                         aria-label={`Medida no molde de ${medida.nome === "" ? `linha ${i + 1}` : medida.nome}, em centímetros`}
                         onChange={(e) => mudarMolde(i, e.target.value)}
+                        // Ao voltar ao campo a unidade sai, para a pessoa
+                        // digitar sobre o numero e nao sobre o "cm". So o
+                        // texto na tela muda; a medida guardada nao.
+                        onFocus={() => {
+                          const atual = texto(`medida${i}.molde`);
+                          const limpo = semUnidade(atual);
+                          if (limpo !== atual) mudarMolde(i, limpo);
+                        }}
                         onBlur={() => {
                           // Mesma regra da aba Medidas: a unidade volta no
                           // campo ao sair dele, e campo em branco fica branco.

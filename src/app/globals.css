@@ -170,6 +170,24 @@
   aspect-ratio: 209 / 135;
 }
 
+/* A caixa acima reserva o espaco na folha; esta moldura, dentro dela, abraca o
+   desenho. A largura e a altura vem em % da caixa, calculadas por
+   molduraDoDesenho a partir da proporcao da imagem — e por isso nao ha medida
+   absoluta aqui: a moldura so encolhe dentro do que a caixa ja reservou, e o
+   formato do croqui nunca estica a secao nem empurra a Base para a folha 2.
+   Some com a faixa branca dos lados de croqui quase quadrado (o Vestido Flacon
+   e 551x497 numa caixa de 1,548), e, o que importa mais, a borda e a camada de
+   marcacao passam a seguir o desenho: marcacao gravada em % cai sobre a peca e
+   nao sobre o vazio ao lado dela.
+   inset/margin centram a moldura na caixa, do mesmo jeito que o object-contain
+   centrava a imagem. Absoluta de proposito: a linha do grid continua sem
+   conteudo em fluxo, entao e o aspect-ratio da caixa que manda na altura. */
+.croqui-desenho {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
 /* Os blocos da ficha levam a cor da marca. Sem marca conhecida cai no token
    de sempre, e e por isso que a queda do var() nao pode faltar: ficha de marca
    nova sairia com faixa transparente e texto solto. */
@@ -211,6 +229,16 @@
      no mesmo ponto na tela e na folha. */
   .ficha .croqui-caixa {
     width: 100%;
+  }
+
+  /* Sem Combinacao o Croqui toma a coluna inteira (croqui-largo na secao). A
+     largura dobra e a altura seguiria o aspect-ratio: ~90mm numa folha que so
+     tinha ~24mm de folga medida, o que jogaria a Base para a folha 2. O teto
+     corta o crescimento dentro dessa folga. Nao desperdica nada: a moldura de
+     dentro ja abraca o desenho, entao caixa mais larga que a figura vira
+     margem lateral, e e a altura que faz o croqui grande. */
+  .ficha .croqui-largo .croqui-caixa {
+    max-height: 70mm;
   }
 
   .ficha input[type="date"]::-webkit-calendar-picker-indicator {

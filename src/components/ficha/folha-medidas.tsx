@@ -11,7 +11,7 @@ import {
   type GrupoMedida,
   type MedidaPeca,
 } from "@/lib/ficha";
-import { formatarCm } from "@/lib/format";
+import { formatarCm, semUnidade } from "@/lib/format";
 import { type Rascunho, textosSemMedida } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +71,18 @@ export function FolhaMedidas({
     if (texto(`medida${i}.${chave}`).trim() !== "" && cm !== null && cm !== undefined && cm > 0) {
       mudarNumero(i, chave, formatarCm(cm), muda);
     }
+  };
+
+  // E ao voltar ao campo a unidade sai, para a pessoa digitar sobre o numero e
+  // nao sobre o "cm". So o texto na tela muda; a medida guardada nao.
+  const limparUnidade = (
+    i: number,
+    chave: string,
+    muda: (m: MedidaPeca, cm: number) => MedidaPeca,
+  ) => () => {
+    const atual = texto(`medida${i}.${chave}`);
+    const limpo = semUnidade(atual);
+    if (limpo !== atual) mudarNumero(i, chave, limpo, muda);
   };
 
   const adicionar = (grupo: GrupoMedida) =>
@@ -166,7 +178,7 @@ export function FolhaMedidas({
                             <input
                               type="text"
                               value={medida.codigo}
-                              placeholder="8"
+                              placeholder="Ex.: 01"
                               aria-label={`Código da linha ${i + 1}`}
                               onChange={(e) => mudarMedida(i, (m) => ({ ...m, codigo: e.target.value }))}
                               className={cn(ENTRADA, VALOR, "tabular-nums")}
@@ -177,7 +189,7 @@ export function FolhaMedidas({
                           <input
                             type="text"
                             value={medida.nome}
-                            placeholder="DECOTE COSTAS"
+                            placeholder="Ex.: largura do ombro"
                             aria-label={`Parte medida da linha ${i + 1}`}
                             onChange={(e) => mudarMedida(i, (m) => ({ ...m, nome: e.target.value }))}
                             className={cn(ENTRADA, VALOR)}
@@ -192,7 +204,7 @@ export function FolhaMedidas({
                               type="text"
                               inputMode="decimal"
                               value={texto(`medida${i}.tolerancia`)}
-                              placeholder="0,5 cm"
+                              placeholder="Ex.: 0,5 cm"
                               aria-label={`Tolerância da linha ${i + 1}, em centímetros`}
                               onChange={(e) =>
                                 mudarNumero(i, "tolerancia", e.target.value, (m, cm) => ({
@@ -200,6 +212,10 @@ export function FolhaMedidas({
                                   toleranciaCm: cm === 0 ? null : cm,
                                 }))
                               }
+                              onFocus={limparUnidade(i, "tolerancia", (m, cm) => ({
+                                ...m,
+                                toleranciaCm: cm === 0 ? null : cm,
+                              }))}
                               onBlur={escreverEmCm(i, "tolerancia", medida.toleranciaCm, (m, cm) => ({
                                 ...m,
                                 toleranciaCm: cm === 0 ? null : cm,
@@ -214,7 +230,7 @@ export function FolhaMedidas({
                               type="text"
                               inputMode="decimal"
                               value={texto(`medida${i}.tam.${tamanho}`)}
-                              placeholder="18 cm"
+                              placeholder="Ex.: 18 cm"
                               aria-label={`Medida da linha ${i + 1} no tamanho ${tamanho}, em centímetros`}
                               onChange={(e) =>
                                 mudarNumero(i, `tam.${tamanho}`, e.target.value, (m, cm) => ({
@@ -222,6 +238,10 @@ export function FolhaMedidas({
                                   valores: { ...m.valores, [tamanho]: cm },
                                 }))
                               }
+                              onFocus={limparUnidade(i, `tam.${tamanho}`, (m, cm) => ({
+                                ...m,
+                                valores: { ...m.valores, [tamanho]: cm },
+                              }))}
                               onBlur={escreverEmCm(i, `tam.${tamanho}`, medida.valores[tamanho], (m, cm) => ({
                                 ...m,
                                 valores: { ...m.valores, [tamanho]: cm },

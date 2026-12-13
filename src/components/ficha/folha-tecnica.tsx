@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
 import {
@@ -12,6 +13,8 @@ import {
   VALOR,
 } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
+import { carregarCatalogo } from "@/lib/acoes-catalogo";
+import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
 import {
   acabamentoVazio,
   AGULHA_VAZIA,
@@ -75,8 +78,12 @@ function BlocoTira({
 }
 
 // Calcador e gabarito sao equipamento da fabrica: a lista e fixa e a ficha
-// guarda so o marcado. A caixa de marcar nao sai no papel — impressora nao
-// imprime o estado do controle —, entao o X ao lado dela e o que a faccao le.
+// guarda so o marcado. Na tela aparece a lista inteira, que e onde se escolhe;
+// no papel so o que foi marcado, porque a faccao usa a folha para separar
+// equipamento e os nao marcados sao ruido entre os que ela tem de pegar.
+// A caixa de marcar nao sai no papel — impressora nao imprime o estado do
+// controle —, e o X ao lado dela tambem nao precisa sair: numa lista que so
+// traz os marcados ele nao distingue mais nada.
 function ListaMarcavel<T extends string>({
   titulo,
   nomes,
@@ -95,7 +102,10 @@ function ListaMarcavel<T extends string>({
         {nomes.map((nome) => {
           const marcado = marcados.includes(nome);
           return (
-            <li key={nome} className="bg-surface-container-lowest">
+            <li
+              key={nome}
+              className={cn("bg-surface-container-lowest", !marcado && "print:hidden")}
+            >
               <label className="flex min-h-touch items-center gap-gutter-sm px-gutter-sm py-1.5 font-body text-body-md">
                 <input
                   type="checkbox"
@@ -103,9 +113,6 @@ function ListaMarcavel<T extends string>({
                   onChange={(e) => aoMarcar(nome, e.target.checked)}
                   className="nao-imprime size-4 accent-primary"
                 />
-                <span aria-hidden className="hidden w-4 text-center font-semibold text-preenchido print:inline">
-                  {marcado ? "X" : ""}
-                </span>
                 <span className={VALOR}>{nome}</span>
               </label>
             </li>
@@ -125,15 +132,31 @@ function SecaoAviamentos({
   inicio,
   ultima,
   mudarFicha,
+  catalogo,
+  pedirCatalogo,
 }: {
   titulo: string;
   linhas: readonly Aviamento[];
   inicio: number;
   ultima: boolean;
   mudarFicha: (muda: (atual: FichaTecnica) => FichaTecnica) => void;
+  catalogo: readonly LinhaCatalogo[];
+  pedirCatalogo: () => void;
 }) {
   const mudarAviamento = (i: number, muda: (a: Aviamento) => Aviamento) =>
     mudarFicha((ficha) => ({ ...ficha, aviamentos: ficha.aviamentos.map((a, j) => (j === i ? muda(a) : a)) }));
+
+  // Escolher uma sugestao preenche o par que o catalogo conhece: nome e
+  // codigo, um achando o outro. Tamanho e quantidade ficam como estao — sao
+  // desta peca e nao do aviamento, e o catalogo nao os tem para dar.
+  const escolherAviamento = (i: number, campo: "nome" | "codigo", valor: string) => {
+    const achada = acharLinha(catalogo, valor, campo);
+    mudarAviamento(i, (a) =>
+      achada === undefined
+        ? { ...a, [campo]: valor }
+        : { ...a, nome: achada.valores.nome ?? a.nome, codigo: achada.valores.codigo ?? a.codigo },
+    );
+  };
 
   return (
 <section className="flex flex-col border border-outline-variant">
@@ -145,18 +168,18 @@ function SecaoAviamentos({
         ) : (
           <table className="w-full border-collapse">
             <caption className="sr-only">
-              Aviamentos da peça: tamanho, código do fornecedor e quantidade por peça
+              Aviamentos da peça: código do fornecedor, tamanho e quantidade por peça
             </caption>
             <thead>
               <tr>
+                <th scope="col" className={cn(TITULO, "w-[5rem]")}>
+                  Código
+                </th>
                 <th scope="col" className={TITULO}>
                   Aviamento
                 </th>
                 <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
                   Tamanho
-                </th>
-                <th scope="col" className={cn(TITULO, "w-[5rem]")}>
-                  Código
                 </th>
                 <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
                   Quantidade
@@ -174,12 +197,43 @@ function SecaoAviamentos({
                   <td className={CELULA}>
                     <input
                       type="text"
+                      value={av.codigo}
+                      placeholder="Ex.: 0484"
+                      inputMode="numeric"
+                      aria-label={`Código do aviamento ${i + 1}`}
+                      list={`codigos-aviamento-${i}`}
+                      onFocus={pedirCatalogo}
+                      onChange={(e) => escolherAviamento(i, "codigo", e.target.value)}
+                      className={cn(ENTRADA, VALOR, "tabular-nums")}
+                    />
+                    {/* Mesma sugestao da Ficha Operacional, pelos dois lados:
+                        quem tem a etiqueta na mao digita o numero, quem tem a
+                        peca digita o nome. <datalist> e do navegador — nao sai
+                        no papel nem pede CSS. */}
+                    <datalist id={`codigos-aviamento-${i}`}>
+                      {sugerir(catalogo, av.codigo, "codigo").map((l) => (
+                        <option key={l.id} value={l.valores.codigo}>
+                          {l.valores.nome}
+                        </option>
+                      ))}
+                    </datalist>
+                  </td>
+                  <td className={CELULA}>
+                    <input
+                      type="text"
                       value={av.nome}
-                      placeholder="Zíper Comum"
+                      placeholder="Ex.: zíper 25 cm destacável"
                       aria-label={`Aviamento ${i + 1}`}
-                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, nome: e.target.value }))}
+                      list={`aviamentos-${i}`}
+                      onFocus={pedirCatalogo}
+                      onChange={(e) => escolherAviamento(i, "nome", e.target.value)}
                       className={cn(ENTRADA, VALOR)}
                     />
+                    <datalist id={`aviamentos-${i}`}>
+                      {sugerir(catalogo, av.nome, "nome").map((l) => (
+                        <option key={l.id} value={l.valores.nome} />
+                      ))}
+                    </datalist>
                   </td>
                   <td className={CELULA}>
                     {/* "x" na planilha quer dizer tamanho unico, e "40x60" e
@@ -187,7 +241,7 @@ function SecaoAviamentos({
                     <input
                       type="text"
                       value={av.tamanho}
-                      placeholder="x"
+                      placeholder="Ex.: 25 cm"
                       aria-label={`Tamanho do aviamento ${i + 1}`}
                       onChange={(e) => mudarAviamento(i, (a) => ({ ...a, tamanho: e.target.value }))}
                       className={cn(ENTRADA, VALOR)}
@@ -196,19 +250,8 @@ function SecaoAviamentos({
                   <td className={CELULA}>
                     <input
                       type="text"
-                      value={av.codigo}
-                      placeholder="574"
-                      inputMode="numeric"
-                      aria-label={`Código do aviamento ${i + 1}`}
-                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, codigo: e.target.value }))}
-                      className={cn(ENTRADA, VALOR, "tabular-nums")}
-                    />
-                  </td>
-                  <td className={CELULA}>
-                    <input
-                      type="text"
                       value={av.quantidade}
-                      placeholder="1 und"
+                      placeholder="Ex.: 2 und"
                       aria-label={`Quantidade do aviamento ${i + 1}`}
                       onChange={(e) => mudarAviamento(i, (a) => ({ ...a, quantidade: e.target.value }))}
                       className={cn(ENTRADA, VALOR)}
@@ -276,6 +319,18 @@ export function FolhaTecnica({
   // dos 19,8cm e o que sobra cai numa pagina sem cabecalho. Os que passam vao
   // para uma continuacao com cabecalho proprio, como a Base faz com o terceiro
   // tecido — a faccao precisa saber de que peca e a folha que tem na mao.
+  // Os aviamentos da casa, para sugerir enquanto se digita. Chegam no primeiro
+  // foco e nao na abertura da ficha: quem nao mexe nesta tabela nao paga a
+  // leitura, que e a mesma regra da Ficha Operacional e da gaveta. Falhando a
+  // leitura, a lista fica vazia e o campo segue texto livre.
+  const [catalogo, setCatalogo] = useState<readonly LinhaCatalogo[]>([]);
+  const [pedido, setPedido] = useState(false);
+  const pedirCatalogo = () => {
+    if (pedido) return;
+    setPedido(true);
+    void carregarCatalogo("aviamentos").then(setCatalogo, () => setCatalogo([]));
+  };
+
   const folhasDeAviamento = emFolhas(f.aviamentos, AVIAMENTOS_POR_FOLHA);
   const [primeira = [], ...continuacoes] = folhasDeAviamento;
 
@@ -303,6 +358,8 @@ export function FolhaTecnica({
             inicio={0}
             ultima={continuacoes.length === 0}
             mudarFicha={mudarFicha}
+            catalogo={catalogo}
+            pedirCatalogo={pedirCatalogo}
           />
 
 
@@ -352,7 +409,17 @@ export function FolhaTecnica({
 
         <div className="flex flex-col gap-gutter-md print:gap-px">
           <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
-            <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
+            {/* Sem Combinacao anexada o Croqui ocupa as duas colunas e a
+                Combinacao sai do papel: quadro vazio impresso nao e dado, e a
+                metade que ele ocupava e o unico espaco que esta folha tem para
+                oferecer ao desenho. Ela continua na tela, senao nao havia como
+                anexar a primeira imagem. */}
+            <section
+              className={cn(
+                "flex flex-col border border-outline-variant print:break-inside-avoid",
+                f.combinacao === null && "croqui-largo sm:col-span-2 print:col-span-2",
+              )}
+            >
               <Faixa nivel="h3">Croqui</Faixa>
               {/* O mesmo croqui da aba Protótipo, com as mesmas marcacoes: e a
                   mesma peca, e duas imagens poderiam discordar. Sem as
@@ -363,7 +430,12 @@ export function FolhaTecnica({
                 aoTrocarImagem={(c) => mudarFicha((ficha) => ({ ...ficha, croqui: c }))}
               />
             </section>
-            <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
+            <section
+              className={cn(
+                "flex flex-col border border-outline-variant print:break-inside-avoid",
+                f.combinacao === null && "nao-imprime",
+              )}
+            >
               <Faixa nivel="h3">Combinação</Faixa>
               <Croqui
                 croqui={f.combinacao}
@@ -460,7 +532,7 @@ export function FolhaTecnica({
                         <input
                           type="text"
                           value={ag.maquina}
-                          placeholder="RETA"
+                          placeholder="Ex.: reta"
                           aria-label={`Máquina ${i + 1}`}
                           onChange={(e) => mudarAgulha(i, (a) => ({ ...a, maquina: e.target.value }))}
                           className={cn(ENTRADA, VALOR)}
@@ -470,7 +542,7 @@ export function FolhaTecnica({
                         <input
                           type="text"
                           value={ag.agulha}
-                          placeholder="11 Ponta Bola"
+                          placeholder="Ex.: 11 ponta bola"
                           aria-label={`Agulha da máquina ${i + 1}`}
                           onChange={(e) => mudarAgulha(i, (a) => ({ ...a, agulha: e.target.value }))}
                           className={cn(ENTRADA, VALOR)}
@@ -506,10 +578,19 @@ export function FolhaTecnica({
             </div>
           </section>
 
-          {/* Linha, fio e ziper como na planilha: a peca sai com uma cor de cada
-              por cor de tecido, e quem compra le por tipo. Dois a dois no
-              papel — empilhados gastavam 5,6cm para dizer seis coisas. */}
-          <div className="flex flex-col gap-gutter-md print:grid print:grid-cols-3 print:gap-px">
+        </div>
+
+        {/* Linha, fio e ziper como na planilha: a peca sai com uma cor de cada
+            por cor de tecido, e quem compra le por tipo. Dois a dois no
+            papel — empilhados gastavam 5,6cm para dizer seis coisas.
+
+            Atravessa as duas colunas em vez de ficar na da direita: e o ultimo
+            bloco da folha, e a coluna da esquerda acaba antes dele desde que
+            calcador e gabarito passaram a imprimir so o marcado. Atravessando,
+            ele ganha a largura que faltava as seis colunas de cor sem a folha
+            crescer um milimetro — a altura continua sendo a da coluna mais
+            alta, que e a da direita. */}
+        <div className="flex flex-col gap-gutter-md lg:col-span-2 print:col-span-2 print:grid print:grid-cols-3 print:gap-px">
           {TIPOS_ACABAMENTO.map((tipo) => {
             const doTipo = f.acabamentos.map((a, i) => ({ a, i })).filter(({ a }) => a.tipo === tipo);
             return (
@@ -545,7 +626,7 @@ export function FolhaTecnica({
                             <input
                               type="text"
                               value={a.cor}
-                              placeholder="OFF CETIM"
+                              placeholder="Ex.: branco"
                               aria-label={`Cor de ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}`}
                               onChange={(e) => mudarAcabamento(i, (x) => ({ ...x, cor: e.target.value }))}
                               className={cn(ENTRADA, VALOR)}
@@ -555,7 +636,7 @@ export function FolhaTecnica({
                             <input
                               type="text"
                               value={a.fornecedor}
-                              placeholder="10"
+                              placeholder="Ex.: 10"
                               aria-label={`Fornecedor da ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}`}
                               onChange={(e) => mudarAcabamento(i, (x) => ({ ...x, fornecedor: e.target.value }))}
                               className={cn(ENTRADA, VALOR, "tabular-nums")}
@@ -565,7 +646,7 @@ export function FolhaTecnica({
                             <input
                               type="text"
                               value={a.codigoCor}
-                              placeholder="996"
+                              placeholder="Ex.: 996"
                               aria-label={`Código da cor de ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}`}
                               onChange={(e) => mudarAcabamento(i, (x) => ({ ...x, codigoCor: e.target.value }))}
                               className={cn(ENTRADA, VALOR, "tabular-nums")}
@@ -609,7 +690,6 @@ export function FolhaTecnica({
               </section>
             );
           })}
-          </div>
         </div>
       </div>
 
@@ -622,6 +702,8 @@ export function FolhaTecnica({
             inicio={(k + 1) * AVIAMENTOS_POR_FOLHA}
             ultima={k === continuacoes.length - 1}
             mudarFicha={mudarFicha}
+            catalogo={catalogo}
+            pedirCatalogo={pedirCatalogo}
           />
         </div>
       ))}

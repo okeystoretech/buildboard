@@ -11,7 +11,9 @@ import {
   formatarQuantidade,
   SEM_VALOR,
   formatarReais,
+  semUnidade,
 } from "@/lib/format";
+import { interpretarDecimal } from "@/lib/ficha";
 
 const falhas: string[] = [];
 let conferidos = 0;
@@ -112,6 +114,27 @@ eq("diferenca de ponto flutuante", formatarDiferencaCm(18 - 18.2), "-0,2 cm");
 for (const [rotulo, valor] of [["NaN", NaN], ["null", null], ["undefined", undefined]] as const) {
   eq(`cm ${rotulo}`, formatarCm(valor), SEM_VALOR);
   eq(`diferenca ${rotulo}`, formatarDiferencaCm(valor), SEM_VALOR);
+}
+
+// A unidade sai quando a pessoa volta ao campo, e tem de ser desfeita como foi
+// escrita. Os dois formatadores separam o rotulo de jeitos diferentes hoje —
+// formatarReais com espaco fixo (\u00A0), formatarCm com espaco comum —, entao
+// semUnidade cobre os dois com \s em vez de depender de qual veio.
+eq("sem unidade: reais", semUnidade(formatarReais(8)), "8,00");
+eq("sem unidade: reais com milhar", semUnidade(formatarReais(1079.9)), "1.079,90");
+eq("sem unidade: cm", semUnidade(formatarCm(18)), "18");
+eq("sem unidade: cm com fracao", semUnidade(formatarCm(18.2)), "18,2");
+eq("sem unidade: cm com espaco fixo", semUnidade("18\u00A0cm"), "18");
+eq("sem unidade: campo vazio fica vazio", semUnidade(""), "");
+// O campo e texto livre. Tirar tudo que nao e digito apagaria o que a pessoa
+// escreveu ali, entao so os dois rotulos da casa saem.
+eq("sem unidade: nao mexe no resto", semUnidade("a combinar"), "a combinar");
+eq("sem unidade: nao come palavra terminada em cm", semUnidade("5 dcm"), "5 dcm");
+// O que importa de verdade: o numero sobrevive a ida e volta pelo campo.
+for (const n of [8, 0.056, 1079.9, 18.2]) {
+  conferidos++;
+  const volta = interpretarDecimal(semUnidade(formatarReais(n)));
+  if (Math.abs(volta - n) > 1e-9) falhas.push(`ida e volta de ${n} pelo campo: voltou ${volta}`);
 }
 
 if (falhas.length) {

@@ -81,7 +81,7 @@ export function FolhaImagens({
                 id={`imagem-titulo-${i}`}
                 type="text"
                 value={img.titulo}
-                placeholder="Aviamento / Textura"
+                placeholder="Ex.: detalhe do aviamento"
                 onChange={(e) => mudarImagem(i, (atual) => ({ ...atual, titulo: e.target.value }))}
                 className={cn(ENTRADA, VALOR, "border-y border-outline-variant")}
               />

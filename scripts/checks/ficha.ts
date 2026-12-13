@@ -27,6 +27,8 @@ import {
   tituloAlteracao,
 } from "@/lib/ficha";
 import { MARCAS, marcaPorSlug } from "@/lib/marcas";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { ler } from "../ler";
 import { reviver, textosIniciais, textosSemTecido } from "@/lib/rascunho";
 import { altDoArquivo, ehImagem } from "@/lib/imagem";
@@ -398,8 +400,19 @@ if (comItens === null) {
 // escolhida so aparecia depois de rolar a pagina de volta.
 {
   const fonte = ler("src/components/ficha/croqui.tsx");
-  if (!/ancora === null \? null/.test(fonte) || !/style=\{\{ left: `\$\{Math\.min\(ancora\.x/.test(fonte)) {
+  const presoNaForma =
+    /ancora === null \? null/.test(fonte) &&
+    /left: `[^`]*ancora\.x[^`]*`/.test(fonte) &&
+    /top: `[^`]*ancora\.y[^`]*`/.test(fonte);
+  if (!presoNaForma) {
     falhas.push("o painel de cor e tamanho deixou de ser ancorado na forma escolhida");
+  }
+  // A ancora vem em % da moldura do desenho e o painel pende do involucro, que
+  // tem a largura da caixa. Croqui quase quadrado deixa a moldura bem mais
+  // estreita que ela, e sem a conversao o painel abre longe da forma que se
+  // esta editando — some do lado do desenho justamente onde se foi clicar.
+  if (presoNaForma && !/left: `[^`]*moldura\.largura[^`]*`/.test(fonte)) {
+    falhas.push("o painel nao converte a ancora da moldura para a caixa: em croqui estreito ele abre deslocado da forma");
   }
   // Fora de qualquer caixa que corte: ancorado numa forma perto da borda de
   // baixo, o painel sai da area da imagem e sumiria.
@@ -422,6 +435,23 @@ if (comItens === null) {
   else if (r.data.tipo === "quadrado" && r.data.seta !== null) falhas.push("quadrado antigo nao reviveu com seta nula");
 }
 
+// A dica cinza de campo vazio e exemplo, nunca valor. Ela some no papel, mas
+// na tela um "BUSTO CENTRAL 4X" cinza se le como a parte ja preenchida, e numa
+// calca nao e nem parte dessa peca. Por isso toda dica comeca em "Ex.:": a
+// marca separa o exemplo do dado sem tirar o exemplo.
+{
+  const folhas = readdirSync("src/components/ficha").filter(
+    (f) => f.endsWith(".tsx") && f !== "folha.tsx" && f !== "gaveta-catalogo.tsx",
+  );
+  for (const arquivo of folhas) {
+    for (const m of ler(join("src/components/ficha", arquivo)).matchAll(/placeholder="([^"]*)"/g)) {
+      if (!m[1].startsWith("Ex.: ")) {
+        falhas.push(`${arquivo}: a dica "${m[1]}" nao comeca em "Ex.:" — na tela ela se le como valor preenchido`);
+      }
+    }
+  }
+}
+
 if (falhas.length) {
   console.error(`ficha: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
@@ -429,6 +459,6 @@ if (falhas.length) {
 }
 const campos = Object.keys(FICHA_EXEMPLO).length;
 console.log(
-  `ficha: ${campos} campos na aba 1, exemplo valido, schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa, numeros voltam do texto inteiros, rascunho de versao anterior revive inteiro.`,
+  `ficha: ${campos} campos na aba 1, exemplo valido, schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa, numeros voltam do texto inteiros, rascunho de versao anterior revive inteiro, e toda dica cinza comeca em "Ex.:".`,
 );
 process.exit(0);

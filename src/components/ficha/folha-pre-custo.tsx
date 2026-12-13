@@ -4,7 +4,7 @@ import { Plus, X } from "lucide-react";
 import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { interpretarDecimal, preCustoTotal, totalDaLinha } from "@/lib/ficha";
-import { formatarReais } from "@/lib/format";
+import { formatarReais, semUnidade } from "@/lib/format";
 import type { Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
@@ -55,12 +55,16 @@ export function FolhaPreCusto({
   // "R$ 8,00". Durante a digitacao, nao — formatar a cada tecla tiraria a
   // virgula da mao de quem digita. Campo em branco fica em branco: a folha
   // impressa diz "sem resposta", nao "R$ 0,00".
-  // shortcut: ao voltar ao campo a unidade continua la ("R$ 8,00"), e quem
-  // edita no meio do texto convive com ela — interpretarDecimal le de volta
-  // certo. Limpar no foco quando alguem reclamar de editar com o "R$" na
-  // frente.
   const escreverEmReais = (i: number, valor: number) => () => {
     if (texto(`materia${i}.valor`).trim() !== "") mudarNumero(i, "valor", formatarReais(valor));
+  };
+
+  // E ao voltar ao campo a unidade sai, para a pessoa digitar sobre o numero e
+  // nao sobre o "R$". O valor guardado nao muda: so o texto na tela.
+  const limparUnidade = (i: number) => () => {
+    const atual = texto(`materia${i}.valor`);
+    const limpo = semUnidade(atual);
+    if (limpo !== atual) mudarNumero(i, "valor", limpo);
   };
 
   const adicionar = () =>
@@ -138,7 +142,7 @@ export function FolhaPreCusto({
                       <input
                         type="text"
                         value={materia.nome}
-                        placeholder="PERLON"
+                        placeholder="Ex.: entretela"
                         aria-label={`Matéria-prima da linha ${i + 1}`}
                         onChange={(e) => mudarNome(i, e.target.value)}
                         className={cn(ENTRADA, VALOR)}
@@ -149,7 +153,7 @@ export function FolhaPreCusto({
                         type="text"
                         inputMode="decimal"
                         value={texto(`materia${i}.quantidade`)}
-                        placeholder="1,74"
+                        placeholder="Ex.: 1,74"
                         aria-label={`Quantidade da linha ${i + 1}`}
                         onChange={(e) => mudarNumero(i, "quantidade", e.target.value)}
                         className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
@@ -160,9 +164,10 @@ export function FolhaPreCusto({
                         type="text"
                         inputMode="decimal"
                         value={texto(`materia${i}.valor`)}
-                        placeholder="R$ 8,00"
+                        placeholder="Ex.: R$ 8,00"
                         aria-label={`Valor unitário da linha ${i + 1}, em reais`}
                         onChange={(e) => mudarNumero(i, "valor", e.target.value)}
+                        onFocus={limparUnidade(i)}
                         onBlur={escreverEmReais(i, materia.valor)}
                         className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
                       />

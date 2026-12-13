@@ -5,8 +5,7 @@ import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { CabecalhoFolha, CampoArea, ENTRADA, Faixa, VALOR } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
-import { normalizar } from "@/lib/busca";
-import { sugerirOperacoes, type LinhaCatalogo } from "@/lib/catalogo";
+import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
 import { moverPasso, PASSO_VAZIO, type PassoOperacional } from "@/lib/ficha";
 import { type Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
@@ -54,7 +53,7 @@ export function FolhaOperacional({
   // e digitar chegam pelo mesmo evento, entao digitar o nome exato de uma
   // operacao do catalogo preenche igual: e o mesmo pedido, pelo teclado.
   const escolherOperacao = (i: number, valor: string) => {
-    const achada = operacoes.find((l) => normalizar(l.valores.operacao ?? "") === normalizar(valor));
+    const achada = acharLinha(operacoes, valor, "operacao");
     mudarPasso(i, (p) =>
       achada === undefined
         ? { ...p, operacao: valor }
@@ -154,7 +153,7 @@ export function FolhaOperacional({
                       <input
                         type="text"
                         value={passo.operacao}
-                        placeholder="Fechar laterais, interna e externa"
+                        placeholder="Ex.: fechar laterais"
                         aria-label={`Operação do passo ${i + 1}`}
                         list={`operacoes-${i}`}
                         onFocus={pedirOperacoes}
@@ -165,7 +164,7 @@ export function FolhaOperacional({
                           tela e o teclado do celular sem CSS nenhum. O limite
                           de tres vem da lista que mandamos, nao do navegador. */}
                       <datalist id={`operacoes-${i}`}>
-                        {sugerirOperacoes(operacoes, passo.operacao).map((l) => (
+                        {sugerir(operacoes, passo.operacao, "operacao").map((l) => (
                           <option key={l.id} value={l.valores.operacao} />
                         ))}
                       </datalist>
@@ -174,7 +173,7 @@ export function FolhaOperacional({
                       <input
                         type="text"
                         value={passo.maquina}
-                        placeholder="RETA"
+                        placeholder="Ex.: reta"
                         aria-label={`Máquina do passo ${i + 1}`}
                         onChange={(e) => mudarPasso(i, (p) => ({ ...p, maquina: e.target.value }))}
                         className={cn(ENTRADA, VALOR)}
@@ -196,7 +195,7 @@ export function FolhaOperacional({
                         <textarea
                           rows={1}
                           value={passo.informacao}
-                          placeholder="Margem de 0,8 cm"
+                          placeholder="Ex.: margem de 0,8 cm"
                           aria-label={`Informação de costura do passo ${i + 1}`}
                           onChange={(e) => mudarPasso(i, (p) => ({ ...p, informacao: e.target.value }))}
                           className={cn(ENTRADA, VALOR, "col-start-1 row-start-1 min-h-0 resize-none overflow-hidden")}

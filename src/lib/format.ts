@@ -77,6 +77,21 @@ export function formatarCm(n: number | null | undefined): string {
 
 // A diferenca entre molde e piloto leva sinal sempre, menos no zero: "0,7" e
 // "-0,7" sao erros opostos de modelagem, e sem o sinal os dois se leem igual.
+// O contrario do que o blur escreve: tira a unidade que a casa poe no campo
+// ("R$ 8,00" -> "8,00", "18 cm" -> "18"), para quem volta ao campo digitar
+// sobre o numero e nao sobre o "R$". Tira so os dois rotulos que escrevemos, e
+// nao tudo que nao e digito: o campo e texto livre, e limpar o resto apagaria
+// o que a pessoa tivesse escrito ali.
+//
+// O "cm" so sai colado num numero. So o \b no fim nao basta: ele fecha a
+// palavra mas nao a abre, e "5 dcm" perderia o "cm" de dentro de "dcm".
+export function semUnidade(texto: string): string {
+  return texto
+    .replace(/R\$\s*/g, "")
+    .replace(/(\d)\s*cm\b/gi, "$1")
+    .trim();
+}
+
 export function formatarDiferencaCm(n: number | null | undefined): string {
   if (numeroInvalido(n)) return SEM_VALOR;
   return `${diferenca.format(n as number)} cm`;

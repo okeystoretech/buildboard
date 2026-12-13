@@ -227,32 +227,55 @@ export type LinhaCatalogo = {
 };
 
 // No maximo tres sugestoes, como pedido: a lista existe para poupar
-// digitacao, e mais que isso custa mais leitura do que digitar a operacao.
-export const SUGESTOES_OPERACAO = 3;
+// digitacao, e mais que isso custa mais leitura do que digitar o nome.
+export const SUGESTOES = 3;
 
 /**
- * As operacoes do catalogo que combinam com o que ja foi digitado.
+ * As linhas do catalogo cujo campo combina com o que ja foi digitado.
  *
- * Sem acento e sem caixa, como a busca da casa. Nome repetido entra uma vez
+ * Sem acento e sem caixa, como a busca da casa. Valor repetido entra uma vez
  * so: o catalogo traz a mesma operacao em sequencias diferentes, e duas
  * sugestoes identicas na lista nao dao escolha nenhuma a quem digita.
+ *
+ * O campo e argumento porque as duas folhas que sugerem procuram por coisas
+ * diferentes: a Operacional pelo nome da operacao, a Tecnica pelo nome do
+ * aviamento ou pelo codigo do fornecedor — quem tem a etiqueta na mao digita
+ * o numero, nao o nome.
  */
-export function sugerirOperacoes(
+export function sugerir(
   linhas: readonly LinhaCatalogo[],
   termo: string,
+  campo: string,
 ): readonly LinhaCatalogo[] {
   const t = normalizar(termo);
   if (t === "") return [];
   const vistas = new Set<string>();
   const achadas: LinhaCatalogo[] = [];
   for (const l of linhas) {
-    const nome = normalizar(l.valores.operacao ?? "");
-    if (nome === "" || !nome.includes(t) || vistas.has(nome)) continue;
-    vistas.add(nome);
+    const valor = normalizar(l.valores[campo] ?? "");
+    if (valor === "" || !valor.includes(t) || vistas.has(valor)) continue;
+    vistas.add(valor);
     achadas.push(l);
-    if (achadas.length === SUGESTOES_OPERACAO) break;
+    if (achadas.length === SUGESTOES) break;
   }
   return achadas;
+}
+
+/**
+ * A linha do catalogo cujo campo e exatamente o que foi escolhido.
+ *
+ * Com <datalist> escolher e digitar chegam pelo mesmo evento, entao digitar o
+ * valor exato preenche igual: e o mesmo atalho, pelo teclado. Devolve
+ * undefined quando nao e do catalogo, e ai o campo segue texto livre.
+ */
+export function acharLinha(
+  linhas: readonly LinhaCatalogo[],
+  valor: string,
+  campo: string,
+): LinhaCatalogo | undefined {
+  const v = normalizar(valor);
+  if (v === "") return undefined;
+  return linhas.find((l) => normalizar(l.valores[campo] ?? "") === v);
 }
 
 /**

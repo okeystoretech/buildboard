@@ -24,13 +24,13 @@ import { cn } from "@/lib/utils";
 // da tela. E a mesma regra da marcacao do croqui, e a mesma cor do CAD.
 const TINTA = HEX_MARCACAO.vermelho;
 
-// A chamada mede em % da caixa, nao em pixels. Raio fixo acompanharia a tela e
-// nao a imagem: no A4 a caixa tem quase metade da largura que tem no monitor,
-// e os circulos sairiam do papel com o dobro do tamanho relativo — fora de
-// escala com as chamadas que ja vem desenhadas no CAD.
-// 209/135 e a proporcao de .croqui-caixa, fixada no globals.css; e dela que
-// sai a altura, para o circulo nao virar elipse.
-const PROPORCAO = 209 / 135;
+// A chamada mede em % da moldura do desenho, nao em pixels. Raio fixo
+// acompanharia a tela e nao a imagem: no A4 a moldura tem quase metade da
+// largura que tem no monitor, e os circulos sairiam do papel com o dobro do
+// tamanho relativo — fora de escala com as chamadas que ja vem desenhadas no
+// CAD. A altura sai da proporcao da moldura, para o circulo nao virar elipse, e
+// por isso ela chega de fora: a moldura toma a proporcao do croqui anexado, e
+// um numero fixo aqui faria elipse em todo desenho que nao fosse 209/135.
 const LADO = 7;
 
 // Desfazer guarda a lista inteira de partes, nao um diario de operacoes: sao
@@ -119,7 +119,7 @@ export function FolhaDescritivo({
   const comCirculo = f.partesMolde.filter((p) => p.circulo !== null);
   const aguardandoSeta = selecionada?.circulo != null && selecionada.seta === null;
 
-  const chamadas = (
+  const chamadas = (proporcao: number) => (
     <g>
       <defs>
         <marker
@@ -180,9 +180,9 @@ export function FolhaDescritivo({
                 fixa, e o conjunto inteiro escala com a caixa. */}
             <svg
               x={`${c.x - LADO / 2}%`}
-              y={`${c.y - (LADO * PROPORCAO) / 2}%`}
+              y={`${c.y - (LADO * proporcao) / 2}%`}
               width={`${LADO}%`}
-              height={`${LADO * PROPORCAO}%`}
+              height={`${LADO * proporcao}%`}
               viewBox="0 0 100 100"
               overflow="visible"
               onPointerDown={(e) => {
@@ -249,7 +249,7 @@ export function FolhaDescritivo({
                     rotulo={String(parte.numero)}
                     rotuloEstreito
                     valor={parte.nome}
-                    placeholder="BUSTO CENTRAL 4X"
+                    placeholder="Ex.: frente central 2x"
                     aoMudar={(v) => trocar(parte.numero, { nome: v })}
                   />
                   <Button
