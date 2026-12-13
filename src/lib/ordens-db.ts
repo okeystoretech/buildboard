@@ -31,9 +31,11 @@ export type ResumoOrdem = {
   readonly grade: readonly string[];
 };
 
-// Teto de colunas. Nao e limite tecnico: a partir daqui o quadro nao cabe na
-// tela sem rolagem horizontal, e quadro que se rola deixa de ser quadro.
-const LIMITE_ETAPAS = 8;
+// Teto de colunas. Era 8, com a desculpa de que o quadro nao devia rolar na
+// horizontal; o fluxo real da casa tem 16 etapas, entao a desculpa caiu e o
+// quadro rola mesmo. O teto fica so para o quadro nao virar fita: 24 da
+// folga sobre as 16 que nascem com o sistema sem abrir a porteira.
+const LIMITE_ETAPAS = 24;
 
 // marca mora na pasta, nao na ficha: e a pasta que e a colecao de uma marca.
 const DA_FICHA = { select: { descricao: true, grade: true, pasta: { select: { marca: true } } } } as const;

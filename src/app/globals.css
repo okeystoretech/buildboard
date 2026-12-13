@@ -66,18 +66,46 @@
     --on-atrasado: 0 0% 100%; /* #FFFFFF */
     --atrasado-container: 27.5 54.5% 91.4%; /* #F5E8DD */
     --on-atrasado-container: 24.7 52.6% 19%; /* #4A2C17 */
-    --ameixa: 319.6 29.7% 32.4%; /* #6B3A5B */
-    --on-ameixa: 0 0% 100%; /* #FFFFFF */
-    --ameixa-container: 323.1 30.2% 91.6%; /* #F0E3EB */
-    --on-ameixa-container: 325.3 29.2% 12.7%; /* #2A1722 */
-    --indigo: 237.1 41.6% 39.6%; /* #3B3F8F */
+    --coral: 358.2 100% 67.5%; /* #FF595E */
+    --on-coral: 356.8 45.7% 15.9%; /* #3B1618 */
+    --coral-container: 357.3 61.1% 92.9%; /* #F8E2E3 */
+    --on-coral-container: 357.9 54.9% 20%; /* #4F1719 */
+    --laranja: 23.5 100% 62.9%; /* #FF8C42 */
+    --on-laranja: 24.3 45.7% 15.9%; /* #3B2516 */
+    --laranja-container: 24.5 61.1% 92.9%; /* #F8EBE2 */
+    --on-laranja-container: 23.6 54.9% 20%; /* #4F2D17 */
+    --ambar: 43.9 100% 61.4%; /* #FFCA3A */
+    --on-ambar: 43.8 45.7% 15.9%; /* #3B3116 */
+    --ambar-container: 43.6 61.1% 92.9%; /* #F8F2E2 */
+    --on-ambar-container: 43.9 54.9% 20%; /* #4F4017 */
+    --limao: 83.2 68.2% 46.9%; /* #8AC926 */
+    --on-limao: 82.7 45.7% 15.9%; /* #2D3B16 */
+    --limao-container: 81.8 61.1% 92.9%; /* #F0F8E2 */
+    --on-limao-container: 83.6 54.9% 20%; /* #394F17 */
+    --verde: 136.7 57.8% 39%; /* #2A9D4A */
+    --on-verde: 135.7 45.1% 10%; /* #0E2514 */
+    --verde-container: 138 55.6% 92.9%; /* #E3F7E9 */
+    --on-verde-container: 137.1 54.9% 20%; /* #174F27 */
+    --turquesa: 173.9 93.6% 36.9%; /* #06B6A4 */
+    --on-turquesa: 173.5 45.7% 15.9%; /* #163B37 */
+    --turquesa-container: 174.5 61.1% 92.9%; /* #E2F8F6 */
+    --on-turquesa-container: 173.6 54.9% 20%; /* #174F49 */
+    --azul: 203.2 77.4% 43.3%; /* #1982C4 */
+    --on-azul: 201.4 46.7% 5.9%; /* #081116 */
+    --azul-container: 201.8 61.1% 92.9%; /* #E2F0F8 */
+    --on-azul-container: 203.6 54.9% 20%; /* #17394F */
+    --indigo: 230.8 48.4% 47.8%; /* #3F51B5 */
     --on-indigo: 0 0% 100%; /* #FFFFFF */
-    --indigo-container: 236.7 47.4% 92.5%; /* #E3E4F5 */
-    --on-indigo-container: 237 43.5% 18%; /* #1A1C42 */
-    --grafite: 215 13.8% 34.1%; /* #4B5563 */
-    --on-grafite: 0 0% 100%; /* #FFFFFF */
-    --grafite-container: 214.3 15.6% 91.2%; /* #E5E8EC */
-    --on-grafite-container: 215 16.2% 14.5%; /* #1F242B */
+    --indigo-container: 232.9 48.6% 93.1%; /* #E5E7F6 */
+    --on-indigo-container: 230.4 49% 20%; /* #1A224C */
+    --roxo: 265.4 31.8% 43.7%; /* #6A4C93 */
+    --on-roxo: 0 0% 100%; /* #FFFFFF */
+    --roxo-container: 265 33.3% 92.9%; /* #ECE7F3 */
+    --on-roxo-container: 264.4 31.4% 20%; /* #302343 */
+    --rosa: 339 66.5% 52%; /* #D6336C */
+    --on-rosa: 0 0% 100%; /* #FFFFFF */
+    --rosa-container: 338.2 61.1% 92.9%; /* #F8E2EA */
+    --on-rosa-container: 338.6 54.9% 20%; /* #4F172B */
   }
 
   /* No papel a ficha sai sempre no tema claro, decisao do produto: o bloco
@@ -142,18 +170,46 @@
     --on-atrasado: 27.6 56.9% 12.7%; /* #331F0E */
     --atrasado-container: 26.5 50% 26.7%; /* #664022 */
     --on-atrasado-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
-    --ameixa: 324.8 36.5% 75.3%; /* #D7A9C4 */
-    --on-ameixa: 326.4 32.5% 15.1%; /* #331A28 */
-    --ameixa-container: 320.6 26.7% 25.7%; /* #533047 */
-    --on-ameixa-container: 326.2 40% 92.2%; /* #F3E3EC */
-    --indigo: 236.8 52.8% 79.2%; /* #AEB1E6 */
-    --on-indigo: 237.1 43.7% 18.8%; /* #1B1D45 */
-    --indigo-container: 237.3 38.4% 33.7%; /* #353877 */
-    --on-indigo-container: 236.8 57.6% 93.5%; /* #E5E6F8 */
-    --grafite: 214.7 14.3% 73.9%; /* #B3BBC6 */
-    --on-grafite: 212.7 16.4% 13.1%; /* #1C2127 */
-    --grafite-container: 213.3 13.6% 25.9%; /* #39414B */
-    --on-grafite-container: 210 20% 92.2%; /* #E7EBEF */
+    --coral: 358 62.2% 72%; /* #E48B8E */
+    --on-coral: 358.3 50% 14.1%; /* #361213 */
+    --coral-container: 357.9 42.4% 25.9%; /* #5E2628 */
+    --on-coral-container: 357.4 45.1% 90%; /* #F1DADB */
+    --laranja: 23.6 62.2% 72%; /* #E4AE8B */
+    --on-laranja: 23.3 50% 14.1%; /* #362012 */
+    --laranja-container: 23.6 42.4% 25.9%; /* #5E3C26 */
+    --on-laranja-container: 23.5 45.1% 90%; /* #F1E3DA */
+    --ambar: 43.8 62.2% 72%; /* #E4CC8B */
+    --on-ambar: 43.3 50% 14.1%; /* #362C12 */
+    --ambar-container: 43.9 42.4% 25.9%; /* #5E4F26 */
+    --on-ambar-container: 44.3 45.1% 90%; /* #F1EBDA */
+    --limao: 82.9 62.2% 72%; /* #C2E48B */
+    --on-limao: 83.3 50% 14.1%; /* #283612 */
+    --limao-container: 82.5 42.4% 25.9%; /* #495E26 */
+    --on-limao-container: 83.5 45.1% 90%; /* #E8F1DA */
+    --verde: 136.6 58% 72%; /* #8EE1A5 */
+    --on-verde: 136.7 50% 14.1%; /* #12361C */
+    --verde-container: 137.1 42.4% 25.9%; /* #265E36 */
+    --on-verde-container: 135.7 45.1% 90%; /* #DAF1E0 */
+    --turquesa: 173.9 62.2% 72%; /* #8BE4DB */
+    --on-turquesa: 173.3 50% 14.1%; /* #123632 */
+    --turquesa-container: 173.6 42.4% 25.9%; /* #265E58 */
+    --on-turquesa-container: 174.8 45.1% 90%; /* #DAF1EF */
+    --azul: 202.9 62.2% 72%; /* #8BC2E4 */
+    --on-azul: 203.3 50% 14.1%; /* #122836 */
+    --azul-container: 202.5 42.4% 25.9%; /* #26495E */
+    --on-azul-container: 203.5 45.1% 90%; /* #DAE8F1 */
+    --indigo: 230.4 48.3% 72%; /* #95A0DA */
+    --on-indigo: 229.7 49.3% 13.9%; /* #121835 */
+    --indigo-container: 230.4 42.4% 25.9%; /* #262F5E */
+    --on-indigo-container: 229.6 45.1% 90%; /* #DADEF1 */
+    --roxo: 265.3 31.5% 72%; /* #B4A1CE */
+    --on-roxo: 266.1 32.4% 13.9%; /* #22182F */
+    --roxo-container: 265.7 31.8% 25.9%; /* #3F2D57 */
+    --on-roxo-container: 264.7 33.3% 90%; /* #E4DDEE */
+    --rosa: 339.1 62.2% 72%; /* #E48BAA */
+    --on-rosa: 340 50% 14.1%; /* #36121E */
+    --rosa-container: 338.6 42.4% 25.9%; /* #5E263A */
+    --on-rosa-container: 339.1 45.1% 90%; /* #F1DAE2 */
   }
   }
 

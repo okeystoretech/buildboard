@@ -145,23 +145,26 @@ function Coluna({
         aoSoltar();
       }}
       className={cn(
-        "flex w-[18rem] shrink-0 flex-col gap-gutter-sm rounded-lg bg-surface-container-low p-gutter-sm",
+        "flex w-[18rem] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
+        // A coluna inteira veste a cor da etapa em tom claro, e o cartao
+        // segue branco por cima: a cor diz a etapa sem disputar com o lote.
+        corDaEtapa(etapa.cor).pilula,
         "transition-colors duration-state-change",
         alvo && "outline-2 -outline-offset-2 outline-dashed outline-primary",
       )}
     >
-      <h2 className="flex items-center gap-gutter-sm px-gutter-xs font-headline text-title-md text-on-surface">
-        {/* A cor da etapa no cabecalho, como a faixa da marca nas pastas. O
-            rotulo em texto vem junto: cor nunca carrega o significado sozinha.
-            A classe sai de corDaEtapa, escrita por extenso na paleta: classe
-            montada na hora compila e sai sem cor. */}
-        <span aria-hidden className={cn("h-5 w-1.5 shrink-0 rounded-full", corDaEtapa(etapa.cor).ponto)} />
+      <h2 className="flex items-center gap-gutter-sm px-gutter-xs font-headline text-title-md">
+        {/* O pingo saturado e o unico lugar onde a cor aparece em cheio: o
+            fundo da coluna e so o tom claro dela. O rotulo em texto vem junto,
+            porque cor nunca carrega o significado sozinha. A classe sai de
+            corDaEtapa, por extenso: classe montada na hora sai sem cor. */}
+        <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", corDaEtapa(etapa.cor).ponto)} />
         {etapa.rotulo}
-        <span className="ml-auto font-body text-label-lg text-on-surface-variant tabular-nums">{ordens.length}</span>
+        <span className="ml-auto font-body text-label-lg tabular-nums">{ordens.length}</span>
       </h2>
 
       {ordens.length === 0 ? (
-        <p className="px-gutter-xs py-gutter-md font-body text-body-sm text-on-surface-variant">
+        <p className="px-gutter-xs py-gutter-md font-body text-body-sm">
           Nenhuma ordem nesta etapa.
         </p>
       ) : (

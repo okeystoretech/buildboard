@@ -59,8 +59,8 @@ if (corDaEtapa("uma-cor-que-nao-existe") !== CORES_ETAPA[0]) {
 // renomeia. Coluna nova entra antes dela — por isso o fim continua no fim.
 {
   const q = [
-    { id: "a", rotulo: "A", cor: "modelagem", posicao: 0 },
-    { id: "z", rotulo: "Z", cor: "concluido", posicao: 1 },
+    { id: "a", rotulo: "A", cor: "roxo", posicao: 0 },
+    { id: "z", rotulo: "Z", cor: "coral", posicao: 1 },
   ];
   if (!ehEtapaFinal(q, "z") || ehEtapaFinal(q, "a")) falhas.push("ehEtapaFinal nao achou a ultima coluna");
   if (ehEtapaFinal([], "z")) falhas.push("quadro sem coluna devolveu etapa final");
@@ -71,7 +71,7 @@ if (corDaEtapa("uma-cor-que-nao-existe") !== CORES_ETAPA[0]) {
 
 // 1c. O nome da coluna e fronteira como qualquer outro campo.
 for (const [caso, entrada] of [
-  ["em branco", { rotulo: "   ", cor: "modelagem" }],
+  ["em branco", { rotulo: "   ", cor: "roxo" }],
   ["cor fora da paleta", { rotulo: "Piloto", cor: "#ff0000" }],
   ["cor que nao existe", { rotulo: "Piloto", cor: "arco-iris" }],
 ] as const) {
@@ -122,7 +122,7 @@ if (atrasada(null, false, agora)) falhas.push("ordem sem data de entrega marcou 
 // dela nao e de confianca.
 const base = {
   referencia: null,
-  etapa: "modelagem",
+  etapa: "uma-coluna-qualquer",
   dificuldade: "indefinida",
   pecas: 10,
   oficina: "",
@@ -209,13 +209,21 @@ async function main() {
     }
   }
 
-  const criada = await criarOrdem(base);
+  // As colunas sao dado. O portao usa as que o quadro tem hoje, nunca chave
+  // fixa: um rename ou um reseed nao pode quebrar o teste.
+  const vivas = await listarEtapas();
+  if (vivas.length < 3) falhas.push(`o quadro tem ${vivas.length} coluna(s); o portao precisa de 3`);
+  const partida = vivas[0];
+  const destino = vivas[2];
+  const baseDb = { ...base, etapa: partida.id };
+
+  const criada = await criarOrdem(baseDb);
   if (!criada.ok) falhas.push(`criarOrdem recusou ordem valida: ${criada.erros.join("; ")}`);
   else {
     const gravada = await prisma.ordemProducao.findUnique({ where: { numero: criada.numero } });
     if (gravada === null) falhas.push("a ordem criada nao esta no banco");
     else {
-      if (gravada.etapa !== "modelagem") falhas.push(`a ordem nasceu em ${gravada.etapa}`);
+      if (gravada.etapa !== partida.id) falhas.push(`a ordem nasceu em ${gravada.etapa}, nao em ${partida.id}`);
       // entrouNaEtapaEm e o que o tempo na coluna le: nascer sem ela deixaria
       // todo card novo dizendo que esta parado desde 1970.
       const nascimento = Math.abs(gravada.entrouNaEtapaEm.getTime() - gravada.criadaEm.getTime());
@@ -225,10 +233,10 @@ async function main() {
     // passos separados, uma falha no meio deixaria o card numa coluna e o
     // historico dizendo outra.
     const antes = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
-    const movida = await moverOrdem(criada.numero, "em-costura");
+    const movida = await moverOrdem(criada.numero, destino.id);
     if (!movida.ok) falhas.push(`moverOrdem recusou destino valido: ${movida.erros.join("; ")}`);
     const depois = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
-    if (depois.etapa !== "em-costura") falhas.push(`mover nao trocou a etapa: ${depois.etapa}`);
+    if (depois.etapa !== destino.id) falhas.push(`mover nao trocou a etapa: ${depois.etapa}`);
     if (depois.entrouNaEtapaEm.getTime() <= antes.entrouNaEtapaEm.getTime()) {
       falhas.push("mover nao reiniciou entrouNaEtapaEm: o card diria que esta parado desde a etapa anterior");
     }
@@ -237,20 +245,20 @@ async function main() {
     if (historico.length !== 2) falhas.push(`o historico tem ${historico.length} evento(s), esperados 2 (criou + moveu)`);
     const [ultimo] = historico;
     if (ultimo?.tipo !== "moveu") falhas.push(`o evento mais novo e "${ultimo?.tipo}", esperado "moveu"`);
-    if (ultimo?.de !== "Modelagem" || ultimo?.para !== "Costura") {
+    if (ultimo?.de !== partida.rotulo || ultimo?.para !== destino.rotulo) {
       falhas.push(`o evento nao guardou de->para: "${ultimo?.de}" -> "${ultimo?.para}"`);
     }
 
     // Soltar o card onde ele ja estava nao e movimentacao: gravar isso
     // encheria o historico de linhas que nao contam nada.
-    await moverOrdem(criada.numero, "em-costura");
+    await moverOrdem(criada.numero, destino.id);
     if ((await historicoDaOrdem(criada.numero)).length !== 2) {
       falhas.push("mover para a mesma coluna gravou evento: o historico enche de linha vazia");
     }
 
     const inexistente = await moverOrdem(criada.numero, "enfesto");
     if (inexistente.ok) falhas.push("moverOrdem aceitou etapa que nao existe no quadro");
-    const some = await moverOrdem("OP-9998", "em-corte");
+    const some = await moverOrdem("OP-9998", destino.id);
     if (some.ok) falhas.push("moverOrdem disse ok para ordem que nao existe");
 
     await prisma.ordemProducao.delete({ where: { numero: criada.numero } });

@@ -31,17 +31,23 @@ export type EtapaOrdem = {
  * OP guarda e o id da etapa, nunca a cor.
  */
 export const CORES_ETAPA = [
-  { id: "modelagem", nome: "Ametista", pilula: "bg-modelagem-container text-on-modelagem-container", ponto: "bg-modelagem" },
-  { id: "em-corte", nome: "Azul", pilula: "bg-em-corte-container text-on-em-corte-container", ponto: "bg-em-corte" },
-  { id: "em-costura", nome: "Marinho", pilula: "bg-em-costura-container text-on-em-costura-container", ponto: "bg-em-costura" },
-  { id: "acabamento", nome: "Verde-petróleo", pilula: "bg-acabamento-container text-on-acabamento-container", ponto: "bg-acabamento" },
-  { id: "concluido", nome: "Musgo", pilula: "bg-concluido-container text-on-concluido-container", ponto: "bg-concluido" },
-  { id: "ameixa", nome: "Ameixa", pilula: "bg-ameixa-container text-on-ameixa-container", ponto: "bg-ameixa" },
+  { id: "coral", nome: "Coral", pilula: "bg-coral-container text-on-coral-container", ponto: "bg-coral" },
+  { id: "laranja", nome: "Laranja", pilula: "bg-laranja-container text-on-laranja-container", ponto: "bg-laranja" },
+  { id: "ambar", nome: "Âmbar", pilula: "bg-ambar-container text-on-ambar-container", ponto: "bg-ambar" },
+  { id: "limao", nome: "Limão", pilula: "bg-limao-container text-on-limao-container", ponto: "bg-limao" },
+  { id: "verde", nome: "Verde", pilula: "bg-verde-container text-on-verde-container", ponto: "bg-verde" },
+  { id: "turquesa", nome: "Turquesa", pilula: "bg-turquesa-container text-on-turquesa-container", ponto: "bg-turquesa" },
+  { id: "azul", nome: "Azul", pilula: "bg-azul-container text-on-azul-container", ponto: "bg-azul" },
   { id: "indigo", nome: "Índigo", pilula: "bg-indigo-container text-on-indigo-container", ponto: "bg-indigo" },
-  { id: "grafite", nome: "Grafite", pilula: "bg-grafite-container text-on-grafite-container", ponto: "bg-grafite" },
+  { id: "roxo", nome: "Roxo", pilula: "bg-roxo-container text-on-roxo-container", ponto: "bg-roxo" },
+  { id: "rosa", nome: "Rosa", pilula: "bg-rosa-container text-on-rosa-container", ponto: "bg-rosa" },
 ] as const;
 
 export type CorEtapa = (typeof CORES_ETAPA)[number]["id"];
+
+// `pilula` veste duas coisas com o mesmo par de tokens: a pilula no dialogo
+// de colunas e o fundo da propria coluna no quadro. `ponto` e o pingo
+// saturado do cabecalho — o unico lugar onde a cor aparece em cheio.
 
 /** A cor da coluna, ou a primeira da paleta se o banco trouxer uma que sumiu. */
 export function corDaEtapa(cor: string): (typeof CORES_ETAPA)[number] {

@@ -58,18 +58,46 @@ colors:
   on-atrasado: "#FFFFFF"
   atrasado-container: "#F5E8DD"
   on-atrasado-container: "#4A2C17"
-  ameixa: "#6B3A5B"
-  on-ameixa: "#FFFFFF"
-  ameixa-container: "#F0E3EB"
-  on-ameixa-container: "#2A1722"
-  indigo: "#3B3F8F"
+  coral: "#FF595E"
+  on-coral: "#3B1618"
+  coral-container: "#F8E2E3"
+  on-coral-container: "#4F1719"
+  laranja: "#FF8C42"
+  on-laranja: "#3B2516"
+  laranja-container: "#F8EBE2"
+  on-laranja-container: "#4F2D17"
+  ambar: "#FFCA3A"
+  on-ambar: "#3B3116"
+  ambar-container: "#F8F2E2"
+  on-ambar-container: "#4F4017"
+  limao: "#8AC926"
+  on-limao: "#2D3B16"
+  limao-container: "#F0F8E2"
+  on-limao-container: "#394F17"
+  verde: "#2A9D4A"
+  on-verde: "#0E2514"
+  verde-container: "#E3F7E9"
+  on-verde-container: "#174F27"
+  turquesa: "#06B6A4"
+  on-turquesa: "#163B37"
+  turquesa-container: "#E2F8F6"
+  on-turquesa-container: "#174F49"
+  azul: "#1982C4"
+  on-azul: "#081116"
+  azul-container: "#E2F0F8"
+  on-azul-container: "#17394F"
+  indigo: "#3F51B5"
   on-indigo: "#FFFFFF"
-  indigo-container: "#E3E4F5"
-  on-indigo-container: "#1A1C42"
-  grafite: "#4B5563"
-  on-grafite: "#FFFFFF"
-  grafite-container: "#E5E8EC"
-  on-grafite-container: "#1F242B"
+  indigo-container: "#E5E7F6"
+  on-indigo-container: "#1A224C"
+  roxo: "#6A4C93"
+  on-roxo: "#FFFFFF"
+  roxo-container: "#ECE7F3"
+  on-roxo-container: "#302343"
+  rosa: "#D6336C"
+  on-rosa: "#FFFFFF"
+  rosa-container: "#F8E2EA"
+  on-rosa-container: "#4F172B"
 typography:
   display-lg:
     fontFamily: "Mulish, system-ui, sans-serif"
@@ -231,7 +259,7 @@ A cor obedece a uma divisão rígida: **tokens funcionais contam a etapa da prod
 
 ## Colors
 
-A paleta é fria e dessaturada: giz, índigo, aço e folha. O frontmatter é normativo e traz o tema **claro** (Índigo & Sálvia); o par noturno (Ardósia & Aço) de cada token vive em `.impeccable/design.json` → `extensions.themes.dark` e, no código, na declaração `.dark` de `globals.css`. **O nome do token não carrega o tema** — é `surface`, não `light-surface`: o mesmo nome resolve para o valor claro ou noturno conforme a classe no `<html>`. Essa é a tradução deliberada dos mockups, que usavam duas paletas paralelas `light-*`/`dark-*`.
+A casca é fria e dessaturada — giz, índigo, aço e folha — e **toda a cor viva do sistema está nas colunas do quadro**: dez tons (`coral`, `laranja`, `ambar`, `limao`, `verde`, `turquesa`, `azul`, `indigo`, `roxo`, `rosa`) que a casa escolhe por coluna. Cada tom existe em dois pesos: o saturado (`coral`) só no pingo do cabeçalho, e o claro (`coral-container`) no fundo da coluna inteira. O frontmatter é normativo e traz o tema **claro** (Índigo & Sálvia); o par noturno (Ardósia & Aço) de cada token vive em `.impeccable/design.json` → `extensions.themes.dark` e, no código, na declaração `.dark` de `globals.css`. **O nome do token não carrega o tema** — é `surface`, não `light-surface`: o mesmo nome resolve para o valor claro ou noturno conforme a classe no `<html>`. Essa é a tradução deliberada dos mockups, que usavam duas paletas paralelas `light-*`/`dark-*`.
 
 ### Primary
 - **Índigo Profundo** (`#1A3A5C`): botão principal e item ativo. No noturno vira **Aço Claro** (`#5A8FAA`) porque o índigo não tem contraste suficiente sobre ardósia.
@@ -257,7 +285,7 @@ A paleta é fria e dessaturada: giz, índigo, aço e folha. O frontmatter é nor
 
 ### Named Rules
 
-**A Regra da Cor Funcional.** Cor saturada pertence às cinco etapas de produção (`em-corte`, `em-costura`, `acabamento`, `concluido`, `atrasado`), à ação principal e ao erro. Qualquer outro uso de cor — gráfico decorativo, ícone de repouso, fundo de seção, gradiente — é defeito. Teste: tire as pílulas de etapa da tela; se ainda houver mancha de cor, apague-a.
+**A Regra da Cor Funcional.** Cor pertence à etapa da produção, ao atraso, à ação principal e ao erro — a nada mais. As etapas não são mais uma lista fechada no código: a casa cria, renomeia e apaga coluna, e escolhe o tom de cada uma na paleta de dez. O que continua fechado é **onde** a cor entra: o tom claro veste o fundo da coluna, o saturado aparece só no pingo do cabeçalho, e o cartão de lote segue branco por cima. Qualquer outro uso — gráfico decorativo, ícone de repouso, fundo de seção, gradiente — é defeito. Teste: tire as colunas da tela; se ainda houver mancha de cor, apague-a.
 
 **A Regra do Par `on-`.** Nenhum texto ou ícone recebe cor que não seja o `on-*` da superfície em que está. `bg-tertiary-container` exige `text-on-tertiary-container`, não `text-on-surface`. Teste: procure por qualquer `bg-*-container` cujo filho não use o `on-*` correspondente.
 
@@ -384,7 +412,8 @@ Pílula de etapa: ponto sólido de 6px na cor `*` da etapa + rótulo em `label-s
 - **Don't** usar Mulish em rótulo, botão ou célula de tabela — ali é Instrument Sans.
 - **Don't** usar Source Code Pro em prosa ou rótulo.
 - **Don't** carregar fonte ou ícone de terceiro em runtime: fonte é `next/font/local`, ícone é `lucide-react`. Os `<link>` do Google Fonts e os Material Symbols dos mockups não vão para o código.
-- **Don't** tratar `atrasado` (terracota, `#8B4513`) como erro; erro é `error` (`#B4271F`). Terracota é o único calor da paleta e existe só para o atraso saltar do azul.
+- **Don't** tratar `atrasado` (terracota, `#8B4513`) como erro; erro é `error` (`#B4271F`). `atrasado` é o único token quente fora da paleta de colunas, e existe só para o atraso saltar do fundo da coluna, seja qual for o tom que ela vista.
+- **Don't** vestir a coluna com o tom saturado (`bg-coral`) nem o pingo com o tom claro (`bg-coral-container`): o par só passa em AA na combinação `X-container` + `on-X-container`, e a coluna cheia de cor viva afoga o cartão branco.
 - **Don't** depender só de cor para comunicar etapa ou estado — sempre com rótulo em texto.
 - **Don't** abrir modal como primeira opção; esgote inline e progressivo antes.
 - **Don't** animar em loop, nem orquestrar entrada de página.
