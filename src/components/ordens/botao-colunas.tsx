@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Columns3, Check, Pencil, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -12,6 +12,16 @@ import { cn } from "@/lib/utils";
 
 const SELECT =
   "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md";
+
+// Coluna e cor se escolhem do mesmo jeito: pilula com o ponto da cor, em
+// grade que quebra a linha. Uma forma so para as duas listas — eram linha
+// larga e pilula na mesma tela, e isso fazia parecer duas coisas diferentes.
+const PILULA = "flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-label-sm";
+// ring e nao outline: `outline` (o estilo) e `outline-2` (a largura) caem no
+// mesmo grupo do tailwind-merge, que fica so com o ultimo — o contorno saia
+// com largura 2px e estilo none, invisivel.
+const ANEL = "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2";
+const ESCOLHIDA = "ring-2 ring-primary ring-offset-2";
 
 /**
  * As colunas do quadro: criar, renomear e apagar.
@@ -30,11 +40,11 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
 
-  // Qual linha esta em edicao, e o texto sendo digitado nela.
+  // Qual pilula esta aberta para edicao, e o texto sendo digitado nela.
   const [editando, setEditando] = useState<string | null>(null);
   const [rotulo, setRotulo] = useState("");
-  // Qual coluna esta sendo apagada, e para onde vao os lotes dela.
-  const [apagando, setApagando] = useState<string | null>(null);
+  // O passo de apagar, dentro do mesmo painel: para onde vao os lotes.
+  const [apagando, setApagando] = useState(false);
   const [destino, setDestino] = useState("");
 
   const [nova, setNova] = useState("");
@@ -51,22 +61,22 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
 
   const limpar = () => {
     setEditando(null);
-    setApagando(null);
+    setApagando(false);
     setRotulo("");
     setDestino("");
-    setNova("");
-    setCor(CORES_ETAPA[0].id);
     setErros([]);
   };
 
   const abrir = () => {
     limpar();
+    setNova("");
+    setCor(CORES_ETAPA[0].id);
     setAberto(true);
   };
 
   // Uma so porta para as tres acoes: todas recusam do mesmo jeito, e o que
   // muda e so a chamada.
-  const executar = async (acao: () => Promise<{ ok: boolean; erros?: string[] }>) => {
+  const executar = async (acao: () => Promise<{ ok: boolean; erros?: string[] }>, depois?: () => void) => {
     setOcupado(true);
     const r = await acao();
     setOcupado(false);
@@ -75,16 +85,19 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
       return;
     }
     limpar();
+    depois?.();
     router.refresh();
   };
 
   const ultima = etapas[etapas.length - 1];
+  const emEdicao = etapas.find((e) => e.id === editando) ?? null;
+  const ehUltima = emEdicao !== null && emEdicao.id === ultima?.id;
 
   return (
     <>
       <Button variant="secondary" onClick={abrir}>
-        <Columns3 className="size-[18px]" aria-hidden />
-        Colunas
+        <Plus className="size-[18px]" aria-hidden />
+        Nova coluna
       </Button>
 
       <dialog
@@ -96,8 +109,8 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
         <div className="flex flex-col gap-gutter-xs">
           <h2 className="font-headline text-title-md">Colunas do quadro</h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            A última coluna é a que encerra o lote: nela nada aparece como atrasado, e por isso coluna nova entra
-            sempre antes dela.
+            Na ordem do fluxo. Clique numa coluna para renomeá-la. A última encerra o lote: nela nada aparece como
+            atrasado, e por isso coluna nova entra sempre antes dela.
           </p>
         </div>
 
@@ -112,12 +125,69 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
           </ul>
         )}
 
-        <ul className="flex flex-col gap-gutter-xs">
+        <div className="flex flex-wrap gap-gutter-xs">
           {etapas.map((etapa) => (
-            <li key={etapa.id} className="rounded-sm bg-surface-container-low p-gutter-sm">
-              {editando === etapa.id ? (
+            <button
+              key={etapa.id}
+              type="button"
+              // O estado aberto vai no aria-expanded e nao so no anel: quem usa
+              // leitor de tela nao ve o contorno.
+              aria-expanded={editando === etapa.id}
+              onClick={() => {
+                const mesma = editando === etapa.id;
+                limpar();
+                if (mesma) return;
+                setEditando(etapa.id);
+                setRotulo(etapa.rotulo);
+              }}
+              className={cn(PILULA, ANEL, corDaEtapa(etapa.cor).pilula, editando === etapa.id && ESCOLHIDA)}
+            >
+              <span aria-hidden className={cn("size-2 rounded-full", corDaEtapa(etapa.cor).ponto)} />
+              {etapa.rotulo}
+            </button>
+          ))}
+        </div>
+
+        {emEdicao === null ? null : (
+          <div className="flex flex-col gap-gutter-sm rounded-sm bg-surface-container-low p-gutter-sm">
+            {apagando ? (
+              <>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Apagar <strong className="text-on-surface">{emEdicao.rotulo}</strong>. Para qual coluna vão os lotes
+                  que estiverem nela?
+                </p>
                 <div className="flex items-end gap-gutter-xs">
-                  <Field label="Novo nome" className="flex-1">
+                  <Field label="Levar os lotes para" className="flex-1">
+                    {(props) => (
+                      <select {...props} value={destino} onChange={(e) => setDestino(e.target.value)} className={SELECT}>
+                        <option value="">Escolha a coluna</option>
+                        {etapas
+                          .filter((e) => e.id !== emEdicao.id)
+                          .map((e) => (
+                            <option key={e.id} value={e.id}>
+                              {e.rotulo}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                  </Field>
+                  <Button
+                    variant="secondary"
+                    className="text-error hover:bg-error-container hover:text-on-error-container"
+                    disabled={ocupado || destino === ""}
+                    onClick={() => void executar(() => apagarEtapa(emEdicao.id, destino))}
+                  >
+                    Apagar coluna
+                  </Button>
+                  <Button variant="secondary" onClick={() => setApagando(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-end gap-gutter-xs">
+                  <Field label={`Nome de "${emEdicao.rotulo}"`} className="flex-1">
                     {(props) => (
                       <Input
                         {...props}
@@ -130,96 +200,42 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
                   </Field>
                   <Button
                     disabled={ocupado || rotulo.trim() === ""}
-                    onClick={() => void executar(() => renomearEtapa(etapa.id, rotulo))}
+                    onClick={() => void executar(() => renomearEtapa(emEdicao.id, rotulo))}
                   >
-                    <Check className="size-[16px]" aria-hidden />
                     Salvar
                   </Button>
                   <Button variant="secondary" onClick={limpar}>
                     Cancelar
                   </Button>
                 </div>
-              ) : apagando === etapa.id ? (
-                <div className="flex flex-col gap-gutter-sm">
+
+                {ehUltima ? (
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Apagar <strong className="text-on-surface">{etapa.rotulo}</strong>. Para qual coluna vão os lotes
-                    que estiverem nela?
+                    Esta coluna encerra o lote e não se apaga. Sem ela, a anterior herdaria esse papel em silêncio e
+                    tudo que já saiu da fábrica voltaria a poder atrasar.
                   </p>
-                  <div className="flex items-end gap-gutter-xs">
-                    <Field label="Levar os lotes para" className="flex-1">
-                      {(props) => (
-                        <select {...props} value={destino} onChange={(e) => setDestino(e.target.value)} className={SELECT}>
-                          <option value="">Escolha a coluna</option>
-                          {etapas
-                            .filter((e) => e.id !== etapa.id)
-                            .map((e) => (
-                              <option key={e.id} value={e.id}>
-                                {e.rotulo}
-                              </option>
-                            ))}
-                        </select>
-                      )}
-                    </Field>
-                    <Button
-                      variant="secondary"
-                      className="text-error hover:bg-error-container hover:text-on-error-container"
-                      disabled={ocupado || destino === ""}
-                      onClick={() => void executar(() => apagarEtapa(etapa.id, destino))}
-                    >
-                      Apagar coluna
-                    </Button>
-                    <Button variant="secondary" onClick={limpar}>
-                      Cancelar
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-gutter-sm">
-                  {/* A classe sai da paleta escrita por extenso: montada na
-                      hora, compila e sai sem cor. */}
-                  <span
-                    aria-hidden
-                    className={cn("h-5 w-1.5 shrink-0 rounded-full", corDaEtapa(etapa.cor).ponto)}
-                  />
-                  <span className="font-body text-body-md">{etapa.rotulo}</span>
-                  {etapa.id === ultima?.id ? (
-                    <span className="font-body text-label-sm text-on-surface-variant">encerra o lote</span>
-                  ) : null}
-                  <span className="ml-auto flex items-center gap-gutter-xs">
-                    <Button
-                      variant="icon"
-                      size="icon"
-                      aria-label={`Renomear ${etapa.rotulo}`}
-                      onClick={() => {
-                        limpar();
-                        setEditando(etapa.id);
-                        setRotulo(etapa.rotulo);
-                      }}
-                    >
-                      <Pencil className="size-[16px]" aria-hidden />
-                    </Button>
-                    {/* A ultima coluna nao se apaga: sem ela o quadro fica sem
-                        fim de fluxo e todo lote entregue volta a poder
-                        atrasar. O servidor recusa de qualquer jeito. */}
-                    {podeExcluir && etapa.id !== ultima?.id && etapas.length > 2 ? (
-                      <Button
-                        variant="icon"
-                        size="icon"
-                        aria-label={`Excluir ${etapa.rotulo}`}
-                        onClick={() => {
-                          limpar();
-                          setApagando(etapa.id);
-                        }}
-                      >
-                        <Trash2 className="size-[16px]" aria-hidden />
-                      </Button>
-                    ) : null}
-                  </span>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                ) : etapas.length <= 2 ? (
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    O quadro precisa de pelo menos duas colunas: uma de trabalho e a que encerra.
+                  </p>
+                ) : podeExcluir ? (
+                  <Button
+                    variant="secondary"
+                    className="mr-auto text-error hover:bg-error-container hover:text-on-error-container"
+                    aria-label={`Excluir ${emEdicao.rotulo}`}
+                    onClick={() => {
+                      setErros([]);
+                      setApagando(true);
+                    }}
+                  >
+                    <Trash2 className="size-[16px]" aria-hidden />
+                    Excluir coluna
+                  </Button>
+                ) : null}
+              </>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
           <h3 className="font-headline text-title-sm">Nova coluna</h3>
@@ -237,7 +253,15 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
             </Field>
             <Button
               disabled={ocupado || nova.trim() === ""}
-              onClick={() => void executar(() => criarEtapa({ rotulo: nova, cor }))}
+              onClick={() =>
+                void executar(
+                  () => criarEtapa({ rotulo: nova, cor }),
+                  () => {
+                    setNova("");
+                    setCor(CORES_ETAPA[0].id);
+                  },
+                )
+              }
             >
               Criar coluna
             </Button>
@@ -252,16 +276,15 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
                 <label
                   key={c.id}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 font-body text-label-sm",
+                    PILULA,
+                    "cursor-pointer",
                     c.pilula,
-                    // ring e nao outline: `outline` (o estilo solido) e
-                    // `outline-2` (a largura) caem no mesmo grupo do
-                    // tailwind-merge, que fica so com o ultimo — o contorno
-                    // saia com width 2px e style none, invisivel. O radio e
-                    // sr-only, entao o anel do teclado tem de vir para a
-                    // etiqueta, ou quem navega por Tab nao sabe onde esta.
+                    // O radio e sr-only, entao o anel do teclado tem de vir
+                    // para a etiqueta, ou quem navega por Tab nao sabe onde
+                    // esta. focus-within e nao focus-visible: o foco cai no
+                    // input escondido, nao na etiqueta.
                     "ring-offset-surface-container-lowest focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
-                    cor === c.id && "ring-2 ring-primary ring-offset-2",
+                    cor === c.id && ESCOLHIDA,
                   )}
                 >
                   <input
