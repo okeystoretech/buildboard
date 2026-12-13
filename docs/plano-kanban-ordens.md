@@ -1,6 +1,17 @@
 # Plano — Kanban de Ordens de Produção
 
-Para avaliação. Nada deste plano foi implementado.
+**Entregue.** As cinco fatias saíram entre 12/12 e 13/12 de 2026; o que está
+escrito abaixo é o plano como foi aprovado, mantido para quem quiser ler a decisão
+e não só o código. O que mudou na execução:
+
+- As **cinco colunas** propostas viraram **16**, as do fluxo real da casa, e as
+  colunas deixaram de ser constante: hoje são dado, criadas e renomeadas pela tela.
+- A `Tag` guarda a **chave de uma paleta fechada**, não um hex — a mesma das
+  colunas, porque o Tailwind compila as classes no build.
+- `descricao` virou **`conteudo Json`**: documento rico do editor, limpo no servidor
+  por lista fechada (`src/lib/conteudo.ts`).
+- O evento `tagueou` existe, como previsto, e apagar uma tag deixa um por lote.
+- O que o plano exclui ("O que este plano não faz") continua fora.
 
 ## O que já existe e manda neste desenho
 

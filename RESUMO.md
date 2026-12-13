@@ -6,7 +6,7 @@ acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
 técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
 da ficha, banco Postgres, impressão em A4, **login com permissão por ferramenta e
-por aba**, o **quadro Kanban de ordens de produção** e 20 portões de verificação.
+por aba**, o **quadro Kanban de ordens de produção** e 23 portões de verificação.
 Tudo publicado em
 `okeystoretech/buildboard` (privado).
 
@@ -27,7 +27,7 @@ suas — estão na seção 3, em primeiro lugar.
 | Remoto             | `https://github.com/okeystoretech/buildboard.git`, privado                        |
 | Banco              | Postgres 18 em Docker, porta 5433 (`docker compose up -d`)                        |
 | Rodar              | `npm run dev` → http://localhost:3000                                             |
-| Verificar          | `npm run check` (20 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+| Verificar          | `npm run check` (23 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
 | Entrar             | `/login`. **Com a tabela de usuários vazia, a própria porta cria o primeiro Admin** |
 | Ficha de exemplo   | `/ficha-tecnica/2922026` — Vestido Flacon, dado real da planilha                  |
 | Pastas             | a página inicial lista pastas por marca; ficha só nasce dentro de uma             |
@@ -252,7 +252,7 @@ Na ordem em que apareceu.
 | 46  | Sugestões adequadas em todos os campos            | **feito** — 27 dicas, e um portão exige o "Ex.:"       |
 | 48  | Plano antes de codar                              | **feito** — `docs/plano-kanban-ordens.md`              |
 | 49  | As perguntas detalhadas                           | **feito** — respondidas, menos as de impressão e preço |
-| 47  | Kanban no módulo de Produção                      | **2 das 5 fatias** — lê e move; falta abrir o card, tags e filtro |
+| 47  | Kanban no módulo de Produção                      | **feito** — as 5 fatias do plano                                  |
 | 50  | Rodar os testes                                   | **feito** — 20/20, e o quadro visto no navegador pela 1ª vez      |
 | 51  | Apagar as duas ordens de teste                    | **feito**                                                         |
 | 52  | Criar coluna e renomear coluna                    | **feito** (`4d87f7d`), com apagar movendo os lotes                |
@@ -261,12 +261,23 @@ Na ordem em que apareceu.
 | 55a | As 16 colunas nascendo com o sistema              | **feito** (`39ccc77`)                                             |
 | 55b | As 5 cores pedidas, e outros tons                 | **feito** — paleta de 10, os 5 hex exatos no tema claro           |
 | 55c | A cor se comportando como na imagem               | **feito** — tom claro na coluna, saturado só no pingo             |
-| 55d | Análise dos filtros e ferramentas da imagem       | **pendente** — a imagem saiu do contexto; precisa ser reanexada   |
+| 55d | Análise dos filtros e ferramentas da imagem       | **feito por aproximação** — a imagem nunca voltou ao contexto     |
+| 56  | Clicar no card e ele abrir, como na referência    | **feito** (`24fc427`) — duas colunas, abas, barra de propriedades |
+| 57  | Histórico como aba, ao lado da descrição          | **feito** (`24fc427`)                                             |
+| 58  | Descrição como espaço livre, com imagens          | **feito** (`24fc427`) — editor TipTap, conteúdo guardado em JSON  |
+| 59  | As ferramentas de edição de texto da imagem       | **feito** (`24fc427`) — todas as 17 da barra que você mandou      |
+| 60  | Tags: criar, aplicar e tirar                      | **feito** (`9ed6922`)                                             |
+| 61  | Busca, filtro e ordenação do topo da imagem       | **feito** (`9ed6922`) — sem a imagem; ver a ressalva abaixo       |
 
-Só o Kanban está no meio do caminho, e por fatia combinada, não por esquecimento.
-Fora dele o que falta é **verificação** (o papel, o celular e o próprio quadro na
-tela) e **duas decisões suas**: o destino dos multiplicadores de preço e a permissão
-por aba.
+O Kanban saiu inteiro, nas cinco fatias combinadas. O que falta agora é
+**verificação** (o papel e o celular) e **duas decisões suas**: o destino dos
+multiplicadores de preço e a permissão por aba.
+
+A ressalva do 55d/61: a imagem de referência do topo (busca, filtro, ordenação)
+nunca voltou ao contexto depois da compactação, e a barra foi construída a partir
+do que o domínio tem — ordenar por entrega, número, dificuldade e tempo na etapa;
+filtrar por dificuldade, por tag e por atraso. Se a sua imagem tinha outros
+controles, eles não estão lá.
 
 Uma coisa foi feita diferente do pedido, de propósito: **Admin, User e "por
 ferramenta" são radio, não checkbox**. Os três casos se excluem pela própria
@@ -501,7 +512,7 @@ próprio Next manda fazer com `cacheComponents` — sem isso o build para.
 
 ### Como o projeto se verifica
 
-**20 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
+**23 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
 tokens nos dois temas, contraste WCAG, formatação pt-BR, navegação, impressão em A4,
 travessia de caminho no upload do croqui, ida e volta da ficha pelo banco (grava pelo
 próprio mapeador e lê de volta — campo novo sem conferência **derruba o portão**),
@@ -695,6 +706,78 @@ novos foram **vistos falhando** antes de passar: coluna nova caindo depois da ú
 renomear mexendo na etapa do lote, apagar movendo lote sem gravar evento, a última
 coluna sendo apagada, e nome repetido só com a caixa alta trocada.
 
+### O card abre, o conteúdo rico e as tags — 13/12 (tarde)
+
+As três fatias que faltavam do plano, uma atrás da outra.
+
+**O card abre** (`24fc427`). Clicar em qualquer canto do cartão abre a OP em duas
+colunas, como a referência que você mandou: o conteúdo à esquerda em abas
+**Descrição** e **Histórico**, e à direita a barra de propriedades — etapa, tempo na
+coluna, última atualização, dificuldade, peças, oficina, entrega e tags. Dificuldade,
+peças, oficina, entrega e descrição se editam ali; **cada campo mudado deixa um
+evento próprio** no histórico, e salvar sem mudar nada não grava nada nem mexe na
+"última atualização". A etapa fica de fora de propósito: mover é o arraste ou o botão
+"Mover", que reiniciam o relógio da coluna junto.
+
+**A descrição virou espaço livre.** Deixou de ser campo de texto e passou a ser um
+editor TipTap com as 17 ferramentas da sua imagem: desfazer/refazer, título 1–3,
+negrito, itálico, sublinhado, tachado, cor, realce, link, listas (marcador, numerada
+e de tarefas), alinhamento, citação, código e imagem — por botão, colando ou
+arrastando. A coluna `descricao String` virou `conteudo Json`, com migração que
+converte o que havia.
+
+A decisão que faz o resto ser seguro: **o conteúdo é guardado como JSON do editor,
+nunca como HTML**. HTML guardado precisaria de um limpador na saída, e limpador de
+HTML escrito à mão é onde moram os buracos de XSS. `src/lib/conteudo.ts` reconstrói o
+documento nó por nó a partir de lista fechada — nós e marcas conhecidos, link só
+`http(s)`, imagem só do cofre do sistema, cor só das paletas, e tetos de 2000 nós, 10
+níveis e 20 000 caracteres. A limpeza é do servidor; a tela não tem voto.
+
+A verificação dessa fatia achou **um buraco de segurança que já estava no
+repositório** (`21a6cbe`): `enviarCroqui` chamava `exigirEdicao` **dentro do
+`catch`**, então todo envio bem-sucedido gravava no cofre sem permissão nenhuma — só
+o arquivo corrompido era barrado. A guarda virou a primeira linha, e o portão
+`sessao` ganhou o assert que impede a volta: em toda Server Action, a guarda tem de
+ser o primeiro `await`.
+
+E achou duas armadilhas próprias, as duas invisíveis sem olhar a tela:
+
+- **`getJSON()` devolve os `attrs` vivos do ProseMirror, e a Server Action os perde
+  no caminho.** Link, cor, realce, alinhamento e nível de título chegavam ao servidor
+  sem atributo nenhum e morriam na limpeza, em silêncio. O editor passa a entregar
+  cópia rasa; o portão `conteudo` guarda isso.
+- **A lista de tarefas nascia quebrada**, caixa numa linha e texto noutra: o CSS
+  apontava para `li[data-type=taskItem]`, e o TipTap marca o `li` com `data-checked`.
+
+**As tags** (`9ed6922`). Tabela `Tag` (nome único, cor de paleta fechada) e
+`TagNaOrdem`, com Cascade dos dois lados da ligação e de nenhum lado da OP: apagar a
+tag descola a etiqueta de todos os lotes e **nunca apaga lote** — cada um deixa a
+linha no seu histórico, como já fazia apagar coluna. Criar e aplicar são edição;
+apagar é exclusão. A cor sai da mesma paleta das colunas, porque cada tom já tem par
+claro/noturno e já passou em AA no portão de contraste.
+
+Um detalhe que vale lembrar: `tags` entra no schema de edição como **opcional**, e
+não com `.default([])`. Omitido quer dizer "não mexe nas etiquetas", e não "tira
+todas" — quem chamar a ação sem o campo não pode descolar em silêncio o que alguém
+etiquetou na tela.
+
+**A barra de filtro e ordem** (`9ed6922`). Em cima do quadro: ordenar por entrega,
+número, dificuldade ou tempo na etapa; filtrar por dificuldade, por tag e por atraso;
+a contagem ("3 de 12 ordens") e o "Limpar filtros". Tudo sobre os cards que a página
+já baixou — filtrar no servidor seria uma ida ao banco para esconder o que já está na
+tela. A regra saiu do componente e virou função pura em `ordens.ts`, que é onde o
+portão alcança. Três escolhas que o portão fixa: **tags filtram em OU** (marcar a
+segunda amplia), **toda ordenação desempata pelo número** (senão o quadro parece
+mexer sozinho a cada recarga) e **lote sem data de entrega vai para o fim**.
+
+De quebra, a busca do quadro passou a usar o `normalizar` das fichas e das pastas em
+vez da cópia que tinha: agora "macacao" acha "Macacão" aqui também.
+
+Três portões novos — `conteudo`, `tags` e `quadro`, 23 no total — com todas as
+quebras deliberadas vistas falhando antes de passar. Uma delas achou um portão fraco:
+ele quebrava com "erro inesperado" em vez de nomear o assert, porque a limpeza usava
+`delete` estrito sobre uma ordem que a regressão já tinha levado.
+
 ### O que foi conferido no navegador — 13/12, conta Admin
 
 - **O quadro, pela primeira vez.** Login, as colunas na ordem, "Atrasado" como
@@ -707,35 +790,43 @@ coluna sendo apagada, e nome repetido só com a caixa alta trocada.
   o histórico registrando o pulo; "Concluído" com lápis e sem lixeira.
 - **As 16 colunas e a paleta**, nos dois temas, com 4 lotes de teste depois apagados.
   Console limpo.
+- **O card aberto** (tarde): abas trocando por clique e por seta, edição de dois
+  campos gravando exatamente dois eventos, Esc/X/Cancelar sem gravar nada.
+- **O editor inteiro**: título, negrito, listas, lista de tarefas com a caixa
+  marcável, cor, realce, citação, alinhamento, link (inclusive endereço sem `https://`,
+  que ganha o esquema) e imagem pelo botão. Salvo, reaberto e conferido contra o
+  banco: `heading level 2`, `taskItem checked`, `textStyle`, `highlight`, `link` e a
+  imagem apontando para o cofre.
+- **As tags**: criada "urgente", recusada "URGENTE" como repetida, aplicada pelo
+  card, pílula no cartão, `Tag aplicada: urgente` no histórico com autor, filtro por
+  tag escondendo e trazendo de volta, e excluir a tag tirando a etiqueta **sem levar
+  a OP**.
+- **A barra de filtro e ordem**: trocar a ordenação, "Só atrasadas" escondendo o
+  lote que ainda não venceu, duas tags marcadas ampliando o resultado, a contagem e
+  o "Limpar filtros". Nos dois temas, console limpo. As tags de teste foram
+  apagadas depois.
 
 ---
 
 ## 3. O que está pendente
 
-### O Kanban, nas três fatias que faltam
+### O Kanban saiu inteiro — o que ficou de fora dele
 
-É o único pedido no meio do caminho, e foi combinado assim. O plano inteiro está em
-`docs/plano-kanban-ordens.md`.
+As cinco fatias do plano (`docs/plano-kanban-ordens.md`) estão entregues. O que
+sobrou são pontas pequenas, nenhuma bloqueando nada:
 
-3. **O card abre.** Diálogo com descrição, dificuldade, oficina, entrega e o
-   histórico em ordem. É o que fecha quatro dos seis pedidos da sua lista: a
-   descrição, o histórico na tela, o tempo na coluna e a última atualização — os
-   dois últimos já estão gravados e calculados, só não têm onde aparecer além do
-   card pequeno.
-4. **Tags.** Criar, aplicar, tirar. Cor de lista fechada, senão o quadro vira
-   arco-íris e a cor de etapa perde a função.
-5. **Busca, filtro e ordenação** do topo da imagem de referência. A busca da topbar
-   já filtra o quadro por número, peça, oficina e referência; falta filtro e ordem.
-   **Depende da análise da imagem (pedido 55d), que não foi feita.**
-
-E duas coisas que o pedido 55 deixou em aberto:
-
-6. **A análise dos filtros e ferramentas da imagem.** A imagem saiu do contexto na
-   compactação da conversa e não foi lida de novo. Preferi deixar pendente a chutar
-   uma lista de filtros que você não viu lá — reanexe a imagem e isso sai.
-7. **Trocar a cor de uma coluna que já existe.** Dá para escolher a cor ao criar, e
-   renomear depois; trocar a cor de uma coluna existente não foi construído, porque
-   o pedido 52 falava só do nome.
+1. **A barra de filtro foi construída sem a sua imagem.** Ela saiu do contexto na
+   compactação e nunca voltou. O que está lá veio do que o domínio tem: ordenar por
+   entrega, número, dificuldade e tempo na etapa; filtrar por dificuldade, por tag e
+   por atraso. Reanexe a imagem se faltar algum controle.
+2. **Trocar a cor de uma coluna que já existe.** Dá para escolher a cor ao criar, e
+   renomear depois; trocar a cor de uma existente não foi construído, porque o
+   pedido 52 falava só do nome.
+3. **Renomear tag.** Está marcado como `shortcut:` no código: tag escrita errada se
+   apaga e se cria de novo, o que custa recolar a etiqueta nos lotes. O caminho de
+   upgrade é o mesmo de `renomearEtapa`, sem tocar em lote nenhum.
+4. **O que o plano exclui de propósito** continua fora: anexos e comentários no
+   card, vários quadros, imprimir o quadro e atualização ao vivo entre duas pessoas.
 
 ### Duas decisões esperam você
 
@@ -898,18 +989,28 @@ Kanban mais a numeração e o perfil de leitura (13/12).
 
 ## 5. Onde a sessão de 13/12 parou
 
-Último commit: `39ccc77`. **Três commits à frente do `origin`** (`4d87f7d`,
-`6ffbae2`, `39ccc77`): ainda não foi decidido se sobem. O banco local tem **um
-usuário** (`AdminMarcos#BB`, Admin), as pastas de trabalho mais a "Carga de teste"
-com 23 fichas — se ela atrapalhar, `npm run db:carga -- limpar` a remove inteira — e
-o quadro de Ordens com as **16 colunas** e **nenhuma OP**: as de teste foram apagadas
-e as do portão ele mesmo apaga.
+Último commit: `9ed6922`, com o `origin` em dia até `24fc427`. O banco local tem
+**um usuário** (`AdminMarcos#BB`, Admin), as pastas de trabalho mais a "Carga de
+teste" com 23 fichas — se ela atrapalhar, `npm run db:carga -- limpar` a remove
+inteira — e o quadro de Ordens com as **16 colunas**, **uma OP** (a 2055, de
+trabalho) e **nenhuma tag**: as de teste foram apagadas e as do portão ele mesmo
+apaga.
+
+Uma ressalva honesta sobre essa OP: o histórico dela guarda os eventos dos testes
+desta sessão, inclusive descrições que foram escritas e desfeitas e um
+`Tag aplicada`/`Tag tirada` de etiqueta que não existe mais. O lote em si está como
+estava.
 
 O servidor de desenvolvimento foi deixado no ar, como manda o combinado, mas uma
 sessão nova começa pela receita da seção 0.
 
 Quatro armadilhas, para não custarem o mesmo tempo de novo:
 
+- **O `next dev` carrega o Prisma Client de quando subiu.** Depois de
+  `migrate deploy` + `generate`, o servidor em execução continua com o cliente
+  antigo e quebra com "a coluna X não existe" ou "não consigo ler `findMany` de
+  undefined". Custou dois diagnósticos falsos em dois dias seguidos: **migração
+  aplicada pede servidor reiniciado**, sempre.
 - **O `next dev` serve build velho depois de refatoração grande.** Ele me deu dois
   diagnósticos falsos seguidos — uma tela quebrada que já estava consertada, e um
   componente que parecia não hidratar. `rm -rf .next/dev` e reiniciar resolve. Antes
