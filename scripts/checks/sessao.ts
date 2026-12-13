@@ -41,6 +41,14 @@ for (const arquivo of readdirSync("src/lib").filter((f) => f.startsWith("acoes-"
       falhas.push(`${arquivo}: ${nome} nao exige sessao — quem chamar a acao direto passa`);
       continue;
     }
+    // E tem de ser o PRIMEIRO await da acao. `enviarCroqui` guardava dentro
+    // do catch: o envio que dava certo gravava no disco sem permissao
+    // nenhuma, e so o que falhava era barrado. Guarda depois do trabalho nao
+    // e guarda — e um aviso depois do estrago.
+    const primeiroAwait = pedaco.indexOf("await ");
+    if (!/^await exigir(Sessao|Ferramenta|Edicao|Exclusao)\(/.test(pedaco.slice(primeiroAwait))) {
+      falhas.push(`${arquivo}: ${nome} faz trabalho antes de exigir permissao — a guarda nao e a primeira linha`);
+    }
     // Acao que apaga pede exigirExclusao: e a unica coisa que o perfil User
     // nao faz, e com exigirEdicao ele apagaria. O nome da funcao e o que
     // denuncia — apagar, remover, excluir.
