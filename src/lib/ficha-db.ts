@@ -1,4 +1,5 @@
 import {
+  ABAS_FICHA,
   AcabamentoSchema,
   CALCADORES,
   FichaTecnicaSchema,
@@ -6,6 +7,8 @@ import {
   MarcacaoSchema,
   MedidaPecaSchema,
   ROTULOS,
+  fundirPorAba,
+  type AbaFicha,
   type FichaTecnica,
 } from "@/lib/ficha";
 import { prisma } from "@/lib/db";
@@ -333,13 +336,36 @@ export async function gravarFicha(
   entrada: unknown,
   referenciaOriginal: string | null,
   pastaId: string | null,
+  // As abas que quem esta gravando alcanca. O padrao e todas, para o sistema
+  // — a carga de teste e os portoes gravam sem pessoa por tras. Quem tem de
+  // passar a lista de verdade e a Server Action, e o portao `permissao-aba`
+  // confere que ela passa.
+  abas: readonly AbaFicha[] = ABAS_FICHA.map((a) => a.id),
 ): Promise<Resultado> {
   if (referenciaOriginal === null && pastaId === null) {
     return { ok: false, erros: ["Ficha nova precisa de uma pasta."] };
   }
   // A entrada chega de uma Server Action, que e endpoint publico: nada aqui
   // confia no cliente. O mesmo schema da tela recusa a ficha incompleta.
-  const r = FichaTecnicaSchema.safeParse(entrada);
+  const bruta = FichaTecnicaSchema.safeParse(entrada);
+  if (!bruta.success) {
+    return {
+      ok: false,
+      erros: bruta.error.issues.map((i) => {
+        const raiz = String(i.path[0] ?? "");
+        return `${ROTULOS[raiz] ?? raiz}: ${i.message}`;
+      }),
+    };
+  }
+
+  // O que veio de uma aba que esta pessoa nao alcanca e descartado, e o que
+  // esta gravado fica. A tela esconde essas abas, mas a Server Action e
+  // endpoint publico e aceita a ficha inteira.
+  const gravada = referenciaOriginal === null ? null : await acharFicha(referenciaOriginal);
+  // Conferida de novo depois da fusao: juntar duas fichas validas pode dar
+  // uma invalida — o tamanho piloto gravado pode nao estar na grade que
+  // chegou —, e e melhor recusar com a mensagem da tela do que gravar isso.
+  const r = FichaTecnicaSchema.safeParse(fundirPorAba(gravada, bruta.data, abas));
   if (!r.success) {
     return {
       ok: false,

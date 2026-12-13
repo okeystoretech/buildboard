@@ -5,6 +5,7 @@ import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR } from "@/components/f
 import { Button } from "@/components/ui/button";
 import { interpretarDecimal, preCustoTotal, totalDaLinha } from "@/lib/ficha";
 import { formatarReais, semUnidade } from "@/lib/format";
+import { marcaPorNome, precoSugerido } from "@/lib/marcas";
 import type { Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,10 @@ import { cn } from "@/lib/utils";
 // rotulo repetido em cada celula a folha nao caberia no A4 — alem de o leitor
 // de tela passar a anunciar "Valor" quarenta vezes em vez de dizer a coluna.
 const CELULA = "border border-outline-variant p-0 align-middle";
+
+// O fator como a casa o escreve: "3,3" e "2,84", sem zero inventado no fim.
+const formatarFator = (n: number | undefined) =>
+  n === undefined ? "" : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const TITULO = "border border-outline-variant bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface text-left";
 
 export function FolhaPreCusto({
@@ -93,6 +98,9 @@ export function FolhaPreCusto({
     });
 
   const total = preCustoTotal(f.materiasPrimas);
+  // Derivado na hora, nunca gravado: guardado, o preco sugerido discordaria do
+  // custo na primeira materia-prima que mudasse de valor.
+  const sugerido = precoSugerido(total, marcaPorNome(f.marca));
 
   return (
     <>
@@ -205,6 +213,34 @@ export function FolhaPreCusto({
                   </td>
                   <td className="nao-imprime border border-outline-variant" />
                 </tr>
+                {sugerido === null ? null : (
+                  <>
+                    <tr>
+                      <th scope="row" colSpan={3} className={cn(TITULO, "text-right font-normal")}>
+                        Atacado sugerido{" "}
+                        <span className="text-on-surface-variant tabular-nums">(custo × {formatarFator(marcaPorNome(f.marca)?.atacado)})</span>
+                      </th>
+                      <td className={cn(CELULA, "px-gutter-sm py-2 text-right bg-surface-container-lowest")}>
+                        <output className={cn("font-body text-body-md tabular-nums", VALOR, RESULTADO)}>
+                          {formatarReais(sugerido.atacado)}
+                        </output>
+                      </td>
+                      <td className="nao-imprime border border-outline-variant" />
+                    </tr>
+                    <tr>
+                      <th scope="row" colSpan={3} className={cn(TITULO, "text-right font-normal")}>
+                        Varejo sugerido{" "}
+                        <span className="text-on-surface-variant tabular-nums">(custo × {formatarFator(marcaPorNome(f.marca)?.varejo)})</span>
+                      </th>
+                      <td className={cn(CELULA, "px-gutter-sm py-2 text-right bg-surface-container-lowest")}>
+                        <output className={cn("font-body text-body-md tabular-nums", VALOR, RESULTADO)}>
+                          {formatarReais(sugerido.varejo)}
+                        </output>
+                      </td>
+                      <td className="nao-imprime border border-outline-variant" />
+                    </tr>
+                  </>
+                )}
               </tfoot>
             </table>
           </div>

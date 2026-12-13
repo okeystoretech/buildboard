@@ -3,7 +3,7 @@
 // trazer o nome antigo de volta esbarra aqui antes de ir para a tela.
 import { existsSync, readdirSync } from "node:fs";
 import { ler } from "../ler";
-import { MARCAS } from "@/lib/marcas";
+import { MARCAS, precoSugerido } from "@/lib/marcas";
 
 const MARCA = "Build.Board";
 const ANTIGO = "AtelierFlow";
@@ -78,10 +78,49 @@ if (/textoOuTraco\(f\.marca\)/.test(prototipo)) {
   falhas.push("o cabecalho mostra a marca guardada no rascunho: ficha antiga sairia com a grafia velha");
 }
 
+// Os fatores de preco da marca. Sao dois numeros por marca e multiplicam
+// dinheiro: trocados de lugar, a peca sai a 3,3x no varejo e a 7,2x no
+// atacado, e a conta nao parece errada em lugar nenhum da tela.
+for (const m of MARCAS) {
+  if (!(m.atacado > 1)) falhas.push(`marca "${m.nome}": fator de atacado ${m.atacado} nao e maior que 1 — venderia abaixo do custo`);
+  if (!(m.varejo > m.atacado)) {
+    falhas.push(`marca "${m.nome}": varejo (${m.varejo}) nao e maior que atacado (${m.atacado}) — os dois estao trocados`);
+  }
+}
+if (precoSugerido(100, MARCAS[0]) === null) falhas.push("precoSugerido nao calculou com custo e marca validos");
+const okey = precoSugerido(100, MARCAS[0]);
+if (okey !== null && Math.abs(okey.atacado - 100 * MARCAS[0].atacado) > 1e-9) {
+  falhas.push("precoSugerido nao multiplica o custo pelo fator da marca");
+}
+// Peca sem custo nao tem preco sugerido: zero vezes qualquer fator e zero, e
+// "R$ 0,00 no varejo" e pior do que nao dizer nada.
+if (precoSugerido(0, MARCAS[0]) !== null) falhas.push("precoSugerido deu preco para peca sem custo");
+if (precoSugerido(100, null) !== null) falhas.push("precoSugerido deu preco para marca que nao esta na lista");
+
+// Derivado, nunca gravado: guardado, o preco sugerido discordaria do custo na
+// primeira materia-prima que mudasse de valor. Mesma regra do total do
+// pre-custo e do tempo na coluna do quadro.
+for (const arquivo of ["prisma/schema.prisma", "src/lib/ficha.ts"]) {
+  if (/precoSugerido|atacadoSugerido|varejoSugerido/.test(ler(arquivo))) {
+    falhas.push(`${arquivo}: o preco sugerido virou campo gravado — ele e conta, nao dado`);
+  }
+}
+const preCusto = ler("src/components/ficha/folha-pre-custo.tsx");
+// A chamada, nao a mencao: so o `import` ja faria o nome aparecer no arquivo
+// com a conta desligada logo abaixo.
+if (!/precoSugerido\(/.test(preCusto)) {
+  falhas.push("a folha do Pre Custo nao mostra o preco sugerido: o fator da marca fica sem uso");
+}
+if (/total \* |\* 3\.3|\* 7\.2|\* 2\.84|\* 5\.5/.test(preCusto)) {
+  falhas.push("a folha do Pre Custo multiplica na mao: o fator tem de sair de MARCAS");
+}
+
 if (falhas.length) {
   console.error(`marca: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`marca: ${MARCA} escrita em dois tons, "Board" em destaque, logo e icone presentes, nome antigo fora do codigo.`);
+console.log(
+  `marca: ${MARCA} escrita em dois tons, "Board" em destaque, logo e icone presentes, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
+);
 process.exit(0);

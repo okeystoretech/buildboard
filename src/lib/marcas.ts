@@ -10,12 +10,32 @@ export type Marca = {
   readonly slug: string;
   readonly faixa: string;
   readonly tinta: string;
+  // Os fatores com que a casa tira o preco de venda do custo da peca. Moram
+  // aqui, junto da cor, porque sao a mesma natureza: propriedade da marca, e
+  // nao dado de uma ficha. Numero e nao texto — o catalogo guarda preco como
+  // texto de proposito (a planilha escreve "0.056", "2,71" e "X" na mesma
+  // coluna), mas isto aqui multiplica, e texto que multiplica mente.
+  readonly atacado: number;
+  readonly varejo: number;
 };
 
 export const MARCAS = [
-  { nome: "Okey", slug: "okey", faixa: "#F0E6A8", tinta: "#1F1C10" },
-  { nome: "Lov Club", slug: "lov-club", faixa: "#F8B4C4", tinta: "#2A1118" },
+  { nome: "Okey", slug: "okey", faixa: "#F0E6A8", tinta: "#1F1C10", atacado: 3.3, varejo: 7.2 },
+  { nome: "Lov Club", slug: "lov-club", faixa: "#F8B4C4", tinta: "#2A1118", atacado: 2.84, varejo: 5.5 },
 ] as const satisfies readonly Marca[];
+
+/**
+ * O preco sugerido da peca: o custo vezes o fator da marca.
+ *
+ * Sugerido e derivado, nunca gravado — nem na ficha nem no banco. Guardado,
+ * seria um terceiro numero livre para discordar do custo e do fator, e
+ * envelheceria em silencio na primeira materia-prima que mudasse de preco.
+ * Marca desconhecida nao tem fator, e ai nao ha sugestao a dar.
+ */
+export function precoSugerido(custo: number, marca: Marca | null): { atacado: number; varejo: number } | null {
+  if (marca === null || custo <= 0) return null;
+  return { atacado: custo * marca.atacado, varejo: custo * marca.varejo };
+}
 
 // A ficha guarda o nome da marca, nao o slug: e por ele que a folha acha a cor.
 export function marcaPorNome(nome: string | null | undefined): Marca | null {

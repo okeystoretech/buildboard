@@ -1090,6 +1090,114 @@ export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
 
 export type Completude = "vazia" | "parcial" | "completa";
 
+// ---------------------------------------------------------------------------
+// Quem edita o que.
+//
+// A permissao por aba sempre escondeu; agora ela tambem protege. Ver a aba
+// que nao se tem nao e problema — a ficha inteira desce para o navegador e
+// isso foi decidido assim. Grava-la e: a Server Action e endpoint publico, e
+// aceita a ficha inteira de quem so alcanca uma aba.
+//
+// A regra e uma so: o que vem de uma aba que a pessoa nao tem e descartado, e
+// o que esta gravado fica. Descartar e nao recusar porque a tela manda a
+// ficha inteira de volta a cada Salvar, inclusive os campos que ela nem
+// desenhou — recusar faria toda gravacao legitima falhar.
+// ---------------------------------------------------------------------------
+
+/**
+ * O dono de cada campo da ficha. Dois tem mais de um: o croqui se troca na
+ * aba 1 e na Ficha Tecnica (e a mesma imagem, e duas discordariam), e
+ * `medidas` e lista unica das abas Medidas e Medidas do Molde — essa tem
+ * regra propria logo abaixo.
+ *
+ * O portao exige que todo campo do schema apareca aqui: campo novo sem aba
+ * reprova, em vez de nascer gravavel por qualquer um em silencio.
+ */
+export const CAMPOS_POR_ABA: Record<keyof FichaTecnica, readonly AbaFicha[]> = {
+  marca: ["prototipo"],
+  referencia: ["prototipo"],
+  descricao: ["prototipo"],
+  colecao: ["prototipo"],
+  estilista: ["prototipo"],
+  pilotista: ["prototipo"],
+  time: ["prototipo"],
+  categoria: ["prototipo"],
+  ticketProducao: ["prototipo"],
+  grade: ["prototipo"],
+  tamanhoPiloto: ["prototipo"],
+  dataPilotagem: ["prototipo"],
+  dataProva: ["prototipo"],
+  croqui: ["prototipo", "tecnica"],
+  marcacoes: ["prototipo"],
+  tecidos: ["prototipo"],
+  alteracoes: ["prototipo"],
+  materiasPrimas: ["pre-custo"],
+  aviamentos: ["tecnica"],
+  calcadores: ["tecnica"],
+  gabaritos: ["tecnica"],
+  tiras: ["tecnica"],
+  vies: ["tecnica"],
+  agulhas: ["tecnica"],
+  acabamentos: ["tecnica"],
+  informacoesPeca: ["tecnica"],
+  combinacao: ["tecnica"],
+  margemCostura: ["operacional"],
+  observacaoCostura: ["operacional"],
+  passos: ["operacional"],
+  partesMolde: ["descritivo-molde"],
+  molde: ["descritivo-molde"],
+  imagens: ["imagens"],
+  // So a aba Medidas mexe na lista. Quem tem Medidas do Molde mexe no
+  // `moldeCm` de cada linha, e em mais nada — ver `fundirMedidas`.
+  medidas: ["medidas"],
+};
+
+/**
+ * As medidas sao uma lista so para duas abas: a peca pronta (`valores`) e a
+ * mesma parte no molde (`moldeCm`). Duas listas deixariam o nome e o codigo
+ * da mesma parte livres para discordar, entao a divisao e por campo.
+ *
+ * Quem tem Medidas do Molde e nao tem Medidas acerta o `moldeCm` das linhas
+ * que existem, e nada mais: nao acrescenta linha, nao tira, nao renomeia e
+ * nao mexe no que foi medido na peca.
+ */
+function fundirMedidas(
+  gravadas: readonly MedidaPeca[],
+  enviadas: readonly MedidaPeca[],
+  abas: readonly AbaFicha[],
+): readonly MedidaPeca[] {
+  if (abas.includes("medidas")) return enviadas;
+  if (!abas.includes("medidas-molde")) return gravadas;
+  return gravadas.map((g, i) => {
+    // Casa pela posicao, que e a chave da linha no banco (ficha, ordem). Lista
+    // de outro tamanho e sinal de que a pessoa mexeu no que nao podia: ai vale
+    // o que esta gravado.
+    const e = enviadas.length === gravadas.length ? enviadas[i] : undefined;
+    return e === undefined ? g : { ...g, moldeCm: e.moldeCm };
+  });
+}
+
+/**
+ * A ficha que vai para o banco: o que a pessoa mandou nas abas que alcanca, e
+ * o que ja estava gravado em todas as outras.
+ *
+ * `gravada` e null quando a ficha esta nascendo — ai o que a pessoa nao
+ * alcanca nasce vazio, e nao com o que ela mandou.
+ */
+export function fundirPorAba(
+  gravada: FichaTecnica | null,
+  enviada: FichaTecnica,
+  abas: readonly AbaFicha[],
+): FichaTecnica {
+  const base = gravada ?? RASCUNHO_VAZIO;
+  const saida = { ...base } as Record<string, unknown>;
+  for (const [campo, donos] of Object.entries(CAMPOS_POR_ABA) as [keyof FichaTecnica, readonly AbaFicha[]][]) {
+    if (donos.some((a) => abas.includes(a))) saida[campo] = enviada[campo];
+  }
+  saida.medidas = fundirMedidas(base.medidas, enviada.medidas, abas);
+  return saida as unknown as FichaTecnica;
+}
+
 // Lista explicita em vez de comparar a ficha com RASCUNHO_VAZIO: JSON.stringify
 // depende da ordem das chaves, e daBase monta a ficha noutra ordem que o
 // literal deste arquivo — a comparacao daria "tocada" numa ficha intacta.

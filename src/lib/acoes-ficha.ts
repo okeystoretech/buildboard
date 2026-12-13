@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { excluirFicha as excluir, gravarFicha, moverFicha as mover, type Resultado } from "@/lib/ficha-db";
 import { exigirEdicao, exigirExclusao } from "@/lib/sessao";
+import type { AbaFicha } from "@/lib/ficha";
 
 // Fronteira fina de proposito: a validacao e a gravacao vivem em gravarFicha,
 // que o portao do banco consegue chamar direto. Aqui fica so o que depende do
@@ -12,8 +13,10 @@ export async function salvarFicha(
   referenciaOriginal: string | null,
   pastaId: string | null,
 ): Promise<Resultado> {
-  await exigirEdicao("/ficha-tecnica");
-  const r = await gravarFicha(entrada, referenciaOriginal, pastaId);
+  const sessao = await exigirEdicao("/ficha-tecnica");
+  // As abas desta pessoa vao junto: e o que impede a ficha inteira, que a
+  // tela manda de volta a cada Salvar, de regravar as abas que ela nao tem.
+  const r = await gravarFicha(entrada, referenciaOriginal, pastaId, sessao.abas as AbaFicha[]);
   if (r.ok) {
     revalidatePath("/ficha-tecnica");
     revalidatePath(`/ficha-tecnica/${r.referencia}`);
