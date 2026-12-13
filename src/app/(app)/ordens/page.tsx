@@ -1,17 +1,19 @@
 import { Suspense } from "react";
 import { BotaoColunas } from "@/components/ordens/botao-colunas";
 import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
+import { BotaoTags } from "@/components/ordens/botao-tags";
 import { QuadroOrdens } from "@/components/ordens/quadro-ordens";
 import { PageHeader } from "@/components/shell/page-header";
 import { Porta } from "@/components/shell/porta";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listarEtapas, listarOrdens, proximoNumero, referenciasParaOrdem } from "@/lib/ordens-db";
+import { listarEtapas, listarOrdens, listarTags, proximoNumero, referenciasParaOrdem } from "@/lib/ordens-db";
 
 async function Quadro() {
-  const [ordens, etapas, referencias, proximo] = await Promise.all([
+  const [ordens, etapas, tags, referencias, proximo] = await Promise.all([
     listarOrdens(),
     listarEtapas(),
+    listarTags(),
     referenciasParaOrdem(),
     proximoNumero(),
   ]);
@@ -30,7 +32,7 @@ async function Quadro() {
 
   // O "agora" sai daqui e desce como texto: calculado no navegador, o tempo na
   // coluna daria um numero no servidor e outro na hidratacao.
-  return <QuadroOrdens ordens={ordens} etapas={etapas} agora={new Date().toISOString()} />;
+  return <QuadroOrdens ordens={ordens} etapas={etapas} tags={tags} agora={new Date().toISOString()} />;
 }
 
 export default function Pagina() {
@@ -69,13 +71,15 @@ export default function Pagina() {
 }
 
 async function Acoes() {
-  const [referencias, etapas, proximo] = await Promise.all([
+  const [referencias, etapas, tags, proximo] = await Promise.all([
     referenciasParaOrdem(),
     listarEtapas(),
+    listarTags(),
     proximoNumero(),
   ]);
   return (
     <div className="flex items-center gap-gutter-sm">
+      <BotaoTags tags={tags} />
       <BotaoColunas etapas={etapas} />
       <BotaoNovaOrdem referencias={referencias} etapas={etapas} proximo={proximo} />
     </div>

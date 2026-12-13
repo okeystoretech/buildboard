@@ -465,9 +465,42 @@ model OrdemProducao {
   atualizadaEm    DateTime  @updatedAt
 
   eventos EventoOrdem[]
+  tags    TagNaOrdem[]
 
   @@index([etapa])
   @@index([referencia])
+}
+
+// O rotulo livre que a casa cola no lote: "urgente", "cliente VIP",
+// "refazer". Nao e a dificuldade: aquela e escala fechada, todo lote tem uma
+// e so uma, e e por ela que o quadro ordena. Tag e o contrario — um lote tem
+// nenhuma ou varias, e quem inventa o nome e quem usa.
+//
+// A cor segue a regra da coluna: chave de paleta fechada (CORES_ETAPA),
+// nunca hex. O Tailwind compila as classes no build, entao cor inventada na
+// tela sairia sem cor nenhuma.
+model Tag {
+  id       String   @id @default(uuid())
+  // Dois nomes iguais seriam duas etiquetas que ninguem distingue no card.
+  nome     String   @unique
+  cor      String
+  criadaEm DateTime @default(now())
+
+  ordens TagNaOrdem[]
+}
+
+// Que tag esta em que lote. Cascade dos dois lados: apagar a tag descola a
+// etiqueta dos lotes e nao os lotes, e apagar a OP leva as etiquetas dela.
+model TagNaOrdem {
+  tagId  String
+  tag    Tag           @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  numero String
+  ordem  OrdemProducao @relation(fields: [numero], references: [numero], onDelete: Cascade)
+
+  // A ligacao ja se identifica pelas duas pontas: um id sintetico aqui so
+  // deixaria a mesma tag entrar duas vezes no mesmo lote.
+  @@id([tagId, numero])
+  @@index([numero])
 }
 
 // O historico da OP: so insere, nunca atualiza nem apaga. Log que se edita

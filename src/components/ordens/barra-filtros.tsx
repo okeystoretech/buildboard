@@ -1,0 +1,152 @@
+"use client";
+
+import { useId } from "react";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
+import {
+  DIFICULDADES,
+  FILTRO_VAZIO,
+  ORDENACOES,
+  corDaEtapa,
+  temFiltro,
+  type FiltroOrdens,
+  type Ordenacao,
+  type TagNaTela,
+} from "@/lib/ordens";
+import { cn } from "@/lib/utils";
+
+/**
+ * A barra de cima do quadro: por onde se ordena e o que se esconde.
+ *
+ * A busca nao esta aqui — ela e a da topbar, a mesma de todas as telas, e uma
+ * segunda caixa de busca na pagina so faria perguntar qual das duas vale.
+ *
+ * Tudo sobre os cards que a pagina ja baixou: nenhum controle daqui volta ao
+ * servidor. Filtrar e esconder o que ja esta na tela.
+ */
+export function BarraFiltros({
+  filtro,
+  aoFiltrar,
+  ordenacao,
+  aoOrdenar,
+  tags,
+  mostrando,
+  total,
+}: {
+  filtro: FiltroOrdens;
+  aoFiltrar: (f: FiltroOrdens) => void;
+  ordenacao: Ordenacao;
+  aoOrdenar: (o: Ordenacao) => void;
+  tags: readonly TagNaTela[];
+  mostrando: number;
+  total: number;
+}) {
+  const idOrdem = useId();
+  const idDificuldade = useId();
+  const filtrando = temFiltro(filtro);
+
+  return (
+    <div className="flex flex-wrap items-center gap-gutter-sm">
+      <label htmlFor={idOrdem} className="font-body text-label-lg text-on-surface-variant">
+        Ordenar por
+      </label>
+      <Select
+        id={idOrdem}
+        className="h-9 min-h-0 w-auto py-1"
+        value={ordenacao}
+        onChange={(e) => aoOrdenar(e.target.value as Ordenacao)}
+      >
+        {ORDENACOES.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.nome}
+          </option>
+        ))}
+      </Select>
+
+      <label htmlFor={idDificuldade} className="ml-gutter-sm font-body text-label-lg text-on-surface-variant">
+        Dificuldade
+      </label>
+      <Select
+        id={idDificuldade}
+        className="h-9 min-h-0 w-auto py-1"
+        value={filtro.dificuldade ?? ""}
+        onChange={(e) => aoFiltrar({ ...filtro, dificuldade: e.target.value === "" ? null : e.target.value })}
+      >
+        {/* Vazio e "todas", e nao "Indefinida" — que e uma das quatro. */}
+        <option value="">Todas</option>
+        {DIFICULDADES.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.nome}
+          </option>
+        ))}
+      </Select>
+
+      <label
+        className={cn(
+          "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 font-body text-label-sm",
+          "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
+          filtro.soAtrasadas
+            ? "border-transparent bg-error-container text-on-error-container"
+            : "border-outline-variant text-on-surface-variant",
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={filtro.soAtrasadas}
+          onChange={(e) => aoFiltrar({ ...filtro, soAtrasadas: e.target.checked })}
+          className="sr-only"
+        />
+        Só atrasadas
+      </label>
+
+      {tags.length === 0 ? null : (
+        <fieldset className="flex flex-wrap items-center gap-gutter-xs">
+          {/* O rotulo diz o que marcar duas faz: sem isso, quem marca a
+              segunda tag e ve mais cards acha que o filtro quebrou. */}
+          <legend className="sr-only">Tags — mostra os lotes com qualquer uma das marcadas</legend>
+          {tags.map((t) => {
+            const marcada = filtro.tags.includes(t.id);
+            const cor = corDaEtapa(t.cor);
+            return (
+              <label
+                key={t.id}
+                title="Mostra os lotes com qualquer uma das tags marcadas"
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 font-body text-label-sm",
+                  "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
+                  marcada ? cor.pilula : "border border-outline-variant text-on-surface-variant",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={marcada}
+                  onChange={() =>
+                    aoFiltrar({
+                      ...filtro,
+                      tags: marcada ? filtro.tags.filter((id) => id !== t.id) : [...filtro.tags, t.id],
+                    })
+                  }
+                  className="sr-only"
+                />
+                <span aria-hidden className={cn("size-2 shrink-0 rounded-full", marcada ? cor.ponto : "bg-outline-variant")} />
+                {t.nome}
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
+
+      {/* A contagem e o que impede o filtro de esconder card em silencio:
+          sem ela, "sumiu um lote" e indistinguivel de "esta filtrado". */}
+      <p aria-live="polite" className="ml-auto font-body text-body-sm text-on-surface-variant tabular-nums">
+        {filtrando ? `${mostrando} de ${total} ${total === 1 ? "ordem" : "ordens"}` : `${total} ${total === 1 ? "ordem" : "ordens"}`}
+      </p>
+
+      {filtrando ? (
+        <Button variant="secondary" onClick={() => aoFiltrar({ ...FILTRO_VAZIO, termo: filtro.termo })}>
+          Limpar filtros
+        </Button>
+      ) : null}
+    </div>
+  );
+}

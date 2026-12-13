@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
 import {
   apagarEtapa as apagarColuna,
+  apagarTag as apagarEtiqueta,
   criarEtapa as gravarEtapa,
+  criarTag as gravarTag,
   criarOrdem as gravarOrdem,
   editarOrdem as gravarEdicao,
   historicoDaOrdem,
@@ -97,6 +99,23 @@ export async function renomearEtapa(id: unknown, rotulo: unknown) {
 export async function apagarEtapa(id: unknown, destino: unknown) {
   const s = await exigirExclusao("/ordens");
   const r = await apagarColuna(id, destino, s.usuario.id);
+  if (r.ok) revalidatePath("/ordens");
+  return r;
+}
+
+// As tags. Mesma divisao das colunas, e pela mesma razao: criar e edicao,
+// apagar e exclusao — a tag esta colada em lotes que nao sao de quem apaga, e
+// apaga-la tira a etiqueta de todos eles de uma vez.
+export async function criarTag(entrada: unknown) {
+  await exigirEdicao("/ordens");
+  const r = await gravarTag(entrada);
+  if (r.ok) revalidatePath("/ordens");
+  return r;
+}
+
+export async function apagarTag(id: unknown) {
+  const s = await exigirExclusao("/ordens");
+  const r = await apagarEtiqueta(id, s.usuario.id);
   if (r.ok) revalidatePath("/ordens");
   return r;
 }

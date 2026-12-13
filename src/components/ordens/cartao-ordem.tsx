@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { marcaPorNome } from "@/lib/marcas";
-import { atrasada, diaDaEntrega, dificuldadeDe, diasNaEtapa, type EtapaOrdem } from "@/lib/ordens";
+import { atrasada, corDaEtapa, diaDaEntrega, dificuldadeDe, diasNaEtapa, type EtapaOrdem, type TagNaTela } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
@@ -20,12 +20,16 @@ function tempoNaEtapa(dias: number): string {
 export function CartaoOrdem({
   ordem: o,
   etapas,
+  tags,
   ehFinal,
   agora,
   aoMover,
 }: {
   ordem: ResumoOrdem;
   etapas: readonly EtapaOrdem[];
+  // Todas as tags do quadro: o card so desenha as suas, mas o dialogo que ele
+  // abre precisa da lista inteira para marcar e desmarcar.
+  tags: readonly TagNaTela[];
   // Se a OP esta na coluna que encerra o lote. Vem pronto do quadro, que ja
   // tem a lista na ordem: o card sozinho nao sabe qual e a ultima coluna.
   ehFinal: boolean;
@@ -98,12 +102,28 @@ export function CartaoOrdem({
         )}
       </p>
 
+      {o.tags.length === 0 ? null : (
+        // Rodape do card, como no desenho aprovado. Em texto e cor, nunca so
+        // cor: duas etiquetas de tons parecidos nao se distinguiriam.
+        <ul className="flex flex-wrap gap-1">
+          {o.tags.map((t) => (
+            <li
+              key={t.id}
+              className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
+            >
+              {t.nome}
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Montado so quando abre: os campos nascem do que esta gravado, sem
           efeito nenhum para devolve-los ao lugar depois de um Esc. */}
       {aberto ? (
         <DialogoOrdem
           ordem={o}
           etapas={etapas}
+          tags={tags}
           agora={agora}
           aoFechar={() => setAberto(false)}
         />

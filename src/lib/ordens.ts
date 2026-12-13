@@ -8,6 +8,7 @@
 // `atrasado` nunca foi coluna e continua nao sendo: atraso e entrega vencida,
 // acontece em qualquer etapa, e como coluna esconderia onde o lote parou.
 import { z } from "zod";
+import { normalizar } from "@/lib/busca";
 import { limparConteudo, type Conteudo } from "@/lib/conteudo";
 import { SEM_VALOR } from "@/lib/format";
 
@@ -106,6 +107,35 @@ export function dificuldadeDe(valor: string): (typeof DIFICULDADES)[number] {
   return DIFICULDADES.find((d) => d.id === valor) ?? DIFICULDADES[0];
 }
 
+/**
+ * A tag e o rotulo livre que a casa cola no lote. Nao e a dificuldade: aquela
+ * e escala fechada, uma por lote, e e por ela que o quadro ordena. Tag e o
+ * contrario — nenhuma ou varias, e quem inventa o nome e quem usa.
+ */
+export type TagNaTela = {
+  readonly id: string;
+  readonly nome: string;
+  readonly cor: string;
+};
+
+/** Nome em branco, so espaco ou igual ao de outra tag nao e nome. */
+export const NomeTagSchema = z.string().trim().min(1).max(24);
+
+// A cor sai da mesma paleta das colunas, de proposito: cada tom ja tem par
+// claro/noturno e ja passou em AA no portao de contraste. Uma segunda paleta
+// so para as tags seria um segundo lugar para errar isso.
+export const TagSchema = z.object({
+  nome: NomeTagSchema,
+  cor: z.string().refine(ehCorDeEtapa, "Esta cor não está na paleta."),
+});
+
+/**
+ * Quantas tags cabem num lote. Nao e capricho: as etiquetas desenham no
+ * rodape do card, e vinte pilulas num cartao de 18rem viram parede de cor
+ * onde nao se le nenhuma.
+ */
+export const MAXIMO_TAGS_NA_ORDEM = 8;
+
 // A casa ja numerou ate a OP-2054 no papel. O sistema continua de onde o
 // caderno parou: numero repetido entre o papel e a tela seria dois lotes com
 // a mesma identidade no chao de fabrica.
@@ -185,7 +215,13 @@ export type DadosOrdem = z.infer<typeof OrdemSchema>;
  * `referencia` tambem: a peca e a identidade do lote, e troca-la depois faria
  * o historico contar a vida de duas pecas diferentes.
  */
-export const EdicaoOrdemSchema = OrdemSchema.omit({ referencia: true, etapa: true });
+export const EdicaoOrdemSchema = OrdemSchema.omit({ referencia: true, etapa: true }).extend({
+  // Os ids das tags do lote. Opcional e nao `.default([])`: omitido quer
+  // dizer "nao mexe nas etiquetas", e nao "tira todas". Quem chamar a acao
+  // sem o campo — um portao, um script — nao pode descolar em silencio o que
+  // alguem etiquetou na tela.
+  tags: z.array(z.string().trim().min(1)).max(MAXIMO_TAGS_NA_ORDEM).optional(),
+});
 
 export type DadosEdicaoOrdem = z.infer<typeof EdicaoOrdemSchema>;
 
@@ -213,6 +249,124 @@ export function deInputEntrega(valor: string): Date | null {
   return valor === "" ? null : new Date(`${valor}T00:00:00Z`);
 }
 
+// ---------------------------------------------------------------------------
+// O que o quadro mostra: busca, filtro e ordenacao.
+//
+// Tudo sobre os cards que a pagina ja baixou, e nao com uma consulta nova por
+// clique: o quadro desce inteiro de uma vez, entao filtrar no servidor seria
+// uma ida ao banco para esconder o que ja esta na tela.
+//
+// Funcoes puras e nao logica dentro do componente: e aqui que o portao
+// alcanca, e "a ordenacao por dificuldade poe Alta em cima" e exatamente o
+// tipo de regra que se quebra sem ninguem notar.
+// ---------------------------------------------------------------------------
+
+/**
+ * O que estas funcoes precisam saber de uma OP.
+ *
+ * Forma e nao `ResumoOrdem`: aquele tipo mora em ordens-db, que importa deste
+ * arquivo. Declarado aqui, o import voltaria em circulo.
+ */
+export type OrdemNoQuadro = {
+  readonly numero: string;
+  readonly etapa: string;
+  readonly dificuldade: string;
+  readonly oficina: string;
+  readonly referencia: string | null;
+  readonly peca: string | null;
+  readonly marca: string | null;
+  readonly entregaEm: Date | null;
+  readonly entrouNaEtapaEm: Date;
+  readonly tags: readonly { readonly id: string }[];
+};
+
+export const ORDENACOES = [
+  { id: "entrega", nome: "Entrega mais próxima" },
+  { id: "numero", nome: "Número da OP" },
+  { id: "dificuldade", nome: "Dificuldade" },
+  { id: "tempo", nome: "Tempo na etapa" },
+] as const;
+
+export type Ordenacao = (typeof ORDENACOES)[number]["id"];
+
+export type FiltroOrdens = {
+  readonly termo: string;
+  /** null e "todas as dificuldades", nao "indefinida" — que e uma delas. */
+  readonly dificuldade: string | null;
+  /** Ids. Vazio e "todas"; com varias, passa quem tiver qualquer uma. */
+  readonly tags: readonly string[];
+  readonly soAtrasadas: boolean;
+};
+
+export const FILTRO_VAZIO: FiltroOrdens = { termo: "", dificuldade: null, tags: [], soAtrasadas: false };
+
+/** Se ha algo escondendo card: e o que acende o "Limpar" e explica o vazio. */
+export function temFiltro(f: FiltroOrdens): boolean {
+  return f.termo.trim() !== "" || f.dificuldade !== null || f.tags.length > 0 || f.soAtrasadas;
+}
+
+/**
+ * A busca da topbar: numero da OP, peca, oficina, referencia e marca.
+ *
+ * Sem acento e sem caixa dos dois lados, como a busca das pastas: quem digita
+ * "macacao" tem de achar "Macacão", senao a barra so serve para quem lembra
+ * do til.
+ */
+export function combinaBusca(o: OrdemNoQuadro, termo: string): boolean {
+  // `normalizar` e o mesmo da busca de fichas e pastas: uma regra so para
+  // "achar sem acento e sem caixa" em todas as telas. Uma copia aqui
+  // divergiria na primeira correcao que so uma das duas recebesse.
+  const t = normalizar(termo);
+  if (t === "") return true;
+  return [o.numero, o.peca ?? "", o.oficina, o.referencia ?? "", o.marca ?? ""].some((campo) =>
+    normalizar(campo).includes(t),
+  );
+}
+
+export function filtrarOrdens<T extends OrdemNoQuadro>(
+  ordens: readonly T[],
+  filtro: FiltroOrdens,
+  etapas: readonly EtapaOrdem[],
+  agora: Date,
+): T[] {
+  return ordens.filter((o) => {
+    if (!combinaBusca(o, filtro.termo)) return false;
+    if (filtro.dificuldade !== null && o.dificuldade !== filtro.dificuldade) return false;
+    // Qualquer uma das marcadas, nao todas: marcar a segunda tag amplia o que
+    // se ve, que e o que a casa espera de uma lista de etiquetas.
+    if (filtro.tags.length > 0 && !o.tags.some((t) => filtro.tags.includes(t.id))) return false;
+    if (filtro.soAtrasadas && !atrasada(o.entregaEm, ehEtapaFinal(etapas, o.etapa), agora)) return false;
+    return true;
+  });
+}
+
+export function ordenarOrdens<T extends OrdemNoQuadro>(ordens: readonly T[], chave: Ordenacao): T[] {
+  // Posicao na escala, do mais apertado para o menos: a ordem em que
+  // DIFICULDADES esta escrita, de tras para a frente.
+  const peso = (d: string) => DIFICULDADES.findIndex((x) => x.id === dificuldadeDe(d).id);
+  const porEntrega = (a: T, b: T) => {
+    // Sem data vai para o fim: lote sem prazo nao disputa o topo da coluna
+    // com quem entrega amanha.
+    if (a.entregaEm === null && b.entregaEm === null) return 0;
+    if (a.entregaEm === null) return 1;
+    if (b.entregaEm === null) return -1;
+    return a.entregaEm.getTime() - b.entregaEm.getTime();
+  };
+  // Desempate sempre pelo numero: sem ele duas OPs iguais no criterio
+  // trocariam de lugar a cada recarga, e o quadro pareceria mexer sozinho.
+  const porNumero = (a: T, b: T) => a.numero.localeCompare(b.numero, "pt-BR");
+
+  const comparar: Record<Ordenacao, (a: T, b: T) => number> = {
+    entrega: (a, b) => porEntrega(a, b) || porNumero(a, b),
+    numero: porNumero,
+    dificuldade: (a, b) => peso(b.dificuldade) - peso(a.dificuldade) || porEntrega(a, b) || porNumero(a, b),
+    // Quem esta ha mais tempo parado na coluna fica em cima: e o lote que a
+    // casa precisa olhar.
+    tempo: (a, b) => a.entrouNaEtapaEm.getTime() - b.entrouNaEtapaEm.getTime() || porNumero(a, b),
+  };
+  return [...ordens].sort(comparar[chave]);
+}
+
 /**
  * O evento em uma linha de portugues.
  *
@@ -223,6 +377,9 @@ export function deInputEntrega(valor: string): Date | null {
 export function descreverEvento(e: { tipo: string; campo: string; de: string; para: string }): string {
   if (e.tipo === "criou") return e.para === "" ? "Ordem criada" : `Ordem criada em ${e.para}`;
   if (e.tipo === "moveu") return `Movida de ${e.de} para ${e.para}`;
+  // A tag nao muda de valor: ela entra ou sai. "Tags: — -> urgente" obrigaria
+  // quem le a traduzir o travessao de volta para "nao tinha".
+  if (e.tipo === "tagueou") return e.para === "" ? `Tag tirada: ${e.de}` : `Tag aplicada: ${e.para}`;
   // editou, e qualquer tipo que venha a existir: campo, de onde, para onde.
   const de = e.de === "" ? SEM_VALOR : e.de;
   const para = e.para === "" ? SEM_VALOR : e.para;

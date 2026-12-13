@@ -3,34 +3,40 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBusca } from "@/components/shell/contexto-busca";
+import { BarraFiltros } from "@/components/ordens/barra-filtros";
 import { CartaoOrdem } from "@/components/ordens/cartao-ordem";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { moverOrdem } from "@/lib/acoes-ordens";
-import { corDaEtapa, ehEtapaFinal, type EtapaOrdem } from "@/lib/ordens";
+import {
+  FILTRO_VAZIO,
+  corDaEtapa,
+  ehEtapaFinal,
+  filtrarOrdens,
+  ordenarOrdens,
+  temFiltro,
+  type EtapaOrdem,
+  type FiltroOrdens,
+  type Ordenacao,
+  type TagNaTela,
+} from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
-
-// A busca da topbar vale aqui como vale nas pastas: numero da OP, peca,
-// oficina e referencia. Quem procura "OP-2055" ou "Aurora" nao quer abrir
-// cinco colunas no olho.
-function combina(o: ResumoOrdem, termo: string): boolean {
-  const t = termo.trim().toLowerCase();
-  if (t === "") return true;
-  return [o.numero, o.peca ?? "", o.oficina, o.referencia ?? "", o.marca ?? ""].some((campo) =>
-    campo.toLowerCase().includes(t),
-  );
-}
 
 export function QuadroOrdens({
   ordens,
   etapas,
+  tags,
   agora,
 }: {
   ordens: readonly ResumoOrdem[];
   // As colunas vem do servidor na ordem do fluxo. Uma lista so para o quadro
   // inteiro: o cabecalho, o filtro dos cards e o menu de mover leem dela.
   etapas: readonly EtapaOrdem[];
+  // A lista inteira de tags desce com o quadro: o card aberto marca e
+  // desmarca a partir dela, e uma leitura por card seria uma consulta por
+  // cartao na tela.
+  tags: readonly TagNaTela[];
   agora: string;
 }) {
   const { termo } = useBusca();
@@ -38,12 +44,19 @@ export function QuadroOrdens({
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // O filtro e a ordem sao da tela, nao da URL: o quadro ja desce inteiro, e
+  // guardar isso no endereco faria cada clique numa pilula ser uma navegacao.
+  const [filtro, setFiltro] = useState<FiltroOrdens>(FILTRO_VAZIO);
+  const [ordenacao, setOrdenacao] = useState<Ordenacao>("entrega");
 
-  const encontradas = ordens.filter((o) => combina(o, termo));
   // Vem do servidor como texto para que a data seja a mesma nos dois lados e
   // o React nao reclame de hidratacao: "ha 3 dias" calculado no servidor e no
   // navegador em milissegundos diferentes dariam numeros diferentes.
   const momento = new Date(agora);
+  // A busca mora na topbar e o resto do filtro aqui: as duas entram na mesma
+  // peneira, senao uma esconderia o que a outra mostrou.
+  const comBusca = { ...filtro, termo };
+  const encontradas = ordenarOrdens(filtrarOrdens(ordens, comBusca, etapas, momento), ordenacao);
 
   // Sem estado otimista de proposito: o card so anda depois que o servidor
   // gravou. Mover na tela antes e ter que desfazer quando a acao recusa e
@@ -60,19 +73,42 @@ export function QuadroOrdens({
     router.refresh();
   };
 
-  if (encontradas.length === 0 && termo.trim() !== "") {
+  const barra = (
+    <BarraFiltros
+      filtro={comBusca}
+      aoFiltrar={(f) => setFiltro(f)}
+      ordenacao={ordenacao}
+      aoOrdenar={setOrdenacao}
+      tags={tags}
+      mostrando={encontradas.length}
+      total={ordens.length}
+    />
+  );
+
+  // Vazio por filtro nao e vazio: a barra fica na tela, senao quem escondeu
+  // tudo perde o caminho de voltar.
+  if (encontradas.length === 0 && temFiltro(comBusca)) {
     return (
-      <Card>
-        <EmptyState
-          titulo="Nenhuma ordem encontrada"
-          descricao={`Nada corresponde a "${termo}". A busca procura pelo número da OP, pela peça, pela oficina e pela referência.`}
-        />
-      </Card>
+      <div className="flex flex-col gap-gutter-md">
+        {barra}
+        <Card>
+          <EmptyState
+            titulo="Nenhuma ordem encontrada"
+            descricao={
+              termo.trim() === ""
+                ? "Nenhum lote passa pelos filtros marcados. Limpe-os para ver o quadro inteiro."
+                : `Nada corresponde a "${termo}". A busca procura pelo número da OP, pela peça, pela oficina e pela referência.`
+            }
+          />
+        </Card>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-gutter-sm">
+    <div className="flex flex-col gap-gutter-md">
+      {barra}
+
       {erro === null ? null : (
         <p
           role="alert"
@@ -90,6 +126,7 @@ export function QuadroOrdens({
             key={etapa.id}
             etapa={etapa}
             etapas={etapas}
+            tags={tags}
             ordens={encontradas.filter((o) => o.etapa === etapa.id)}
             agora={momento}
             alvo={sobre === etapa.id && arrastando !== null}
@@ -110,6 +147,7 @@ export function QuadroOrdens({
 function Coluna({
   etapa,
   etapas,
+  tags,
   ordens,
   agora,
   alvo,
@@ -121,6 +159,7 @@ function Coluna({
 }: {
   etapa: EtapaOrdem;
   etapas: readonly EtapaOrdem[];
+  tags: readonly TagNaTela[];
   ordens: readonly ResumoOrdem[];
   agora: Date;
   alvo: boolean;
@@ -186,6 +225,7 @@ function Coluna({
               <CartaoOrdem
                 ordem={o}
                 etapas={etapas}
+                tags={tags}
                 ehFinal={ehEtapaFinal(etapas, o.etapa)}
                 agora={agora}
                 aoMover={(destino) => aoMover(o.numero, destino)}

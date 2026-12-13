@@ -1,0 +1,180 @@
+// O que o quadro mostra: busca, filtro e ordenacao.
+//
+// O risco aqui e silencioso. Filtro que esconde demais e card que a casa jura
+// ter perdido; ordenacao errada poe o lote que entrega amanha no pe da
+// coluna, onde ninguem olha. Nenhum dos dois da erro em lugar nenhum — por
+// isso a regra mora em funcao pura, e e aqui que ela e conferida.
+import {
+  DIFICULDADES,
+  FILTRO_VAZIO,
+  ORDENACOES,
+  combinaBusca,
+  filtrarOrdens,
+  ordenarOrdens,
+  temFiltro,
+  type EtapaOrdem,
+  type FiltroOrdens,
+  type OrdemNoQuadro,
+} from "@/lib/ordens";
+import { ler } from "../ler";
+
+const falhas: string[] = [];
+
+const ETAPAS: EtapaOrdem[] = [
+  { id: "corte", rotulo: "Corte", cor: "coral", posicao: 0 },
+  { id: "costura", rotulo: "Costura", cor: "azul", posicao: 1 },
+  { id: "fim", rotulo: "Concluído", cor: "verde", posicao: 2 },
+];
+
+const AGORA = new Date("2027-01-20T12:00:00.000Z");
+const dia = (iso: string | null) => (iso === null ? null : new Date(`${iso}T00:00:00.000Z`));
+
+function op(n: string, extra: Partial<OrdemNoQuadro> = {}): OrdemNoQuadro {
+  return {
+    numero: n,
+    etapa: "corte",
+    dificuldade: "indefinida",
+    oficina: "",
+    referencia: null,
+    peca: null,
+    marca: null,
+    entregaEm: null,
+    entrouNaEtapaEm: new Date("2027-01-10T12:00:00.000Z"),
+    tags: [],
+    ...extra,
+  };
+}
+
+const numeros = (os: readonly OrdemNoQuadro[]) => os.map((o) => o.numero).join(",");
+const filtro = (p: Partial<FiltroOrdens>): FiltroOrdens => ({ ...FILTRO_VAZIO, ...p });
+
+// 1. A busca. Sem acento e sem caixa dos dois lados: quem digita "macacao"
+// tem de achar "Macacão", senao a barra so serve para quem lembra do til.
+const macacao = op("OP-2055", { peca: "Macacão Pantalona", oficina: "Mesa 01", referencia: "0012027", marca: "Okey" });
+for (const termo of ["macacao", "MACACÃO", "  pantalona  ", "OP-2055", "op-2055", "mesa 01", "0012027", "okey", ""]) {
+  if (!combinaBusca(macacao, termo)) falhas.push(`a busca nao achou o lote por "${termo}"`);
+}
+if (combinaBusca(macacao, "vestido")) falhas.push("a busca achou um lote que nao tem nada do termo");
+// A busca nao pega o que o card nao mostra: dificuldade e etapa sao filtro,
+// nao texto livre. Casar com elas por acaso faria "alta" trazer lote nenhum
+// ou lote demais, sem explicacao na tela.
+if (combinaBusca(op("OP-2056", { peca: null }), "indefinida")) {
+  falhas.push("a busca casou com a dificuldade: termo que nao esta escrito no card traz lote");
+}
+
+// 2. Os filtros, um a um e combinados.
+const lotes = [
+  op("OP-2055", { dificuldade: "alta", entregaEm: dia("2027-01-10"), tags: [{ id: "urgente" }] }),
+  op("OP-2056", { dificuldade: "baixa", entregaEm: dia("2027-01-30"), tags: [{ id: "refazer" }] }),
+  op("OP-2057", { dificuldade: "alta", entregaEm: null, tags: [{ id: "urgente" }, { id: "refazer" }] }),
+  // Na coluna que encerra o lote, e com a entrega vencida: ja saiu da
+  // fabrica, entao nao atrasa.
+  op("OP-2058", { dificuldade: "media", etapa: "fim", entregaEm: dia("2027-01-05") }),
+];
+
+if (numeros(filtrarOrdens(lotes, FILTRO_VAZIO, ETAPAS, AGORA)) !== "OP-2055,OP-2056,OP-2057,OP-2058") {
+  falhas.push("o filtro vazio escondeu card: sem filtro nenhum o quadro mostra tudo");
+}
+if (numeros(filtrarOrdens(lotes, filtro({ dificuldade: "alta" }), ETAPAS, AGORA)) !== "OP-2055,OP-2057") {
+  falhas.push("o filtro de dificuldade nao separou as altas");
+}
+// Qualquer uma das marcadas, nao todas: marcar a segunda tag amplia o que se
+// ve, e e isso que a tela promete.
+if (numeros(filtrarOrdens(lotes, filtro({ tags: ["urgente"] }), ETAPAS, AGORA)) !== "OP-2055,OP-2057") {
+  falhas.push("o filtro de uma tag nao trouxe os lotes com ela");
+}
+if (numeros(filtrarOrdens(lotes, filtro({ tags: ["urgente", "refazer"] }), ETAPAS, AGORA)) !== "OP-2055,OP-2056,OP-2057") {
+  falhas.push("duas tags marcadas estreitaram em vez de ampliar: o filtro virou E em vez de OU");
+}
+// Atraso e entrega vencida com o lote ainda em producao. O da coluna final
+// venceu e nao atrasa; o sem data nunca atrasa.
+if (numeros(filtrarOrdens(lotes, filtro({ soAtrasadas: true }), ETAPAS, AGORA)) !== "OP-2055") {
+  falhas.push("o filtro de atrasadas nao respeita a regra da casa (coluna final nao atrasa, sem data nao atrasa)");
+}
+// Os criterios se somam: cada um estreita o anterior.
+if (numeros(filtrarOrdens(lotes, filtro({ dificuldade: "alta", tags: ["refazer"] }), ETAPAS, AGORA)) !== "OP-2057") {
+  falhas.push("os filtros nao se somam: dificuldade e tag juntos deviam estreitar");
+}
+if (filtrarOrdens(lotes, filtro({ dificuldade: "alta", soAtrasadas: true, termo: "nada" }), ETAPAS, AGORA).length !== 0) {
+  falhas.push("o filtro trouxe card com um criterio que nenhum lote cumpre");
+}
+
+// 3. A ordenacao.
+if (ORDENACOES.length < 2) falhas.push("o quadro ficou com uma ordenacao so: nao ha o que escolher");
+// Entrega mais proxima em cima, e quem nao tem data vai para o fim: lote sem
+// prazo nao disputa o topo da coluna com quem entrega amanha.
+if (numeros(ordenarOrdens(lotes, "entrega")) !== "OP-2058,OP-2055,OP-2056,OP-2057") {
+  falhas.push(`ordenar por entrega deu ${numeros(ordenarOrdens(lotes, "entrega"))}`);
+}
+if (numeros(ordenarOrdens(lotes, "numero")) !== "OP-2055,OP-2056,OP-2057,OP-2058") {
+  falhas.push("ordenar por numero nao saiu em ordem de numero");
+}
+// Alta em cima: a escala existe para ordenar, e ordena do mais apertado para
+// o menos. Em ordem alfabetica "alta" ficaria antes de "baixa" por acaso, e
+// "media" antes de "indefinida" — por isso o teste tem as quatro.
+const escala = [
+  op("OP-0001", { dificuldade: "indefinida" }),
+  op("OP-0002", { dificuldade: "baixa" }),
+  op("OP-0003", { dificuldade: "alta" }),
+  op("OP-0004", { dificuldade: "media" }),
+];
+if (numeros(ordenarOrdens(escala, "dificuldade")) !== "OP-0003,OP-0004,OP-0002,OP-0001") {
+  falhas.push(`ordenar por dificuldade deu ${numeros(ordenarOrdens(escala, "dificuldade"))}, e Alta tem de vir em cima`);
+}
+if (DIFICULDADES[DIFICULDADES.length - 1]?.id !== "alta") {
+  falhas.push("a escala deixou de terminar em 'alta': a ordenacao por dificuldade le a ordem em que ela esta escrita");
+}
+// Quem esta ha mais tempo parado na coluna fica em cima: e o lote que a casa
+// precisa olhar.
+const parados = [
+  op("OP-0001", { entrouNaEtapaEm: new Date("2027-01-18T12:00:00.000Z") }),
+  op("OP-0002", { entrouNaEtapaEm: new Date("2027-01-02T12:00:00.000Z") }),
+];
+if (numeros(ordenarOrdens(parados, "tempo")) !== "OP-0002,OP-0001") {
+  falhas.push("ordenar por tempo na etapa nao poe em cima quem esta parado ha mais tempo");
+}
+// Desempate pelo numero: sem ele duas OPs iguais no criterio trocariam de
+// lugar a cada recarga, e o quadro pareceria mexer sozinho.
+const empate = [op("OP-0009"), op("OP-0002"), op("OP-0005")];
+for (const { id } of ORDENACOES) {
+  if (numeros(ordenarOrdens(empate, id)) !== "OP-0002,OP-0005,OP-0009") {
+    falhas.push(`ordenar por ${id} com tudo empatado nao desempatou pelo numero`);
+  }
+}
+// Pura: a lista que entra nao muda de ordem. Mutada, o quadro mudaria de
+// forma por baixo de quem so olhou outra ordenacao.
+const original = [op("OP-0009"), op("OP-0002")];
+ordenarOrdens(original, "numero");
+if (numeros(original) !== "OP-0009,OP-0002") falhas.push("ordenarOrdens mexeu na lista que recebeu");
+
+// 4. temFiltro: e o que acende o "Limpar" e o que explica o quadro vazio.
+if (temFiltro(FILTRO_VAZIO)) falhas.push("temFiltro disse que o filtro vazio filtra algo");
+for (const p of [{ termo: "a" }, { dificuldade: "alta" }, { tags: ["x"] }, { soAtrasadas: true }] as Partial<FiltroOrdens>[]) {
+  if (!temFiltro(filtro(p))) falhas.push(`temFiltro nao viu o filtro ${JSON.stringify(p)}`);
+}
+if (temFiltro(filtro({ termo: "   " }))) falhas.push("temFiltro contou espaco em branco como busca");
+
+// 5. A tela usa estas funcoes, e nao uma segunda copia delas. Duas buscas na
+// mesma pagina divergem na primeira correcao que so uma receber.
+// E a mesma regra de "achar sem acento" das fichas e das pastas, nao uma
+// copia: duas normalizacoes divergem na primeira correcao que so uma receber.
+if (!ler("src/lib/ordens.ts").includes('from "@/lib/busca"')) {
+  falhas.push("a busca do quadro nao usa o normalizar da casa: e a segunda copia da mesma regra");
+}
+const quadro = ler("src/components/ordens/quadro-ordens.tsx");
+for (const nome of ["filtrarOrdens", "ordenarOrdens"]) {
+  if (!quadro.includes(nome)) falhas.push(`o quadro nao usa ${nome}: a regra ficou dentro do componente`);
+}
+if (/\.toLowerCase\(\)\s*\.includes\(/.test(quadro) || /function combina\b/.test(quadro)) {
+  falhas.push("o quadro tem a sua propria busca: duas copias divergem na primeira correcao que so uma receber");
+}
+
+if (falhas.length) {
+  console.error(`quadro: ${falhas.length} falha(s)`);
+  for (const f of falhas) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), e a tela sem segunda copia da regra.`,
+);
+process.exit(0);

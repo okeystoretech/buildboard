@@ -8,6 +8,7 @@ import {
   EtapaSchema,
   OrdemSchema,
   RotuloEtapaSchema,
+  TagSchema,
   diaDaEntrega,
   dificuldadeDe,
   ehEtapa,
@@ -16,6 +17,7 @@ import {
   proximaSequencia,
   SEQUENCIA_MAXIMA_OP,
   type EtapaOrdem,
+  type TagNaTela,
 } from "@/lib/ordens";
 
 export type ResumoOrdem = {
@@ -35,6 +37,8 @@ export type ResumoOrdem = {
   readonly peca: string | null;
   readonly marca: string | null;
   readonly grade: readonly string[];
+  // As etiquetas do lote, na ordem do nome: o card desenha e o dialogo marca.
+  readonly tags: readonly TagNaTela[];
 };
 
 // Teto de colunas. Era 8, com a desculpa de que o quadro nao devia rolar na
@@ -42,6 +46,11 @@ export type ResumoOrdem = {
 // quadro rola mesmo. O teto fica so para o quadro nao virar fita: 24 da
 // folga sobre as 16 que nascem com o sistema sem abrir a porteira.
 const LIMITE_ETAPAS = 24;
+
+// Teto de tags do sistema inteiro. A lista aparece por extenso no dialogo do
+// card, para marcar e desmarcar: passando de algumas dezenas ela deixa de ser
+// escolha e vira busca, que e outra tela.
+const LIMITE_TAGS = 40;
 
 // marca mora na pasta, nao na ficha: e a pasta que e a colecao de uma marca.
 // O Prisma quer assinatura de indice numa coluna Json; o nosso documento e
@@ -55,7 +64,7 @@ const DA_FICHA = { select: { descricao: true, grade: true, pasta: { select: { ma
 export async function listarOrdens(): Promise<ResumoOrdem[]> {
   const ordens = await prisma.ordemProducao.findMany({
     orderBy: [{ entregaEm: { sort: "asc", nulls: "last" } }, { numero: "asc" }],
-    include: { ficha: DA_FICHA },
+    include: { ficha: DA_FICHA, tags: { include: { tag: true }, orderBy: { tag: { nome: "asc" } } } },
   });
   return ordens.map((o) => ({
     numero: o.numero,
@@ -72,6 +81,7 @@ export async function listarOrdens(): Promise<ResumoOrdem[]> {
     peca: o.ficha?.descricao ?? null,
     marca: o.ficha?.pasta.marca ?? null,
     grade: o.ficha?.grade ?? [],
+    tags: o.tags.map((t) => ({ id: t.tag.id, nome: t.tag.nome, cor: t.tag.cor })),
   }));
 }
 
@@ -210,6 +220,66 @@ export async function apagarEtapa(
   return { ok: true, movidos: lotes.length };
 }
 
+/** As tags do sistema, em ordem de nome: a mesma lista no dialogo e no card. */
+export async function listarTags(): Promise<TagNaTela[]> {
+  const tags = await prisma.tag.findMany({ orderBy: { nome: "asc" } });
+  return tags.map((t) => ({ id: t.id, nome: t.nome, cor: t.cor }));
+}
+
+export async function criarTag(entrada: unknown): Promise<{ ok: true; id: string } | { ok: false; erros: string[] }> {
+  const r = TagSchema.safeParse(entrada);
+  if (!r.success) return { ok: false, erros: ["O nome da tag não pode ficar em branco, e a cor sai da paleta."] };
+
+  // Repetida pela caixa tambem: "urgente" e "URGENTE" no mesmo quadro seriam
+  // duas etiquetas que ninguem distingue ao olhar o card.
+  const tags = await listarTags();
+  if (tags.some((t) => t.nome.toLocaleLowerCase("pt-BR") === r.data.nome.toLocaleLowerCase("pt-BR"))) {
+    return { ok: false, erros: [`Já existe uma tag chamada "${r.data.nome}".`] };
+  }
+  if (tags.length >= LIMITE_TAGS) {
+    return { ok: false, erros: [`O sistema comporta ${LIMITE_TAGS} tags, e já tem ${tags.length}.`] };
+  }
+
+  try {
+    const criada = await prisma.tag.create({ data: r.data });
+    return { ok: true, id: criada.id };
+  } catch (erro) {
+    // P2002: outra pessoa criou o mesmo nome entre a leitura e o insert.
+    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      return { ok: false, erros: [`Já existe uma tag chamada "${r.data.nome}".`] };
+    }
+    throw erro;
+  }
+}
+
+/**
+ * Apaga a tag do sistema inteiro.
+ *
+ * Nao apaga lote nenhum: o Cascade cai sobre a ligacao, nao sobre a OP. Cada
+ * lote que perde a etiqueta deixa o seu evento, pela mesma razao de apagar
+ * coluna — etiqueta que some de vinte cards sem rastro e alguem amanha
+ * procurando o lote "urgente" que ninguem lembra ter destagueado.
+ */
+export async function apagarTag(
+  id: unknown,
+  usuarioId: string | null = null,
+): Promise<{ ok: true; lotes: number } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Tag não informada."] };
+  const tag = await prisma.tag.findUnique({ where: { id } });
+  if (tag === null) return { ok: false, erros: ["Esta tag não existe mais."] };
+
+  const coladas = await prisma.tagNaOrdem.findMany({ where: { tagId: id }, select: { numero: true } });
+  await prisma.$transaction(async (tx) => {
+    if (coladas.length > 0) {
+      await tx.eventoOrdem.createMany({
+        data: coladas.map((c) => ({ numero: c.numero, usuarioId, tipo: "tagueou", campo: "Tag", de: tag.nome })),
+      });
+    }
+    await tx.tag.delete({ where: { id } });
+  });
+  return { ok: true, lotes: coladas.length };
+}
+
 /** As referencias que podem virar OP, para o campo de escolha. */
 export async function referenciasParaOrdem(): Promise<{ referencia: string; descricao: string; marca: string }[]> {
   const fichas = await prisma.ficha.findMany({
@@ -341,7 +411,10 @@ export async function editarOrdem(
   const r = EdicaoOrdemSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
 
-  const ordem = await prisma.ordemProducao.findUnique({ where: { numero } });
+  const ordem = await prisma.ordemProducao.findUnique({
+    where: { numero },
+    include: { tags: { include: { tag: true } } },
+  });
   if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
 
   // Rotulo em texto, nao chave: o historico e para ler, e "indefinida ->
@@ -375,20 +448,51 @@ export async function editarOrdem(
     mudancas.push({ campo: "Entrega", de: diaDaEntrega(ordem.entregaEm), para: diaDaEntrega(r.data.entregaEm) });
   }
 
+  // As etiquetas. Evento proprio e nao "editou": a tag nao muda de valor, ela
+  // entra ou sai, e uma linha "Tags: urgente -> urgente, refazer" nao diz
+  // qual das duas acabou de ser colada.
+  const { tags, ...campos } = r.data;
+  const tinha = ordem.tags.map((t) => t.tag);
+  let aplicar: string[] = [];
+  let tirar: string[] = [];
+  const etiquetas: { campo: string; de: string; para: string }[] = [];
+  if (tags !== undefined) {
+    // Server Action e endpoint publico: id de tag apagada ha um segundo, ou
+    // inventado, chega aqui igual.
+    const existentes = await prisma.tag.findMany({ where: { id: { in: tags } } });
+    const desconhecida = tags.find((id) => !existentes.some((t) => t.id === id));
+    if (desconhecida !== undefined) return { ok: false, erros: ["Uma das tags não existe mais."] };
+
+    aplicar = existentes.filter((t) => !tinha.some((j) => j.id === t.id)).map((t) => t.id);
+    tirar = tinha.filter((t) => !tags.includes(t.id)).map((t) => t.id);
+    for (const id of aplicar) {
+      etiquetas.push({ campo: "Tag", de: "", para: existentes.find((t) => t.id === id)?.nome ?? "" });
+    }
+    for (const id of tirar) {
+      etiquetas.push({ campo: "Tag", de: tinha.find((t) => t.id === id)?.nome ?? "", para: "" });
+    }
+  }
+
   // Salvar sem ter mudado nada nao e alteracao: gravar isso encheria o
   // historico de linhas vazias e mexeria na "ultima atualizacao" do card.
   // Mesma regra de soltar o card na coluna onde ele ja estava.
-  if (mudancas.length === 0) return { ok: true, mudancas: 0 };
+  if (mudancas.length === 0 && etiquetas.length === 0) return { ok: true, mudancas: 0 };
 
   await prisma.$transaction([
     // So os cinco campos do schema: `etapa` e `entrouNaEtapaEm` ficam de fora
-    // porque mover e outro caminho, com outro relogio.
-    prisma.ordemProducao.update({ where: { numero }, data: { ...r.data, conteudo: comoJson(r.data.conteudo) } }),
+    // porque mover e outro caminho, com outro relogio. As tags saem do spread
+    // porque sao outra tabela — e so se mexe nelas se o campo veio.
+    prisma.ordemProducao.update({ where: { numero }, data: { ...campos, conteudo: comoJson(campos.conteudo) } }),
+    prisma.tagNaOrdem.deleteMany({ where: { numero, tagId: { in: tirar } } }),
+    prisma.tagNaOrdem.createMany({ data: aplicar.map((tagId) => ({ numero, tagId })) }),
     prisma.eventoOrdem.createMany({
-      data: mudancas.map((m) => ({ numero, usuarioId, tipo: "editou", ...m })),
+      data: [
+        ...mudancas.map((m) => ({ numero, usuarioId, tipo: "editou", ...m })),
+        ...etiquetas.map((m) => ({ numero, usuarioId, tipo: "tagueou", ...m })),
+      ],
     }),
   ]);
-  return { ok: true, mudancas: mudancas.length };
+  return { ok: true, mudancas: mudancas.length + etiquetas.length };
 }
 
 /** O historico de uma OP, do mais novo para o mais velho. */

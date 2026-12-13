@@ -10,6 +10,7 @@ import {
   Gauge,
   Layers,
   RefreshCw,
+  Tag as TagIcone,
   X,
 } from "lucide-react";
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
@@ -29,8 +30,10 @@ import {
   ehEtapaFinal,
   nomeDaEtapa,
   paraInputEntrega,
+  MAXIMO_TAGS_NA_ORDEM,
   type Dificuldade,
   type EtapaOrdem,
+  type TagNaTela,
 } from "@/lib/ordens";
 import type { EventoNaTela, ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
@@ -60,11 +63,15 @@ type Aba = (typeof ABAS)[number]["id"];
 export function DialogoOrdem({
   ordem: o,
   etapas,
+  tags,
   agora,
   aoFechar,
 }: {
   ordem: ResumoOrdem;
   etapas: readonly EtapaOrdem[];
+  // Todas as tags do quadro, para marcar e desmarcar. `o.tags` e so as que
+  // este lote ja tem.
+  tags: readonly TagNaTela[];
   agora: Date;
   aoFechar: () => void;
 }) {
@@ -75,6 +82,7 @@ export function DialogoOrdem({
   const [oficina, setOficina] = useState(o.oficina);
   const [entrega, setEntrega] = useState(paraInputEntrega(o.entregaEm));
   const [conteudo, setConteudo] = useState<Conteudo>(o.conteudo);
+  const [etiquetas, setEtiquetas] = useState<string[]>(o.tags.map((t) => t.id));
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
   // null enquanto nao chegou: historico vazio e "nunca aconteceu nada", que e
@@ -122,6 +130,7 @@ export function DialogoOrdem({
       pecas: Number(pecas),
       oficina,
       conteudo,
+      tags: etiquetas,
       entregaEm: deInputEntrega(entrega),
     });
     setOcupado(false);
@@ -294,6 +303,50 @@ export function DialogoOrdem({
           <Propriedade icone={CalendarDays} rotulo="Entrega" campo>
             {(id) => (
               <Input id={id} type="date" value={entrega} onChange={(e) => setEntrega(e.target.value)} />
+            )}
+          </Propriedade>
+          {/* As etiquetas. Marcar e desmarcar com o teclado tambem: o checkbox
+              e de verdade, so escondido, e a pilula e a sua etiqueta. */}
+          <Propriedade icone={TagIcone} rotulo="Tags">
+            {tags.length === 0 ? (
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Nenhuma tag criada ainda. Elas nascem no botão &ldquo;Tags&rdquo;, no topo do quadro.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-gutter-xs">
+                {tags.map((t) => {
+                  const marcada = etiquetas.includes(t.id);
+                  // Cheio quando colada, so contorno quando nao: duas pilulas
+                  // coloridas lado a lado nao diriam qual esta no lote.
+                  const cor = corDaEtapa(t.cor);
+                  return (
+                    <label
+                      key={t.id}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 font-body text-label-sm",
+                        "ring-offset-surface-container-low focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
+                        marcada ? cor.pilula : "border border-outline-variant text-on-surface-variant",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={marcada}
+                        // O teto e o mesmo do servidor: oferecer a nona
+                        // etiqueta para o Salvar recusar depois seria pior.
+                        disabled={!marcada && etiquetas.length >= MAXIMO_TAGS_NA_ORDEM}
+                        onChange={() =>
+                          setEtiquetas((atual) =>
+                            atual.includes(t.id) ? atual.filter((id) => id !== t.id) : [...atual, t.id],
+                          )
+                        }
+                        className="sr-only"
+                      />
+                      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", marcada ? cor.ponto : "bg-outline-variant")} />
+                      {t.nome}
+                    </label>
+                  );
+                })}
+              </div>
             )}
           </Propriedade>
           {/* Atraso e texto, nao so cor: a pilula vermelha sozinha nao diz o
