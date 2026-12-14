@@ -187,10 +187,27 @@ Na ordem combinada.
 **Entrou em 14/12, vindo da dívida `shortcut:`** (você mandou fazer o
 recomendado):
 
-9. **D1 — composição de tecido cortada no papel** (`folha-prototipo.tsx:205`).
-   Na impressão, desenhar o valor como texto em vez de `<input>`: texto quebra
-   linha, caixa de digitar não. Acima de ~34 caracteres a composição some para
-   fora da borda, e composição cortada é defeito de contrato.
+9. ~~**D1 — composição de tecido cortada no papel.**~~ **Feito e medido em
+   14/12.** O `CampoTexto` passou a desenhar, além do input, um **gêmeo só
+   para o papel**: o mesmo valor como texto, que quebra linha. O input se
+   esconde na impressão e o gêmeo aparece. Ele entrou na mesma regra de
+   compactação que já valia para label/input/textarea — fora dela cada célula
+   de texto ganharia meio centímetro e desfaria o B1.
+   **Medido na largura da folha**, com uma composição de 46 caracteres: como
+   era, 1 linha de 22px com o texto pedindo 221px numa célula de 194px (27px
+   sumiam pela borda); como ficou, 2 linhas de 42px, nada se perde.
+   **O "~34 caracteres" do comentário era de antes do B1:** a 7,5pt a célula
+   tem 206px úteis, ou **~42 caracteres por linha**. A composição de 35 que o
+   catálogo da casa já tem cabe numa linha.
+   Portão `impressao` com quatro regras novas, as quatro vistas falhando.
+   **A dívida `shortcut:` caiu de 3 para 2.**
+
+   **Achado no caminho, fora do D1:** 3 passos da Ficha Operacional da ficha
+   2922026 (48, 55 e 63 caracteres) **cortam no papel hoje** — texto de
+   215/249/295px numa célula de 196px. Eles não passam pelo `CampoTexto`,
+   então a correção do D1 não os alcança. **É decisão sua:** o mesmo conserto
+   ali faria esses passos virarem 2 linhas, e a Operacional já ocupa 2
+   páginas.
 10. **D2 — a fatia latin-ext das fontes** (`fonts.ts:5`). Hoje um nome em
     polonês ou turco sai com letra errada. Baixar a fatia e declará-la com
     `@font-face` + `unicode-range`, porque `next/font/local` não expõe
