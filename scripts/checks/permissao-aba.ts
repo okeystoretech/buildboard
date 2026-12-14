@@ -15,7 +15,6 @@ import {
   CAMPOS_POR_ABA,
   FICHA_EXEMPLO,
   FichaTecnicaSchema,
-  RASCUNHO_VAZIO,
   fundirPorAba,
   type AbaFicha,
   type FichaTecnica,
@@ -73,12 +72,16 @@ async function main() {
   if (soCusto.descricao !== "Gravada") falhas.push("quem so tem o Pre Custo reescreveu a aba 1");
   if (soCusto.materiasPrimas[0]?.nome !== "Invasor") falhas.push("quem tem o Pre Custo nao conseguiu grava-lo");
 
-  // Ficha nova: o que a pessoa nao alcanca nasce vazio, e nao com o que ela
-  // mandou — senao a protecao valeria so a partir da segunda gravacao.
-  const nova = fundirPorAba(null, enviada, ["prototipo"]);
-  if (nova.materiasPrimas.length !== RASCUNHO_VAZIO.materiasPrimas.length) {
-    falhas.push("ficha nova nasceu com a aba que quem a criou nao alcanca");
+  // Ficha nova passa inteira. A regra e contra SOBRESCREVER o trabalho de uma
+  // aba que a pessoa nao alcanca, e numa criacao nao ha trabalho de ninguem
+  // para destruir. Aplicada aqui, ela barrava quem nao tem a aba 1: a
+  // referencia e a marca vem prontas da pasta, nascem naquela aba, e sem elas
+  // a ficha nova nao passa no schema.
+  const nova = fundirPorAba(null, enviada, ["operacional"]);
+  if (nova.referencia !== enviada.referencia || nova.descricao !== enviada.descricao) {
+    falhas.push("ficha nova perdeu os campos da aba 1: quem nao a tem nao consegue criar ficha nenhuma");
   }
+  if (nova.materiasPrimas[0]?.nome !== "Invasor") falhas.push("ficha nova perdeu o que quem a criou mandou");
 
   // O croqui tem duas donas: troca-se na aba 1 e na Ficha Tecnica. E a mesma
   // imagem da mesma peca, e duas discordariam.
@@ -159,6 +162,15 @@ async function main() {
     if (depois?.margemCostura !== "1 cm (portao)") {
       falhas.push("a aba que a pessoa tem nao foi gravada: a protecao esta apagando trabalho legitimo");
     }
+
+    // E criar sem a aba 1, que e como a costureira abre a ficha do lote dela:
+    // a referencia e a marca vem prontas da pasta, por campos que a tela dela
+    // nao desenha. Barrado, isso dava doze erros sobre campos invisiveis.
+    const outra = { ...ficha(), referencia: "__portao_aba_b__" };
+    const semAba1 = await gravarFicha(outra, null, pasta.id, ["operacional"]);
+    if (!semAba1.ok) {
+      falhas.push(`quem nao tem a aba 1 nao consegue criar ficha: ${semAba1.erros.join("; ")}`);
+    }
   }
   await limpar();
 
@@ -175,7 +187,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `permissao-aba: os ${campos.length} campos da ficha com aba dona, o que vem de aba que a pessoa nao tem e descartado (ficha nova inclusive), croqui gravavel pelas duas abas que o oferecem, medidas divididas por campo entre Medidas e Medidas do Molde, e a Server Action passando as abas da sessao — conferido contra o banco.`,
+    `permissao-aba: os ${campos.length} campos da ficha com aba dona, o que vem de aba que a pessoa nao tem e descartado na edicao e passa inteiro na criacao, croqui gravavel pelas duas abas que o oferecem, medidas divididas por campo entre Medidas e Medidas do Molde, e a Server Action passando as abas da sessao — conferido contra o banco.`,
   );
   process.exit(0);
 }

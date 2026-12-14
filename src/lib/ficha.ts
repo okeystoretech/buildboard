@@ -1181,15 +1181,23 @@ function fundirMedidas(
  * A ficha que vai para o banco: o que a pessoa mandou nas abas que alcanca, e
  * o que ja estava gravado em todas as outras.
  *
- * `gravada` e null quando a ficha esta nascendo — ai o que a pessoa nao
- * alcanca nasce vazio, e nao com o que ela mandou.
+ * Ficha nova (`gravada` null) passa inteira. Esta regra existe para impedir
+ * que alguem SOBRESCREVA o trabalho de uma aba que nao alcanca, e numa
+ * criacao nao ha trabalho de ninguem para destruir. Aplicada tambem ali, ela
+ * barrava quem nao tem a aba 1: a referencia e a marca vem prontas da pasta,
+ * nascem naquela aba, e sem elas a ficha nova nao passa no schema — a pessoa
+ * recebia doze erros sobre campos que a tela nunca lhe mostrou.
+ *
+ * O troco: uma chamada forjada pode semear, na criacao, uma aba que a pessoa
+ * nao podera editar depois. Nada se perde — ela e a autora.
  */
 export function fundirPorAba(
   gravada: FichaTecnica | null,
   enviada: FichaTecnica,
   abas: readonly AbaFicha[],
 ): FichaTecnica {
-  const base = gravada ?? RASCUNHO_VAZIO;
+  if (gravada === null) return enviada;
+  const base = gravada;
   const saida = { ...base } as Record<string, unknown>;
   for (const [campo, donos] of Object.entries(CAMPOS_POR_ABA) as [keyof FichaTecnica, readonly AbaFicha[]][]) {
     if (donos.some((a) => abas.includes(a))) saida[campo] = enviada[campo];

@@ -37,8 +37,7 @@ export function cifrarSenha(senha: string, custo = CUSTO): string {
  *
  * timingSafeEqual e nao `===`: a comparacao comum devolve mais cedo no
  * primeiro byte diferente, e o tempo da resposta conta a senha byte a byte
- * para quem mede. Ainda nao ha tela de login que chame isto — existe para
- * quando houver, e para o portao poder exercitar o par cifrar/conferir.
+ * para quem mede. E o que a tela de login chama, por `abrirSessao`.
  */
 export function conferirSenha(senha: string, gravado: string): boolean {
   const [algoritmo, custo, sal, hash] = gravado.split("$");

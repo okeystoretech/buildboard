@@ -202,7 +202,3 @@ export function textoDoConteudo(valor: unknown): string {
   if (doc !== null && Array.isArray(doc.content)) for (const f of doc.content) andar(f);
   return partes.join("").replace(/\n{2,}/g, "\n").trim();
 }
-
-export function conteudoVazio(valor: unknown): boolean {
-  return textoDoConteudo(valor) === "";
-}

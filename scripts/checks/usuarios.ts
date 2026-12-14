@@ -32,6 +32,11 @@ import {
 
 const falhas: string[] = [];
 
+// Quem este portao criou, para a limpeza apagar exatamente isso.
+const criados: string[] = [];
+// Pelo login, que e unico: criarUsuario devolve o nome de usuario, nao o id.
+const limpar = () => prisma.usuario.deleteMany({ where: { usuario: { in: criados } } });
+
 // 1. O login sai do nome, sem acento e sem espaco: e o que a pessoa digita
 // para entrar, e "Joao" e "João" seriam dois logins para a mesma pessoa.
 if (nomeDeUsuario("Marcos", "Lucas") !== `MarcosLucas${SUFIXO_USUARIO}`) {
@@ -164,6 +169,7 @@ async function main() {
     ferramentas: [FERRAMENTA_FICHA, "/estoque"],
     abasFicha: ["prototipo", "medidas"],
   });
+  if (r.ok) criados.push(r.usuario);
   if (!r.ok) {
     falhas.push(`criarUsuario recusou um cadastro valido: ${r.erros.join("; ")}`);
   } else {
@@ -213,6 +219,7 @@ async function main() {
       ferramentas: [FERRAMENTA_FICHA],
       abasFicha: ["prototipo"],
     });
+    if (comPerfil.ok) criados.push(comPerfil.usuario);
     if (comPerfil.ok) {
       const linha = await prisma.usuario.findUnique({ where: { usuario: comPerfil.usuario } });
       if (linha !== null && (linha.ferramentas.length > 0 || linha.abasFicha.length > 0)) {
@@ -237,7 +244,11 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((erro) => {
+// A limpeza roda tambem quando o portao morre no meio: ele cria gente de
+// mentira no banco em que a casa trabalha, e usuario sobrando aparece na tela
+// de Configuracoes como pessoa de verdade. Por id, nunca por padrao de nome.
+main().catch(async (erro) => {
+  await limpar().catch(() => {});
   console.error("usuarios: erro —", erro instanceof Error ? erro.message : erro);
   process.exit(1);
 });

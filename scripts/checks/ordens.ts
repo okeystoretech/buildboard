@@ -41,6 +41,17 @@ import { ler } from "../ler";
 
 const falhas: string[] = [];
 
+// O que este portao criou no quadro de verdade, para a limpeza saber
+// exatamente o que apagar. Por id e nao por padrao: "toda OP sem oficina com
+// 10 pecas" tambem descreve lote de verdade da casa.
+const criados: { ordens: string[]; etapas: string[] } = { ordens: [], etapas: [] };
+
+// Os lotes saem antes das colunas: a OP guarda o id da etapa.
+const limpar = async () => {
+  await prisma.ordemProducao.deleteMany({ where: { numero: { in: criados.ordens } } });
+  await prisma.etapaProducao.deleteMany({ where: { id: { in: criados.etapas } } });
+};
+
 // 1. A paleta das colunas e fechada e escrita por extenso. A cor e a unica
 // parte da coluna que nao pode virar dado: o Tailwind so gera o que ve escrito
 // no codigo, e uma cor inventada na tela sairia sem cor nenhuma.
@@ -302,6 +313,7 @@ async function main() {
   const baseDb = { ...base, etapa: partida.id };
 
   const criada = await criarOrdem(baseDb);
+  if (criada.ok) criados.ordens.push(criada.numero);
   if (!criada.ok) falhas.push(`criarOrdem recusou ordem valida: ${criada.erros.join("; ")}`);
   else {
     const gravada = await prisma.ordemProducao.findUnique({ where: { numero: criada.numero } });
@@ -455,6 +467,7 @@ async function main() {
   const fim = originais[originais.length - 1];
 
   const nova = await criarEtapa({ rotulo: "Enfesto (portao)", cor: "indigo" });
+  if (nova.ok) criados.etapas.push(nova.id);
   if (!nova.ok) falhas.push(`criarEtapa recusou coluna valida: ${nova.erros.join("; ")}`);
   else {
     const comNova = await listarEtapas();
@@ -477,6 +490,7 @@ async function main() {
 
     // Renomear nao pode encostar em lote nenhum: a OP guarda o id.
     const lote = await criarOrdem({ ...base, etapa: nova.id });
+    if (lote.ok) criados.ordens.push(lote.numero);
     if (!lote.ok) falhas.push(`criarOrdem recusou a coluna recem-criada: ${lote.erros.join("; ")}`);
     else {
       const renomeada = await renomearEtapa(nova.id, "Enfesto e risco (portao)");
@@ -546,7 +560,10 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((erro) => {
+// A limpeza roda tambem quando o portao morre no meio. Ele cria coluna e lote
+// no quadro de verdade: sobra dali aparece na tela como trabalho da casa.
+main().catch(async (erro) => {
+  await limpar().catch(() => {});
   console.error("ordens: erro inesperado", erro);
   process.exit(1);
 });

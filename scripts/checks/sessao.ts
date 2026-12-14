@@ -16,6 +16,10 @@ import { FERRAMENTA_FICHA } from "@/lib/usuarios";
 import { cifrarSenha } from "@/lib/usuarios-db";
 
 const falhas: string[] = [];
+
+// Quem este portao criou, para a limpeza apagar exatamente isso.
+const criados: string[] = [];
+const limpar = () => prisma.usuario.deleteMany({ where: { id: { in: criados } } });
 const ler = (caminho: string) => readFileSync(caminho, "utf8");
 
 // 1. Toda Server Action guardada. acoes-sessao.ts e a propria porta: entrar e
@@ -192,6 +196,7 @@ async function main() {
       abasFicha: [],
     },
   });
+  criados.push(usuario.id);
   await prisma.sessao.create({ data: { token: `t-${usuario.id}`, usuarioId: usuario.id, expiraEm: validadeNova() } });
   const vencida = await prisma.sessao.create({
     data: { token: `v-${usuario.id}`, usuarioId: usuario.id, expiraEm: new Date(Date.now() - 1000) },
@@ -216,7 +221,11 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((erro) => {
+// A limpeza roda tambem quando o portao morre no meio: ele cria gente de
+// mentira no banco em que a casa trabalha, e usuario sobrando aparece na tela
+// de Configuracoes como pessoa de verdade. Por id, nunca por padrao de nome.
+main().catch(async (erro) => {
+  await limpar().catch(() => {});
   console.error("sessao: erro —", erro instanceof Error ? erro.message : erro);
   process.exit(1);
 });

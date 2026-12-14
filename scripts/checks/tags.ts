@@ -28,6 +28,16 @@ import { ler } from "../ler";
 
 const falhas: string[] = [];
 
+// O que este portao criou no banco, para a limpeza saber exatamente o que
+// apagar. Por id e nao por padrao de nome: uma busca por "tudo que comeca com
+// Portao" alcancaria dado de verdade que por acaso se chamasse assim.
+const criados: { tags: string[]; ordens: string[] } = { tags: [], ordens: [] };
+
+const limpar = async () => {
+  await prisma.ordemProducao.deleteMany({ where: { numero: { in: criados.ordens } } });
+  await prisma.tag.deleteMany({ where: { id: { in: criados.tags } } });
+};
+
 async function main() {
   // 1. O schema do nome e da cor. Nome em branco nao e nome, e cor fora da
   // paleta sai sem cor nenhuma na tela — o Tailwind compila as classes no
@@ -79,6 +89,7 @@ async function main() {
   // tivesse pedido ordem nenhuma.
   const tagB = await criarTag({ nome: "Portao B", cor: CORES_ETAPA[1].id });
   const tagA = await criarTag({ nome: "Portao A", cor: CORES_ETAPA[0].id });
+  for (const t of [tagA, tagB]) if (t.ok) criados.tags.push(t.id);
   if (!tagA.ok || !tagB.ok) {
     falhas.push("criarTag recusou tag valida");
   } else {
@@ -92,6 +103,7 @@ async function main() {
 
     const etapas = await listarEtapas();
     const lote = await criarOrdem({ ...base, referencia: null, etapa: etapas[0].id });
+    if (lote.ok) criados.ordens.push(lote.numero);
     if (!lote.ok) falhas.push(`criarOrdem recusou o lote do portao: ${lote.erros.join("; ")}`);
     else {
       const eventosAntes = (await historicoDaOrdem(lote.numero)).length;
@@ -207,7 +219,11 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((erro) => {
+// A limpeza roda tambem quando o portao morre no meio. Ele escreve no banco em
+// que a casa trabalha: sobra de uma execucao que falhou vira falha da proxima,
+// pelo motivo errado — foi o que aconteceu com as tags "Portao A" e "Portao B".
+main().catch(async (erro) => {
+  await limpar().catch(() => {});
   console.error("tags: erro inesperado", erro);
   process.exit(1);
 });
