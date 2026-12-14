@@ -18,6 +18,7 @@ import {
   apagarTag,
   criarOrdem,
   criarTag,
+  renomearTag,
   editarOrdem,
   historicoDaOrdem,
   listarEtapas,
@@ -164,6 +165,40 @@ async function main() {
       // 4e. Id inventado nao entra: Server Action e endpoint publico.
       if ((await editarOrdem(lote.numero, { ...base, tags: ["tag-que-nao-existe"] })).ok) {
         falhas.push("editarOrdem aceitou id de tag que nao existe");
+      }
+
+      // 4e-bis. Renomear a tag arruma o nome e nao toca em lote nenhum.
+      //
+      // Ate aqui tag escrita errada se apagava e se criava de novo, o que
+      // custava recolar a etiqueta em todos os lotes — e apagar e exclusao,
+      // que nem todo mundo tem. A OP guarda o id, nao o nome, entao trocar o
+      // rotulo e so trocar o rotulo.
+      const eventosAntesDeRenomear = (await historicoDaOrdem(lote.numero)).length;
+      const renomeada = await renomearTag(tagA.id, "  Portao A renomeada  ");
+      if (!renomeada.ok) falhas.push(`renomearTag recusou um nome valido: ${renomeada.erros.join("; ")}`);
+      const depoisDoRename = (await listarTags()).find((t) => t.id === tagA.id);
+      if (depoisDoRename?.nome !== "Portao A renomeada") {
+        falhas.push(`renomearTag gravou "${depoisDoRename?.nome}": o nome nao foi aparado nem trocado`);
+      }
+      const aindaColada = (await listarOrdens()).find((o) => o.numero === lote.numero);
+      if (!aindaColada?.tags.some((t) => t.id === tagA.id)) {
+        falhas.push("renomear a tag descolou a etiqueta do lote: a OP guarda o id, nao o nome");
+      }
+      if ((await historicoDaOrdem(lote.numero)).length !== eventosAntesDeRenomear) {
+        falhas.push("renomear a tag gravou evento no lote: o lote nao mudou, so a etiqueta trocou de nome");
+      }
+      // O nome de outra tag continua sendo de outra tag, com qualquer caixa.
+      if ((await renomearTag(tagA.id, " portao b ")).ok) {
+        falhas.push("renomearTag aceitou o nome de outra tag (so a caixa e o espaco mudaram)");
+      }
+      // Arrumar a propria caixa e o caso que mais importa: "URGENTE" vira
+      // "Urgente" sem o sistema dizer que ja existe.
+      if (!(await renomearTag(tagA.id, "PORTAO A RENOMEADA")).ok) {
+        falhas.push("renomearTag recusou trocar a caixa do proprio nome");
+      }
+      if ((await renomearTag(tagA.id, "   ")).ok) falhas.push("renomearTag aceitou nome em branco");
+      if ((await renomearTag("tag-que-nao-existe", "Qualquer")).ok) {
+        falhas.push("renomearTag disse ok para tag inventada");
       }
 
       // 4f. Apagar a tag tira a etiqueta e NAO leva o lote junto. E a razao

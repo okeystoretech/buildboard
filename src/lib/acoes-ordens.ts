@@ -13,6 +13,7 @@ import {
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
   renomearEtapa as gravarRotulo,
+  renomearTag as gravarNomeDaTag,
 } from "@/lib/ordens-db";
 import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
 
@@ -129,6 +130,14 @@ export async function apagarEtapa(id: unknown, destino: unknown) {
 export async function criarTag(entrada: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarTag(entrada);
+  if (r.ok) revalidatePath("/ordens");
+  return r;
+}
+
+/** Arruma o nome de uma etiqueta. Edicao, nao exclusao: nenhum lote se perde. */
+export async function renomearTag(id: unknown, nome: unknown) {
+  await exigirEdicao("/ordens");
+  const r = await gravarNomeDaTag(id, nome);
   if (r.ok) revalidatePath("/ordens");
   return r;
 }

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import {
   EdicaoOrdemSchema,
   EtapaSchema,
+  NomeTagSchema,
   OrdemSchema,
   RotuloEtapaSchema,
   TagSchema,
@@ -250,6 +251,44 @@ export async function criarTag(entrada: unknown): Promise<{ ok: true; id: string
     // P2002: outra pessoa criou o mesmo nome entre a leitura e o insert.
     if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
       return { ok: false, erros: [`Já existe uma tag chamada "${r.data.nome}".`] };
+    }
+    throw erro;
+  }
+}
+
+/**
+ * Arruma o nome de uma etiqueta, sem tocar em lote nenhum.
+ *
+ * O mesmo caminho de `renomearEtapa`, e pela mesma razao: a OP guarda o id da
+ * tag, nunca o nome, entao trocar o rotulo nao mexe em quem esta etiquetado.
+ * Antes disto, tag escrita errada se apagava e se criava de novo — o que
+ * custava recolar a etiqueta em cada lote, e apagar e exclusao, que nem todo
+ * mundo tem.
+ *
+ * Nao grava evento no historico das OPs, ao contrario de apagar: o lote nao
+ * mudou. "Urgente" virar "Urgentissimo" e a mesma etiqueta com outro nome, e
+ * um evento por lote encheria o historico de linhas que nao contam nada.
+ */
+export async function renomearTag(id: unknown, nome: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Tag não informada."] };
+  const r = NomeTagSchema.safeParse(nome);
+  if (!r.success) return { ok: false, erros: ["O nome da tag não pode ficar em branco."] };
+
+  const tags = await listarTags();
+  if (!tags.some((t) => t.id === id)) return { ok: false, erros: ["Esta tag não existe mais."] };
+  // Com `t.id !== id`: arrumar a propria caixa — "URGENTE" para "Urgente" — e
+  // o caso que mais importa, e sem isto o sistema diria que ja existe.
+  if (tags.some((t) => t.id !== id && t.nome.toLocaleLowerCase("pt-BR") === r.data.toLocaleLowerCase("pt-BR"))) {
+    return { ok: false, erros: [`Já existe uma tag chamada "${r.data}".`] };
+  }
+
+  try {
+    await prisma.tag.update({ where: { id }, data: { nome: r.data } });
+    return { ok: true };
+  } catch (erro) {
+    // P2002: outra pessoa pegou o mesmo nome entre a leitura e a gravacao.
+    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      return { ok: false, erros: [`Já existe uma tag chamada "${r.data}".`] };
     }
     throw erro;
   }

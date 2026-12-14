@@ -115,7 +115,18 @@ Na ordem combinada.
    Portão `sessao` ganhou a escada (visto falhando) e a prova contra o banco.
    **Visto na tela** com um login inventado: 3 recusas normais e, na quarta,
    *"Muitas tentativas. Tente de novo em 1 minuto."*
-4. **C3 — renomear tag.** Caminho de `renomearEtapa`, sem tocar em lote.
+4. **C3 — renomear tag.** **Escrito em 14/12, falta o olho.** `renomearTag`
+   pelo caminho de `renomearEtapa`: a OP guarda o id, então arrumar o rótulo
+   não descola etiqueta de lote nenhum, e não grava evento (o lote não mudou).
+   Arrumar a própria caixa ("URGENTE" → "Urgente") passa; o nome de outra tag
+   não. É edição, não exclusão. A pílula aberta no diálogo de tags ganhou o
+   campo de nome. O `shortcut:` de `botao-tags.tsx` saiu — a dívida caiu de 6
+   para 5. Portão `tags` ganhou a regra (visto falhando). **Visto na tela em
+   14/12** com uma tag de teste criada e apagada na mesma sessão: o painel da
+   pílula traz o nome preenchido e o Salvar travado enquanto nada muda;
+   renomear atualiza a pílula e a barra de filtros do quadro; "  urgente  "
+   foi recusado com *"Já existe uma tag chamada"*; trocar a própria caixa
+   passou. As 6 tags da casa ficaram intactas, com cor e lotes.
 5. **C4 — trocar a cor de uma coluna existente.**
 6. ~~**C1 — o quadro baixa o documento rico de toda OP.**~~ **Feito em 14/12:**
    o quadro desce `primeiraLinha`, e o documento vem de `conteudoDaOrdem`

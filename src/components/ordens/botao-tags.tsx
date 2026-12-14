@@ -6,7 +6,7 @@ import { Tag as TagIcone, Trash2 } from "lucide-react";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { apagarTag, criarTag } from "@/lib/acoes-ordens";
+import { apagarTag, criarTag, renomearTag } from "@/lib/acoes-ordens";
 import { CORES_ETAPA, corDaEtapa, type TagNaTela } from "@/lib/ordens";
 import { cn } from "@/lib/utils";
 
@@ -24,10 +24,9 @@ const ESCOLHIDA = "ring-2 ring-primary ring-offset-2";
  * Apagar e exclusao e nao edicao: a tag esta colada em lotes que nao sao de
  * quem apaga, e some de todos eles de uma vez.
  *
- * shortcut: sem renomear. Tag escrita errada se apaga e se cria de novo, o
- * que custa recolar a etiqueta nos lotes. Vira renomear no dia em que isso
- * incomodar — e ai e o mesmo caminho de renomearEtapa, sem tocar em lote
- * nenhum, porque a OP guarda o id.
+ * Renomear nao e apagar e criar de novo: a OP guarda o id da tag, nunca o
+ * nome, entao arrumar o rotulo nao descola etiqueta de lote nenhum. E por
+ * isso que renomear e edicao, enquanto apagar e exclusao.
  */
 export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
   const router = useRouter();
@@ -40,6 +39,9 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
   // Qual pilula esta aberta, e o que a tela oferece fazer com ela.
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const [nova, setNova] = useState("");
+  // O nome em edicao da pilula aberta. Nasce com o nome que esta la, para
+  // quem so quer arrumar um acento nao ter de digitar tudo de novo.
+  const [renome, setRenome] = useState("");
   const [cor, setCor] = useState<string>(CORES_ETAPA[0].id);
 
   // Mesmo <dialog> nativo do resto do sistema: Esc, prisao de foco e inert do
@@ -118,6 +120,7 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
                 aria-expanded={escolhida === tag.id}
                 onClick={() => {
                   setErros([]);
+                  setRenome(tag.nome);
                   setEscolhida((atual) => (atual === tag.id ? null : tag.id));
                 }}
                 className={cn(PILULA, ANEL, corDaEtapa(tag.cor).pilula, escolhida === tag.id && ESCOLHIDA)}
@@ -131,7 +134,30 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
 
         {emFoco === null ? null : (
           <div className="flex flex-col gap-gutter-sm rounded-sm bg-surface-container-low p-gutter-sm">
+            <div className="flex items-end gap-gutter-xs">
+              <Field label={`Nome de "${emFoco.nome}"`} className="flex-1">
+                {(props) => (
+                  <Input
+                    {...props}
+                    value={renome}
+                    maxLength={24}
+                    autoFocus
+                    onChange={(e) => setRenome(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Button
+                disabled={ocupado || renome.trim() === "" || renome === emFoco.nome}
+                onClick={() => void executar(() => renomearTag(emFoco.id, renome))}
+              >
+                Salvar
+              </Button>
+            </div>
             <p className="font-body text-body-sm text-on-surface-variant">
+              Renomear não descola a etiqueta de ninguém: os lotes guardam a tag, não o nome dela.
+            </p>
+
+            <p className="border-t border-outline-variant pt-gutter-sm font-body text-body-sm text-on-surface-variant">
               Apagar <strong className="text-on-surface">{emFoco.nome}</strong> tira a etiqueta de todos os lotes que a
               têm. Os lotes ficam; cada um deixa a linha no seu histórico.
             </p>
