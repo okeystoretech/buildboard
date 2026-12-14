@@ -839,6 +839,12 @@ achados, quatro corrigidos na hora.
   () => {}` era invisível para todos os asserts) e procurava a guarda no texto
   cru, onde um comentário com `await exigirEdicao(` passava por código.
 - Uma função morta a menos e um comentário que mentia, corrigido.
+- **O único achado estrutural**: `ordens.ts` tinha 392 linhas e sete assuntos.
+  A busca, o filtro e a ordenação do quadro saíram para `src/lib/quadro.ts` —
+  não é o que um lote é, é o que a tela escolhe mostrar dele. Movimento puro,
+  com os 15 asserts do portão `quadro` valendo sem um caractere de diferença.
+  `ordens.ts` caiu para 274 linhas. Um assert novo mantém a seta num sentido
+  só: o quadro sabe o que é um lote, o lote não sabe que existe um quadro.
 
 O que a revisão achou e **não** foi mexido está na seção 3.
 
@@ -906,12 +912,7 @@ chegou nele.
    12 caracteres aleatórios; as que a pessoa escolhe no primeiro acesso só
    precisam de 8. São ~15 linhas. **Só importa no dia em que o sistema sair da
    rede da casa** — não há Dockerfile nem host configurado.
-3. **`src/lib/ordens.ts` carrega sete assuntos** em 392 linhas: cores de coluna,
-   escala de dificuldade, tags, numeração de OP, datas de entrega, texto de
-   evento e a busca/filtro/ordenação do quadro. Abaixo do limite de inspeção,
-   mas o leitor segura conceitos demais. A separação óbvia é mover a visão do
-   quadro para `src/lib/quadro.ts`, onde o portão de mesmo nome já aponta.
-4. **A busca do quadro normaliza todo campo a cada tecla.** Com o tamanho de
+3. **A busca do quadro normaliza todo campo a cada tecla.** Com o tamanho de
    hoje não dá para medir. Otimização sem problema a resolver — fica registrada
    para não ser "descoberta" de novo.
 
@@ -926,8 +927,13 @@ por aba) foram respondidas em 13/12 e estão na seção 2.
 2. **Abrir no telefone.** O Chrome sem janela **não serve** para isso — ele desenha
    a página a ~800px e só recorta a imagem em 390, o que já me enganou uma vez.
    Precisa de emulação de verdade ou de um aparelho.
-3. **Decidir a branch padrão**: `feat/shell-atelierflow` é a única no remoto;
-   `master` está vazia.
+3. **Trocar a branch padrão no GitHub** para `master`, em Settings → Branches.
+   A `master` já existe no remoto com o histórico inteiro (as duas branches
+   apontam para o mesmo commit); o que falta é a troca, que é na interface do
+   GitHub — o `gh` não está autenticado nesta máquina. Depois, aqui,
+   `git remote set-head origin -a` acerta o ponteiro local, e a
+   `feat/shell-atelierflow` pode ser apagada: não tem nada que a `master` não
+   tenha.
 
 ### Do plano original de 13 itens
 
@@ -1054,7 +1060,7 @@ por aba) foram respondidas em 13/12 e estão na seção 2.
 
 ## 5. Onde a sessão de 13/12 parou
 
-Último commit: o da atualização deste resumo, com o `origin` em dia. O banco
+Último commit: `5ba7ab8`, com o `origin` em dia nas duas branches. O banco
 local tem **dois usuários** (`AdminMarcos#BB` e `MarcosLucas#BB`, os dois Admin),
 as pastas de trabalho mais a "Carga de teste" com 23 fichas — se ela atrapalhar,
 `npm run db:carga -- limpar` a remove inteira —, o quadro de Ordens com as **16
