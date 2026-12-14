@@ -152,7 +152,20 @@ Na ordem combinada.
    linha escrita, pula parágrafo vazio na frente, mostra "Sem peça" quando a
    descrição está vazia, o Salvar nasce travado até a descrição chegar, e o
    documento volta inteiro ao reabrir, com evento de Descrição no histórico.
-7. **C5 — a busca do quadro normaliza todo campo a cada tecla.**
+7. ~~**C5 — a busca do quadro normaliza todo campo a cada tecla.**~~ **Feito e
+   visto na tela em 14/12.** O texto buscavel do lote passou a ser guardado
+   num `WeakMap` com o proprio objeto da OP como chave — dado novo do servidor
+   e objeto novo, entao o texto nunca envelhece. Os campos entram separados
+   por quebra de linha: juntos, a oficina "Mesa 01" e a referencia "0012027"
+   casariam com "010012027", que nao esta escrito em campo nenhum. **Medido
+   com 7900 lotes e 7 teclas: 4,18 ms -> 1,10 ms por tecla**, com os mesmos
+   197500 resultados. O portao `quadro` ganhou tres regras, as tres vistas
+   falhando (o texto guardado concorda com olhar campo por campo; termo que
+   atravessa dois campos nao casa; o arquivo guarda o texto — voltar a
+   normalizar a cada tecla da o mesmo resultado, so que lento, e nenhum teste
+   de comportamento ve isso). **Visto na tela** com a OP-2055: "laco" acha
+   "Laço", "OKEY" acha pela marca, "mesa 01" pela oficina, "010012027" nao
+   acha nada, e limpar volta a "1 ordem".
 8. **C6 — o `README.md` não diz que um clone não sobe sem `.env`.**
 
 **Entrou em 14/12, vindo da dívida `shortcut:`** (você mandou fazer o
