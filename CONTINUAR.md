@@ -62,33 +62,123 @@ repositório:
 
 ## 3. O que ficou pendente
 
-### Precisa das suas mãos
+> Atualizado em **14/12/2026**, depois de você percorrer o checklist.
+> O que você já conferiu saiu desta lista; o que virou trabalho entrou nela.
 
-1. **Trocar a branch padrão no GitHub** para `master`, em Settings → Branches.
-   A `master` já existe no remoto com o histórico inteiro; o `gh` não está
-   autenticado nesta máquina, então a troca é na interface. Depois, aqui:
-   `git remote set-head origin -a`.
-2. **Imprimir em papel de verdade.** Tudo foi medido em PDF. Derruba quatro
-   "não verificados" de uma vez.
-3. **Abrir no telefone.** O Chrome sem janela não serve: desenha a página a
-   ~800px e só recorta a imagem.
-4. **Ver a permissão por aba na tela**, com um perfil de abas limitadas. Ela
-   está provada contra o banco, não contra o olho — testar pede entrar com a
-   senha de outro usuário.
+### 3.1 Conferido por você em 14/12 — fechado
 
-### Espera um gatilho
+| Item | Veredito |
+| --- | --- |
+| B2 — abrir no telefone | **aprovado** |
+| B4 — perfis User e "por ferramenta" | **aprovado** |
+| B5 — clipboard, duas sessões, `Ctrl+Z`, seta no mouse | **aprovado** |
+| B1 — impressão em papel | **reprovado só na tipografia** → virou 3.2 |
+| B3 — permissão por aba na tela | **reprovado: as abas não aparecem** → virou 3.2 |
 
-5. **O quadro baixa o documento rico de toda OP** para usar, no máximo, a
-   primeira linha. Incomoda na casa das **centenas** de OPs.
-6. **O login não conta tentativas erradas.** Importa no dia em que o sistema
-   **sair da rede da casa**.
-7. **A busca do quadro normaliza todo campo a cada tecla.** Hoje não dá para
-   medir.
+### 3.2 Fila de trabalho aberta em 14/12
 
-### Pontas pequenas
+Na ordem combinada.
 
-8. Trocar a cor de uma coluna que já existe.
-9. Renomear tag — registrada como `shortcut:` no código.
+1. **B3 — as abas somem em vez de bloquear.** **Escrito em 14/12, falta o
+   olho.** A aba deixou de ser filtrada (`const abas = ABAS_FICHA`) e a folha
+   da aba que a pessoa não tem entra num `<fieldset disabled>` com
+   `pointer-events-none` (o croqui se marca clicando no desenho, e isso não é
+   campo de formulário), com um aviso "Somente leitura" em cima. Três portões
+   mexidos: `permissao-aba` ganhou a regra nova (visto falhando), e `sessao` e
+   `abas` guardavam a decisão antiga por escrito. **Visto na tela em 14/12
+   com a `Wedilene#BB`** (5 das 8 abas): as 8 aparecem na barra; Pré Custo,
+   Descritivo do Molde e Medidas do Molde abrem com o aviso e **105 de 105
+   campos desligados**, enquanto as 5 dela seguem livres; digitar num campo
+   bloqueado não muda o valor; os botões do desenho e o `input[type=file]` do
+   Descritivo ficam desligados e sem receber clique.
+2. **B1 — padronizar a tipografia da impressão.** Fonte e espaços grandes
+   demais: ocupam folha à toa. Diminuir e **padronizar**, para caber mais
+   informação sem estourar a folha a que ela pertence.
+3. **C2 — rate limit no login**, com bloqueio temporário **após 3 tentativas**.
+   Decidido em 14/12: não é mais "espera um gatilho".
+4. **C3 — renomear tag.** Caminho de `renomearEtapa`, sem tocar em lote.
+5. **C4 — trocar a cor de uma coluna existente.**
+6. ~~**C1 — o quadro baixa o documento rico de toda OP.**~~ **Feito em 14/12:**
+   o quadro desce `primeiraLinha`, e o documento vem de `conteudoDaOrdem`
+   quando o card abre, como o histórico. Portão novo (`ordens`, bloco 8c) visto
+   pegando a regressão. **Visto na tela em 14/12** com uma OP de teste sem
+   referência (criada e apagada na mesma sessão): o card mostra só a primeira
+   linha escrita, pula parágrafo vazio na frente, mostra "Sem peça" quando a
+   descrição está vazia, o Salvar nasce travado até a descrição chegar, e o
+   documento volta inteiro ao reabrir, com evento de Descrição no histórico.
+7. **C5 — a busca do quadro normaliza todo campo a cada tecla.**
+8. **C6 — o `README.md` não diz que um clone não sobe sem `.env`.**
+
+**Entrou em 14/12, vindo da dívida `shortcut:`** (você mandou fazer o
+recomendado):
+
+9. **D1 — composição de tecido cortada no papel** (`folha-prototipo.tsx:205`).
+   Na impressão, desenhar o valor como texto em vez de `<input>`: texto quebra
+   linha, caixa de digitar não. Acima de ~34 caracteres a composição some para
+   fora da borda, e composição cortada é defeito de contrato.
+10. **D2 — a fatia latin-ext das fontes** (`fonts.ts:5`). Hoje um nome em
+    polonês ou turco sai com letra errada. Baixar a fatia e declará-la com
+    `@font-face` + `unicode-range`, porque `next/font/local` não expõe
+    `unicode-range`.
+11. **D3 — o preço do catálogo vira `Decimal`** (`schema.prisma:277`). Hoje é
+    texto, porque a planilha escreve `0.056`, `2,71`, `5,OO` e `X` na mesma
+    coluna. Migração que converte + portão que confere. **É o maior dos
+    quatro, e o que destrava o catálogo alimentar o Pré Custo.**
+12. **D4 — fração e porcento na mesma coluna** (`catalogo.ts:392`). Hoje o
+    código adivinha pela escala (`> 1` é porcento, `< 1` é fração) e erra no
+    dia em que existir imposto abaixo de 1%. **Sem recomendação fechada: eu
+    trago as opções quando chegar a vez** — provavelmente cai junto com o D3,
+    que é quando o número deixa de ser texto.
+
+**Entrou em 14/12, vindo do que o plano excluía** — ver 3.4 para a ordem:
+
+13. **Q2 — vários quadros** ("+ Novo quadro"). Primeiro dos três: muda o banco
+    por baixo dos outros dois.
+14. **Q1 — anexos e comentários no card** (os ícones 📎 e 💬).
+15. **Q3 — atualização ao vivo entre duas pessoas.**
+
+### 3.3 Ainda não analisado por você — trazer de volta
+
+1. ~~**A1 — branch padrão no GitHub.**~~ **Feito em 14/12.** `master` é a
+   padrão, o `origin/HEAD` local aponta para ela, a `feat/shell-atelierflow`
+   saiu do remoto e do local (apontava para o mesmo commit, `70acd14`), e o
+   trabalho desta sessão segue na `master`.
+2. **A2 — a imagem da barra de filtro.** Você disse em 14/12 que manda
+   depois. Ela saiu do contexto numa compactação e a barra foi construída sem
+   ela. **Enquanto não chegar, mexer no quadro é risco de retrabalho.**
+3. ~~**A dívida `shortcut:`**~~ **Lida e decidida em 14/12** — quatro entram na
+   fila (3.2), uma foi dispensada, uma já estava lá:
+   `pasta-db.ts:110` (duas abas pedem a mesma referência) **dispensado: só uma
+   pessoa cria ficha** · `botao-tags.tsx:27` já é o C3 ·
+   os outros quatro viraram D1 a D4 na fila.
+   Divergência que fica: o `RESUMO.md` não lista o `catalogo.ts:392` e lista
+   dois itens de `folha-descritivo.tsx` que não têm marca no código.
+4. **HTTPS nunca foi exercitado.** O cookie só ganha `secure` em produção
+   (`NODE_ENV === "production"`), e produção nunca rodou. **Parado por decisão
+   de 14/12: o sistema ainda não está pronto para produção.** Volta à mesa
+   junto com o Dockerfile e o host.
+
+### 3.4 O que era fora de escopo e você pediu em 14/12
+
+O `docs/plano-kanban-ordens.md` excluía quatro coisas de propósito. Você leu os
+quatro e pediu três. **Não são conserto: são fatias novas**, e o plano do
+Kanban precisa de um capítulo novo para elas.
+
+| Era excluído | Decisão de 14/12 |
+| --- | --- |
+| Anexos e comentários no card | **necessário** → Q1 |
+| Vários quadros ("+ Novo quadro") | **necessário** → Q2 |
+| Atualização ao vivo entre duas pessoas | **necessário** → Q3 |
+| Imprimir o quadro | **dispensado** — segue fora |
+
+**A ordem entre elas não é livre.** O Q2 muda o banco por baixo dos outros
+dois: hoje coluna e OP não sabem a que quadro pertencem, e toda consulta do
+quadro teria de passar a perguntar. Fazer Q1 ou Q3 antes é construir duas
+vezes. A recomendação é **Q2 → Q1 → Q3**, e o Q3 pede conexão aberta com o
+servidor, que é projeto com desenho próprio.
+
+**O A2 (a imagem da barra de filtro) trava os três.** Q1, Q2 e Q3 mexem no
+quadro; sem a imagem, o risco de retrabalho vale para eles também.
 
 ## 4. Para a sessão nova saber
 
