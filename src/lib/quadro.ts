@@ -72,9 +72,34 @@ export function combinaBusca(o: OrdemNoQuadro, termo: string): boolean {
   // divergiria na primeira correcao que so uma das duas recebesse.
   const t = normalizar(termo);
   if (t === "") return true;
-  return [o.numero, o.peca ?? "", o.oficina, o.referencia ?? "", o.marca ?? ""].some((campo) =>
-    normalizar(campo).includes(t),
-  );
+  return textoBuscavel(o).includes(t);
+}
+
+/**
+ * Os campos buscaveis do lote, ja sem acento e sem caixa, numa string so.
+ *
+ * Guardado por lote em vez de recalculado a cada tecla: `normalizar` desmonta
+ * a string em NFD, varre a faixa combinante e abaixa a caixa, e isso saia
+ * cinco vezes por lote por tecla digitada na topbar. Num quadro cheio (~7900
+ * OPs) sao ~39500 normalizacoes por tecla, na mesma thread que desenha.
+ *
+ * A chave e o proprio objeto da OP e nao o numero: dado novo do servidor e
+ * objeto novo, entao o texto guardado nunca envelhece em relacao ao lote, e a
+ * entrada morre junto com o lote que saiu do quadro.
+ */
+const textoDoLote = new WeakMap<OrdemNoQuadro, string>();
+
+function textoBuscavel(o: OrdemNoQuadro): string {
+  const guardado = textoDoLote.get(o);
+  if (guardado !== undefined) return guardado;
+  // A quebra de linha separa os campos porque termo digitado nao tem uma:
+  // juntos sem separador, "Mesa 01" e "0012027" casariam com "010012027",
+  // que nao esta escrito em campo nenhum.
+  const texto = [o.numero, o.peca ?? "", o.oficina, o.referencia ?? "", o.marca ?? ""]
+    .map(normalizar)
+    .join("\n");
+  textoDoLote.set(o, texto);
+  return texto;
 }
 
 export function filtrarOrdens<T extends OrdemNoQuadro>(

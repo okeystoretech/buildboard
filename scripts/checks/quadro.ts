@@ -4,6 +4,7 @@
 // ter perdido; ordenacao errada poe o lote que entrega amanha no pe da
 // coluna, onde ninguem olha. Nenhum dos dois da erro em lugar nenhum — por
 // isso a regra mora em funcao pura, e e aqui que ela e conferida.
+import { normalizar } from "@/lib/busca";
 import {
   DIFICULDADES,
   type EtapaOrdem,
@@ -62,6 +63,37 @@ if (combinaBusca(macacao, "vestido")) falhas.push("a busca achou um lote que nao
 // ou lote demais, sem explicacao na tela.
 if (combinaBusca(op("OP-2056", { peca: null }), "indefinida")) {
   falhas.push("a busca casou com a dificuldade: termo que nao esta escrito no card traz lote");
+}
+
+// 1-bis. O texto guardado por lote tem de dizer o mesmo que olhar campo por
+// campo. A busca parou de normalizar os cinco campos a cada tecla e passou a
+// ler um texto guardado por objeto; se os dois discordarem, a barra esconde
+// lote que existe sem dar erro em lugar nenhum.
+const comoAntes = (o: OrdemNoQuadro, termo: string) => {
+  const t = normalizar(termo);
+  if (t === "") return true;
+  return [o.numero, o.peca ?? "", o.oficina, o.referencia ?? "", o.marca ?? ""].some((campo) =>
+    normalizar(campo).includes(t),
+  );
+};
+const amostra = [
+  macacao,
+  op("OP-2060", { peca: "Vestido Flacon", oficina: "Mesa 02", referencia: "0022027", marca: "Lov Club" }),
+  op("OP-2061"),
+];
+// "010012027" e o termo que atravessa dois campos: a oficina "Mesa 01" termina
+// em 01 e a referencia e "0012027". Sem separador entre os campos, o texto
+// guardado casaria com algo que nao esta escrito em campo nenhum.
+for (const o of amostra) {
+  for (const termo of ["macacao", "MACACÃO", "vestido", "mesa", "mesa 02", "0022027", "lov club", "okey", "op-206", "010012027", "", "   ", "zzz"]) {
+    if (combinaBusca(o, termo) !== comoAntes(o, termo)) {
+      falhas.push(`o texto guardado discorda de olhar campo por campo: ${o.numero} com "${termo}"`);
+    }
+  }
+}
+// Dois lotes sao dois objetos: o texto de um nao responde pelo outro.
+if (combinaBusca(op("OP-2062", { peca: "Blusa Canelada" }), "vestido")) {
+  falhas.push("o texto guardado de um lote vazou para outro");
 }
 
 // 2. Os filtros, um a um e combinados.
@@ -162,6 +194,12 @@ if (temFiltro(filtro({ termo: "   " }))) falhas.push("temFiltro contou espaco em
 // copia: duas normalizacoes divergem na primeira correcao que so uma receber.
 if (!ler("src/lib/quadro.ts").includes('from "@/lib/busca"')) {
   falhas.push("a busca do quadro nao usa o normalizar da casa: e a segunda copia da mesma regra");
+}
+// Voltar a normalizar campo a cada tecla da exatamente o mesmo resultado, so
+// que lento: o ganho nao aparece em teste de comportamento nenhum. Por isso a
+// regra olha o texto do arquivo.
+if (!/new WeakMap<OrdemNoQuadro, string>/.test(ler("src/lib/quadro.ts"))) {
+  falhas.push("a busca do quadro nao guarda mais o texto do lote: voltou a normalizar cinco campos por tecla");
 }
 // A seta aponta num sentido so: o quadro sabe o que e um lote, o lote nao
 // sabe que existe um quadro. Invertida, as duas coisas voltam a ser uma.
