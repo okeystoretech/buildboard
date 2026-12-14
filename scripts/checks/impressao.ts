@@ -303,6 +303,43 @@ if (!ficha.includes("print:break-before-page")) {
   falhas.push("sem print:break-before-page: a Base da folha 2 sai grudada na primeira pagina");
 }
 
+// A tipografia e o respiro do papel.
+//
+// A escala da tela foi desenhada para monitor: 14px de corpo, 16px entre
+// secoes. No papel 14px sao ~3,7mm de altura de linha, e a ficha ja saia em 10
+// paginas para 8 folhas — qualquer campo novo empurrava uma folha para a
+// segunda pagina. O papel tem escala propria.
+//
+// O que esta regra guarda nao e o tamanho escolhido, e a COBERTURA: toda
+// classe de texto e de respiro que as folhas usam tem de estar remapeada no
+// @media print. Uma classe nova numa folha, sem par la, volta a sair no
+// tamanho de monitor — e ninguem percebe ate alguem imprimir.
+const usadas = new Set<string>();
+for (const arquivo of readdirSync("src/components/ficha")) {
+  if (!arquivo.endsWith(".tsx")) continue;
+  const fonte = ler(`src/components/ficha/${arquivo}`);
+  const padrao = /\b((?:text-(?:display|headline|title|body|label|mono)|(?:gap|p|px|py|pt|pb)-gutter)-[a-z]+)\b/g;
+  for (const [, classe] of fonte.matchAll(padrao)) usadas.add(classe);
+}
+if (usadas.size === 0) {
+  falhas.push("nenhuma classe de texto ou respiro achada nas folhas: o scanner da tipografia parou de achar o que confere");
+}
+for (const classe of [...usadas].sort()) {
+  // Como seletor, nao como texto solto: dentro de um comentario a classe
+  // passaria por regra, que foi o buraco do portao sessao em 9b01642.
+  if (!new RegExp(`\\.${classe}\\b\\s*[,{]`).test(print)) {
+    falhas.push(`${classe} sai no tamanho de tela no papel: as folhas a usam e o @media print nao a remapeia`);
+  }
+}
+
+// Em pt e nao px: pt e a unidade do papel (1/72 de polegada), e e o que sai
+// medido na folha. px no papel e o tamanho de monitor com outro nome.
+for (const [, valor] of print.matchAll(/font-size: ([^;]+);/g)) {
+  if (!/\bpt\b|var\(/.test(valor)) {
+    falhas.push(`font-size: ${valor} no @media print: a folha mede em pt, nao em pixel de monitor`);
+  }
+}
+
 if (falhas.length) {
   console.error(`impressao: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);

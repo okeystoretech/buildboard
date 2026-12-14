@@ -91,9 +91,19 @@ Na ordem combinada.
    campos desligados**, enquanto as 5 dela seguem livres; digitar num campo
    bloqueado não muda o valor; os botões do desenho e o `input[type=file]` do
    Descritivo ficam desligados e sem receber clique.
-2. **B1 — padronizar a tipografia da impressão.** Fonte e espaços grandes
-   demais: ocupam folha à toa. Diminuir e **padronizar**, para caber mais
-   informação sem estourar a folha a que ela pertence.
+2. **B1 — padronizar a tipografia da impressão.** **Escrito em 14/12, falta o
+   papel.** O papel ganhou escala própria em `globals.css`, num bloco só: os
+   **sete tamanhos de tela viram três** (título de folha 11pt, título de seção
+   8,5pt, texto 7,5pt) e os quatro degraus de respiro viram quatro medidas em
+   mm, metade do que eram. Em pt e mm, que são as unidades do papel.
+   **Medido no navegador, na largura da folha: 10 páginas → 9**, com a Ficha
+   Técnica saindo de 2 para 1; toda folha encolheu de 5% a 27% e nenhuma passa
+   de 88% da altura — a folga que faltava para caber campo novo. A Operacional
+   segue em 2 páginas: são os 27 passos, não a tipografia.
+   O portão `impressao` passou a conferir a **cobertura**: toda classe de texto
+   e de respiro que as folhas usam tem de estar remapeada no `@media print`
+   (visto falhando em 21 classes), e `font-size` ali só em pt.
+   **Falta imprimir em papel de verdade** — a medida é de navegador.
 3. **C2 — rate limit no login**, com bloqueio temporário **após 3 tentativas**.
    Decidido em 14/12: não é mais "espera um gatilho".
 4. **C3 — renomear tag.** Caminho de `renomearEtapa`, sem tocar em lote.

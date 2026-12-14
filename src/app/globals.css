@@ -367,4 +367,119 @@
   .ficha dl {
     break-inside: avoid;
   }
+
+  /* ---------------------------------------------------------------------
+     A escala do papel.
+
+     Ate aqui a folha herdava a escala da tela: corpo de 14px, respiro de
+     16px entre secoes. No papel 14px sao ~3,7mm de altura de linha, e a
+     ficha saia em 10 paginas para 8 folhas — nao sobrava espaco para um
+     campo novo sem empurrar uma folha para a segunda pagina.
+
+     Duas mudancas, e a segunda e a que importa:
+
+     1. Diminui. O corpo cai de 14px (10,5pt) para 7,5pt, que e a densidade
+        da planilha de onde esta ficha veio, e nao a de um painel em
+        monitor.
+
+     2. Padronizou. Os sete tamanhos da tela (12, 12, 13, 14, 14, 16, 20px)
+        viram TRES no papel: titulo de folha, titulo de secao e texto.
+        Rotulo e valor continuam se distinguindo — pelo peso e pelo
+        espacamento, que a escala da tela ja carrega —, e nao por 1px de
+        diferenca que ninguem enxerga impresso. O mesmo para o respiro:
+        quatro degraus viram quatro medidas em mm, metade do que eram.
+
+     Em pt e mm, nao em px: sao as unidades do papel, e o que esta escrito
+     aqui e o que sai medido na folha. O portao `impressao` confere que
+     toda classe usada pelas folhas esta remapeada aqui — classe nova sem
+     par volta a sair no tamanho de monitor, e ninguem percebe ate alguem
+     imprimir.
+     --------------------------------------------------------------------- */
+  .ficha {
+    --papel-titulo: 11pt;
+    --papel-secao: 8.5pt;
+    --papel-texto: 7.5pt;
+    --papel-xs: 0.5mm;
+    --papel-sm: 1mm;
+    --papel-md: 2mm;
+    --papel-lg: 3mm;
+
+    /* O que nao tem classe de texto herda daqui, em vez dos 16px do root. */
+    font-size: var(--papel-texto);
+  }
+
+  .ficha .text-headline-md {
+    font-size: var(--papel-titulo);
+    line-height: 1.2;
+  }
+
+  .ficha .text-title-md {
+    font-size: var(--papel-secao);
+    line-height: 1.25;
+  }
+
+  .ficha .text-body-md,
+  .ficha .text-body-sm,
+  .ficha .text-label-lg,
+  .ficha .text-label-sm,
+  .ficha .text-mono-sm {
+    font-size: var(--papel-texto);
+    line-height: 1.3;
+  }
+
+  .ficha .gap-gutter-xs {
+    gap: var(--papel-xs);
+  }
+
+  .ficha .gap-gutter-sm {
+    gap: var(--papel-sm);
+  }
+
+  .ficha .gap-gutter-md {
+    gap: var(--papel-md);
+  }
+
+  .ficha .gap-gutter-lg {
+    gap: var(--papel-lg);
+  }
+
+  .ficha .p-gutter-sm {
+    padding: var(--papel-sm);
+  }
+
+  .ficha .p-gutter-md {
+    padding: var(--papel-md);
+  }
+
+  .ficha .p-gutter-lg {
+    padding: var(--papel-lg);
+  }
+
+  .ficha .px-gutter-sm {
+    padding-inline: var(--papel-sm);
+  }
+
+  .ficha .px-gutter-md {
+    padding-inline: var(--papel-md);
+  }
+
+  .ficha .px-gutter-lg {
+    padding-inline: var(--papel-lg);
+  }
+
+  .ficha .py-gutter-sm {
+    padding-block: var(--papel-sm);
+  }
+
+  .ficha .py-gutter-md {
+    padding-block: var(--papel-md);
+  }
+
+  .ficha .pt-gutter-md {
+    padding-top: var(--papel-md);
+  }
+
+  .ficha .pb-gutter-sm {
+    padding-bottom: var(--papel-sm);
+  }
 }
