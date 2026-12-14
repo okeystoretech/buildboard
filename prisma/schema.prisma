@@ -411,6 +411,28 @@ model Sessao {
   @@index([usuarioId])
 }
 
+// Quantas vezes seguidas alguem errou a senha deste login, e ate quando a
+// porta fica fechada para ele.
+//
+// A chave e o que foi DIGITADO, em caixa baixa, e nao o id do usuario. Contar
+// so para quem existe transformaria o bloqueio num detector de nomes: o login
+// que nunca tranca seria o que nao esta cadastrado. Por isso nome inventado
+// conta igual, e a caixa baixa impede trocar "Ana#BB" por "ana#BB" para
+// recomecar do zero.
+//
+// Tabela e nao memoria do processo: contador em memoria zera a cada reinicio,
+// e quem esta tentando so precisa esperar o proximo deploy. A linha morre
+// quando a pessoa entra; as de quem nunca voltou saem no expurgo diario, para
+// que varrer nomes nao deixe uma linha por nome tentado.
+model TentativaLogin {
+  usuario      String    @id
+  erros        Int       @default(0)
+  bloqueadoAte DateTime?
+  ultimaEm     DateTime  @default(now()) @updatedAt
+
+  @@index([ultimaEm])
+}
+
 // A Ordem de Producao: o lote que anda pelo quadro. Guarda o que a ficha nao
 // tem — quantas pecas, em que oficina, para quando — e aponta para a
 // referencia, de onde vem marca, descricao, grade e croqui. Uma peca pode

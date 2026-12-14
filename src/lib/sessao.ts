@@ -110,6 +110,72 @@ export async function sessaoAtual(): Promise<SessaoAtiva | null> {
  * qual dos dois falhou entrega a lista de quem trabalha na casa a quem estiver
  * tentando.
  */
+/** Quantos erros seguidos fecham a porta. */
+export const TENTATIVAS_ATE_BLOQUEIO = 3;
+const BLOQUEIO_MAXIMO_MIN = 15;
+// Tentativa parada ha mais de um dia nao diz mais nada sobre quem esta
+// tentando, e guardada so faria a tabela crescer com nome inventado.
+const ESQUECER_APOS_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Por quantos minutos a porta fica fechada depois de `erros` tentativas.
+ *
+ * Cresce em vez de ser fixo. Fechar 15 minutos no terceiro erro puniria quem
+ * errou a tecla com o Caps travado, e e assim que um controle de seguranca
+ * vira motivo para alguem desliga-lo. Nao fechar nunca deixa a porta aberta
+ * para quem tem tempo: a senha que a pessoa escolhe no primeiro acesso tem 8
+ * caracteres.
+ *
+ * Entao 3 erros fecham por 1 minuto, cada erro depois dobra, e o teto segura
+ * em 15 — passando disso o bloqueio deixa de proteger e vira um jeito de
+ * trancar alguem de fora de proposito, so sabendo o login dela.
+ */
+export function bloqueioDeMinutos(erros: number): number {
+  if (erros < TENTATIVAS_ATE_BLOQUEIO) return 0;
+  return Math.min(2 ** (erros - TENTATIVAS_ATE_BLOQUEIO), BLOQUEIO_MAXIMO_MIN);
+}
+
+// O que foi digitado, em caixa baixa e com teto de tamanho: a chave vem de
+// fora, e campo sem teto vira linha de banco do tamanho que o outro lado
+// quiser.
+const chaveDaTentativa = (usuario: string) => usuario.trim().toLocaleLowerCase("pt-BR").slice(0, 120);
+
+/** Se a porta esta fechada para este login, e por quantos minutos ainda. */
+export async function conferirBloqueio(usuario: string): Promise<{ bloqueado: boolean; minutos: number }> {
+  const t = await prisma.tentativaLogin.findUnique({ where: { usuario: chaveDaTentativa(usuario) } });
+  if (t?.bloqueadoAte == null) return { bloqueado: false, minutos: 0 };
+  const faltam = t.bloqueadoAte.getTime() - Date.now();
+  // Arredonda para cima: dizer "0 minutos" a quem ainda nao pode entrar e
+  // mandar a pessoa tentar de novo na hora e levar a mesma recusa.
+  return faltam <= 0 ? { bloqueado: false, minutos: 0 } : { bloqueado: true, minutos: Math.ceil(faltam / 60_000) };
+}
+
+/** Mais uma errada neste login. */
+export async function anotarErro(usuario: string): Promise<void> {
+  const chave = chaveDaTentativa(usuario);
+  // Incremento do banco, e nao ler-somar-gravar: duas tentativas na mesma
+  // hora leriam o mesmo numero e a segunda apagaria a primeira — que e
+  // exatamente o que quem tenta em paralelo faria para nunca chegar a tres.
+  const t = await prisma.tentativaLogin.upsert({
+    where: { usuario: chave },
+    create: { usuario: chave, erros: 1 },
+    update: { erros: { increment: 1 } },
+  });
+  const minutos = bloqueioDeMinutos(t.erros);
+  if (minutos > 0) {
+    await prisma.tentativaLogin.update({
+      where: { usuario: chave },
+      data: { bloqueadoAte: new Date(Date.now() + minutos * 60_000) },
+    });
+  }
+  await prisma.tentativaLogin.deleteMany({ where: { ultimaEm: { lt: new Date(Date.now() - ESQUECER_APOS_MS) } } });
+}
+
+/** Entrou: o contador deste login volta a zero. */
+export async function limparTentativas(usuario: string): Promise<void> {
+  await prisma.tentativaLogin.deleteMany({ where: { usuario: chaveDaTentativa(usuario) } });
+}
+
 export async function abrirSessao(
   usuario: unknown,
   senha: unknown,
@@ -117,8 +183,24 @@ export async function abrirSessao(
   const recusa = { ok: false, erro: "Usuário ou senha não confere." } as const;
   if (typeof usuario !== "string" || typeof senha !== "string") return recusa;
 
+  // A porta fechada recusa antes de olhar a senha, e recusa a senha certa
+  // junto: bloqueio que deixa a senha certa passar e so um aviso.
+  const bloqueio = await conferirBloqueio(usuario);
+  if (bloqueio.bloqueado) {
+    return {
+      ok: false,
+      erro: `Muitas tentativas. Tente de novo em ${bloqueio.minutos} minuto${bloqueio.minutos === 1 ? "" : "s"}.`,
+    };
+  }
+
   const pessoa = await prisma.usuario.findUnique({ where: { usuario: usuario.trim() } });
-  if (pessoa === null || !conferirSenha(senha, pessoa.senhaHash)) return recusa;
+  if (pessoa === null || !conferirSenha(senha, pessoa.senhaHash)) {
+    // Conta tambem para login que nao existe: contar so para quem existe
+    // faria do bloqueio um detector de nomes.
+    await anotarErro(usuario);
+    return recusa;
+  }
+  await limparTentativas(usuario);
 
   const token = randomBytes(32).toString("hex");
   await prisma.sessao.create({ data: { token, usuarioId: pessoa.id, expiraEm: validadeNova() } });

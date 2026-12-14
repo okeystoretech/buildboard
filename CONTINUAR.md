@@ -104,8 +104,17 @@ Na ordem combinada.
    e de respiro que as folhas usam tem de estar remapeada no `@media print`
    (visto falhando em 21 classes), e `font-size` ali só em pt.
    **Falta imprimir em papel de verdade** — a medida é de navegador.
-3. **C2 — rate limit no login**, com bloqueio temporário **após 3 tentativas**.
-   Decidido em 14/12: não é mais "espera um gatilho".
+3. ~~**C2 — rate limit no login.**~~ **Feito e visto na tela em 14/12.**
+   Tabela `TentativaLogin`, com a chave sendo o que foi **digitado** em caixa
+   baixa — contar só para quem existe faria do bloqueio um detector de nomes.
+   O bloqueio **cresce**: 3 erros fecham por 1 minuto e cada erro depois dobra,
+   com teto de 15 (fechar 15 min no terceiro erro puniria quem errou a tecla;
+   não fechar nunca deixa a porta aberta). Enquanto fechada, nem a senha certa
+   entra. Entrar zera o contador. Incremento atômico do banco, não
+   ler-somar-gravar, senão tentativas em paralelo nunca chegariam a três.
+   Portão `sessao` ganhou a escada (visto falhando) e a prova contra o banco.
+   **Visto na tela** com um login inventado: 3 recusas normais e, na quarta,
+   *"Muitas tentativas. Tente de novo em 1 minuto."*
 4. **C3 — renomear tag.** Caminho de `renomearEtapa`, sem tocar em lote.
 5. **C4 — trocar a cor de uma coluna existente.**
 6. ~~**C1 — o quadro baixa o documento rico de toda OP.**~~ **Feito em 14/12:**

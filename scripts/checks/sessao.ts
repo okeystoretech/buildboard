@@ -11,7 +11,18 @@ import { join } from "node:path";
 import { prisma } from "@/lib/db";
 import { ABAS_FICHA } from "@/lib/ficha";
 import { navegacaoPara, primeiraRota, NAVEGACAO } from "@/lib/nav";
-import { COOKIE_SESSAO, HORAS_SESSAO, precisaRenovar, sessaoValida, validadeNova } from "@/lib/sessao";
+import {
+  anotarErro,
+  bloqueioDeMinutos,
+  conferirBloqueio,
+  COOKIE_SESSAO,
+  HORAS_SESSAO,
+  limparTentativas,
+  precisaRenovar,
+  sessaoValida,
+  TENTATIVAS_ATE_BLOQUEIO,
+  validadeNova,
+} from "@/lib/sessao";
 import { FERRAMENTA_FICHA } from "@/lib/usuarios";
 import { cifrarSenha } from "@/lib/usuarios-db";
 
@@ -32,7 +43,11 @@ function semComentarios(texto: string): string {
 
 // Quem este portao criou, para a limpeza apagar exatamente isso.
 const criados: string[] = [];
-const limpar = () => prisma.usuario.deleteMany({ where: { id: { in: criados } } });
+const tentativas: string[] = [];
+const limpar = async () => {
+  await prisma.usuario.deleteMany({ where: { id: { in: criados } } });
+  await prisma.tentativaLogin.deleteMany({ where: { usuario: { in: tentativas } } });
+};
 const ler = (caminho: string) => readFileSync(caminho, "utf8");
 
 // 1. Toda Server Action guardada. acoes-sessao.ts e a propria porta: entrar e
@@ -211,6 +226,25 @@ if (!/bloqueada\(/.test(fichaTsx)) {
 }
 if (ABAS_FICHA.length !== 8) falhas.push(`a ficha tem ${ABAS_FICHA.length} abas: a permissao por aba conta 8`);
 
+// 12. A porta conta tentativa errada e fecha por um tempo.
+//
+// Sem isto nada custa nada a quem erra: a senha que a pessoa escolhe no
+// primeiro acesso tem 8 caracteres, e 8 caracteres sem contador caem em forca
+// bruta. Importa no dia em que o sistema sair da rede da casa, e sai barato
+// agora.
+//
+// O bloqueio cresce em vez de ser fixo. Fechar 15 minutos no terceiro erro
+// puniria quem errou a tecla com o Caps travado; nao fechar nunca deixa a
+// porta aberta. Entao: 3 erros fecham por 1 minuto, cada erro depois dobra, e
+// o teto segura em 15.
+for (const [erros, esperado] of [[0, 0], [1, 0], [2, 0], [3, 1], [4, 2], [5, 4], [6, 8], [7, 15], [8, 15], [40, 15]] as const) {
+  const deu = bloqueioDeMinutos(erros);
+  if (deu !== esperado) falhas.push(`bloqueioDeMinutos(${erros}) deu ${deu}, esperado ${esperado}`);
+}
+if (TENTATIVAS_ATE_BLOQUEIO !== 3) {
+  falhas.push(`a porta fecha em ${TENTATIVAS_ATE_BLOQUEIO} tentativas, e o combinado sao 3`);
+}
+
 async function main() {
   // 8. Ida e volta pelo banco: a sessao vence, some ao vencer e cai junto com
   // o usuario. Sem o cascade, apagar alguem deixaria a sessao dele aberta.
@@ -237,6 +271,39 @@ async function main() {
   if (sobraram !== 0) {
     falhas.push(`${sobraram} sessao(oes) sobreviveram ao usuario excluido: o acesso dele continuaria aberto`);
   }
+
+  // 13. O contador, contra o banco. Tres erros fecham a porta, e enquanto ela
+  // esta fechada nem a senha certa entra — senao o bloqueio seria so um aviso.
+  const chave = `__portao_tentativa_${Date.now()}__`;
+  tentativas.push(chave);
+  for (let i = 0; i < 2; i += 1) await anotarErro(chave);
+  if ((await conferirBloqueio(chave)).bloqueado) falhas.push("a porta fechou antes da terceira tentativa");
+  await anotarErro(chave);
+  const fechada = await conferirBloqueio(chave);
+  if (!fechada.bloqueado) falhas.push("tres tentativas erradas nao fecharam a porta");
+  if (fechada.minutos < 1) falhas.push(`a porta fechou por ${fechada.minutos} minuto(s): bloqueio de zero nao bloqueia`);
+
+  // Entrar limpa o contador: quem acerta depois de errar duas vezes nao fica
+  // a uma tecla de ser trancado para sempre.
+  await limparTentativas(chave);
+  if ((await conferirBloqueio(chave)).bloqueado) falhas.push("entrar nao limpou o contador de tentativas");
+  await anotarErro(chave);
+  if ((await conferirBloqueio(chave)).bloqueado) falhas.push("o contador nao voltou a zero: um erro depois de entrar ja trancou");
+
+  // Usuario que nao existe conta igual. Contar so para quem existe
+  // transformaria o bloqueio num detector de nomes: quem nunca tranca, nao
+  // esta cadastrado.
+  const fantasma = `__portao_fantasma_${Date.now()}__`;
+  tentativas.push(fantasma);
+  for (let i = 0; i < TENTATIVAS_ATE_BLOQUEIO; i += 1) await anotarErro(fantasma);
+  if (!(await conferirBloqueio(fantasma)).bloqueado) {
+    falhas.push("usuario inexistente nao e contado: quem nunca tranca esta dizendo que nao existe");
+  }
+
+  // O que este portao contou sai do banco tambem quando ele passa: `limpar`
+  // so roda no caminho do erro, e contador de tentativa sobrando se acumula a
+  // cada `npm run check` ate o expurgo de 24h levar.
+  await limpar();
 
   await prisma.$disconnect();
   if (falhas.length > 0) {
