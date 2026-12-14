@@ -352,7 +352,12 @@
      gastariam metade da pagina e jogariam a Base para a segunda folha. */
   .ficha label,
   .ficha input,
-  .ficha textarea {
+  .ficha textarea,
+  /* O gemeo impresso do campo de texto (CampoTexto). Sem ele nesta lista o
+     valor sairia com o respiro de tela e o alvo de toque de 44px, e cada
+     celula de texto da folha ganharia meio centimetro de altura — o que
+     desfaz a compactacao e joga a Base para a segunda folha. */
+  .ficha .valor-impresso {
     min-height: 0 !important;
     padding-top: 1px !important;
     padding-bottom: 1px !important;

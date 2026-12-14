@@ -202,9 +202,12 @@ export function FolhaPrototipo({
                 // composicao por extenso, a direita leva largura e consumo, que sao
                 // numeros curtos. Com colunas iguais a composicao sai cortada no
                 // papel, e composicao cortada e defeito de contrato.
-                // shortcut: composicao acima de ~34 caracteres ainda corta, porque
-                // <input> nao quebra linha; se acontecer, renderizar os valores como
-                // texto na impressao em vez de input.
+                // O que nao cabe na celula tambem nao se perde: no papel o
+                // CampoTexto desenha o valor como texto, que quebra linha, e
+                // nao como <input>, que nunca quebrou. Medido na largura da
+                // folha: a celula da composicao tem 206px uteis a 7,5pt, o
+                // que da ~42 caracteres por linha — acima disso ela desce
+                // para a segunda em vez de sumir pela borda.
                 <div
                   key={i}
                   className={cn("relative grid grid-cols-1 sm:grid-cols-2 print:grid-cols-[3fr_2fr]", GRADE_FIO)}

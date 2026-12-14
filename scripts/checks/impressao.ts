@@ -340,10 +340,41 @@ for (const [, valor] of print.matchAll(/font-size: ([^;]+);/g)) {
   }
 }
 
+// O valor de texto sai do papel como texto, nao como campo.
+//
+// <input> nunca quebra linha: o que nao cabe na largura da celula desaparece
+// para fora da borda, sem reticencia e sem aviso. Na tela isso e so rolagem
+// dentro do campo; no papel e dado que a faccao nao recebe. A composicao do
+// tecido e onde bate primeiro — o catalogo da casa ja tem uma de 35
+// caracteres —, e composicao cortada e defeito de contrato.
+//
+// A regra olha o CampoTexto, que e por onde passa todo campo de texto das
+// folhas: um gemeo so para o papel, com o input escondido nele.
+const folha = ler("src/components/ficha/folha.tsx");
+const campoTexto = folha.slice(folha.indexOf("export function CampoTexto"), folha.indexOf("export function CampoData"));
+if (campoTexto === "") {
+  falhas.push("nao achei o CampoTexto em folha.tsx: esta regra parou de olhar o que diz olhar");
+}
+if (!/className=\{cn\(ENTRADA, "print:hidden"\)\}/.test(campoTexto)) {
+  falhas.push("o input do CampoTexto nao se esconde na impressao: o campo volta a cortar o valor que nao cabe");
+}
+if (!/valor-impresso/.test(campoTexto) || !/print:block/.test(campoTexto)) {
+  falhas.push("o CampoTexto nao tem o gemeo impresso: no papel o valor volta a sair de dentro de um <input>");
+}
+if (!/whitespace-pre-wrap/.test(campoTexto)) {
+  falhas.push("o gemeo impresso nao quebra linha: trocar <input> por texto so resolve se o texto puder quebrar");
+}
+// E o gemeo entra na mesma compactacao do input, senao cada celula de texto
+// ganha o respiro de tela de volta e a folha cresce meio centimetro por linha.
+const compacta = print.slice(print.indexOf(".ficha label,"));
+if (!compacta.slice(0, compacta.indexOf("}")).includes(".ficha .valor-impresso")) {
+  falhas.push("o gemeo impresso fica fora da regra que compacta o papel: a folha volta a crescer");
+}
+
 if (falhas.length) {
   console.error(`impressao: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias, Base sem celula vazia, uma pagina.");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias, valor de texto saindo como texto e quebrando linha, Base sem celula vazia, uma pagina.");
 process.exit(0);

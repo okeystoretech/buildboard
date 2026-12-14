@@ -113,8 +113,27 @@ export function CampoTexto({
         inputMode={inputMode}
         aria-describedby={unidade ? `${id}-un` : undefined}
         onChange={(e) => aoMudar(e.target.value)}
-        className={ENTRADA}
+        className={cn(ENTRADA, "print:hidden")}
       />
+      {/* No papel o valor sai como texto, nao como campo. <input> nunca quebra
+          linha: a composicao do tecido passando de ~34 caracteres sumia para
+          fora da borda, e composicao cortada e defeito de contrato com a
+          faccao — o catalogo da casa ja tem uma de 35.
+
+          Gemeo escondido e nao um render condicional porque a midia e do CSS,
+          nao do React: a mesma pagina e tela e papel ao mesmo tempo, e a
+          escolha so acontece na hora de imprimir. Fica `aria-hidden` para o
+          leitor de tela nao anunciar o valor duas vezes, e o input segue
+          sendo o campo de verdade.
+
+          `display:none` tira o gemeo da grade da celula, entao as duas
+          colunas continuam duas em cada midia. */}
+      <span
+        aria-hidden
+        className={cn(ENTRADA, "valor-impresso hidden print:block whitespace-pre-wrap break-words")}
+      >
+        {valor}
+      </span>
       {unidade ? (
         <span id={`${id}-un`} className="sr-only">
           {unidade}
