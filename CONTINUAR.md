@@ -218,10 +218,37 @@ recomendado):
    Imagens 1 e Medidas do Molde 1. Converter todos é mecânico; o que trava é
    o mesmo B1, porque cada campo convertido pode virar duas linhas e a
    Técnica já fecha no limite da folha.
-10. **D2 — a fatia latin-ext das fontes** (`fonts.ts:5`). Hoje um nome em
-    polonês ou turco sai com letra errada. Baixar a fatia e declará-la com
-    `@font-face` + `unicode-range`, porque `next/font/local` não expõe
-    `unicode-range`.
+10. ~~**D2 — a fatia latin-ext das fontes.**~~ **Feito e medido em 14/12.**
+    As três fatias `latin-ext` entraram em `public/fonts/` (26,8 KB + 11,1 KB
+    + 17,3 KB), declaradas no `globals.css` com o **mesmo nome de família**
+    das fatias `latin` e um `unicode-range`.
+
+    **Duas premissas do comentário antigo estavam erradas.** A primeira: o
+    `next/font/local` **expõe sim** `unicode-range`, pelo campo
+    `declarations`. A segunda: não saía "letra errada" — saía a letra certa
+    com o desenho do sistema, duas tipografias dentro da mesma palavra.
+    Medido antes: `Ł`, `ş`, `ğ`, `č` tinham exatamente a largura de "sem
+    fonte nenhuma". Depois: os 8 caracteres testados vêm da webfont, nas três
+    famílias.
+
+    **Por que no `globals.css` e não no `fonts.ts`:** o `next/font` monta a
+    pilha como `"fonteCorpo", "fonteCorpo Fallback", system-ui`, e esse
+    `Fallback` é um `local(Arial)` de métrica ajustada que desenha esses
+    caracteres. Qualquer fatia pendurada no `fallback:` entraria **depois**
+    dele e nunca seria usada. Declarando com o mesmo nome de família, as duas
+    fatias viram a mesma fonte e o `unicode-range` escolhe por caractere.
+
+    **Custo zero quando não se usa:** na página de ordens só as 3 fatias
+    `latin` são baixadas; a `latin-ext` foi buscada no instante em que
+    "Łódź Şişli Čurda" foi digitado na busca, e só a do corpo.
+
+    **Dado que mudou a conversa:** nenhum valor do banco tem caractere fora da
+    fatia `latin` hoje — varredura de toda coluna de texto das 27 tabelas, 786
+    valores com acento pt-BR, todos dentro. O D2 é prevenção, não conserto.
+
+    **A dívida `shortcut:` caiu de 3 para 2.** O portão `fontes.ts` ganhou 4
+    regras que amarram o nome da família, o `unicode-range`, o arquivo e o
+    peso — renomear a constante no `fonts.ts` desligaria a fatia em silêncio.
 11. ~~**D3 — o preço do catálogo vira `Decimal`.**~~ ~~**D4 — fração e
     porcento na mesma coluna.**~~ **Feitos juntos e vistos na tela em
     14/12**, como previsto. Onze colunas (dez de dinheiro e a do imposto)

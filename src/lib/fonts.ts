@@ -2,10 +2,15 @@ import localFont from "next/font/local";
 
 // Auto-hospedadas de proposito: next/font/google e @import de CSS fazem a
 // pagina depender de um servidor de terceiro para renderizar texto.
-// shortcut: so a fatia "latin" (U+0000-00FF), que cobre todo acento do pt-BR.
-// Se algum dia um nome precisar de caractere fora dela (polones, turco), baixe
-// tambem a fatia latin-ext e declare-a com @font-face + unicode-range, porque
-// next/font/local nao expoe unicode-range.
+// Cada familia tem duas fatias: a "latin" aqui e a "latin-ext" declarada no
+// globals.css, com este mesmo nome de familia e um unicode-range. Nao da para
+// declarar a segunda aqui: o next/font poe o local(Arial) de metrica ajustada
+// na frente de tudo que vai no `fallback`, e ele desenharia o caractere antes
+// de a fatia ser consultada. O globals.css explica por extenso.
+//
+// O nome destas constantes vira o font-family no CSS gerado (fonteCorpo ->
+// font-family: fonteCorpo). Renomear uma delas sem renomear o @font-face de
+// la desliga a fatia latin-ext: scripts/checks/fontes.ts guarda esse par.
 
 export const fonteDisplay = localFont({
   src: "../../public/fonts/mulish-latin-var.woff2",

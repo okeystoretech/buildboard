@@ -2,6 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A fatia latin-ext, para nome em polones, turco, tcheco ou romeno.
+   As fatias "latin" do public/fonts/ param em U+00FF: todo acento do pt-BR
+   cabe nelas, mas um "L" de Lodz ou um "s" de Sisli cai fora. Quando falta o
+   glifo, o navegador nao deixa buraco — pega a letra da fonte do sistema, e a
+   palavra sai com duas tipografias dentro, o que fica visivelmente torto.
+   Medido: hoje L, s, g e c saem exatamente com a largura de "sem fonte
+   nenhuma", ou seja, do sistema.
+
+   Por que aqui e nao no fonts.ts: o next/font monta a pilha como
+   "fonteCorpo", "fonteCorpo Fallback", system-ui — e esse "Fallback" e um
+   local(Arial) com metrica ajustada, que desenha esses caracteres. Qualquer
+   fatia pendurada no `fallback:` entraria DEPOIS dele e nunca seria usada.
+   Declarando aqui com o MESMO nome de familia, as duas fatias viram a mesma
+   fonte e o unicode-range escolhe por caractere, antes de qualquer fallback.
+   O `declarations` do next/font tambem aceitaria unicode-range, mas exigiria
+   duas chamadas por familia e desmontar a variavel que ele gera.
+
+   O nome da familia vem do nome da constante exportada no fonts.ts
+   (fonteDisplay -> font-family: fonteDisplay), conferido no build. Renomear
+   la sem renomear aqui desliga estas tres regras em silencio: quem guarda
+   isso e scripts/checks/fontes.ts.
+
+   O arquivo so e baixado se a pagina tiver um caractere do range — numa
+   pagina so de portugues, custa zero. */
+@font-face {
+  font-family: fonteDisplay;
+  src: url("/fonts/mulish-latin-ext-var.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: fonteCorpo;
+  src: url("/fonts/instrument-sans-latin-ext-var.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: fonteMono;
+  src: url("/fonts/source-code-pro-500-latin-ext.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 /* Terra & Salvia (claro) e Ardosia & Salvia (noturno leve).
    Os dois blocos declaram EXATAMENTE os mesmos nomes: um token presente em so
    um tema compila, passa no build e sai sem cor na tela. Verificado por

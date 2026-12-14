@@ -1,11 +1,20 @@
 // As fontes sao auto-hospedadas. Arquivo faltando quebra a tipografia de todo
 // o app sem quebrar o build, porque o var() tem fallback de sistema.
-import { readFileSync, statSync } from "node:fs";
+//
+// Cada familia vem em duas fatias: a "latin" que o next/font declara no
+// fonts.ts e a "latin-ext" declarada a mao no globals.css. O que costura as
+// duas e o NOME DA FAMILIA, e esse nome e o nome da constante exportada — o
+// next/font gera `font-family: fonteCorpo` a partir de `export const
+// fonteCorpo`. Renomear a constante, mexer no peso ou mover o arquivo
+// desliga a fatia em silencio: a pagina carrega igual, e so um nome em
+// polones ou turco mostra que quebrou.
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { readdirSync } from "node:fs";
 import { ler } from "../ler";
 
 const fonts = ler("src/lib/fonts.ts");
 const layout = ler("src/app/layout.tsx");
+const css = ler("src/app/globals.css");
 const falhas: string[] = [];
 
 const esperados = [
@@ -46,7 +55,7 @@ const proibidos: [RegExp, string][] = [
 for (const [arquivo, texto] of [
   ["src/lib/fonts.ts", fonts],
   ["src/app/layout.tsx", layout],
-  ["src/app/globals.css", ler("src/app/globals.css")],
+  ["src/app/globals.css", css],
 ] as const) {
   for (const [padrao, rotulo] of proibidos) {
     if (padrao.test(texto)) falhas.push(`${arquivo}: usa ${rotulo} em runtime`);
@@ -73,10 +82,51 @@ for (const arquivo of readdirSync("src/components/ficha").filter((f) => f.starts
   }
 }
 
+// A fatia latin-ext, uma por familia, com o mesmo nome de familia da latin.
+// Lida do fonts.ts em vez de escrita aqui, senao esta checagem vira uma
+// segunda lista para divergir da primeira.
+const familias = [...fonts.matchAll(/export const (\w+) = localFont\(\{([\s\S]*?)\n\}\);/g)].map(
+  ([, nome, corpo]) => ({
+    nome,
+    peso: /weight:\s*"([^"]+)"/.exec(corpo)?.[1] ?? "",
+    estilo: /style:\s*"([^"]+)"/.exec(corpo)?.[1] ?? "",
+  }),
+);
+if (familias.length !== esperados.length) {
+  falhas.push(`achei ${familias.length} localFont em fonts.ts para ${esperados.length} fatias latin: esta regra parou de olhar o que diz olhar`);
+}
+
+for (const f of familias) {
+  const face = new RegExp(`@font-face \\{[^}]*font-family: ${f.nome};[^}]*\\}`).exec(css)?.[0];
+  if (!face) {
+    falhas.push(
+      `${f.nome}: globals.css nao tem @font-face com "font-family: ${f.nome}" — sem a fatia latin-ext, um nome em polones ou turco sai com a letra do sistema no meio da palavra`,
+    );
+    continue;
+  }
+  // Sem unicode-range esta face atenderia TODO caractere e, como vem depois,
+  // apagaria a fatia latin inteira.
+  if (!/unicode-range:/.test(face)) {
+    falhas.push(`${f.nome}: o @font-face da latin-ext nao tem unicode-range e passaria a atender todo caractere`);
+  }
+  const url = /url\("([^"]+)"\)/.exec(face)?.[1] ?? "";
+  if (!url || !existsSync(`public${url}`)) {
+    falhas.push(`${f.nome}: o @font-face aponta "${url}", que nao esta em public/`);
+  }
+  // Peso e estilo divergentes: o navegador nao casa a face com o texto da
+  // pagina e nem chega a consultar a fatia.
+  const pesoFace = /font-weight: ([^;]+);/.exec(face)?.[1] ?? "";
+  const estiloFace = /font-style: ([^;]+);/.exec(face)?.[1] ?? "";
+  if (pesoFace !== f.peso) falhas.push(`${f.nome}: peso "${pesoFace}" no @font-face e "${f.peso}" no fonts.ts`);
+  if (estiloFace !== f.estilo) falhas.push(`${f.nome}: estilo "${estiloFace}" no @font-face e "${f.estilo}" no fonts.ts`);
+}
+
 if (falhas.length) {
   console.error(`fontes: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`fontes: ${esperados.length} woff2 locais validos, tres variaveis no <html>, nada de terceiro em runtime.`);
+console.log(
+  `fontes: ${esperados.length} woff2 locais validos com a fatia latin-ext de cada um no globals.css, tres variaveis no <html>, nada de terceiro em runtime.`,
+);
 process.exit(0);
