@@ -195,12 +195,19 @@ if (navegacaoPara(todas).flatMap((g) => g.itens).length !== todas.length) {
 }
 if (primeiraRota([FERRAMENTA_FICHA]) !== FERRAMENTA_FICHA) falhas.push("primeiraRota nao achou a unica ferramenta");
 
-// 7. A ficha so desenha as abas liberadas, e a lista continua na ordem do
-// papel — a quebra de pagina se decide pela posicao nela.
+// 7. A ficha desenha as oito abas, na ordem do papel — a quebra de pagina se
+// decide pela posicao nela. Ate 13/12 ela desenhava so as liberadas; desde
+// 14/12 a aba que a pessoa nao tem aparece e nasce bloqueada, porque quem
+// abre a ficha precisa ver a peca inteira. Que o bloqueio existe e funciona e
+// assunto do portao permissao-aba; aqui so se confere que a sessao continua
+// chegando ate a tela, e que a lista nao deixou de sair de ABAS_FICHA.
 const fichaTsx = ler("src/components/ficha/ficha-prototipo.tsx");
 if (!/abasPermitidas/.test(fichaTsx)) falhas.push("a ficha nao recebe mais as abas permitidas");
-if (!/ABAS_FICHA\.filter\(\(a\) => abasPermitidas\.includes\(a\.id\)\)/.test(fichaTsx)) {
+if (!/const abas = ABAS_FICHA;/.test(fichaTsx)) {
   falhas.push("as abas da ficha deixaram de sair de ABAS_FICHA: a ordem do papel sai junto");
+}
+if (!/bloqueada\(/.test(fichaTsx)) {
+  falhas.push("a ficha nao usa mais as abas da sessao: ou voltou a esconder a aba, ou parou de bloquea-la");
 }
 if (ABAS_FICHA.length !== 8) falhas.push(`a ficha tem ${ABAS_FICHA.length} abas: a permissao por aba conta 8`);
 

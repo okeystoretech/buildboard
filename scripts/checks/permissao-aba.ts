@@ -1,8 +1,9 @@
 // Quem nao tem a aba nao grava a aba.
 //
 // Ver a aba que nao se tem foi decidido como aceitavel: a ficha inteira desce
-// para o navegador e a tela esconde o que a pessoa nao alcanca. Grava-la nao
-// e. A Server Action e endpoint publico, e a tela manda a ficha inteira de
+// para o navegador. Desde 14/12 a tela nem esconde mais — a aba aparece e
+// nasce bloqueada, porque quem abre a ficha precisa ver a peca inteira.
+// Grava-la e que nao se pode. A Server Action e endpoint publico, e a tela manda a ficha inteira de
 // volta a cada Salvar — inclusive as abas que ela nem desenhou. Sem esta
 // regra, quem so tem a Ficha Operacional reescreve o Pre Custo de qualquer
 // peca com uma chamada forjada, e nada na tela diria que aconteceu.
@@ -179,6 +180,31 @@ async function main() {
   const acao = ler("src/lib/acoes-ficha.ts");
   if (!/gravarFicha\(entrada, referenciaOriginal, pastaId, [^)]*abas/.test(acao)) {
     falhas.push("a Server Action grava sem passar as abas da sessao: a protecao por aba fica desligada");
+  }
+
+  // 9. A aba que a pessoa nao tem **aparece**, e nenhum campo dela grava.
+  //
+  // Decidido em 14/12, no lugar de esconde-la: quem abre a ficha tem de ver a
+  // peca inteira, e so nao pode mexer no que nao e seu. A tela nao e a guarda
+  // — a guarda e o fundirPorAba la em cima, que roda no servidor. Isto aqui e
+  // contra voltar atras na decisao sem ninguem notar.
+  const tela = ler("src/components/ficha/ficha-prototipo.tsx");
+  if (/ABAS_FICHA\.filter/.test(tela)) {
+    falhas.push("a tela voltou a sumir com a aba que a pessoa nao tem, em vez de mostra-la bloqueada");
+  }
+  if (!/<fieldset disabled\b/.test(tela)) {
+    falhas.push("a folha da aba que a pessoa nao tem nao esta dentro de <fieldset disabled>: os campos aceitariam digitacao");
+  }
+  // As oito, e nao sete: uma folha esquecida fora do embrulho e uma aba que
+  // aceita digitacao sem nada na tela dizendo que aquilo nao vai ser gravado.
+  const embrulhadas = (tela.match(/<Bloqueavel bloqueada=\{bloqueada\("/g) ?? []).length;
+  if (embrulhadas !== ABAS_FICHA.length) {
+    falhas.push(`${embrulhadas} das ${ABAS_FICHA.length} folhas estao dentro do bloqueio da aba`);
+  }
+  // O croqui e as imagens se marcam clicando no desenho, que nao e campo de
+  // formulario: o fieldset nao alcanca isso.
+  if (!/pointer-events-none/.test(tela)) {
+    falhas.push("a folha bloqueada ainda aceita clique: as marcacoes do croqui nao sao campo, e o fieldset nao as desliga");
   }
 
   if (falhas.length) {

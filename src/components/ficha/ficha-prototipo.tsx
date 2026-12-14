@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type CSSProperties } from "react";
+import { useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
@@ -29,6 +29,44 @@ import { salvarFicha } from "@/lib/acoes-ficha";
 import { limparRascunho, useRascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
+/**
+ * O que embrulha uma folha que esta pessoa pode ler e nao escrever.
+ *
+ * A aba que ela nao alcanca aparece e se le, mas nao se escreve — decidido em
+ * 14/12, no lugar de esconde-la: quem abre a ficha precisa ver a peca inteira.
+ *
+ * `<fieldset disabled>` desliga todo campo e botao de dentro de uma vez, sem
+ * que nenhuma das oito folhas precise saber o que e permissao. `contents` o
+ * mantem fora do layout — a folha continua desenhada como sempre foi. E
+ * `pointer-events-none` alcanca o que nao e campo de formulario: as marcacoes
+ * do croqui e das imagens, que se fazem clicando no desenho, e que o fieldset
+ * sozinho nao desliga.
+ *
+ * Fora do componente de proposito: declarado dentro do render, o React o
+ * trataria como um tipo novo a cada tecla e remontaria a folha inteira,
+ * levando junto o foco de quem estava digitando.
+ *
+ * A tela nao e a guarda. Quem forjar a chamada esbarra em `fundirPorAba`, no
+ * servidor, e o portao `permissao-aba` prova isso.
+ */
+function Bloqueavel({ bloqueada, children }: { bloqueada: boolean; children: ReactNode }) {
+  if (!bloqueada) return children;
+  return (
+    <>
+      <p
+        role="status"
+        className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
+      >
+        <strong className="font-semibold">Somente leitura.</strong> Esta aba não
+        está entre as suas: você vê o que está preenchido, mas não edita.
+      </p>
+      <fieldset disabled className="contents pointer-events-none">
+        {children}
+      </fieldset>
+    </>
+  );
+}
+
 // pastaId so na ficha nova: e a pasta onde ela nasce. Na edicao vem undefined
 // e a pasta fica como esta — mudar de pasta e o menu do card.
 export function FichaPrototipo({
@@ -50,9 +88,11 @@ export function FichaPrototipo({
   voltarPara?: string;
 }) {
   const [rascunho, atualizar] = useRascunho(chave, inicial);
-  // A ordem continua sendo a de ABAS_FICHA — e ela que o papel segue —, so
-  // que sem o que esta pessoa nao alcanca.
-  const abas = ABAS_FICHA.filter((a) => abasPermitidas.includes(a.id));
+  // Todas as abas, na ordem de ABAS_FICHA, que e a que o papel segue. A que
+  // esta pessoa nao alcanca aparece aqui e nasce bloqueada la embaixo: quem
+  // abre a ficha precisa ver a peca inteira, e so nao pode mexer no que nao e
+  // seu.
+  const abas = ABAS_FICHA;
   const [impressas, setImpressas] = useState<string[]>(abas.map((a) => a.id));
   const [aba, setAba] = useState<AbaFicha>(abas[0]?.id ?? "prototipo");
   const f = rascunho.ficha;
@@ -110,12 +150,13 @@ export function FichaPrototipo({
   // uma declaracao so — combinar "hidden" com "print:flex" deixaria a ordem
   // das classes decidir o que sai impresso.
   const visibilidade = (id: AbaFicha) =>
-    !abasPermitidas.includes(id)
-      ? "hidden print:hidden"
-      : cn(
+    cn(
       id === aba ? "flex" : "hidden",
       impressas.includes(id) ? "print:flex" : "print:hidden",
     );
+
+  /** A aba que esta pessoa nao alcanca: le-se, nao se escreve. */
+  const bloqueada = (id: AbaFicha) => !abasPermitidas.includes(id);
 
   // Quebra antes de cada folha impressa menos a primeira. Fixa na segunda aba
   // sairia uma pagina em branco sempre que so ela fosse marcada.
@@ -207,7 +248,9 @@ export function FichaPrototipo({
           visibilidade("prototipo"),
         )}
       >
-        <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
+        <Bloqueavel bloqueada={bloqueada("prototipo")}>
+          <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
+        </Bloqueavel>
       </div>
 
       <div
@@ -221,7 +264,9 @@ export function FichaPrototipo({
           quebra("pre-custo"),
         )}
       >
-        <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
+        <Bloqueavel bloqueada={bloqueada("pre-custo")}>
+          <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
+        </Bloqueavel>
       </div>
 
       <div
@@ -235,7 +280,9 @@ export function FichaPrototipo({
           quebra("tecnica"),
         )}
       >
-        <FolhaTecnica rascunho={rascunho} atualizar={atualizar} />
+        <Bloqueavel bloqueada={bloqueada("tecnica")}>
+          <FolhaTecnica rascunho={rascunho} atualizar={atualizar} />
+        </Bloqueavel>
       </div>
 
       <div
@@ -249,7 +296,9 @@ export function FichaPrototipo({
           quebra("operacional"),
         )}
       >
-        <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
+        <Bloqueavel bloqueada={bloqueada("operacional")}>
+          <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
+        </Bloqueavel>
       </div>
 
       <div
@@ -263,12 +312,14 @@ export function FichaPrototipo({
           quebra("descritivo-molde"),
         )}
       >
-        <FolhaDescritivo
-          f={f}
-          mudar={(campo, valor) =>
-            atualizar((a) => ({ ...a, ficha: { ...a.ficha, [campo]: valor } }))
-          }
-        />
+        <Bloqueavel bloqueada={bloqueada("descritivo-molde")}>
+          <FolhaDescritivo
+            f={f}
+            mudar={(campo, valor) =>
+              atualizar((a) => ({ ...a, ficha: { ...a.ficha, [campo]: valor } }))
+            }
+          />
+        </Bloqueavel>
       </div>
 
       <div
@@ -282,7 +333,9 @@ export function FichaPrototipo({
           quebra("imagens"),
         )}
       >
-        <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
+        <Bloqueavel bloqueada={bloqueada("imagens")}>
+          <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
+        </Bloqueavel>
       </div>
 
       <div
@@ -296,7 +349,9 @@ export function FichaPrototipo({
           quebra("medidas"),
         )}
       >
-        <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
+        <Bloqueavel bloqueada={bloqueada("medidas")}>
+          <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
+        </Bloqueavel>
       </div>
 
       <div
@@ -310,7 +365,9 @@ export function FichaPrototipo({
           quebra("medidas-molde"),
         )}
       >
-        <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
+        <Bloqueavel bloqueada={bloqueada("medidas-molde")}>
+          <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
+        </Bloqueavel>
       </div>
     </article>
   );
