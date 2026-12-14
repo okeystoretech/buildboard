@@ -6,7 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { apagarEtapa, criarEtapa, renomearEtapa } from "@/lib/acoes-ordens";
+import { apagarEtapa, criarEtapa, editarEtapa } from "@/lib/acoes-ordens";
 import { CORES_ETAPA, corDaEtapa, type EtapaOrdem } from "@/lib/ordens";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,53 @@ const ANEL = "ring-offset-surface-container-lowest focus-visible:ring-2 focus-vi
 const ESCOLHIDA = "ring-2 ring-primary ring-offset-2";
 
 /**
- * As colunas do quadro: criar, renomear e apagar.
+ * A paleta fechada, a mesma para a coluna que nasce e para a que ja existe.
+ *
+ * `nome` vem de fora porque as duas paletas aparecem juntas na tela: com um
+ * `name` so, os radios virariam um grupo unico e escolher numa desmarcaria a
+ * outra.
+ */
+function Paleta({ nome, valor, aoEscolher }: { nome: string; valor: string; aoEscolher: (id: string) => void }) {
+  return (
+    <fieldset className="flex flex-col gap-gutter-xs">
+      <legend className="font-body text-label-lg text-on-surface-variant">Cor</legend>
+      {/* Paleta fechada e nao seletor de cor: cada uma ja tem par
+          claro/noturno e ja passou em AA no portao de contraste. */}
+      <div className="flex flex-wrap gap-gutter-xs">
+        {CORES_ETAPA.map((c) => (
+          <label
+            key={c.id}
+            className={cn(
+              PILULA,
+              "cursor-pointer",
+              c.pilula,
+              // O radio e sr-only, entao o anel do teclado tem de vir para a
+              // etiqueta, ou quem navega por Tab nao sabe onde esta.
+              // focus-within e nao focus-visible: o foco cai no input
+              // escondido, nao na etiqueta.
+              "ring-offset-surface-container-lowest focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
+              valor === c.id && ESCOLHIDA,
+            )}
+          >
+            <input
+              type="radio"
+              name={nome}
+              value={c.id}
+              checked={valor === c.id}
+              onChange={() => aoEscolher(c.id)}
+              className="sr-only"
+            />
+            <span aria-hidden className={cn("size-2 rounded-full", c.ponto)} />
+            {c.nome}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * As colunas do quadro: criar, editar e apagar.
  *
  * Tres regras da tela, todas vindas do servidor e repetidas aqui so para nao
  * oferecer caminho que termina em erro:
@@ -41,6 +87,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
   // Qual pilula esta aberta para edicao, e o texto sendo digitado nela.
   const [editando, setEditando] = useState<string | null>(null);
   const [rotulo, setRotulo] = useState("");
+  const [corEditada, setCorEditada] = useState<string>(CORES_ETAPA[0].id);
   // O passo de apagar, dentro do mesmo painel: para onde vao os lotes.
   const [apagando, setApagando] = useState(false);
   const [destino, setDestino] = useState("");
@@ -90,6 +137,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
   const ultima = etapas[etapas.length - 1];
   const emEdicao = etapas.find((e) => e.id === editando) ?? null;
   const ehUltima = emEdicao !== null && emEdicao.id === ultima?.id;
+  const semMudanca = emEdicao !== null && rotulo === emEdicao.rotulo && corEditada === emEdicao.cor;
 
   return (
     <>
@@ -107,7 +155,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
         <div className="flex flex-col gap-gutter-xs">
           <h2 className="font-headline text-title-md">Colunas do quadro</h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Na ordem do fluxo. Clique numa coluna para renomeá-la. A última encerra o lote: nela nada aparece como
+            Na ordem do fluxo. Clique numa coluna para mudar o nome ou a cor dela. A última encerra o lote: nela nada aparece como
             atrasado, e por isso coluna nova entra sempre antes dela.
           </p>
         </div>
@@ -137,6 +185,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
                 if (mesma) return;
                 setEditando(etapa.id);
                 setRotulo(etapa.rotulo);
+                setCorEditada(etapa.cor);
               }}
               className={cn(PILULA, ANEL, corDaEtapa(etapa.cor).pilula, editando === etapa.id && ESCOLHIDA)}
             >
@@ -184,21 +233,24 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
               </>
             ) : (
               <>
-                <div className="flex items-end gap-gutter-xs">
-                  <Field label={`Nome de "${emEdicao.rotulo}"`} className="flex-1">
-                    {(props) => (
-                      <Input
-                        {...props}
-                        value={rotulo}
-                        maxLength={40}
-                        autoFocus
-                        onChange={(e) => setRotulo(e.target.value)}
-                      />
-                    )}
-                  </Field>
+                <Field label={`Nome de "${emEdicao.rotulo}"`}>
+                  {(props) => (
+                    <Input
+                      {...props}
+                      value={rotulo}
+                      maxLength={40}
+                      autoFocus
+                      onChange={(e) => setRotulo(e.target.value)}
+                    />
+                  )}
+                </Field>
+
+                <Paleta nome="cor-desta-coluna" valor={corEditada} aoEscolher={setCorEditada} />
+
+                <div className="flex items-center gap-gutter-xs">
                   <Button
-                    disabled={ocupado || rotulo.trim() === ""}
-                    onClick={() => void executar(() => renomearEtapa(emEdicao.id, rotulo))}
+                    disabled={ocupado || rotulo.trim() === "" || semMudanca}
+                    onClick={() => void executar(() => editarEtapa(emEdicao.id, { rotulo, cor: corEditada }))}
                   >
                     Salvar
                   </Button>
@@ -265,40 +317,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
             </Button>
           </div>
 
-          <fieldset className="flex flex-col gap-gutter-xs">
-            <legend className="font-body text-label-lg text-on-surface-variant">Cor</legend>
-            {/* Paleta fechada e nao seletor de cor: cada uma ja tem par
-                claro/noturno e ja passou em AA no portao de contraste. */}
-            <div className="flex flex-wrap gap-gutter-xs">
-              {CORES_ETAPA.map((c) => (
-                <label
-                  key={c.id}
-                  className={cn(
-                    PILULA,
-                    "cursor-pointer",
-                    c.pilula,
-                    // O radio e sr-only, entao o anel do teclado tem de vir
-                    // para a etiqueta, ou quem navega por Tab nao sabe onde
-                    // esta. focus-within e nao focus-visible: o foco cai no
-                    // input escondido, nao na etiqueta.
-                    "ring-offset-surface-container-lowest focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
-                    cor === c.id && ESCOLHIDA,
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="cor-da-coluna"
-                    value={c.id}
-                    checked={cor === c.id}
-                    onChange={() => setCor(c.id)}
-                    className="sr-only"
-                  />
-                  <span aria-hidden className={cn("size-2 rounded-full", c.ponto)} />
-                  {c.nome}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <Paleta nome="cor-da-coluna-nova" valor={cor} aoEscolher={setCor} />
         </div>
 
         <Button variant="secondary" onClick={() => setAberto(false)}>

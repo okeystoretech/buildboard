@@ -8,7 +8,6 @@ import {
   EtapaSchema,
   NomeTagSchema,
   OrdemSchema,
-  RotuloEtapaSchema,
   TagSchema,
   diaDaEntrega,
   dificuldadeDe,
@@ -138,27 +137,38 @@ export async function criarEtapa(entrada: unknown): Promise<{ ok: true; id: stri
 }
 
 /**
- * Renomeia a coluna. Nao toca em lote nenhum de proposito: a OP guarda o id,
- * e o historico ja escrito guarda o rotulo do dia do movimento — reescrever
- * o passado para casar com o nome de hoje seria editar log.
+ * Muda o nome e a cor da coluna, pelo mesmo `EtapaSchema` com que ela nasce:
+ * uma entrada so, e nao um jeito de criar e outro de editar que podem passar
+ * a discordar sobre o que e um rotulo valido.
+ *
+ * Nao toca em lote nenhum de proposito: a OP guarda o id, e o historico ja
+ * escrito guarda o rotulo do dia do movimento — reescrever o passado para
+ * casar com o nome de hoje seria editar log. A cor, pela mesma razao, nao
+ * gera evento: o lote nao mudou de lugar porque a coluna mudou de tom.
  */
-export async function renomearEtapa(id: unknown, rotulo: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+export async function editarEtapa(id: unknown, entrada: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
   if (typeof id !== "string" || id === "") return { ok: false, erros: ["Coluna não informada."] };
-  const r = RotuloEtapaSchema.safeParse(rotulo);
-  if (!r.success) return { ok: false, erros: ["O nome da coluna não pode ficar em branco."] };
+  const r = EtapaSchema.safeParse(entrada);
+  if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
 
   const etapas = await listarEtapas();
   if (!etapas.some((e) => e.id === id)) return { ok: false, erros: ["Esta coluna não existe mais."] };
-  if (etapas.some((e) => e.id !== id && e.rotulo.toLocaleLowerCase("pt-BR") === r.data.toLocaleLowerCase("pt-BR"))) {
-    return { ok: false, erros: [`Já existe uma coluna chamada "${r.data}".`] };
+  // Com `e.id !== id`: trocar so a cor manda o nome que a coluna ja tem, e sem
+  // isto o sistema diria que ela ja existe — ela mesma.
+  if (
+    etapas.some(
+      (e) => e.id !== id && e.rotulo.toLocaleLowerCase("pt-BR") === r.data.rotulo.toLocaleLowerCase("pt-BR"),
+    )
+  ) {
+    return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
   }
 
   try {
-    await prisma.etapaProducao.update({ where: { id }, data: { rotulo: r.data } });
+    await prisma.etapaProducao.update({ where: { id }, data: { rotulo: r.data.rotulo, cor: r.data.cor } });
     return { ok: true };
   } catch (erro) {
     if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
-      return { ok: false, erros: [`Já existe uma coluna chamada "${r.data}".`] };
+      return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
     }
     throw erro;
   }
@@ -259,7 +269,7 @@ export async function criarTag(entrada: unknown): Promise<{ ok: true; id: string
 /**
  * Arruma o nome de uma etiqueta, sem tocar em lote nenhum.
  *
- * O mesmo caminho de `renomearEtapa`, e pela mesma razao: a OP guarda o id da
+ * O mesmo caminho de `editarEtapa`, e pela mesma razao: a OP guarda o id da
  * tag, nunca o nome, entao trocar o rotulo nao mexe em quem esta etiquetado.
  * Antes disto, tag escrita errada se apagava e se criava de novo — o que
  * custava recolar a etiqueta em cada lote, e apagar e exclusao, que nem todo

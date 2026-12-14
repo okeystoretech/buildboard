@@ -36,7 +36,7 @@ import {
   listarEtapas,
   listarOrdens,
   moverOrdem,
-  renomearEtapa,
+  editarEtapa,
 } from "@/lib/ordens-db";
 import { ETAPAS } from "@/components/ui/status-pill";
 import { ler } from "../ler";
@@ -509,7 +509,7 @@ async function main() {
     if (comNova.some((e, i) => e.posicao !== i)) falhas.push("as posicoes das colunas sairam com buraco ou empate");
 
     // Nome repetido: duas colunas que ninguem distingue ao mover um lote.
-    const repetida = await criarEtapa({ rotulo: "enfesto (PORTAO)", cor: "ameixa" });
+    const repetida = await criarEtapa({ rotulo: "enfesto (PORTAO)", cor: "indigo" });
     if (repetida.ok) {
       falhas.push("criarEtapa aceitou nome repetido (so a caixa alta mudou)");
       await prisma.etapaProducao.delete({ where: { id: repetida.id } });
@@ -520,8 +520,8 @@ async function main() {
     if (lote.ok) criados.ordens.push(lote.numero);
     if (!lote.ok) falhas.push(`criarOrdem recusou a coluna recem-criada: ${lote.erros.join("; ")}`);
     else {
-      const renomeada = await renomearEtapa(nova.id, "Enfesto e risco (portao)");
-      if (!renomeada.ok) falhas.push(`renomearEtapa recusou nome valido: ${renomeada.erros.join("; ")}`);
+      const renomeada = await editarEtapa(nova.id, { rotulo: "Enfesto e risco (portao)", cor: "indigo" });
+      if (!renomeada.ok) falhas.push(`editarEtapa recusou nome valido: ${renomeada.erros.join("; ")}`);
       const depois = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: lote.numero } });
       if (depois.etapa !== nova.id) falhas.push("renomear a coluna mexeu na etapa do lote: a OP guarda o id, nao o rotulo");
       // O historico guarda o rotulo do dia do movimento. Reescrito para casar
@@ -530,8 +530,30 @@ async function main() {
       if (h.at(-1)?.para !== "Enfesto (portao)") {
         falhas.push(`renomear reescreveu o historico: o evento de criacao diz "${h.at(-1)?.para}"`);
       }
-      if ((await renomearEtapa(nova.id, "   ")).ok) falhas.push("renomearEtapa aceitou nome em branco");
-      if ((await renomearEtapa(nova.id, fim.rotulo)).ok) falhas.push("renomearEtapa aceitou o nome de outra coluna");
+      if ((await editarEtapa(nova.id, { rotulo: "   ", cor: "indigo" })).ok) {
+        falhas.push("editarEtapa aceitou nome em branco");
+      }
+      if ((await editarEtapa(nova.id, { rotulo: fim.rotulo, cor: "indigo" })).ok) {
+        falhas.push("editarEtapa aceitou o nome de outra coluna");
+      }
+
+      // Trocar so a cor, com o nome que a coluna ja tem: e o caso que o C4
+      // existe para resolver, e o que um check de duplicata sem `e.id !== id`
+      // recusaria dizendo que a coluna ja existe — ela mesma.
+      const recolorida = await editarEtapa(nova.id, { rotulo: "Enfesto e risco (portao)", cor: "turquesa" });
+      if (!recolorida.ok) falhas.push(`editarEtapa recusou trocar so a cor: ${recolorida.erros.join("; ")}`);
+      const corGravada = (await listarEtapas()).find((e) => e.id === nova.id)?.cor;
+      if (corGravada !== "turquesa") falhas.push(`editarEtapa nao gravou a cor: a coluna ficou "${corGravada}"`);
+      // Cor fora da paleta nao entra: o Tailwind compila as classes no build,
+      // entao um id inventado pinta a coluna de nada.
+      if ((await editarEtapa(nova.id, { rotulo: "Enfesto e risco (portao)", cor: "fucsia-neon" })).ok) {
+        falhas.push("editarEtapa aceitou cor fora da paleta");
+      }
+      const aposCor = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: lote.numero } });
+      if (aposCor.etapa !== nova.id) falhas.push("trocar a cor da coluna mexeu na etapa do lote");
+      if ((await historicoDaOrdem(lote.numero)).length !== h.length) {
+        falhas.push("trocar a cor gravou evento no historico: o lote nao mudou de lugar");
+      }
 
       // Apagar move os lotes e deixa rastro: lote que troca de coluna sem
       // evento e lote que alguem procura na coluna errada amanha.
@@ -582,7 +604,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, renomear nao toca em lote nem reescreve historico, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga — conferido contra o banco.`,
   );
   process.exit(0);
 }

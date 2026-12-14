@@ -12,7 +12,7 @@ import {
   conteudoDaOrdem,
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
-  renomearEtapa as gravarRotulo,
+  editarEtapa as gravarColuna,
   renomearTag as gravarNomeDaTag,
 } from "@/lib/ordens-db";
 import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
@@ -110,9 +110,9 @@ export async function criarEtapa(entrada: unknown) {
   return r;
 }
 
-export async function renomearEtapa(id: unknown, rotulo: unknown) {
+export async function editarEtapa(id: unknown, entrada: unknown) {
   await exigirEdicao("/ordens");
-  const r = await gravarRotulo(id, rotulo);
+  const r = await gravarColuna(id, entrada);
   if (r.ok) revalidatePath("/ordens");
   return r;
 }
