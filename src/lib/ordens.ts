@@ -8,7 +8,6 @@
 // `atrasado` nunca foi coluna e continua nao sendo: atraso e entrega vencida,
 // acontece em qualquer etapa, e como coluna esconderia onde o lote parou.
 import { z } from "zod";
-import { normalizar } from "@/lib/busca";
 import { limparConteudo, type Conteudo } from "@/lib/conteudo";
 import { SEM_VALOR } from "@/lib/format";
 
@@ -252,124 +251,6 @@ export function paraInputEntrega(d: Date | null): string {
 
 export function deInputEntrega(valor: string): Date | null {
   return valor === "" ? null : new Date(`${valor}T00:00:00Z`);
-}
-
-// ---------------------------------------------------------------------------
-// O que o quadro mostra: busca, filtro e ordenacao.
-//
-// Tudo sobre os cards que a pagina ja baixou, e nao com uma consulta nova por
-// clique: o quadro desce inteiro de uma vez, entao filtrar no servidor seria
-// uma ida ao banco para esconder o que ja esta na tela.
-//
-// Funcoes puras e nao logica dentro do componente: e aqui que o portao
-// alcanca, e "a ordenacao por dificuldade poe Alta em cima" e exatamente o
-// tipo de regra que se quebra sem ninguem notar.
-// ---------------------------------------------------------------------------
-
-/**
- * O que estas funcoes precisam saber de uma OP.
- *
- * Forma e nao `ResumoOrdem`: aquele tipo mora em ordens-db, que importa deste
- * arquivo. Declarado aqui, o import voltaria em circulo.
- */
-export type OrdemNoQuadro = {
-  readonly numero: string;
-  readonly etapa: string;
-  readonly dificuldade: string;
-  readonly oficina: string;
-  readonly referencia: string | null;
-  readonly peca: string | null;
-  readonly marca: string | null;
-  readonly entregaEm: Date | null;
-  readonly entrouNaEtapaEm: Date;
-  readonly tags: readonly { readonly id: string }[];
-};
-
-export const ORDENACOES = [
-  { id: "entrega", nome: "Entrega mais próxima" },
-  { id: "numero", nome: "Número da OP" },
-  { id: "dificuldade", nome: "Dificuldade" },
-  { id: "tempo", nome: "Tempo na etapa" },
-] as const;
-
-export type Ordenacao = (typeof ORDENACOES)[number]["id"];
-
-export type FiltroOrdens = {
-  readonly termo: string;
-  /** null e "todas as dificuldades", nao "indefinida" — que e uma delas. */
-  readonly dificuldade: string | null;
-  /** Ids. Vazio e "todas"; com varias, passa quem tiver qualquer uma. */
-  readonly tags: readonly string[];
-  readonly soAtrasadas: boolean;
-};
-
-export const FILTRO_VAZIO: FiltroOrdens = { termo: "", dificuldade: null, tags: [], soAtrasadas: false };
-
-/** Se ha algo escondendo card: e o que acende o "Limpar" e explica o vazio. */
-export function temFiltro(f: FiltroOrdens): boolean {
-  return f.termo.trim() !== "" || f.dificuldade !== null || f.tags.length > 0 || f.soAtrasadas;
-}
-
-/**
- * A busca da topbar: numero da OP, peca, oficina, referencia e marca.
- *
- * Sem acento e sem caixa dos dois lados, como a busca das pastas: quem digita
- * "macacao" tem de achar "Macacão", senao a barra so serve para quem lembra
- * do til.
- */
-export function combinaBusca(o: OrdemNoQuadro, termo: string): boolean {
-  // `normalizar` e o mesmo da busca de fichas e pastas: uma regra so para
-  // "achar sem acento e sem caixa" em todas as telas. Uma copia aqui
-  // divergiria na primeira correcao que so uma das duas recebesse.
-  const t = normalizar(termo);
-  if (t === "") return true;
-  return [o.numero, o.peca ?? "", o.oficina, o.referencia ?? "", o.marca ?? ""].some((campo) =>
-    normalizar(campo).includes(t),
-  );
-}
-
-export function filtrarOrdens<T extends OrdemNoQuadro>(
-  ordens: readonly T[],
-  filtro: FiltroOrdens,
-  etapas: readonly EtapaOrdem[],
-  agora: Date,
-): T[] {
-  return ordens.filter((o) => {
-    if (!combinaBusca(o, filtro.termo)) return false;
-    if (filtro.dificuldade !== null && o.dificuldade !== filtro.dificuldade) return false;
-    // Qualquer uma das marcadas, nao todas: marcar a segunda tag amplia o que
-    // se ve, que e o que a casa espera de uma lista de etiquetas.
-    if (filtro.tags.length > 0 && !o.tags.some((t) => filtro.tags.includes(t.id))) return false;
-    if (filtro.soAtrasadas && !atrasada(o.entregaEm, ehEtapaFinal(etapas, o.etapa), agora)) return false;
-    return true;
-  });
-}
-
-export function ordenarOrdens<T extends OrdemNoQuadro>(ordens: readonly T[], chave: Ordenacao): T[] {
-  // Posicao na escala, do mais apertado para o menos: a ordem em que
-  // DIFICULDADES esta escrita, de tras para a frente.
-  const peso = (d: string) => DIFICULDADES.findIndex((x) => x.id === dificuldadeDe(d).id);
-  const porEntrega = (a: T, b: T) => {
-    // Sem data vai para o fim: lote sem prazo nao disputa o topo da coluna
-    // com quem entrega amanha.
-    if (a.entregaEm === null && b.entregaEm === null) return 0;
-    if (a.entregaEm === null) return 1;
-    if (b.entregaEm === null) return -1;
-    return a.entregaEm.getTime() - b.entregaEm.getTime();
-  };
-  // Desempate sempre pelo numero: sem ele duas OPs iguais no criterio
-  // trocariam de lugar a cada recarga, e o quadro pareceria mexer sozinho.
-  const porNumero = (a: T, b: T) => a.numero.localeCompare(b.numero, "pt-BR");
-
-  const comparar: Record<Ordenacao, (a: T, b: T) => number> = {
-    entrega: (a, b) => porEntrega(a, b) || porNumero(a, b),
-    numero: porNumero,
-    dificuldade: (a, b) => peso(b.dificuldade) - peso(a.dificuldade) || porEntrega(a, b) || porNumero(a, b),
-    // Quem esta ha mais tempo parado na coluna fica em cima: e o lote que a
-    // casa precisa olhar.
-    tempo: (a, b) => a.entrouNaEtapaEm.getTime() - b.entrouNaEtapaEm.getTime() || porNumero(a, b),
-  };
-  return [...ordens].sort(comparar[chave]);
 }
 
 /**

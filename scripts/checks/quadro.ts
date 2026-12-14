@@ -6,16 +6,18 @@
 // isso a regra mora em funcao pura, e e aqui que ela e conferida.
 import {
   DIFICULDADES,
+  type EtapaOrdem,
+} from "@/lib/ordens";
+import {
   FILTRO_VAZIO,
   ORDENACOES,
   combinaBusca,
   filtrarOrdens,
   ordenarOrdens,
   temFiltro,
-  type EtapaOrdem,
   type FiltroOrdens,
   type OrdemNoQuadro,
-} from "@/lib/ordens";
+} from "@/lib/quadro";
 import { ler } from "../ler";
 
 const falhas: string[] = [];
@@ -158,8 +160,13 @@ if (temFiltro(filtro({ termo: "   " }))) falhas.push("temFiltro contou espaco em
 // mesma pagina divergem na primeira correcao que so uma receber.
 // E a mesma regra de "achar sem acento" das fichas e das pastas, nao uma
 // copia: duas normalizacoes divergem na primeira correcao que so uma receber.
-if (!ler("src/lib/ordens.ts").includes('from "@/lib/busca"')) {
+if (!ler("src/lib/quadro.ts").includes('from "@/lib/busca"')) {
   falhas.push("a busca do quadro nao usa o normalizar da casa: e a segunda copia da mesma regra");
+}
+// A seta aponta num sentido so: o quadro sabe o que e um lote, o lote nao
+// sabe que existe um quadro. Invertida, as duas coisas voltam a ser uma.
+if (/from "@\/lib\/quadro"/.test(ler("src/lib/ordens.ts"))) {
+  falhas.push("ordens.ts passou a depender do quadro: a separacao se desfaz no proximo import");
 }
 const quadro = ler("src/components/ordens/quadro-ordens.tsx");
 for (const nome of ["filtrarOrdens", "ordenarOrdens"]) {

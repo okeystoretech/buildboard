@@ -10,17 +10,19 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { moverOrdem } from "@/lib/acoes-ordens";
 import {
-  FILTRO_VAZIO,
   corDaEtapa,
   ehEtapaFinal,
+  type EtapaOrdem,
+  type TagNaTela,
+} from "@/lib/ordens";
+import {
+  FILTRO_VAZIO,
   filtrarOrdens,
   ordenarOrdens,
   temFiltro,
-  type EtapaOrdem,
   type FiltroOrdens,
   type Ordenacao,
-  type TagNaTela,
-} from "@/lib/ordens";
+} from "@/lib/quadro";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 
 export function QuadroOrdens({

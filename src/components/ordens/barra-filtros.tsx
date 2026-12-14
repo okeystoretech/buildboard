@@ -5,14 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import {
   DIFICULDADES,
+  corDaEtapa,
+  type TagNaTela,
+} from "@/lib/ordens";
+import {
   FILTRO_VAZIO,
   ORDENACOES,
-  corDaEtapa,
   temFiltro,
   type FiltroOrdens,
   type Ordenacao,
-  type TagNaTela,
-} from "@/lib/ordens";
+} from "@/lib/quadro";
 import { cn } from "@/lib/utils";
 
 /**
