@@ -13,6 +13,7 @@ import {
   MAXIMO_PROFUNDIDADE,
   MAXIMO_TEXTO,
   limparConteudo,
+  primeiraLinhaDoConteudo,
   textoDoConteudo,
   type NoConteudo,
 } from "@/lib/conteudo";
@@ -172,6 +173,26 @@ for (const lixo of [null, undefined, 42, "texto", [], { type: "paragraph" }, { t
   const t = textoDoConteudo(d);
   if (t !== "Primeira linha\n[imagem]\nTerceira") falhas.push(`textoDoConteudo deu "${t}"`);
   if (textoDoConteudo(CONTEUDO_VAZIO) !== "") falhas.push("documento vazio devia dar texto vazio");
+}
+
+// 8b. A primeira linha, que e tudo o que o card do quadro mostra da descricao.
+//
+// Funcao propria e nao `textoDoConteudo(d).split("\n")[0]` na tela: aquilo
+// obrigava o quadro a descer o documento inteiro de toda OP — ate 20 000
+// caracteres cada — para usar uma linha. Tem de dar exatamente o mesmo que o
+// corte antigo dava, senao o card muda de texto no dia da troca.
+{
+  const mesmaCoisa = (d: unknown, caso: string) => {
+    const antiga = textoDoConteudo(d).split("\n")[0] ?? "";
+    const nova = primeiraLinhaDoConteudo(d);
+    if (nova !== antiga) falhas.push(`primeiraLinhaDoConteudo deu "${nova}" onde o corte antigo dava "${antiga}" (${caso})`);
+  };
+  mesmaCoisa(limparConteudo(doc(paragrafo(texto("Primeira linha")), paragrafo(texto("Segunda")))), "duas linhas");
+  // Paragrafo vazio na frente: o card tem de pular ate achar o que foi escrito.
+  mesmaCoisa(limparConteudo(doc(paragrafo(), paragrafo(texto("Depois do vazio")))), "paragrafo vazio na frente");
+  mesmaCoisa(limparConteudo(doc({ type: "image", attrs: { src: ARQUIVO } }, paragrafo(texto("Abaixo da imagem")))), "imagem primeiro");
+  mesmaCoisa(CONTEUDO_VAZIO, "documento vazio");
+  mesmaCoisa(null, "nem documento e");
 }
 
 // 9. Um documento cheio e legitimo atravessa inteiro. Limpeza que come o que

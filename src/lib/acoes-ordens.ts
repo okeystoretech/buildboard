@@ -9,6 +9,7 @@ import {
   criarTag as gravarTag,
   criarOrdem as gravarOrdem,
   editarOrdem as gravarEdicao,
+  conteudoDaOrdem,
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
   renomearEtapa as gravarRotulo,
@@ -52,6 +53,25 @@ export async function lerHistorico(numero: unknown) {
   await exigirFerramenta("/ordens");
   if (typeof numero !== "string" || numero === "") return [];
   return historicoDaOrdem(numero);
+}
+
+/**
+ * A descricao de uma OP, lida quando o card abre.
+ *
+ * Mesma razao do historico: o quadro desce com todas as ordens, e o documento
+ * rico de cada uma — texto formatado e imagens — nao cabe nessa descida para
+ * alimentar uma linha de card. Aqui ele custa uma consulta, do lote aberto.
+ *
+ * Leitura, entao basta ter a ferramenta: ler a descricao nao e edita-la. Quem
+ * nao pode gravar ja e barrado em editarOrdem.
+ *
+ * `null` e "nao deu para ler", e o dialogo trava o Salvar enquanto for null:
+ * gravar com a descricao em branco apagaria a que esta no banco.
+ */
+export async function lerConteudo(numero: unknown) {
+  await exigirFerramenta("/ordens");
+  if (typeof numero !== "string" || numero === "") return null;
+  return conteudoDaOrdem(numero);
 }
 
 /**

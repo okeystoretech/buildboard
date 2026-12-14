@@ -202,3 +202,29 @@ export function textoDoConteudo(valor: unknown): string {
   if (doc !== null && Array.isArray(doc.content)) for (const f of doc.content) andar(f);
   return partes.join("").replace(/\n{2,}/g, "\n").trim();
 }
+
+/**
+ * A primeira linha escrita do documento — o que o card do quadro mostra.
+ *
+ * Existe para o quadro nao descer o documento inteiro de toda OP: a pagina
+ * desce com todas as ordens de uma vez, e cada descricao comporta ate
+ * MAXIMO_TEXTO caracteres e MAXIMO_NOS nos. Usar `textoDoConteudo` e cortar no
+ * primeiro `\n` obrigava a montar o texto completo de cada lote para jogar
+ * fora tudo menos a primeira linha.
+ *
+ * Para no primeiro bloco com algo escrito, e nao no primeiro bloco: paragrafo
+ * vazio na frente e coisa que se digita sem querer, e o card mostraria uma
+ * linha em branco. E o mesmo que o corte antigo fazia — `textoDoConteudo`
+ * colapsa as linhas vazias antes de devolver.
+ */
+export function primeiraLinhaDoConteudo(valor: unknown): string {
+  const doc = typeof valor === "object" && valor !== null ? (valor as NoConteudo) : null;
+  if (doc === null || !Array.isArray(doc.content)) return "";
+  for (const bloco of doc.content) {
+    // Um bloco por vez pelo mesmo caminho do texto puro: dois extratores de
+    // texto acabariam discordando sobre o que e uma linha.
+    const linha = textoDoConteudo({ type: "doc", content: [bloco] }).split("\n")[0] ?? "";
+    if (linha !== "") return linha;
+  }
+  return "";
+}

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Clock, Layers, MoveRight } from "lucide-react";
 import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
-import { textoDoConteudo } from "@/lib/conteudo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -76,7 +75,7 @@ export function CartaoOrdem({
           aria-label={`${o.peca ?? "Ordem"} — abrir ${o.numero}`}
           className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
         >
-          {o.peca ?? textoDoConteudo(o.conteudo).split("\n")[0] ?? "Sem peça"}
+          {o.peca ?? (o.primeiraLinha || "Sem peça")}
         </button>
       </h3>
 

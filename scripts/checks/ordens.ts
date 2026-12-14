@@ -29,10 +29,12 @@ import {
 import {
   apagarEtapa,
   criarEtapa,
+  conteudoDaOrdem,
   criarOrdem,
   editarOrdem,
   historicoDaOrdem,
   listarEtapas,
+  listarOrdens,
   moverOrdem,
   renomearEtapa,
 } from "@/lib/ordens-db";
@@ -411,6 +413,31 @@ async function main() {
       const deDificuldade = editados.find((e) => e.campo === "Dificuldade");
       if (deDificuldade?.para !== "Alta") {
         falhas.push(`o evento de dificuldade guardou "${deDificuldade?.para}", esperado o rotulo "Alta"`);
+      }
+
+      // 8c. O quadro desce a primeira linha, nunca o documento. A pagina baixa
+      // todas as OPs de uma vez e o card mostra uma linha so: carregar o
+      // documento rico de cada lote para isso era baixar ate 20 000 caracteres
+      // por card para jogar fora quase tudo. O documento tem dono proprio
+      // (conteudoDaOrdem), buscado quando o card abre, como o historico.
+      const noQuadro = (await listarOrdens()).find((x) => x.numero === criada.numero);
+      if (noQuadro === undefined) falhas.push("a OP editada sumiu do quadro");
+      else {
+        if (noQuadro.primeiraLinha !== "lote do portao") {
+          falhas.push(`o card do quadro traz "${noQuadro.primeiraLinha}" como primeira linha, nao o que foi gravado`);
+        }
+        if ("conteudo" in noQuadro) {
+          falhas.push("o quadro voltou a descer o documento rico de toda OP para mostrar uma linha de card");
+        }
+      }
+      const doDialogo = await conteudoDaOrdem(criada.numero);
+      if (textoDoConteudo(doDialogo) !== "lote do portao") {
+        falhas.push(`conteudoDaOrdem deu "${textoDoConteudo(doDialogo)}": o card abriria sem a descricao gravada`);
+      }
+      // Ordem que nao existe e null, e nao documento vazio: o dialogo trava o
+      // Salvar no null, e documento vazio ali gravaria por cima da descricao.
+      if ((await conteudoDaOrdem(`${criada.numero}-nao-existe`)) !== null) {
+        falhas.push("conteudoDaOrdem devolveu documento para uma OP que nao existe");
       }
 
       // Salvar sem ter mudado nada nao e alteracao: gravar isso encheria o

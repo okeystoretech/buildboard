@@ -1,7 +1,7 @@
 // As OPs no banco. Mesma fronteira de pasta-db: a validacao e a gravacao
 // moram aqui, onde o portao consegue chamar direto, sem passar pelo Next.
 import type { Prisma } from "@/generated/prisma/client";
-import { limparConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
+import { limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { prisma } from "@/lib/db";
 import {
   EdicaoOrdemSchema,
@@ -27,7 +27,10 @@ export type ResumoOrdem = {
   readonly dificuldade: string;
   readonly pecas: number;
   readonly oficina: string;
-  readonly conteudo: Conteudo;
+  // So a primeira linha da descricao, nao o documento: o card mostra uma
+  // linha e o quadro desce com todas as ordens de uma vez. O documento
+  // inteiro e de conteudoDaOrdem, buscado quando o card abre.
+  readonly primeiraLinha: string;
   readonly entregaEm: Date | null;
   readonly entrouNaEtapaEm: Date;
   readonly criadaEm: Date;
@@ -73,7 +76,7 @@ export async function listarOrdens(): Promise<ResumoOrdem[]> {
     dificuldade: o.dificuldade,
     pecas: o.pecas,
     oficina: o.oficina,
-    conteudo: limparConteudo(o.conteudo),
+    primeiraLinha: primeiraLinhaDoConteudo(o.conteudo),
     entregaEm: o.entregaEm,
     entrouNaEtapaEm: o.entrouNaEtapaEm,
     criadaEm: o.criadaEm,
@@ -511,4 +514,22 @@ export async function historicoDaOrdem(numero: string): Promise<EventoNaTela[]> 
     para: e.para,
     quem: e.usuario === null ? null : `${e.usuario.nome} ${e.usuario.sobrenome}`.trim(),
   }));
+}
+
+/**
+ * A descricao de uma OP, lida quando o card abre.
+ *
+ * Fica fora da leitura do quadro pela mesma razao do historico: a pagina desce
+ * com todas as ordens, e o documento de cada uma comporta ate 20 000
+ * caracteres. O card mostra uma linha — `ResumoOrdem.primeiraLinha` — e o
+ * documento so vem para quem abriu o lote.
+ *
+ * `null` e "nao achei a ordem", e nao documento vazio: o dialogo mantem o
+ * Salvar travado enquanto nao chegou nada, senao gravar por cima apagaria a
+ * descricao que esta no banco.
+ */
+export async function conteudoDaOrdem(numero: string): Promise<Conteudo | null> {
+  const ordem = await prisma.ordemProducao.findUnique({ where: { numero }, select: { conteudo: true } });
+  if (ordem === null) return null;
+  return limparConteudo(ordem.conteudo);
 }

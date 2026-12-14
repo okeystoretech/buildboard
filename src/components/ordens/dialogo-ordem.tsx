@@ -16,7 +16,7 @@ import {
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { editarOrdem, lerHistorico } from "@/lib/acoes-ordens";
+import { editarOrdem, lerConteudo, lerHistorico } from "@/lib/acoes-ordens";
 import type { Conteudo } from "@/lib/conteudo";
 import { formatarMomento } from "@/lib/format";
 import {
@@ -81,7 +81,9 @@ export function DialogoOrdem({
   const [pecas, setPecas] = useState(String(o.pecas));
   const [oficina, setOficina] = useState(o.oficina);
   const [entrega, setEntrega] = useState(paraInputEntrega(o.entregaEm));
-  const [conteudo, setConteudo] = useState<Conteudo>(o.conteudo);
+  // null enquanto nao chegou. O quadro desce so a primeira linha de cada
+  // lote, entao o documento desta OP e buscado na abertura.
+  const [conteudo, setConteudo] = useState<Conteudo | null>(null);
   const [etiquetas, setEtiquetas] = useState<string[]>(o.tags.map((t) => t.id));
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
@@ -123,7 +125,24 @@ export function DialogoOrdem({
     };
   }, [o.numero]);
 
+  // A descricao, pela mesma razao: o card mostra uma linha, e o documento
+  // inteiro so desce para quem abriu o lote. Pedido separado do historico de
+  // proposito — a descricao e a aba que ja esta na tela, e esperar pela aba
+  // escondida a faria chegar depois sem precisar.
+  useEffect(() => {
+    let vivo = true;
+    void lerConteudo(o.numero).then((doc) => {
+      if (vivo && doc !== null) setConteudo(doc);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [o.numero]);
+
   const salvar = async () => {
+    // Trava dupla, com o disabled do botao: gravar antes do documento chegar
+    // mandaria uma descricao vazia por cima da que esta no banco.
+    if (conteudo === null) return;
     setOcupado(true);
     const r = await editarOrdem(o.numero, {
       dificuldade,
@@ -220,7 +239,11 @@ export function DialogoOrdem({
                     barra de ferramentas em cima. O que ele devolve e o
                     documento do editor, e quem decide o que pode estar la
                     dentro e o servidor, em conteudo.ts. */}
-                <EditorConteudo inicial={o.conteudo} aoMudar={setConteudo} />
+                {conteudo === null ? (
+                  <p className="py-gutter-md font-body text-body-sm text-on-surface-variant">Carregando a descrição…</p>
+                ) : (
+                  <EditorConteudo inicial={conteudo} aoMudar={setConteudo} />
+                )}
               </div>
             ) : (
               <div
@@ -372,7 +395,7 @@ export function DialogoOrdem({
           <Button variant="secondary" onClick={aoFechar} disabled={ocupado}>
             Cancelar
           </Button>
-          <Button onClick={salvar} disabled={pecas === "" || ocupado} carregando={ocupado}>
+          <Button onClick={salvar} disabled={pecas === "" || ocupado || conteudo === null} carregando={ocupado}>
             Salvar
           </Button>
         </div>
