@@ -127,7 +127,23 @@ Na ordem combinada.
    renomear atualiza a pílula e a barra de filtros do quadro; "  urgente  "
    foi recusado com *"Já existe uma tag chamada"*; trocar a própria caixa
    passou. As 6 tags da casa ficaram intactas, com cor e lotes.
-5. **C4 — trocar a cor de uma coluna existente.**
+5. ~~**C4 — trocar a cor de uma coluna existente.**~~ **Feito e visto na tela
+   em 14/12.** `renomearEtapa` virou `editarEtapa(id, {rotulo, cor})`, pelo
+   mesmo `EtapaSchema` com que a coluna nasce — duas portas com regras
+   separadas acabam discordando sobre o que é rótulo válido. Um Salvar para os
+   dois campos, travado enquanto nada muda. A paleta virou o componente
+   `Paleta`, usado pela coluna nova e pela existente, com o `name` dos radios
+   vindo de fora: as duas aparecem juntas na tela, e com um `name` só elas
+   virariam um grupo único. Cor não grava evento: o lote não mudou de lugar.
+   **Visto na tela** com a coluna Pesquisa: `roxo` → `verde` mudou a coluna do
+   quadro atrás do diálogo; a paleta de baixo seguiu em `coral` enquanto a de
+   cima virava `verde` (os dois grupos são mesmo independentes); salvar com o
+   nome de outra coluna foi recusado com *"Já existe uma coluna chamada
+   'Compras'"* sem mexer em nada; restaurada ao original. As 16 colunas e os
+   16 eventos da OP-2055 ficaram intactos.
+   O portão achou um buraco antigo: **`"ameixa"` nunca existiu na paleta**, e a
+   checagem de "nome repetido não entra" passava porque o servidor recusava a
+   **cor**, não o nome — nunca testou o que dizia testar. Corrigido.
 6. ~~**C1 — o quadro baixa o documento rico de toda OP.**~~ **Feito em 14/12:**
    o quadro desce `primeiraLinha`, e o documento vem de `conteudoDaOrdem`
    quando o card abre, como o histórico. Portão novo (`ordens`, bloco 8c) visto
@@ -219,6 +235,10 @@ quadro; sem a imagem, o risco de retrabalho vale para eles também.
   terminal em lugar nenhum.
 - O banco é um Postgres em Docker (`docker compose up -d`, porta 5433). Com o
   Docker Desktop parado, 18 dos 24 portões não rodam.
-- O banco tem dois usuários (ambos Admin), 23 fichas de carga, 16 colunas, uma
-  OP (a 2055) e uma tag ("Urgente"). O histórico da OP-2055 guarda eventos dos
-  testes da sessão.
+- O banco tem **3 usuários** (`AdminMarcos#BB` admin, `Wedilene#BB` com 5 abas,
+  `TesteUser#BB` perfil user), **24 fichas** de carga, 16 colunas, uma OP (a
+  2055) e **6 tags** (1º Piloto, 2º Piloto, Lov Club, Okey, Produção, Urgente).
+  O histórico da OP-2055 guarda 16 eventos dos testes das sessões. Conferido
+  contra o banco em 14/12 — os números antigos deste item estavam velhos.
+- **O registro inteiro da sessão de 14/12 está no `SESSAO-14-12-2026.md`**:
+  tudo o que foi pedido, entregue, errado e pendente.
