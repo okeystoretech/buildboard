@@ -12,6 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   camposDaTabela,
   formatarValor,
+  numeroDoTexto,
   LIMITE_TEXTO,
   acharLinha,
   SUGESTOES,
@@ -179,8 +180,13 @@ for (const [tipo, de, para] of [
   ["dinheiro", "X", "X"],
   ["dinheiro", "", ""],
   ["dinheiro", "a combinar", "a combinar"],
-  ["porcentagem", "0.2", "20%"],
-  ["porcentagem", "0.3", "30%"],
+  // A coluna guarda o porcento como ele e escrito: 20 e vinte por cento, e
+  // 0,2 e dois decimos de um por cento. Ate 14/12/2026 o codigo adivinhava a
+  // escala (acima de 1 e porcento) porque a coluna era texto, e erraria no
+  // primeiro imposto abaixo de 1% — era a divida D4, paga junto com o D3.
+  ["porcentagem", "0.2", "0,2%"],
+  ["porcentagem", "20", "20%"],
+  ["porcentagem", "0.5", "0,5%"],
   ["porcentagem", "20%%", "20%"],
   ["porcentagem", "20 %", "20%"],
   ["porcentagem", "5.6", "5,6%"],
@@ -290,10 +296,12 @@ async function main() {
   // 6. Ida e volta em todas as vistas: grava pelo proprio caminho da tela, le
   // de volta, edita e apaga. Uma coluna que nao chega ao banco aparece aqui.
   for (const vista of vistas) {
-    // Dinheiro e porcentagem vao como a equipe digita ("12.5", "0.2") para a
-    // ida e volta provar que a formatacao acontece na gravacao, nao na tela.
+    // Dinheiro e porcentagem vao como a equipe digita ("12.5", "20") para a
+    // ida e volta provar que o numero entra numero e volta escrito. Desde o
+    // D3 a coluna e Decimal: a formatacao saiu da gravacao e passou para a
+    // leitura, e este bloco e o que prova que a troca nao perdeu o caminho.
     const digitado = (c: (typeof vista.colunas)[number], i: number) =>
-      c.tipo === "dinheiro" ? "12.5" : c.tipo === "porcentagem" ? "0.2" : `${MARCA}-${c.campo}-${i}`;
+      c.tipo === "dinheiro" ? "12.5" : c.tipo === "porcentagem" ? "20" : `${MARCA}-${c.campo}-${i}`;
     const gravado = (c: (typeof vista.colunas)[number], i: number) =>
       c.tipo === "dinheiro" ? "R$ 12,50" : c.tipo === "porcentagem" ? "20%" : `${MARCA}-${c.campo}-${i}`;
     const valores = Object.fromEntries(vista.colunas.map((c, i) => [c.campo, digitado(c, i)]));
@@ -368,13 +376,92 @@ async function main() {
     }
   }
 
+  // 9. O preco e numero no banco, nao texto formatado (D3).
+  //
+  // Enquanto era texto, a coluna aceitava "R$ 1.099,90", "X" e "abc" lado a
+  // lado, e nenhuma conta podia sair dali sem adivinhar. O risco agora e o
+  // contrario e e silencioso: uma coluna de dinheiro nova nascer String de
+  // novo, ou o valor voltar da leitura diferente do que entrou.
+  // So a secao do catalogo: `valor` tambem e coluna da MateriaPrima da ficha,
+  // que e Decimal nao-nulavel por motivo proprio. Recortada pelos marcos do
+  // proprio arquivo, e nao por uma lista de nomes de model aqui dentro —
+  // lista copiada e lista que diverge na primeira tabela nova.
+  const texto = ler("prisma/schema.prisma");
+  const inicio = texto.indexOf("// Catalogo: o banco de dados da casa");
+  const fim = texto.indexOf("model Usuario");
+  if (inicio === -1 || fim === -1 || fim < inicio) {
+    falhas.push("nao achei a secao do catalogo no schema: os marcos mudaram e esta regra parou de olhar o que diz olhar");
+  }
+  const schema = texto.slice(inicio, fim);
+  for (const vista of vistas) {
+    for (const coluna of vista.colunas) {
+      if (!coluna.tipo) continue;
+      const linha = new RegExp(`^\\s*${coluna.campo}\\s+(\\S+)`, "m").exec(schema);
+      if (!linha) {
+        falhas.push(`${coluna.campo} tem tipo na vista e nao existe no schema`);
+      } else if (linha[1] !== "Decimal?") {
+        falhas.push(`${coluna.campo} e coluna de ${coluna.tipo} e esta ${linha[1]} no schema: numero guardado como texto nao alimenta conta nenhuma`);
+      }
+    }
+  }
+
+  // O "X" da costura e a coluna em branco sao a mesma ausencia desde o D3, e
+  // nenhuma das duas pode virar zero: preco zero e de graca, e ausencia nao e.
+  const costura = vistaPorId("costura");
+  if (costura) {
+    const comX = await gravarLinhaCatalogo("costura", null, {
+      marca: MARCA, peca: `${MARCA}-X`, nivel: "N9", valor: "X", valorAte: "", observacao: "",
+    });
+    if (!comX.ok) {
+      falhas.push(`costura: o "X" foi recusado na gravacao — ${comX.erros.join("; ")}`);
+    } else {
+      const lida = (await lerCatalogo("costura")).find((l) => l.id === comX.id);
+      for (const campo of ["valor", "valorAte"]) {
+        const v = lida?.valores[campo] ?? "(sumiu)";
+        if (v !== "") falhas.push(`costura.${campo}: "X" e vazio tinham de virar ausencia, e ${campo} voltou "${v}"`);
+      }
+      await excluirLinhaCatalogo("costura", comX.id);
+    }
+    // Texto que nao e numero nem "X" e recusado, com o nome da coluna. Antes
+    // do D3 ele entrava e so aparecia torto na tela; agora viraria ausencia,
+    // e preco que some calado e pior do que o erro.
+    const lixo = validarLinha(costura, { marca: MARCA, peca: `${MARCA}-lixo`, nivel: "N9", valor: "abc", valorAte: "", observacao: "" });
+    if (lixo.ok) falhas.push('costura.valor: "abc" passou pela validacao de uma coluna de dinheiro');
+    else if (!lixo.erros.some((e) => e.includes("Valor"))) {
+      falhas.push(`costura.valor: o erro nao diz qual coluna — ${lixo.erros.join("; ")}`);
+    }
+  }
+
+  // A regra de milhar e da planilha e vale so para o ponto. Com virgula,
+  // "13,505" sao treze reais e meio: lido como milhar, abrir a linha e salvar
+  // sem mexer multiplicaria o preco por mil em silencio.
+  for (const [texto, esperado] of [["1.079", 1079], ["13,505", 13.505], ["0.056", 0.056], ["R$ 1.099,90", 1099.9]] as const) {
+    if (numeroDoTexto(texto) !== esperado) {
+      falhas.push(`numeroDoTexto("${texto}") deu ${numeroDoTexto(texto)}, esperava ${esperado}`);
+    }
+  }
+
+  // E o que esta gravado volta estavel: o que a tela escreve, relido, da o
+  // mesmo numero. E a volta que a edicao faz todo dia.
+  for (const vista of vistas) {
+    for (const linha of await lerCatalogo(vista.id)) {
+      for (const coluna of vista.colunas) {
+        const escrito = linha.valores[coluna.campo] ?? "";
+        if (!coluna.tipo || escrito === "") continue;
+        if (numeroDoTexto(escrito) === null) {
+          falhas.push(`${vista.id}.${coluna.campo}: "${escrito}" nao volta a ser numero`);
+        }
+      }
+    }
+  }
+
   if (falhas.length) {
     console.error(`catalogo: ${falhas.length} falha(s)`);
     for (const f of falhas) console.error(`  - ${f}`);
     process.exit(1);
   }
   const linhas = vistas.length;
-  console.log(`catalogo: ${linhas} vistas com ida e volta pelo banco, fronteira recusa campo estranho, e o catalogo nao e aba nem sai no papel.`);
+  console.log(`catalogo: ${linhas} vistas com ida e volta pelo banco, preco em Decimal com o "X" e o branco virando ausencia, texto que nao e numero recusado, milhar so com ponto, fronteira recusa campo estranho, e o catalogo nao e aba nem sai no papel.`);
   process.exit(0);
 }
 

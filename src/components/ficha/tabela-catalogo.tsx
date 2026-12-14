@@ -5,6 +5,7 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { LIMITE_TEXTO, type LinhaCatalogo, type VistaCatalogo } from "@/lib/catalogo";
+import { SEM_VALOR } from "@/lib/format";
 import { apagarLinhaCatalogo, salvarLinhaCatalogo } from "@/lib/acoes-catalogo";
 import { cn } from "@/lib/utils";
 import { useSessao } from "@/components/shell/contexto-sessao";
@@ -80,7 +81,15 @@ export function TabelaCatalogo({
             className="w-full text-body-sm py-1"
           />
         ) : (
-          <span className="font-body text-body-sm text-on-surface">{valores[coluna.campo]}</span>
+          // Coluna numerica vazia leva travessao, como o resto do sistema: a
+          // celula em branco nao distingue "nao tem preco" de "a linha nao
+          // chegou". O travessao e so da celula — o campo de edicao, acima,
+          // continua vazio, senao quem for digitar apaga um "—" antes.
+          <span className="font-body text-body-sm text-on-surface">
+            {coluna.tipo && (valores[coluna.campo] ?? "") === ""
+              ? SEM_VALOR
+              : valores[coluna.campo]}
+          </span>
         )}
       </td>
     ));

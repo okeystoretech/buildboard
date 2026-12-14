@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db";
 import {
   camposDaTabela,
   colunasDaTabela,
-  formatarLinha,
+  formatarNumero,
+  valoresParaBanco,
   validarLinha,
   vistaPorId,
   type LinhaCatalogo,
@@ -50,7 +51,18 @@ function paraLinha(
   const valores: Record<string, string> = {};
   for (const coluna of vista.colunas) {
     const valor = bruto[coluna.campo];
-    valores[coluna.campo] = typeof valor === "string" ? valor : "";
+    if (!coluna.tipo) {
+      valores[coluna.campo] = typeof valor === "string" ? valor : "";
+      continue;
+    }
+    // Coluna numerica desce escrita do jeito da casa, e e aqui que isso
+    // acontece — a formatacao saiu da gravacao quando a coluna deixou de ser
+    // texto. Nulo e a ausencia das duas: o vazio da planilha e o "X" da
+    // costura, que viraram a mesma coisa na migracao do D3.
+    valores[coluna.campo] = formatarNumero(
+      coluna.tipo,
+      valor === null || valor === undefined ? null : Number(String(valor)),
+    );
   }
   return { id: String(bruto.id), valores };
 }
@@ -76,11 +88,12 @@ export async function gravarLinhaCatalogo(
 
   const conferida = validarLinha(vista, valores);
   if (!conferida.ok) return conferida;
-  // Dinheiro e imposto entram escritos do jeito da casa, venham do seed ou de
-  // quem digitou "12" na tela.
+  // Dinheiro e imposto entram como numero, venham do seed ou de quem digitou
+  // "R$ 12,00" na tela. `validarLinha` ja recusou o que nao e numero, entao o
+  // que vira nulo aqui e so o vazio e o "X".
   const r = {
     ok: true as const,
-    valores: formatarLinha(vista.colunas, conferida.valores),
+    valores: valoresParaBanco(vista.colunas, conferida.valores),
   };
 
   const tabela = delegado(vista.tabela);
@@ -94,10 +107,12 @@ export async function gravarLinhaCatalogo(
       });
       const criada = await tabela.create({
         data: {
-          // As colunas que esta vista nao mostra entram vazias: a tabela as
-          // exige, e quem cria pela Lov Club nao tem onde digitar as da Okey.
-          ...Object.fromEntries(
-            camposDaTabela(vista.tabela).map((c) => [c, ""]),
+          // As colunas que esta vista nao mostra entram vazias: quem cria
+          // pela Lov Club nao tem onde digitar as duas da Okey. Pela mesma
+          // porta de conversao, para que a numerica nasca nula e nao "".
+          ...valoresParaBanco(
+            colunasDaTabela(vista.tabela),
+            Object.fromEntries(camposDaTabela(vista.tabela).map((c) => [c, ""])),
           ),
           ...r.valores,
           ...(vista.fixo ?? {}),
@@ -157,7 +172,7 @@ export async function semearCatalogo(
   const colunas = colunasDaTabela(tabela);
   const { count } = await delegado(tabela).createMany({
     data: linhas.map((valores, ordem) => ({
-      ...formatarLinha(colunas, valores),
+      ...valoresParaBanco(colunas, valores),
       ordem,
     })),
   });

@@ -322,6 +322,17 @@ export function validarLinha(
     limpos[coluna.campo] = aparado;
   }
 
+  // Coluna numerica recusa texto que nao e numero. Enquanto a coluna era
+  // texto, "abc" num preco entrava e so aparecia como "abc" na tela; agora
+  // viraria ausencia, e preco que some em silencio e pior do que o erro.
+  for (const coluna of vista.colunas) {
+    const texto = limpos[coluna.campo] ?? "";
+    if (!coluna.tipo || texto === "" || texto.toUpperCase() === SEM_NUMERO) continue;
+    if (numeroDoTexto(texto) === null) {
+      erros.push(`${coluna.rotulo}: escreva um número (ou "${SEM_NUMERO}" para a combinar)`);
+    }
+  }
+
   const obrigatoria = vista.colunas.find((c) => c.campo === vista.obrigatorio);
   if (erros.length === 0 && (limpos[vista.obrigatorio] ?? "") === "") {
     erros.push(
@@ -341,7 +352,7 @@ export function validarLinha(
  * do zero) nas mesmas colunas. Devolve null para o que nao e numero — "X", na
  * costura, quer dizer "a combinar", e virar "R$ X" seria mentira.
  */
-function numeroDoTexto(bruto: string): number | null {
+export function numeroDoTexto(bruto: string): number | null {
   const semUnidade = bruto
     .replace(/R\$/gi, "")
     .replace(/%/g, "")
@@ -358,7 +369,14 @@ function numeroDoTexto(bruto: string): number | null {
   const decimais = t.slice(corte + 1);
   // "1.079" e mil e setenta e nove, nao um virgula zero setenta e nove: tres
   // casas sem outro separador e milhar. "0.056" escapa porque comeca em zero.
+  //
+  // So com ponto. Em pt-BR a virgula nunca separa milhar, entao "13,505" e
+  // treze reais e meio — e, lido como milhar, abrir a linha e salvar sem
+  // mexer multiplicaria o preco por mil em silencio. A planilha escreve
+  // "1,079,90" com virgula de milhar, mas ali ha duas: o corte cai na
+  // segunda e esta regra nem e consultada.
   const milhar =
+    t[corte] === "." &&
     decimais.length === 3 &&
     !/[.,]/.test(t.slice(0, corte)) &&
     Number(inteiro) !== 0;
@@ -373,11 +391,37 @@ const comCasas = (n: number, minimo: number, maximo: number) =>
   });
 
 /**
- * Escreve o valor do jeito da casa: dinheiro em reais, imposto em porcento.
+ * Escreve o numero do jeito da casa: dinheiro em reais, imposto em porcento.
  *
  * Dinheiro guarda ate quatro casas porque o aviamento tem preco unitario de
  * fracao de centavo (R$ 0,056 o grafite), e arredondar para dois perderia
  * dinheiro de verdade quando a peca leva duzias deles.
+ *
+ * Ausencia vira texto vazio e nao "—": a mesma string serve a celula e ao
+ * campo de edicao, e um travessao dentro do input seria lixo para quem for
+ * digitar por cima. O travessao e de quem desenha a celula.
+ *
+ * Parte do numero e nao do texto porque o texto passa pelo `numeroDoTexto`,
+ * que tem as regras da planilha — entre elas a do milhar, onde "13.505" e
+ * treze mil e quinhentos e cinco. Vindo do banco, 13.505 sao treze reais e
+ * meio: a mesma string com dois significados, e so a origem os separa.
+ */
+export function formatarNumero(
+  tipo: TipoColuna | undefined,
+  n: number | null,
+): string {
+  if (n === null) return "";
+  // A coluna guarda o porcento como ele e dito e escrito na planilha: 20 e
+  // vinte por cento. Enquanto era texto, o codigo adivinhava a escala (acima
+  // de 1 e porcento, abaixo e fracao) e erraria no primeiro imposto de 0,5%.
+  if (tipo === "porcentagem") return `${comCasas(n, 0, 2)}%`;
+  if (tipo === "dinheiro") return `R$ ${comCasas(n, 2, 4)}`;
+  return String(n);
+}
+
+/**
+ * O mesmo, partindo do que esta escrito. Texto que nao e numero volta como
+ * veio: quem digitou "a combinar" nao recebe "R$ NaN" de volta.
  */
 export function formatarValor(
   tipo: TipoColuna | undefined,
@@ -386,15 +430,38 @@ export function formatarValor(
   const bruto = texto.trim();
   if (!tipo || bruto === "") return bruto;
   const n = numeroDoTexto(bruto);
-  if (n === null) return bruto;
+  return n === null ? bruto : formatarNumero(tipo, n);
+}
 
-  if (tipo === "porcentagem") {
-    // shortcut: fracao e porcento convivem na mesma coluna ("0.2" e "20 %") e
-    // so a escala os distingue. Trocar quando existir imposto abaixo de 1%.
-    const pct = bruto.includes("%") || n > 1 ? n : n * 100;
-    return `${comCasas(pct, 0, 2)}%`;
+/**
+ * O "X" da planilha de costura, que quer dizer "a combinar".
+ *
+ * Fica aqui e nao espalhado: a coluna passou a guardar numero, e numero nao
+ * escreve "a combinar". Entra como ausencia, e a tela escreve "—".
+ */
+export const SEM_NUMERO = "X";
+
+/**
+ * O que vai para o banco: coluna com tipo guarda numero, o resto guarda texto.
+ *
+ * A fronteira e esta funcao, e so ela. Dinheiro e porcento sao colunas
+ * numericas desde a migracao do D3; se a conversao estivesse espalhada pelas
+ * chamadas, bastaria uma esquecer para a tabela voltar a guardar "R$ 7,00"
+ * como texto num lugar e 7 em outro.
+ *
+ * Quem decide se o texto e aceitavel e `validarLinha`, antes daqui: o que
+ * chega aqui ou e numero, ou e vazio, ou e o "X".
+ */
+export function valoresParaBanco(
+  colunas: readonly ColunaCatalogo[],
+  valores: Readonly<Record<string, string>>,
+): Record<string, string | number | null> {
+  const saida: Record<string, string | number | null> = {};
+  for (const [campo, texto] of Object.entries(valores)) {
+    const tipo = colunas.find((c) => c.campo === campo)?.tipo;
+    saida[campo] = tipo ? numeroDoTexto(texto) : texto;
   }
-  return `R$ ${comCasas(n, 2, 4)}`;
+  return saida;
 }
 
 /** Aplica formatarValor em cada coluna que tem tipo. */
