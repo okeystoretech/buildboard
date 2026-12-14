@@ -195,15 +195,26 @@ recomendado):
     polonês ou turco sai com letra errada. Baixar a fatia e declará-la com
     `@font-face` + `unicode-range`, porque `next/font/local` não expõe
     `unicode-range`.
-11. **D3 — o preço do catálogo vira `Decimal`** (`schema.prisma:277`). Hoje é
-    texto, porque a planilha escreve `0.056`, `2,71`, `5,OO` e `X` na mesma
-    coluna. Migração que converte + portão que confere. **É o maior dos
-    quatro, e o que destrava o catálogo alimentar o Pré Custo.**
-12. **D4 — fração e porcento na mesma coluna** (`catalogo.ts:392`). Hoje o
-    código adivinha pela escala (`> 1` é porcento, `< 1` é fração) e erra no
-    dia em que existir imposto abaixo de 1%. **Sem recomendação fechada: eu
-    trago as opções quando chegar a vez** — provavelmente cai junto com o D3,
-    que é quando o número deixa de ser texto.
+11. ~~**D3 — o preço do catálogo vira `Decimal`.**~~ ~~**D4 — fração e
+    porcento na mesma coluna.**~~ **Feitos juntos e vistos na tela em
+    14/12**, como previsto. Onze colunas (dez de dinheiro e a do imposto)
+    viraram `Decimal?`. A dívida `shortcut:` caiu de 5 para 3.
+    **O dado contradisse o comentário que criou a dívida:** `"5,OO"` não
+    existe no banco e nenhuma coluna de dinheiro tem valor fora do padrão;
+    o `"X"` está em 13 linhas de `PrecoCostura`. Por sua decisão, o `"X"` e a
+    coluna em branco viraram a mesma ausência, e a célula numérica vazia
+    mostra `"—"` (o `SEM_VALOR` que o resto do sistema já usa).
+    O imposto guarda **20 para 20%**, como a planilha escreve — é isso que
+    mata o D4: a adivinhação pela escala (`> 1` é porcento) não existe mais.
+    **Correção de raiz achada no caminho:** a regra de milhar do
+    `numeroDoTexto` valia também para a vírgula, e em pt-BR vírgula nunca
+    separa milhar — `"13,505"` era lido como treze mil, então abrir a linha e
+    salvar sem mexer **multiplicava o preço por mil em silêncio**.
+    **Provas:** a função SQL da migração foi comparada com o parser da tela em
+    **368 valores distintos (1 070 células): zero divergências**, antes de
+    rodar; depois, as **662 linhas das 8 vistas** contra o retrato de antes:
+    13 diferentes, e as 13 são as do `"X"`. Portão `catalogo` bloco 9, com
+    quatro regras vistas falhando.
 
 **Entrou em 14/12, vindo do que o plano excluía** — ver 3.4 para a ordem:
 
