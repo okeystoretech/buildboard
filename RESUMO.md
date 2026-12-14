@@ -6,7 +6,7 @@ acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
 técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
 da ficha, banco Postgres, impressão em A4, **login com permissão por ferramenta e
-por aba**, o **quadro Kanban de ordens de produção** e 23 portões de verificação.
+por aba**, o **quadro Kanban de ordens de produção** e 24 portões de verificação.
 Tudo publicado em
 `okeystoretech/buildboard` (privado).
 
@@ -27,7 +27,7 @@ suas — estão na seção 3, em primeiro lugar.
 | Remoto             | `https://github.com/okeystoretech/buildboard.git`, privado                        |
 | Banco              | Postgres 18 em Docker, porta 5433 (`docker compose up -d`)                        |
 | Rodar              | `npm run dev` → http://localhost:3000                                             |
-| Verificar          | `npm run check` (23 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+| Verificar          | `npm run check` (24 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
 | Entrar             | `/login`. **Com a tabela de usuários vazia, a própria porta cria o primeiro Admin** |
 | Ficha de exemplo   | `/ficha-tecnica/2922026` — Vestido Flacon, dado real da planilha                  |
 | Pastas             | a página inicial lista pastas por marca; ficha só nasce dentro de uma             |
@@ -268,6 +268,9 @@ Na ordem em que apareceu.
 | 59  | As ferramentas de edição de texto da imagem       | **feito** (`24fc427`) — todas as 17 da barra que você mandou      |
 | 60  | Tags: criar, aplicar e tirar                      | **feito** (`9ed6922`)                                             |
 | 61  | Busca, filtro e ordenação do topo da imagem       | **feito** (`9ed6922`) — sem a imagem; ver a ressalva abaixo       |
+| 62  | A aba que a pessoa não tem não pode ser editada   | **feito** (`36580e6`, `a1a838a`) — ver não é problema, gravar era |
+| 63  | Os multiplicadores de preço                       | **feito** (`36580e6`) — fator na marca, preço sugerido derivado   |
+| 64  | Revisão completa do projeto                       | **feito** — 3 passadas, 7 achados, 4 corrigidos no mesmo dia      |
 
 O Kanban saiu inteiro, nas cinco fatias combinadas. O que falta agora é
 **verificação** (o papel e o celular) e **duas decisões suas**: o destino dos
@@ -512,7 +515,7 @@ próprio Next manda fazer com `cacheComponents` — sem isso o build para.
 
 ### Como o projeto se verifica
 
-**23 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
+**24 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
 tokens nos dois temas, contraste WCAG, formatação pt-BR, navegação, impressão em A4,
 travessia de caminho no upload do croqui, ida e volta da ficha pelo banco (grava pelo
 próprio mapeador e lê de volta — campo novo sem conferência **derruba o portão**),
@@ -778,6 +781,67 @@ quebras deliberadas vistas falhando antes de passar. Uma delas achou um portão 
 ele quebrava com "erro inesperado" em vez de nomear o assert, porque a limpeza usava
 `delete` estrito sobre uma ordem que a regressão já tinha levado.
 
+### A permissão por aba vira escrita, e o preço sugerido — 13/12 (noite)
+
+Duas decisões suas, respondidas e construídas.
+
+**A aba deixou de ser só o que se vê.** Você definiu o recorte: ver a aba que
+não se tem é aceitável — a ficha inteira desce para o navegador e fica assim —,
+**gravá-la não é**. A tela manda a ficha inteira de volta a cada Salvar, inclusive
+as abas que nem desenhou, e a Server Action é endpoint público: quem só tinha a
+Ficha Operacional reescrevia o Pré Custo de qualquer peça com uma chamada
+forjada, sem nada na tela dizendo que aconteceu.
+
+A regra é uma só: **o que vem de uma aba que a pessoa não alcança é descartado, e
+o que está gravado fica.** Descartar e não recusar, porque a gravação legítima
+manda a ficha inteira — recusar faria toda ela falhar. `CAMPOS_POR_ABA` diz o dono
+de cada um dos 34 campos, e o portão exige que todos estejam lá: campo novo sem
+aba reprova.
+
+Dois campos têm mais de uma dona, e isso veio da leitura do código, não de
+palpite: **o croqui** se troca na aba 1 e na Ficha Técnica (é a mesma imagem, e
+duas discordariam), e **`medidas`** é lista única das abas Medidas e Medidas do
+Molde. Essa se divide por campo — quem tem Medidas do Molde acerta o `moldeCm`
+das linhas que existem, e nada mais. O pareamento é por posição, que é a chave da
+linha no banco, e lista de tamanho diferente é descartada inteira: casada assim,
+uma lista encurtada poria o molde da Cintura na linha do Busto, e **número errado
+não parece errado**.
+
+**Os multiplicadores ganharam casa** em `MARCAS`, ao lado da cor da faixa — mesma
+natureza, propriedade da marca. Número e não texto: o catálogo guarda preço como
+texto de propósito, mas isto multiplica. O Pré Custo mostra atacado e varejo
+sugeridos embaixo do total, derivados na hora e nunca gravados.
+
+**A pílula "Média" vestia a mesma cor da pílula "Atrasado"** (`atrasado-container`,
+`#F5E8DD` nas duas) e as duas aparecem no mesmo card: um lote de dificuldade Média
+com a entrega vencida mostrava duas pílulas iguais dizendo coisas diferentes.
+"Baixa" tinha o mesmo defeito com `concluido`. A escala passou a ser cinza → verde
+→ âmbar → vermelho.
+
+### A revisão do repositório inteiro — 13/12 (noite)
+
+Três passadas: auditoria do repo, revisão dos commits e os cinco eixos. Sete
+achados, quatro corrigidos na hora.
+
+- **Regressão do mesmo dia**: a proteção por aba, aplicada também na criação,
+  impedia quem não tem a aba 1 de criar ficha — doze erros sobre campos que a
+  tela nunca lhe mostrou. A regra é contra **sobrescrever** o trabalho de outra
+  aba; numa criação não há trabalho de ninguém para destruir. Ficha nova passa
+  inteira.
+- **Os portões sujavam o banco de trabalho.** Eles escrevem no banco em que a
+  casa trabalha, e quando um morria no meio a limpeza não rodava — duas tags de
+  teste sobraram e fizeram a execução seguinte falhar pelo motivo errado. Agora
+  `ordens`, `sessao`, `tags` e `usuarios` limpam também no caminho da falha,
+  **por id do que eles mesmos criaram, nunca por padrão de nome**: "tudo que
+  começa com Portao" também descreve um usuário de verdade chamado Portão.
+- **Duas brechas no portão `sessao`**, as duas deixando passar ação sem guarda:
+  ele só enxergava `export async function` (uma ação em `export const x = async
+  () => {}` era invisível para todos os asserts) e procurava a guarda no texto
+  cru, onde um comentário com `await exigirEdicao(` passava por código.
+- Uma função morta a menos e um comentário que mentia, corrigido.
+
+O que a revisão achou e **não** foi mexido está na seção 3.
+
 ### O que foi conferido no navegador — 13/12, conta Admin
 
 - **O quadro, pela primeira vez.** Login, as colunas na ordem, "Atrasado" como
@@ -828,26 +892,31 @@ sobrou são pontas pequenas, nenhuma bloqueando nada:
 4. **O que o plano exclui de propósito** continua fora: anexos e comentários no
    card, vários quadros, imprimir o quadro e atualização ao vivo entre duas pessoas.
 
-### Duas decisões esperam você
+### O que a revisão deixou em aberto — 13/12
 
-Nenhuma delas é trabalho parado por falta de código: são escolhas que mudam o que
-construir, e chutar qualquer uma custaria retrabalho visível.
+Nenhum é trabalho parado: cada um tem o gatilho que o torna urgente, e nenhum
+chegou nele.
 
-1. **Os multiplicadores de preço não têm casa.** A planilha traz, embaixo da tabela
-   de preços, os fatores Okey (atacado 3,3 / varejo 7,2) e Lov Club (2,84 / 5,5).
-   Eles entravam como se fossem duas linhas de preço e foram removidos de lá; se
-   servem para precificar, precisam de um lugar próprio — e ninguém decidiu qual.
-2. **A permissão por aba esconde, mas não protege.** A ficha inteira vai para o
-   navegador e a tela esconde as abas que a pessoa não tem; quem abrir o inspetor
-   lê o Pré Custo tendo só a Ficha Operacional. Fechar isso é mandar da página só os
-   campos das abas liberadas e fazer o Salvar costurar a ficha parcial de volta sem
-   apagar o resto — mudança grande, com risco de perder dado. Vale a pena esconder o
-   Pré Custo de quem já está dentro da casa? Medi o tamanho real: o campo sensível
-   (`materiasPrimas`) aparece em **uma tela só**, `folha-pre-custo.tsx`, então fechar
-   só o Pré Custo é cirúrgico. Fechar as oito abas é que é a mudança grande.
+1. **O quadro baixa o documento rico de toda OP** para usar, no máximo, a
+   primeira linha dele. Hoje é invisível — há uma OP. Fica pesado na casa das
+   **centenas**, e o sistema comporta ~7 900. O conserto é carregar a primeira
+   linha no lugar do documento, e o card aberto buscar o documento como já busca
+   o histórico.
+2. **O login não conta tentativas erradas.** As senhas que o sistema sorteia têm
+   12 caracteres aleatórios; as que a pessoa escolhe no primeiro acesso só
+   precisam de 8. São ~15 linhas. **Só importa no dia em que o sistema sair da
+   rede da casa** — não há Dockerfile nem host configurado.
+3. **`src/lib/ordens.ts` carrega sete assuntos** em 392 linhas: cores de coluna,
+   escala de dificuldade, tags, numeração de OP, datas de entrega, texto de
+   evento e a busca/filtro/ordenação do quadro. Abaixo do limite de inspeção,
+   mas o leitor segura conceitos demais. A separação óbvia é mover a visão do
+   quadro para `src/lib/quadro.ts`, onde o portão de mesmo nome já aponta.
+4. **A busca do quadro normaliza todo campo a cada tecla.** Com o tamanho de
+   hoje não dá para medir. Otimização sem problema a resolver — fica registrada
+   para não ser "descoberta" de novo.
 
-Respondidas e fechadas: a proporção do croqui (12/12), e as quatro decisões do
-Kanban mais a numeração e o perfil de leitura (13/12).
+As duas decisões que esperavam você (os multiplicadores de preço e a permissão
+por aba) foram respondidas em 13/12 e estão na seção 2.
 
 ### Imediato, quando houver mãos
 
@@ -886,9 +955,6 @@ Kanban mais a numeração e o perfil de leitura (13/12).
 - **O quadro foi visto na tela em 13/12** — inclusive o arrastar. O que continua sem
   olho é o quadro **no celular** e nos perfis **User** e **"por ferramenta"**: tudo o
   que foi conferido saiu da conta Admin, num monitor.
-- **As pílulas de dificuldade no card** (Baixa, Média) ainda usam os tons antigos
-  `concluido` e `atrasado`, que eram cor de etapa e hoje não são mais. Dentro do
-  cartão branco funcionam, mas destoam da paleta nova.
 - **A impressão dos itens 39 a 41 não foi vista.** O resto de 12/12 à noite foi
   conferido no navegador com a conta Admin (kanban, pastas grandes, perfil na topbar,
   croqui de largura inteira, código antes do aviamento com preenchimento automático,
@@ -924,14 +990,13 @@ Kanban mais a numeração e o perfil de leitura (13/12).
 - **Perfil por ferramenta com três ou mais ferramentas**, e o caso de um grupo da
   navegação com dois itens liberados (aí ele vira menu, não link direto): não
   testados. Com um item por grupo, que foi o testado, cada um sai como link direto.
-- **A permissão por aba é apresentação, não proteção — medido em 12/12.** A
-  página manda a ficha inteira para o navegador e a tela esconde as abas que a
-  pessoa não tem (`hidden print:hidden`). Os oito painéis existem no DOM dela:
-  quem abrir o inspetor lê o Pré Custo de uma peça mesmo tendo só a Ficha
-  Operacional liberada. Vale para a tela e para o papel — imprimir só sai com
-  as abas dela —, mas não contra quem procura. Fechar isso é mandar da página
-  só os campos das abas liberadas, e fazer o Salvar costurar a ficha parcial de
-  volta sem apagar o resto: mudança grande, e decisão ainda não tomada.
+- **A permissão por aba esconde, e agora também protege a escrita — 13/12.** A
+  página continua mandando a ficha inteira para o navegador, e os oito painéis
+  existem no DOM: quem abrir o inspetor lê o Pré Custo mesmo tendo só a Ficha
+  Operacional. **Isso foi decidido como aceitável.** O que mudou é que o Salvar
+  de quem não tem a aba não a grava mais: o servidor descarta o que veio dela e
+  mantém o que está gravado. Conferido contra o banco, não na tela — testar com
+  um perfil limitado pediria entrar com a senha dele.
 - **O cache do roteador do Next** pode mostrar por um instante a casca de uma
   ferramenta negada numa navegação dentro da mesma aba. O dado não vem — as páginas
   leem atrás da porta —, mas a casca sim. Carregar a URL do zero sempre redireciona.
@@ -989,17 +1054,17 @@ Kanban mais a numeração e o perfil de leitura (13/12).
 
 ## 5. Onde a sessão de 13/12 parou
 
-Último commit: `9ed6922`, com o `origin` em dia até `24fc427`. O banco local tem
-**um usuário** (`AdminMarcos#BB`, Admin), as pastas de trabalho mais a "Carga de
-teste" com 23 fichas — se ela atrapalhar, `npm run db:carga -- limpar` a remove
-inteira — e o quadro de Ordens com as **16 colunas**, **uma OP** (a 2055, de
-trabalho) e **nenhuma tag**: as de teste foram apagadas e as do portão ele mesmo
-apaga.
+Último commit: o da atualização deste resumo, com o `origin` em dia. O banco
+local tem **dois usuários** (`AdminMarcos#BB` e `MarcosLucas#BB`, os dois Admin),
+as pastas de trabalho mais a "Carga de teste" com 23 fichas — se ela atrapalhar,
+`npm run db:carga -- limpar` a remove inteira —, o quadro de Ordens com as **16
+colunas**, **uma OP** (a 2055) e **uma tag** ("Urgente", aplicada nela).
 
-Uma ressalva honesta sobre essa OP: o histórico dela guarda os eventos dos testes
-desta sessão, inclusive descrições que foram escritas e desfeitas e um
-`Tag aplicada`/`Tag tirada` de etiqueta que não existe mais. O lote em si está como
-estava.
+Duas ressalvas honestas sobre essa OP: o histórico dela guarda os eventos dos
+testes desta sessão, inclusive descrições escritas e desfeitas e um `Tag
+aplicada`/`Tag tirada` de etiqueta que não existe mais; e a ficha `0232027`, da
+Carga de teste, teve a margem de costura mexida e devolvida num teste de
+gravação.
 
 O servidor de desenvolvimento foi deixado no ar, como manda o combinado, mas uma
 sessão nova começa pela receita da seção 0.
