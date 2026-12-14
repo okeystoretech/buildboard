@@ -17,6 +17,19 @@ import { cifrarSenha } from "@/lib/usuarios-db";
 
 const falhas: string[] = [];
 
+/**
+ * Tira comentarios do codigo antes de procurar a guarda nele.
+ *
+ * Sem isto o portao le texto e nao codigo: uma linha comentada com
+ * `await exigirEdicao(` faz passar uma acao que nao guarda nada, e um
+ * comentario qualquer contendo "await " faz falhar uma que guarda. Cadeia
+ * dentro de texto entre aspas nao e tratada de proposito — nenhuma acao tem
+ * `//` dentro de string, e o portao confere isso logo abaixo.
+ */
+function semComentarios(texto: string): string {
+  return texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+}
+
 // Quem este portao criou, para a limpeza apagar exatamente isso.
 const criados: string[] = [];
 const limpar = () => prisma.usuario.deleteMany({ where: { id: { in: criados } } });
@@ -28,17 +41,26 @@ const PORTA = "acoes-sessao.ts";
 const SEM_GUARDA = new Set(["entrar", "sair", "criarPrimeiroAdmin"]);
 for (const arquivo of readdirSync("src/lib").filter((f) => f.startsWith("acoes-") && f.endsWith(".ts"))) {
   const caminho = join("src/lib", arquivo);
-  const fonte = ler(caminho);
-  if (!fonte.startsWith('"use server"')) {
+  const bruto = ler(caminho);
+  if (!bruto.startsWith('"use server"')) {
     falhas.push(`${arquivo} esta entre as acoes e nao e "use server"`);
     continue;
   }
-  // Corta por "export async function" e olha o comeco de cada pedaco: a
-  // guarda e a primeira linha da acao, e casar corpo inteiro com expressao
-  // regular quebra no primeiro corpo mais comprido que o esperado.
-  const pedacos = fonte.split("export async function ").slice(1);
+  // Comentario fora antes de qualquer coisa. Este portao procura a guarda no
+  // texto, e texto nao distingue codigo de comentario: uma linha comentada
+  // escrevendo `await exigirEdicao(` faria uma acao sem guarda nenhuma passar
+  // como guardada.
+  const fonte = semComentarios(bruto);
+  // Corta no inicio de cada acao e olha o comeco de cada pedaco: a guarda e a
+  // primeira linha, e casar corpo inteiro com expressao regular quebra no
+  // primeiro corpo mais comprido que o esperado.
+  //
+  // As duas formas de declarar, e nao so `export async function`: "use
+  // server" exporta tambem `export const x = async () => {}`, e uma acao
+  // escrita assim ficava invisivel para todos os asserts deste arquivo.
+  const pedacos = fonte.split(/export (?:async function |const (?=[A-Za-z_$][\w$]*\s*=\s*async))/).slice(1);
   for (const pedaco of pedacos) {
-    const nome = pedaco.slice(0, pedaco.indexOf("(")).trim();
+    const nome = pedaco.slice(0, pedaco.search(/[(\s=]/)).trim();
     if (arquivo === PORTA && SEM_GUARDA.has(nome)) continue;
     const guarda = pedaco.slice(0, 600);
     if (!/await exigir(Sessao|Ferramenta|Edicao|Exclusao)\(/.test(guarda)) {
