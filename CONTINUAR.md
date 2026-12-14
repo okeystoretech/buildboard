@@ -202,12 +202,22 @@ recomendado):
    Portão `impressao` com quatro regras novas, as quatro vistas falhando.
    **A dívida `shortcut:` caiu de 3 para 2.**
 
-   **Achado no caminho, fora do D1:** 3 passos da Ficha Operacional da ficha
-   2922026 (48, 55 e 63 caracteres) **cortam no papel hoje** — texto de
-   215/249/295px numa célula de 196px. Eles não passam pelo `CampoTexto`,
-   então a correção do D1 não os alcança. **É decisão sua:** o mesmo conserto
-   ali faria esses passos virarem 2 linhas, e a Operacional já ocupa 2
-   páginas.
+   **Os 3 passos da Operacional, achados no caminho:** feitos em 14/12, a
+   seu pedido. Os passos 13, 14 e 17 da ficha 2922026 (48, 55 e 63
+   caracteres) cortavam no papel. O gêmeo virou um componente só,
+   `ValorImpresso` em `folha.tsx`, e os campos Operação e Máquina passaram a
+   usá-lo. **Medido:** na célula de 206px a 7,5pt, cada um dos 3 passa a
+   ocupar 2 linhas — a tabela cresce **10,3 mm**. Se isso empurra a folha
+   para uma 3ª página, só a impressão em papel de verdade (o item B1, ainda
+   aberto) diz; a tentativa de medir em iframe não serviu, porque ali as
+   colunas saem com a largura da tela, não a do papel.
+
+   **A dívida `shortcut:` subiu de 2 para 3:** o portão só cobre `folha.tsx` e
+   `folha-operacional.tsx`. As outras seis folhas ainda têm **16 campos de
+   texto** que cortam no papel — a Técnica tem 9, Medidas 4, Pré Custo 3,
+   Imagens 1 e Medidas do Molde 1. Converter todos é mecânico; o que trava é
+   o mesmo B1, porque cada campo convertido pode virar duas linhas e a
+   Técnica já fecha no limite da folha.
 10. **D2 — a fatia latin-ext das fontes** (`fonts.ts:5`). Hoje um nome em
     polonês ou turco sai com letra errada. Baixar a fatia e declará-la com
     `@font-face` + `unicode-range`, porque `next/font/local` não expõe

@@ -348,21 +348,47 @@ for (const [, valor] of print.matchAll(/font-size: ([^;]+);/g)) {
 // tecido e onde bate primeiro — o catalogo da casa ja tem uma de 35
 // caracteres —, e composicao cortada e defeito de contrato.
 //
-// A regra olha o CampoTexto, que e por onde passa todo campo de texto das
-// folhas: um gemeo so para o papel, com o input escondido nele.
+// O remedio e um so, entao a definicao tambem: ValorImpresso, em folha.tsx.
 const folha = ler("src/components/ficha/folha.tsx");
-const campoTexto = folha.slice(folha.indexOf("export function CampoTexto"), folha.indexOf("export function CampoData"));
-if (campoTexto === "") {
-  falhas.push("nao achei o CampoTexto em folha.tsx: esta regra parou de olhar o que diz olhar");
+const valorImpresso = folha.slice(folha.indexOf("export function ValorImpresso"), folha.indexOf("export function CampoTexto"));
+if (!folha.includes("export function ValorImpresso")) {
+  falhas.push("folha.tsx nao exporta ValorImpresso: cada folha voltaria a escrever o seu gemeo");
 }
-if (!/className=\{cn\(ENTRADA, "print:hidden"\)\}/.test(campoTexto)) {
-  falhas.push("o input do CampoTexto nao se esconde na impressao: o campo volta a cortar o valor que nao cabe");
+if (!/valor-impresso/.test(valorImpresso) || !/print:block/.test(valorImpresso)) {
+  falhas.push("o ValorImpresso nao e o gemeo do papel: no papel o valor volta a sair de dentro de um <input>");
 }
-if (!/valor-impresso/.test(campoTexto) || !/print:block/.test(campoTexto)) {
-  falhas.push("o CampoTexto nao tem o gemeo impresso: no papel o valor volta a sair de dentro de um <input>");
+if (!/whitespace-pre-wrap/.test(valorImpresso)) {
+  falhas.push("o ValorImpresso nao quebra linha: trocar <input> por texto so resolve se o texto puder quebrar");
 }
-if (!/whitespace-pre-wrap/.test(campoTexto)) {
-  falhas.push("o gemeo impresso nao quebra linha: trocar <input> por texto so resolve se o texto puder quebrar");
+
+// E todo campo de texto destas folhas usa ele. A regra le o arquivo em vez de
+// guardar uma lista de campos: campo novo ja nasce coberto.
+//
+// shortcut: so folha.tsx e folha-operacional.tsx estao na lista, e as outras
+// seis folhas ainda tem 16 campos de texto que cortam no papel. Subir quando
+// alguem relatar valor cortado fora destas duas, ou quando a impressao em
+// papel de verdade (B1) mostrar que a pagina aguenta — cada campo convertido
+// pode virar duas linhas, e a Tecnica ja fecha no limite da folha.
+for (const arquivo of ["src/components/ficha/folha.tsx", "src/components/ficha/folha-operacional.tsx"]) {
+  const fonte = ler(arquivo);
+  let achou = 0;
+  for (const m of fonte.matchAll(/<input\b[\s\S]*?\/>/g)) {
+    const campo = m[0];
+    if (!/type="text"/.test(campo) || !/\bENTRADA\b/.test(campo)) continue;
+    achou++;
+    // O rotulo e so para a mensagem: o que o campo mostra e o que o humano
+    // reconhece mais rapido do que a linha onde ele esta.
+    const nome = /value=\{([^}]+)\}/.exec(campo)?.[1] ?? `campo ${achou}`;
+    if (!/print:hidden/.test(campo)) {
+      falhas.push(`${arquivo}: o input de ${nome} nao se esconde na impressao: o campo volta a cortar o valor que nao cabe`);
+    }
+    // O gemeo vem logo depois do input, antes do proximo elemento irmao.
+    const depois = fonte.slice(m.index + campo.length, m.index + campo.length + 400);
+    if (!depois.includes("<ValorImpresso")) {
+      falhas.push(`${arquivo}: o input de ${nome} nao tem ValorImpresso em seguida: no papel esse valor sai de dentro de um <input>`);
+    }
+  }
+  if (achou === 0) falhas.push(`${arquivo}: nao achei campo de texto nenhum, esta regra parou de olhar o que diz olhar`);
 }
 // E o gemeo entra na mesma compactacao do input, senao cada celula de texto
 // ganha o respiro de tela de volta e a folha cresce meio centimetro por linha.

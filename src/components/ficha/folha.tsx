@@ -85,6 +85,38 @@ function Celula({
   );
 }
 
+/**
+ * O valor como texto, so para o papel.
+ *
+ * <input> nunca quebra linha: o que nao cabe na largura da celula desaparece
+ * para fora da borda, sem reticencia e sem aviso. Na tela isso e so rolagem
+ * dentro do campo; no papel e dado que a faccao nao recebe — composicao de
+ * tecido ou instrucao de costura cortada e defeito de contrato.
+ *
+ * Gemeo escondido e nao render condicional porque a midia e do CSS e nao do
+ * React: a mesma pagina e tela e papel ao mesmo tempo, e a escolha so
+ * acontece na hora de imprimir. `aria-hidden` para o leitor de tela nao
+ * anunciar o valor duas vezes — o campo de verdade continua sendo o input.
+ *
+ * `display:none` o tira do fluxo na tela, entao ele nao ocupa celula de
+ * grade nem linha de tabela enquanto ninguem imprime.
+ *
+ * A classe `valor-impresso` nao e do Tailwind: e o gancho que o @media print
+ * usa para compactar este texto junto com label, input e textarea. Fora
+ * dessa regra, cada celula ganharia o respiro de tela e o alvo de toque de
+ * 44px de volta.
+ */
+export function ValorImpresso({ valor, className }: { valor: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(ENTRADA, "valor-impresso hidden print:block whitespace-pre-wrap break-words", className)}
+    >
+      {valor}
+    </span>
+  );
+}
+
 export function CampoTexto({
   rotulo,
   valor,
@@ -115,25 +147,7 @@ export function CampoTexto({
         onChange={(e) => aoMudar(e.target.value)}
         className={cn(ENTRADA, "print:hidden")}
       />
-      {/* No papel o valor sai como texto, nao como campo. <input> nunca quebra
-          linha: a composicao do tecido passando de ~34 caracteres sumia para
-          fora da borda, e composicao cortada e defeito de contrato com a
-          faccao — o catalogo da casa ja tem uma de 35.
-
-          Gemeo escondido e nao um render condicional porque a midia e do CSS,
-          nao do React: a mesma pagina e tela e papel ao mesmo tempo, e a
-          escolha so acontece na hora de imprimir. Fica `aria-hidden` para o
-          leitor de tela nao anunciar o valor duas vezes, e o input segue
-          sendo o campo de verdade.
-
-          `display:none` tira o gemeo da grade da celula, entao as duas
-          colunas continuam duas em cada midia. */}
-      <span
-        aria-hidden
-        className={cn(ENTRADA, "valor-impresso hidden print:block whitespace-pre-wrap break-words")}
-      >
-        {valor}
-      </span>
+      <ValorImpresso valor={valor} />
       {unidade ? (
         <span id={`${id}-un`} className="sr-only">
           {unidade}

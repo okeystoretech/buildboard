@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { CabecalhoFolha, CampoArea, ENTRADA, Faixa, VALOR } from "@/components/ficha/folha";
+import { CabecalhoFolha, CampoArea, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
 import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
@@ -158,8 +158,9 @@ export function FolhaOperacional({
                         list={`operacoes-${i}`}
                         onFocus={pedirOperacoes}
                         onChange={(e) => escolherOperacao(i, e.target.value)}
-                        className={cn(ENTRADA, VALOR)}
+                        className={cn(ENTRADA, VALOR, "print:hidden")}
                       />
+                      <ValorImpresso valor={passo.operacao} className={VALOR} />
                       {/* <datalist> e do navegador: traz teclado, leitor de
                           tela e o teclado do celular sem CSS nenhum. O limite
                           de tres vem da lista que mandamos, nao do navegador. */}
@@ -176,8 +177,9 @@ export function FolhaOperacional({
                         placeholder="Ex.: reta"
                         aria-label={`Máquina do passo ${i + 1}`}
                         onChange={(e) => mudarPasso(i, (p) => ({ ...p, maquina: e.target.value }))}
-                        className={cn(ENTRADA, VALOR)}
+                        className={cn(ENTRADA, VALOR, "print:hidden")}
                       />
+                      <ValorImpresso valor={passo.maquina} className={VALOR} />
                     </td>
                     <td className={CELULA}>
                       {/* A instrucao e longa e tem de sair inteira no papel: um
