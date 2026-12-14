@@ -166,7 +166,23 @@ Na ordem combinada.
    de comportamento ve isso). **Visto na tela** com a OP-2055: "laco" acha
    "Laço", "OKEY" acha pela marca, "mesa 01" pela oficina, "010012027" nao
    acha nada, e limpar volta a "1 ordem".
-8. **C6 — o `README.md` não diz que um clone não sobe sem `.env`.**
+8. ~~**C6 — o `README.md` não diz que um clone não sobe sem `.env`.**~~ **Feito
+   e provado num clone em 14/12.** O README era o de fábrica do
+   `create-next-app` — não falava do projeto em lugar nenhum. Reescrito: o que
+   o projeto é, os três passos que faltam num clone (`.env`, `docker compose`,
+   `prisma generate`), a tabela das 4 variáveis com quem lê cada uma, os
+   comandos do dia a dia e o que são os portões. **Eram três buracos, não um:**
+   além do `.env`, um clone não tem `src/generated/` (o cliente do Prisma está
+   no `.gitignore`, e só o `build` o gera — o `dev` não), e o `docker compose`
+   recusa subir sem `POSTGRES_PASSWORD`. **Provado clonando o repo:** o clone
+   não tem `.env` nem `src/generated/`, enquanto `src/lib/db.ts` importa de
+   `@/generated`, e o `docker compose config` recusou com *"required variable
+   POSTGRES_PASSWORD is missing a value"*. Portão novo `readme` (o 25º), com
+   quatro regras vistas falhando: toda variável que o código lê tem de estar
+   escrita, a que o compose exige também, o passo do `prisma generate` fica
+   enquanto `src/generated` estiver no `.gitignore`, e o README de fábrica não
+   volta. A regra sai do próprio código, não de uma lista à mão: documentação
+   envelhece calada, porque variável nova não quebra teste nenhum.
 
 **Entrou em 14/12, vindo da dívida `shortcut:`** (você mandou fazer o
 recomendado):
@@ -247,7 +263,7 @@ quadro; sem a imagem, o risco de retrabalho vale para eles também.
 - O `next dev` registra argumentos de Server Action em claro — não cole esse
   terminal em lugar nenhum.
 - O banco é um Postgres em Docker (`docker compose up -d`, porta 5433). Com o
-  Docker Desktop parado, 18 dos 24 portões não rodam.
+  Docker Desktop parado, 18 dos 25 portões não rodam.
 - O banco tem **3 usuários** (`AdminMarcos#BB` admin, `Wedilene#BB` com 5 abas,
   `TesteUser#BB` perfil user), **24 fichas** de carga, 16 colunas, uma OP (a
   2055) e **6 tags** (1º Piloto, 2º Piloto, Lov Club, Okey, Produção, Urgente).

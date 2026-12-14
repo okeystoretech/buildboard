@@ -6,7 +6,7 @@ acompanhado as conversas — e para retomar o trabalho depois de um intervalo.
 **Estado numa linha:** sistema de gestão de produção para confecção, com a ficha
 técnica completa (8 abas), fichas organizadas em pastas, o catálogo da casa dentro
 da ficha, banco Postgres, impressão em A4, **login com permissão por ferramenta e
-por aba**, o **quadro Kanban de ordens de produção** e 24 portões de verificação.
+por aba**, o **quadro Kanban de ordens de produção** e 25 portões de verificação.
 Tudo publicado em
 `okeystoretech/buildboard` (privado).
 
@@ -27,7 +27,7 @@ suas — estão na seção 3, em primeiro lugar.
 | Remoto             | `https://github.com/okeystoretech/buildboard.git`, privado                        |
 | Banco              | Postgres 18 em Docker, porta 5433 (`docker compose up -d`)                        |
 | Rodar              | `npm run dev` → http://localhost:3000                                             |
-| Verificar          | `npm run check` (24 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+| Verificar          | `npm run check` (25 portões), `npx tsc --noEmit`, `npm run lint`, `npm run build` |
 | Entrar             | `/login`. **Com a tabela de usuários vazia, a própria porta cria o primeiro Admin** |
 | Ficha de exemplo   | `/ficha-tecnica/2922026` — Vestido Flacon, dado real da planilha                  |
 | Pastas             | a página inicial lista pastas por marca; ficha só nasce dentro de uma             |
@@ -515,7 +515,7 @@ próprio Next manda fazer com `cacheComponents` — sem isso o build para.
 
 ### Como o projeto se verifica
 
-**24 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
+**25 portões** (`npm run check`), cada um em processo próprio, cobrindo: paridade de
 tokens nos dois temas, contraste WCAG, formatação pt-BR, navegação, impressão em A4,
 travessia de caminho no upload do croqui, ida e volta da ficha pelo banco (grava pelo
 próprio mapeador e lê de volta — campo novo sem conferência **derruba o portão**),
