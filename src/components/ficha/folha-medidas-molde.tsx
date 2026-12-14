@@ -1,6 +1,6 @@
 "use client";
 
-import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR } from "@/components/ficha/folha";
+import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { diferencaDoMolde, interpretarDecimal, medidaDoPiloto, sinalDaDiferenca } from "@/lib/ficha";
 import { formatarCm, formatarDiferencaCm, semUnidade } from "@/lib/format";
 import type { Rascunho } from "@/lib/rascunho";
@@ -136,8 +136,9 @@ export function FolhaMedidasMolde({
                             mudarMolde(i, formatarCm(medida.moldeCm));
                           }
                         }}
-                        className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
+                        className={cn(ENTRADA, VALOR, "text-right tabular-nums", "print:hidden")}
                       />
+                      <ValorImpresso valor={texto(`medida${i}.molde`)} className={cn(VALOR, "text-right tabular-nums")} />
                     </td>
                     {/* Saida, nao entrada: este numero e a medida da peca
                         pronta no tamanho piloto, digitada na aba Medidas. Um

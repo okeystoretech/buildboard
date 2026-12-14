@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR } from "@/components/ficha/folha";
+import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { interpretarDecimal, preCustoTotal, totalDaLinha } from "@/lib/ficha";
 import { formatarReais, semUnidade } from "@/lib/format";
@@ -153,8 +153,9 @@ export function FolhaPreCusto({
                         placeholder="Ex.: entretela"
                         aria-label={`Matéria-prima da linha ${i + 1}`}
                         onChange={(e) => mudarNome(i, e.target.value)}
-                        className={cn(ENTRADA, VALOR)}
+                        className={cn(ENTRADA, VALOR, "print:hidden")}
                       />
+                      <ValorImpresso valor={materia.nome} className={VALOR} />
                     </td>
                     <td className={CELULA}>
                       <input
@@ -164,8 +165,9 @@ export function FolhaPreCusto({
                         placeholder="Ex.: 1,74"
                         aria-label={`Quantidade da linha ${i + 1}`}
                         onChange={(e) => mudarNumero(i, "quantidade", e.target.value)}
-                        className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
+                        className={cn(ENTRADA, VALOR, "text-right tabular-nums", "print:hidden")}
                       />
+                      <ValorImpresso valor={texto(`materia${i}.quantidade`)} className={cn(VALOR, "text-right tabular-nums")} />
                     </td>
                     <td className={CELULA}>
                       <input
@@ -177,8 +179,9 @@ export function FolhaPreCusto({
                         onChange={(e) => mudarNumero(i, "valor", e.target.value)}
                         onFocus={limparUnidade(i)}
                         onBlur={escreverEmReais(i, materia.valor)}
-                        className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
+                        className={cn(ENTRADA, VALOR, "text-right tabular-nums", "print:hidden")}
                       />
+                      <ValorImpresso valor={texto(`materia${i}.valor`)} className={cn(VALOR, "text-right tabular-nums")} />
                     </td>
                     {/* Saida, nao entrada: o total e quantidade vezes valor, e
                         um input aqui convidaria a digitar por cima da conta. */}

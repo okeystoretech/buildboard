@@ -2,6 +2,8 @@
 // ela quebrou ate alguem imprimir. Estas asserts guardam o que a folha precisa
 // ter: o desenho do sistema, cor de verdade no papel e uma pagina so.
 import { readdirSync } from "node:fs";
+
+const FOLHAS = "src/components/ficha";
 import { ler } from "../ler";
 import { AVIAMENTOS_POR_FOLHA, molduraDoDesenho, PROPORCAO_CAIXA, TECIDOS_POR_FOLHA } from "@/lib/ficha";
 
@@ -361,34 +363,34 @@ if (!/whitespace-pre-wrap/.test(valorImpresso)) {
   falhas.push("o ValorImpresso nao quebra linha: trocar <input> por texto so resolve se o texto puder quebrar");
 }
 
-// E todo campo de texto destas folhas usa ele. A regra le o arquivo em vez de
-// guardar uma lista de campos: campo novo ja nasce coberto.
-//
-// shortcut: so folha.tsx e folha-operacional.tsx estao na lista, e as outras
-// seis folhas ainda tem 16 campos de texto que cortam no papel. Subir quando
-// alguem relatar valor cortado fora destas duas, ou quando a impressao em
-// papel de verdade (B1) mostrar que a pagina aguenta — cada campo convertido
-// pode virar duas linhas, e a Tecnica ja fecha no limite da folha.
-for (const arquivo of ["src/components/ficha/folha.tsx", "src/components/ficha/folha-operacional.tsx"]) {
+// E todo campo de texto de TODA folha usa ele. A regra varre o diretorio e le
+// os arquivos, em vez de guardar uma lista: folha nova e campo novo ja nascem
+// cobertos, sem ninguem lembrar de vir aqui.
+let campos = 0;
+for (const nome of readdirSync(FOLHAS).filter((f) => /^folha.*\.tsx$/.test(f))) {
+  const arquivo = `${FOLHAS}/${nome}`;
   const fonte = ler(arquivo);
-  let achou = 0;
   for (const m of fonte.matchAll(/<input\b[\s\S]*?\/>/g)) {
     const campo = m[0];
     if (!/type="text"/.test(campo) || !/\bENTRADA\b/.test(campo)) continue;
-    achou++;
+    campos++;
     // O rotulo e so para a mensagem: o que o campo mostra e o que o humano
     // reconhece mais rapido do que a linha onde ele esta.
-    const nome = /value=\{([^}]+)\}/.exec(campo)?.[1] ?? `campo ${achou}`;
+    const rotulo = /value=\{([^}]+)\}/.exec(campo)?.[1] ?? `campo ${campos}`;
     if (!/print:hidden/.test(campo)) {
-      falhas.push(`${arquivo}: o input de ${nome} nao se esconde na impressao: o campo volta a cortar o valor que nao cabe`);
+      falhas.push(`${arquivo}: o input de ${rotulo} nao se esconde na impressao: o campo volta a cortar o valor que nao cabe`);
     }
     // O gemeo vem logo depois do input, antes do proximo elemento irmao.
     const depois = fonte.slice(m.index + campo.length, m.index + campo.length + 400);
     if (!depois.includes("<ValorImpresso")) {
-      falhas.push(`${arquivo}: o input de ${nome} nao tem ValorImpresso em seguida: no papel esse valor sai de dentro de um <input>`);
+      falhas.push(`${arquivo}: o input de ${rotulo} nao tem ValorImpresso em seguida: no papel esse valor sai de dentro de um <input>`);
     }
   }
-  if (achou === 0) falhas.push(`${arquivo}: nao achei campo de texto nenhum, esta regra parou de olhar o que diz olhar`);
+}
+// Folha sem campo de texto e normal (o Descritivo e o Prototipo nao tem). O
+// que nao e normal e nenhuma folha ter: ai a expressao parou de casar.
+if (campos === 0) {
+  falhas.push("nao achei campo de texto em folha nenhuma: esta regra parou de olhar o que diz olhar");
 }
 // E o gemeo entra na mesma compactacao do input, senao cada celula de texto
 // ganha o respiro de tela de volta e a folha cresce meio centimetro por linha.

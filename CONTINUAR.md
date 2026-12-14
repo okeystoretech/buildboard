@@ -212,12 +212,8 @@ recomendado):
    aberto) diz; a tentativa de medir em iframe não serviu, porque ali as
    colunas saem com a largura da tela, não a do papel.
 
-   **A dívida `shortcut:` subiu de 2 para 3:** o portão só cobre `folha.tsx` e
-   `folha-operacional.tsx`. As outras seis folhas ainda têm **16 campos de
-   texto** que cortam no papel — a Técnica tem 9, Medidas 4, Pré Custo 3,
-   Imagens 1 e Medidas do Molde 1. Converter todos é mecânico; o que trava é
-   o mesmo B1, porque cada campo convertido pode virar duas linhas e a
-   Técnica já fecha no limite da folha.
+   **A dívida `shortcut:` subiu de 2 para 3** e foi paga no mesmo dia pelo D5,
+   abaixo.
 10. ~~**D2 — a fatia latin-ext das fontes.**~~ **Feito e medido em 14/12.**
     As três fatias `latin-ext` entraram em `public/fonts/` (26,8 KB + 11,1 KB
     + 17,3 KB), declaradas no `globals.css` com o **mesmo nome de família**

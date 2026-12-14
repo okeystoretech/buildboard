@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { CabecalhoFolha, ENTRADA, Faixa, VALOR } from "@/components/ficha/folha";
+import { CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import {
   GRUPOS_MEDIDA,
@@ -181,8 +181,9 @@ export function FolhaMedidas({
                               placeholder="Ex.: 01"
                               aria-label={`Código da linha ${i + 1}`}
                               onChange={(e) => mudarMedida(i, (m) => ({ ...m, codigo: e.target.value }))}
-                              className={cn(ENTRADA, VALOR, "tabular-nums")}
+                              className={cn(ENTRADA, VALOR, "tabular-nums", "print:hidden")}
                             />
+                            <ValorImpresso valor={medida.codigo} className={cn(VALOR, "tabular-nums")} />
                           </td>
                         )}
                         <td className={CELULA}>
@@ -192,8 +193,9 @@ export function FolhaMedidas({
                             placeholder="Ex.: largura do ombro"
                             aria-label={`Parte medida da linha ${i + 1}`}
                             onChange={(e) => mudarMedida(i, (m) => ({ ...m, nome: e.target.value }))}
-                            className={cn(ENTRADA, VALOR)}
+                            className={cn(ENTRADA, VALOR, "print:hidden")}
                           />
+                          <ValorImpresso valor={medida.nome} className={VALOR} />
                         </td>
                         {!tabela.tolerancia ? null : (
                           <td className={CELULA}>
@@ -220,8 +222,9 @@ export function FolhaMedidas({
                                 ...m,
                                 toleranciaCm: cm === 0 ? null : cm,
                               }))}
-                              className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
+                              className={cn(ENTRADA, VALOR, "text-right tabular-nums", "print:hidden")}
                             />
+                            <ValorImpresso valor={texto(`medida${i}.tolerancia`)} className={cn(VALOR, "text-right tabular-nums")} />
                           </td>
                         )}
                         {f.grade.map((tamanho) => (
@@ -246,8 +249,9 @@ export function FolhaMedidas({
                                 ...m,
                                 valores: { ...m.valores, [tamanho]: cm },
                               }))}
-                              className={cn(ENTRADA, VALOR, "text-right tabular-nums")}
+                              className={cn(ENTRADA, VALOR, "text-right tabular-nums", "print:hidden")}
                             />
+                            <ValorImpresso valor={texto(`medida${i}.tam.${tamanho}`)} className={cn(VALOR, "text-right tabular-nums")} />
                           </td>
                         ))}
                         <td className="nao-imprime border border-outline-variant text-center">

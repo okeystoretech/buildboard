@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import { CabecalhoFolha, ENTRADA, Faixa, VALOR } from "@/components/ficha/folha";
+import { CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
 import { type Rascunho } from "@/lib/rascunho";
@@ -83,8 +83,9 @@ export function FolhaImagens({
                 value={img.titulo}
                 placeholder="Ex.: detalhe do aviamento"
                 onChange={(e) => mudarImagem(i, (atual) => ({ ...atual, titulo: e.target.value }))}
-                className={cn(ENTRADA, VALOR, "border-y border-outline-variant")}
+                className={cn(ENTRADA, VALOR, "border-y border-outline-variant", "print:hidden")}
               />
+              <ValorImpresso valor={img.titulo} className={cn(VALOR, "border-y border-outline-variant")} />
 
               <Croqui
                 croqui={img.imagem}

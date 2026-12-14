@@ -3,15 +3,7 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import {
-  CabecalhoFolha,
-  CampoArea,
-  CampoTexto,
-  ENTRADA,
-  Faixa,
-  GRADE_FIO,
-  VALOR,
-} from "@/components/ficha/folha";
+import { CabecalhoFolha, CampoArea, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
 import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
@@ -204,8 +196,9 @@ function SecaoAviamentos({
                       list={`codigos-aviamento-${i}`}
                       onFocus={pedirCatalogo}
                       onChange={(e) => escolherAviamento(i, "codigo", e.target.value)}
-                      className={cn(ENTRADA, VALOR, "tabular-nums")}
+                      className={cn(ENTRADA, VALOR, "tabular-nums", "print:hidden")}
                     />
+                    <ValorImpresso valor={av.codigo} className={cn(VALOR, "tabular-nums")} />
                     {/* Mesma sugestao da Ficha Operacional, pelos dois lados:
                         quem tem a etiqueta na mao digita o numero, quem tem a
                         peca digita o nome. <datalist> e do navegador — nao sai
@@ -227,8 +220,9 @@ function SecaoAviamentos({
                       list={`aviamentos-${i}`}
                       onFocus={pedirCatalogo}
                       onChange={(e) => escolherAviamento(i, "nome", e.target.value)}
-                      className={cn(ENTRADA, VALOR)}
+                      className={cn(ENTRADA, VALOR, "print:hidden")}
                     />
+                    <ValorImpresso valor={av.nome} className={VALOR} />
                     <datalist id={`aviamentos-${i}`}>
                       {sugerir(catalogo, av.nome, "nome").map((l) => (
                         <option key={l.id} value={l.valores.nome} />
@@ -244,8 +238,9 @@ function SecaoAviamentos({
                       placeholder="Ex.: 25 cm"
                       aria-label={`Tamanho do aviamento ${i + 1}`}
                       onChange={(e) => mudarAviamento(i, (a) => ({ ...a, tamanho: e.target.value }))}
-                      className={cn(ENTRADA, VALOR)}
+                      className={cn(ENTRADA, VALOR, "print:hidden")}
                     />
+                    <ValorImpresso valor={av.tamanho} className={VALOR} />
                   </td>
                   <td className={CELULA}>
                     <input
@@ -254,8 +249,9 @@ function SecaoAviamentos({
                       placeholder="Ex.: 2 und"
                       aria-label={`Quantidade do aviamento ${i + 1}`}
                       onChange={(e) => mudarAviamento(i, (a) => ({ ...a, quantidade: e.target.value }))}
-                      className={cn(ENTRADA, VALOR)}
+                      className={cn(ENTRADA, VALOR, "print:hidden")}
                     />
+                    <ValorImpresso valor={av.quantidade} className={VALOR} />
                   </td>
                   <td className="nao-imprime border border-outline-variant">
                     <Button
@@ -535,8 +531,9 @@ export function FolhaTecnica({
                           placeholder="Ex.: reta"
                           aria-label={`Máquina ${i + 1}`}
                           onChange={(e) => mudarAgulha(i, (a) => ({ ...a, maquina: e.target.value }))}
-                          className={cn(ENTRADA, VALOR)}
+                          className={cn(ENTRADA, VALOR, "print:hidden")}
                         />
+                        <ValorImpresso valor={ag.maquina} className={VALOR} />
                       </td>
                       <td className={CELULA}>
                         <input
@@ -545,8 +542,9 @@ export function FolhaTecnica({
                           placeholder="Ex.: 11 ponta bola"
                           aria-label={`Agulha da máquina ${i + 1}`}
                           onChange={(e) => mudarAgulha(i, (a) => ({ ...a, agulha: e.target.value }))}
-                          className={cn(ENTRADA, VALOR)}
+                          className={cn(ENTRADA, VALOR, "print:hidden")}
                         />
+                        <ValorImpresso valor={ag.agulha} className={VALOR} />
                       </td>
                       <td className="nao-imprime border border-outline-variant">
                         <Button
@@ -629,8 +627,9 @@ export function FolhaTecnica({
                               placeholder="Ex.: branco"
                               aria-label={`Cor de ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}`}
                               onChange={(e) => mudarAcabamento(i, (x) => ({ ...x, cor: e.target.value }))}
-                              className={cn(ENTRADA, VALOR)}
+                              className={cn(ENTRADA, VALOR, "print:hidden")}
                             />
+                            <ValorImpresso valor={a.cor} className={VALOR} />
                           </td>
                           <td className={CELULA}>
                             <input
@@ -639,8 +638,9 @@ export function FolhaTecnica({
                               placeholder="Ex.: 10"
                               aria-label={`Fornecedor da ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}`}
                               onChange={(e) => mudarAcabamento(i, (x) => ({ ...x, fornecedor: e.target.value }))}
-                              className={cn(ENTRADA, VALOR, "tabular-nums")}
+                              className={cn(ENTRADA, VALOR, "tabular-nums", "print:hidden")}
                             />
+                            <ValorImpresso valor={a.fornecedor} className={cn(VALOR, "tabular-nums")} />
                           </td>
                           <td className={CELULA}>
                             <input
@@ -649,8 +649,9 @@ export function FolhaTecnica({
                               placeholder="Ex.: 996"
                               aria-label={`Código da cor de ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}`}
                               onChange={(e) => mudarAcabamento(i, (x) => ({ ...x, codigoCor: e.target.value }))}
-                              className={cn(ENTRADA, VALOR, "tabular-nums")}
+                              className={cn(ENTRADA, VALOR, "tabular-nums", "print:hidden")}
                             />
+                            <ValorImpresso valor={a.codigoCor} className={cn(VALOR, "tabular-nums")} />
                           </td>
                           <td className="nao-imprime border border-outline-variant">
                             <Button
