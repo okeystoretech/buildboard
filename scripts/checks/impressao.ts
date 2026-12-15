@@ -387,6 +387,29 @@ for (const nome of readdirSync(FOLHAS).filter((f) => /^folha.*\.tsx$/.test(f))) 
     }
   }
 }
+// A dispensa de break-inside, e o preco dela.
+//
+// Secao mais alta que a folha nao pode pedir break-inside: avoid — o
+// navegador empurra a secao inteira para a pagina seguinte e quebra assim
+// mesmo, gastando uma folha quase em branco. Quem abre mao protege as
+// proprias linhas: senao um passo nasce numa pagina e termina na outra, que
+// e pior do que a folha perdida.
+if (!/\.ficha section:not\(\.flui-no-papel\),/.test(print)) {
+  falhas.push(
+    "a regra de break-inside nao dispensa .flui-no-papel: a secao que precisa atravessar a quebra volta a ser empurrada inteira, e a folha some quase em branco",
+  );
+}
+for (const nome of readdirSync(FOLHAS).filter((f) => /^folha.*\.tsx$/.test(f))) {
+  const fonte = ler(`${FOLHAS}/${nome}`);
+  for (const m of fonte.matchAll(/<section[^>]*flui-no-papel[\s\S]*?<\/section>/g)) {
+    if (!/<tr[^>]*print:break-inside-avoid/.test(m[0])) {
+      falhas.push(
+        `${nome}: a secao flui-no-papel nao protege as linhas com print:break-inside-avoid — um passo pode nascer numa pagina e terminar na outra`,
+      );
+    }
+  }
+}
+
 // Folha sem campo de texto e normal (o Descritivo e o Prototipo nao tem). O
 // que nao e normal e nenhuma folha ter: ai a expressao parou de casar.
 if (campos === 0) {

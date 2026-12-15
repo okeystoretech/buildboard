@@ -214,6 +214,36 @@ recomendado):
 
    **A dívida `shortcut:` subiu de 2 para 3** e foi paga no mesmo dia pelo D5,
    abaixo.
+9-bis. **B1 — a ficha impressa, conferida em PDF (14/12).** Você salvou as 8
+   abas em A4 paisagem com margens padrão, e o PDF respondeu o que faltava.
+
+   **Nada sai cortado.** Os passos 13, 14 e 17 da Operacional (48, 55 e 63
+   caracteres) saem inteiros, **numa linha só** — o conserto do D1/D5 vale, e
+   a minha previsão de crescimento não aconteceu.
+
+   **Minha medição estava errada por ~1,7×.** Calculei a célula da Operação
+   em 206px; no papel ela tem ~353px. Derivei a escala da largura do `.ficha`
+   na tela, que inclui o respiro que a impressão remove (`main { padding: 0 }`).
+   **Todos os limites de caractere que anotei no D5 são pessimistas na mesma
+   proporção** — a coluna Operação aguenta ao menos 63 caracteres numa linha.
+
+   **O defeito que o papel revelou, e já corrigido:** a Operacional gastava
+   uma página inteira. A página 4 saía com 87% em branco e a sequência só
+   começava na 5. Causa: `.ficha section { break-inside: avoid }` aplicado a
+   uma seção mais alta que a folha — o navegador não consegue obedecer, então
+   empurra a seção inteira e quebra assim mesmo. A seção da sequência passou a
+   ter `.flui-no-papel`, dispensada dessa regra, e quem guarda a leitura é o
+   `print:break-inside-avoid` de cada `<tr>`. **Falta confirmar com um PDF
+   novo.**
+
+   **Ainda em aberto, achado no PDF:**
+   - O rascunho do navegador (`localStorage`, `rascunho.ts`) da ficha 2922026
+     tem **29 passos contra 27 no banco** e quatro valores de uma letra
+     (`alteracoes[0..2].texto = "d"` e `passos[0].operacao = "g"`). O PDF
+     imprimiu o rascunho, não o banco. **Não limpe o rascunho:** junto com o
+     lixo há trabalho não salvo.
+   - Pré Custo imprime dinheiro com 3 casas (`R$ 0,009`, `R$ 93,273`).
+   - Descritivo do Molde: 6 partes numeradas no desenho, tabela vazia.
 10. ~~**D2 — a fatia latin-ext das fontes.**~~ **Feito e medido em 14/12.**
     As três fatias `latin-ext` entraram em `public/fonts/` (26,8 KB + 11,1 KB
     + 17,3 KB), declaradas no `globals.css` com o **mesmo nome de família**

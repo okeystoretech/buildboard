@@ -102,7 +102,12 @@ export function FolhaOperacional({
         </section>
       </div>
 
-      <section className="flex flex-col border border-outline-variant">
+      {/* flui-no-papel: 29 passos nao cabem numa folha, entao esta secao
+          atravessa a quebra de pagina em vez de ser empurrada inteira para a
+          proxima. Quem guarda a leitura e o print:break-inside-avoid de cada
+          <tr>, que impede um passo de nascer numa pagina e terminar na
+          outra. */}
+      <section className="flui-no-papel flex flex-col border border-outline-variant">
         <Faixa>Sequência operacional</Faixa>
         {f.passos.length === 0 ? (
           <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">

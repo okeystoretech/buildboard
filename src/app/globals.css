@@ -417,7 +417,14 @@
     padding-bottom: 1px !important;
   }
 
-  .ficha section,
+  /* Bloco pequeno nao se parte ao meio entre duas paginas.
+     Menos os marcados com .flui-no-papel: numa secao mais alta que a folha
+     o navegador nao consegue obedecer, entao ele empurra a secao inteira
+     para a pagina seguinte e quebra assim mesmo — a sequencia operacional
+     deixava 87% de uma pagina em branco e virava a terceira folha. Quem
+     abre mao disto protege as proprias linhas, com print:break-inside-avoid
+     em cada <tr>; scripts/checks/impressao.ts cobra as duas pontas. */
+  .ficha section:not(.flui-no-papel),
   .ficha dl {
     break-inside: avoid;
   }
