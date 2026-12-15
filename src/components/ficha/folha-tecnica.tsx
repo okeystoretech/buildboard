@@ -18,6 +18,7 @@ import {
   combinacaoEscrita,
   emFolhas,
   GABARITOS,
+  MAXIMO_COMBINACAO,
   NOME_ACABAMENTO,
   TIPOS_ACABAMENTO,
   type Acabamento,
@@ -471,15 +472,19 @@ export function FolhaTecnica({
               )}
             >
               <Faixa nivel="h3">Combinação</Faixa>
-              {/* O mesmo editor da descricao do lote. A altura acompanha a do
-                  croqui ao lado: esta linha do grid tem de caber na folha, e
-                  as 24rem do dialogo do lote a estourariam. */}
+              {/* O mesmo editor da descricao do lote, na mesma proporcao do
+                  quadro do croqui ao lado (209/135): caixa de tamanho fixo, a
+                  mesma na tela e no papel, para a linha do grid nao crescer
+                  com o que se escreve e empurrar a ficha para a folha 2. E por
+                  ser fixa que existe MAXIMO_COMBINACAO — o que nao coubesse
+                  nela sairia da folha sem avisar. */}
               <div className="p-gutter-sm print:p-0">
                 <EditorConteudo
                   inicial={f.combinacao}
                   aoMudar={(c) => mudarFicha((ficha) => ({ ...ficha, combinacao: c }))}
                   dica="Ex.: Preto com viés off white; Marsala com viés preto"
-                  altura="min-h-[12rem] [&_.ProseMirror]:min-h-[10rem]"
+                  altura="aspect-[209/135] overflow-y-auto [&_.ProseMirror]:min-h-full"
+                  limite={MAXIMO_COMBINACAO}
                   enviarImagem={async (f) => {
                     const dados = new FormData();
                     dados.append("croqui", f);

@@ -12,6 +12,7 @@ import {
   ABAS_FICHA,
   CORES_MARCACAO,
   ESCALA_MARCACAO,
+  MAXIMO_COMBINACAO,
   HEX_MARCACAO,
   MARCACAO_PADRAO,
   TAMANHOS_MARCACAO,
@@ -389,6 +390,21 @@ FICHA_EXEMPLO.materiasPrimas.forEach((m, i) => {
   voltaIgual(`materia${i}.quantidade`, m.quantidade);
   voltaIgual(`materia${i}.valor`, m.valor);
 });
+
+// A caixa da Combinacao tem tamanho fixo ao lado do croqui, e o que nao couber
+// nela nao sai no papel. O editor para de aceitar tecla no teto, mas Server
+// Action e porta publica: o schema tem de recusar, e recusar — cortar calado
+// entregaria a faccao uma ficha sem metade da combinacao.
+const combinacaoDe = (n: number) => ({
+  ...FICHA_EXEMPLO,
+  combinacao: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "a".repeat(n) }] }] },
+});
+if (!FichaTecnicaSchema.safeParse(combinacaoDe(MAXIMO_COMBINACAO)).success) {
+  falhas.push(`a Combinacao com ${MAXIMO_COMBINACAO} caracteres foi recusada — o teto e esse, inclusive`);
+}
+if (FichaTecnicaSchema.safeParse(combinacaoDe(MAXIMO_COMBINACAO + 1)).success) {
+  falhas.push(`a Combinacao com ${MAXIMO_COMBINACAO + 1} caracteres passou: o que excede a caixa some do papel sem avisar`);
+}
 
 // A Combinacao e documento rico e viaja pelo localStorage, que qualquer
 // script da pagina escreve. Ela nao tem conserto por caminho de arquivo como o

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Placeholder } from "@tiptap/extensions";
+import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import Highlight from "@tiptap/extension-highlight";
@@ -71,6 +71,7 @@ export function EditorConteudo({
   aoMudar,
   dica,
   altura = "min-h-[24rem] [&_.ProseMirror]:min-h-[22rem]",
+  limite,
   enviarImagem,
 }: {
   inicial: Conteudo;
@@ -79,6 +80,10 @@ export function EditorConteudo({
   // de remessa, e a mesma frase na Combinacao da ficha seria dado errado.
   dica: string;
   altura?: string;
+  // Teto de caracteres, para o texto caber na caixa de quem tem caixa de
+  // tamanho fixo. Sem valor, o editor nao tem teto — e o caso do lote, cuja
+  // descricao rola na tela e nao sai no papel.
+  limite?: number;
   // Quem guarda a imagem colada. Nao e detalhe de estilo: a acao do lote exige
   // permissao de edicao em /ordens, e quem so tem a ficha nao conseguiria
   // colar imagem na Combinacao — o editor e o mesmo, a porta nao.
@@ -112,6 +117,10 @@ export function EditorConteudo({
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       Image.configure({ inline: false }),
       Placeholder.configure({ placeholder: dica }),
+      // O teto e do editor, que simplesmente para de aceitar tecla. Quem
+      // valida de verdade e o schema no servidor: Server Action e porta
+      // publica, e o documento pode chegar sem passar por aqui.
+      ...(limite === undefined ? [] : [CharacterCount.configure({ limit: limite })]),
     ],
     // Documento vazio e `content: []`, e o ProseMirror aceita isso ao pe da
     // letra: a area fica sem paragrafo nenhum, sem lugar para o cursor. A
@@ -188,6 +197,13 @@ export function EditorConteudo({
       )}
 
       <EditorContent editor={editor} className={cn(CORPO, altura)} />
+
+      {limite === undefined ? null : (
+        // nao-imprime: contador e ajuda de quem escreve, nao dado da ficha.
+        <p className="nao-imprime self-end font-body text-label-sm text-on-surface-variant">
+          {editor.storage.characterCount.characters()} de {limite} caracteres
+        </p>
+      )}
     </div>
   );
 }

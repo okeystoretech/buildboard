@@ -160,6 +160,19 @@ const editorTsx = ler("src/components/ordens/editor-conteudo.tsx");
 if (!/className="nao-imprime sticky/.test(editorTsx)) {
   falhas.push("a barra do editor sai no papel: vinte botoes de formatacao impressos no meio da ficha");
 }
+// A caixa da Combinacao tem tamanho fixo, na proporcao do quadro do croqui ao
+// lado. Com altura minima em vez de proporcao ela cresceria com o que se
+// escreve, esticaria a linha do grid e empurraria a ficha para a folha 2 — e e
+// essa caixa fixa que da sentido ao teto de caracteres.
+if (!/altura="aspect-\[209\/135\]/.test(tecnicaTsx)) {
+  falhas.push("a Combinacao nao tem caixa de tamanho fixo: ela cresce com o texto e empurra a ficha para a segunda folha");
+}
+if (!/limite=\{MAXIMO_COMBINACAO\}/.test(tecnicaTsx)) {
+  falhas.push("a Combinacao abre sem teto de caracteres: o que passar da caixa some do papel sem avisar");
+}
+if (!/nao-imprime self-end font-body text-label-sm/.test(editorTsx)) {
+  falhas.push("o contador de caracteres sai no papel: ele e ajuda de quem escreve, nao dado da ficha");
+}
 for (const classe of ["print:border-0", "print:p-0", "print:min-h-0"]) {
   if (!editorTsx.includes(classe)) falhas.push(`o corpo do editor sem ${classe}: no papel a Combinacao vira caixa dentro de caixa e estica a linha do croqui`);
 }

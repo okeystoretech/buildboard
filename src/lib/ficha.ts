@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONTEUDO_VAZIO, limparConteudo, primeiraLinhaDoConteudo, type Conteudo } from "@/lib/conteudo";
+import { CONTEUDO_VAZIO, limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import type { Marca } from "@/lib/marcas";
 
@@ -14,6 +14,21 @@ const texto = z.string().trim().min(1, "Campo obrigatorio da ficha");
 // nao pixel: a anotacao acompanha a imagem em qualquer largura de tela e no A4.
 const pct = z.number().min(0).max(100);
 
+
+/**
+ * Quantos caracteres a Combinacao comporta.
+ *
+ * A caixa dela tem a proporcao do quadro do croqui ao lado (209/135): na
+ * largura que a folha lhe da, 331px de altura, 313 uteis. Medido nessa
+ * largura, 450 caracteres cabem em qualquer formatacao que o editor oferece —
+ * 200px em texto corrido ou em lista, 280px se tudo virar titulo. Com 550 o
+ * caso dos titulos ja passa dos 313.
+ *
+ * O numero vem do pior caso de proposito: titulo, lista e linha em branco
+ * gastam altura sem gastar caractere, e o que nao couber na caixa nao sai no
+ * papel — some sem avisar ninguem.
+ */
+export const MAXIMO_COMBINACAO = 450;
 
 // Croqui e desenho do molde guardam a mesma coisa — um arquivo do cofre mais o
 // texto alternativo — e correm o mesmo risco, porque os dois vao para o src de
@@ -396,7 +411,17 @@ export const FichaTecnicaSchema = z
     // Era foto do cofre; virou documento rico, o mesmo do lote. Nao e
     // validacao, e limpeza, pela mesma razao que la: o documento chega de fora
     // e sai daqui reconstruido a partir da lista fechada de conteudo.ts.
-    combinacao: z.unknown().transform((v): Conteudo => limparConteudo(v)),
+    //
+    // O teto de caracteres, esse sim, recusa. A caixa da Combinacao tem
+    // tamanho fixo ao lado do croqui, e o que nao couber nela nao sai no
+    // papel: cortar calado entregaria a faccao uma ficha sem a metade da
+    // combinacao, e e o oposto de "a ficha e contrato".
+    combinacao: z
+      .unknown()
+      .transform((v): Conteudo => limparConteudo(v))
+      .refine((c) => textoDoConteudo(c).length <= MAXIMO_COMBINACAO, {
+        message: `A combinação comporta ${MAXIMO_COMBINACAO} caracteres — o que passa disso não cabe no quadro ao lado do croqui`,
+      }),
     tecidos: z
       .array(TecidoSchema)
       .min(1, "A ficha precisa de pelo menos um tecido"),
