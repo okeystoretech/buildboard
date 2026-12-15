@@ -248,6 +248,37 @@ if (!/print:break-before-page[\s\S]{0,120}\{cabecalho\}/.test(tecnica)) {
   falhas.push("a continuacao dos aviamentos sai sem cabecalho: a pagina nao diz de que peca e");
 }
 
+// A identificacao da peca no alto da Ficha Tecnica: dez campos na ordem
+// pedida. Nove so de leitura — sao da Protótipo, a aba dona — e a data de
+// liberacao editavel, que so existe aqui.
+const IDENTIFICACAO = [
+  ["Referência", "f.referencia"],
+  ["Estilista", "f.estilista"],
+  ["Descrição", "f.descricao"],
+  ["Pilotista", "f.pilotista"],
+  ["Coleção", "f.colecao"],
+  ["Categoria", "f.categoria"],
+  ["Grade", "f.grade.join(\"/\")"],
+  ["Ticket de produção", "f.ticketProducao"],
+  ["Tam. piloto", "f.tamanhoPiloto"],
+] as const;
+for (const [rotulo, valor] of IDENTIFICACAO) {
+  if (!tecnica.includes(`<CampoLido rotulo="${rotulo}" valor={${valor}}`)) {
+    falhas.push(`o cabecalho da Ficha Tecnica perdeu "${rotulo}" (ou ele deixou de ser so de leitura)`);
+  }
+}
+if (!/<CampoData\s+rotulo="Data de liberação"/.test(tecnica)) {
+  falhas.push("a data de liberacao sumiu do cabecalho da Ficha Tecnica: e o unico campo que se preenche la");
+}
+// Dez campos nao dividem por quatro: sem o span a terceira linha fecha com
+// duas celulas vazias, que no papel parecem campo que ninguem preencheu.
+if ((tecnica.match(/xl:col-span-2 print:col-span-2/g) ?? []).length !== 2) {
+  falhas.push("a terceira linha do cabecalho da Ficha Tecnica voltou a fechar com celula vazia");
+}
+if (!/print:grid-cols-4[\s\S]{0,400}<CampoLido rotulo="Referência"/.test(tecnica)) {
+  falhas.push("o cabecalho da Ficha Tecnica perdeu as quatro colunas do papel: no A4 ele cai no layout de celular");
+}
+
 // A grade da Base pinta o fundo para desenhar os fios de 1px, entao celula
 // vazia nao fica vazia: fica cinza. Com um tecido so na folha, meia pagina
 // sai como bloco cinza — e ficha nova nasce com um tecido, entao era toda
@@ -443,5 +474,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias, valor de texto saindo como texto e quebrando linha, Base sem celula vazia, uma pagina.");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias, valor de texto saindo como texto e quebrando linha, Base sem celula vazia, uma pagina, e a Ficha Tecnica com os 10 campos de identificacao no alto (9 so de leitura e a data de liberacao editavel).");
 process.exit(0);

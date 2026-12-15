@@ -57,6 +57,9 @@ model Ficha {
   tamanhoPiloto           String
   dataPilotagem           DateTime?
   dataProva               DateTime?
+  // A unica data do cabecalho da Ficha Tecnica, e a unica identificacao que
+  // se preenche por la: as outras nove sao da Protótipo e a Tecnica so mostra.
+  dataLiberacao           DateTime?
   // O croqui e caminho, nunca blob: o arquivo mora em disco (stack-base 5).
   croquiUrl               String?
   croquiAlt               String?

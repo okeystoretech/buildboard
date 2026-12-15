@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import { CabecalhoFolha, CampoArea, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { CabecalhoFolha, CampoArea, CampoData, CampoLido, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
 import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
@@ -343,6 +343,41 @@ export function FolhaTecnica({
   return (
     <>
       {cabecalho}
+
+      {/* A identificacao da peca, na ordem pedida. Nove campos so de leitura:
+          eles sao da Ficha de Protótipo, que e a aba dona — mostrar o mesmo
+          valor editavel em duas abas daria dois caminhos de gravacao para o
+          mesmo campo, e quem so tem a Tecnica digitaria sem gravar nada.
+          A data de liberacao e a excecao: ela so existe aqui.
+
+          print:grid-cols-4 pela mesma razao da Protótipo: o breakpoint mede o
+          viewport, e a caixa do A4 e mais estreita que xl. Os dois ultimos
+          campos ocupam duas colunas cada para a terceira linha fechar sem
+          celula vazia — dez campos nao dividem por quatro. */}
+      <div
+        className={cn(
+          "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 print:grid-cols-4",
+          GRADE_FIO,
+          "border border-outline-variant",
+        )}
+      >
+        <CampoLido rotulo="Referência" valor={f.referencia} />
+        <CampoLido rotulo="Estilista" valor={f.estilista} />
+        <CampoLido rotulo="Descrição" valor={f.descricao} />
+        <CampoLido rotulo="Pilotista" valor={f.pilotista} />
+
+        <CampoLido rotulo="Coleção" valor={f.colecao} />
+        <CampoLido rotulo="Categoria" valor={f.categoria} />
+        <CampoData
+          rotulo="Data de liberação"
+          valor={f.dataLiberacao}
+          aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, dataLiberacao: v }))}
+        />
+        <CampoLido rotulo="Grade" valor={f.grade.join("/")} />
+
+        <CampoLido rotulo="Ticket de produção" valor={f.ticketProducao} className="xl:col-span-2 print:col-span-2" />
+        <CampoLido rotulo="Tam. piloto" valor={f.tamanhoPiloto} className="xl:col-span-2 print:col-span-2" />
+      </div>
 
       {/* Quatro das doze colunas da planilha a esquerda: as listas sao
           estreitas e o croqui e que precisa de largura. */}

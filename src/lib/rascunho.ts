@@ -128,7 +128,7 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     if (typeof o !== "object" || o === null || typeof o.ficha !== "object" || o.ficha === null) return null;
     o.ficha = { ...base, ...o.ficha };
     // Date nao sobrevive ao JSON: volta como string ISO.
-    for (const campo of ["dataPilotagem", "dataProva"] as const) {
+    for (const campo of ["dataPilotagem", "dataProva", "dataLiberacao"] as const) {
       const v = o.ficha[campo] as unknown;
       o.ficha[campo] = typeof v === "string" ? new Date(v) : null;
     }

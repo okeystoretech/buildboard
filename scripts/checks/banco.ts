@@ -130,6 +130,7 @@ async function main() {
   }
   conferir("dataPilotagem", lido!.dataPilotagem);
   conferir("dataProva", lido!.dataProva);
+  conferir("dataLiberacao", lido!.dataLiberacao);
   conferir("marcacoes", lido!.marcacoes);
   // Colunas separadas de um lado, objeto do outro.
   conferir("croqui", lido!.croquiUrl === null ? null : { url: lido!.croquiUrl, alt: lido!.croquiAlt });

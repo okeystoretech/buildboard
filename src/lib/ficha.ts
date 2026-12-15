@@ -349,6 +349,9 @@ export const FichaTecnicaSchema = z
     tamanhoPiloto: texto,
     dataPilotagem: z.date().nullable(),
     dataProva: z.date().nullable(),
+    // Aba 3. A unica identificacao que se preenche na Ficha Tecnica: as outras
+    // nove do cabecalho dela sao da Protótipo, e a Tecnica so mostra.
+    dataLiberacao: z.date().nullable(),
     croqui: imagem.nullable(),
     marcacoes: z.array(MarcacaoSchema),
     // Aba 2. Vazio e valido aqui de proposito: cada aba fecha por conta
@@ -492,6 +495,7 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   tamanhoPiloto: "38",
   dataPilotagem: new Date("2026-07-02T12:00:00Z"),
   dataProva: new Date("2026-07-23T12:00:00Z"),
+  dataLiberacao: new Date("2026-08-11T12:00:00Z"),
   croqui: null,
   marcacoes: [],
   tecidos: [
@@ -771,6 +775,7 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   tamanhoPiloto: "",
   dataPilotagem: null,
   dataProva: null,
+  dataLiberacao: null,
   croqui: null,
   marcacoes: [],
   tecidos: [],
@@ -808,6 +813,10 @@ export const ROTULOS: Record<string, string> = {
   ticketProducao: "Ticket de produção",
   grade: "Grade",
   tamanhoPiloto: "Tam. piloto",
+  // As outras duas datas nunca falham, entao nao tem rotulo. Esta tem porque
+  // rascunho gravado antes de ela existir chega sem o campo, e a mensagem
+  // mostraria a chave crua para quem abre a ficha.
+  dataLiberacao: "Data de liberação",
   tecidos: "Tecidos",
   partesMolde: "Partes do molde",
   molde: "Desenho do molde",
@@ -1215,6 +1224,7 @@ export const CAMPOS_POR_ABA: Record<keyof FichaTecnica, readonly AbaFicha[]> = {
   tamanhoPiloto: ["prototipo"],
   dataPilotagem: ["prototipo"],
   dataProva: ["prototipo"],
+  dataLiberacao: ["tecnica"],
   croqui: ["prototipo", "tecnica"],
   marcacoes: ["prototipo"],
   tecidos: ["prototipo"],

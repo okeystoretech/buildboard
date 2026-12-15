@@ -57,12 +57,17 @@ function Celula({
   rotulo,
   children,
   rotuloEstreito = false,
+  className,
 }: {
-  id: string;
+  // Sem id a celula nao tem campo dentro: o rotulo vira <div>, porque <label>
+  // apontando para nada e anunciado solto pelo leitor de tela.
+  id?: string;
   rotulo: string;
   children: ReactNode;
   rotuloEstreito?: boolean;
+  className?: string;
 }) {
+  const Rotulo = id === undefined ? "div" : "label";
   return (
     <div
       className={cn(
@@ -72,16 +77,39 @@ function Celula({
         // e o que a pessoa precisa ler.
         rotuloEstreito ? "grid-cols-[minmax(2.25rem,auto)_1fr]" : "grid-cols-[minmax(6.5rem,auto)_1fr]",
         GRADE_FIO,
+        className,
       )}
     >
-      <label
+      <Rotulo
         htmlFor={id}
         className="flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface"
       >
         {rotulo}
-      </label>
+      </Rotulo>
       {children}
     </div>
+  );
+}
+
+/**
+ * Rotulo e valor, sem campo: o valor vem de outra aba e so se le aqui.
+ *
+ * Nao e <input disabled>: campo desabilitado parece algo que se destrava, e
+ * sai do caminho do teclado. Texto puro diz o que e — para editar, a aba dona.
+ */
+export function CampoLido({
+  rotulo,
+  valor,
+  className,
+}: {
+  rotulo: string;
+  valor: string;
+  className?: string;
+}) {
+  return (
+    <Celula rotulo={rotulo} className={className}>
+      <span className={cn(ENTRADA, "whitespace-pre-wrap break-words")}>{valor}</span>
+    </Celula>
   );
 }
 
@@ -125,6 +153,7 @@ export function CampoTexto({
   inputMode,
   unidade,
   rotuloEstreito,
+  className,
 }: {
   rotulo: string;
   valor: string;
@@ -133,10 +162,11 @@ export function CampoTexto({
   inputMode?: "text" | "decimal";
   unidade?: string;
   rotuloEstreito?: boolean;
+  className?: string;
 }) {
   const id = useId();
   return (
-    <Celula id={id} rotulo={rotulo} rotuloEstreito={rotuloEstreito}>
+    <Celula id={id} rotulo={rotulo} rotuloEstreito={rotuloEstreito} className={className}>
       <input
         id={id}
         type="text"
@@ -161,14 +191,16 @@ export function CampoData({
   rotulo,
   valor,
   aoMudar,
+  className,
 }: {
   rotulo: string;
   valor: Date | null;
   aoMudar: (v: Date | null) => void;
+  className?: string;
 }) {
   const id = useId();
   return (
-    <Celula id={id} rotulo={rotulo}>
+    <Celula id={id} rotulo={rotulo} className={className}>
       <input
         id={id}
         type="date"

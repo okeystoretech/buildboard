@@ -167,6 +167,26 @@ async function main() {
       falhas.push("a aba que a pessoa tem nao foi gravada: a protecao esta apagando trabalho legitimo");
     }
 
+    // A data de liberacao e o unico campo de identificacao que a Ficha Tecnica
+    // oferece: ela tem de ser gravavel por quem so tem essa aba, e os outros
+    // nove do mesmo cabecalho tem de continuar fora do alcance dela. Campo que
+    // a tela oferece e a fusao descarta e trabalho digitado que some sem aviso.
+    const LIBERACAO = new Date("2026-09-30T12:00:00Z");
+    const soTecnica = await gravarFicha(
+      ficha({ dataLiberacao: LIBERACAO, descricao: "Invasora (portao)" }),
+      REF,
+      null,
+      ["tecnica"],
+    );
+    if (!soTecnica.ok) falhas.push(`gravarFicha recusou a gravacao da aba Tecnica: ${soTecnica.erros.join("; ")}`);
+    const comLiberacao = await acharFicha(REF);
+    if (comLiberacao?.dataLiberacao?.getTime() !== LIBERACAO.getTime()) {
+      falhas.push("quem so tem a Ficha Tecnica nao conseguiu gravar a data de liberacao, que e o campo dela");
+    }
+    if (comLiberacao?.descricao === "Invasora (portao)") {
+      falhas.push("a Ficha Tecnica gravou a descricao, que e da Protótipo: o cabecalho dela so mostra");
+    }
+
     // E criar sem a aba 1, que e como a costureira abre a ficha do lote dela:
     // a referencia e a marca vem prontas da pasta, por campos que a tela dela
     // nao desenha. Barrado, isso dava doze erros sobre campos invisiveis.
