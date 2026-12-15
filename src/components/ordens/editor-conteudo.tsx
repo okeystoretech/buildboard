@@ -37,10 +37,13 @@ import { CORES_REALCE, CORES_TEXTO, type Conteudo } from "@/lib/conteudo";
 // global: o reset do Tailwind tira a aparencia de h1, ul e blockquote, e
 // devolve-la aqui mantem a regra ao lado de quem a usa, na escala de fonte da
 // casa.
+// A altura mora no proprio editor, e nao num involucro esticado: o dialogo do
+// lote ocupa quase a tela, e quem cresce tem de ser a area clicavel. Involucro
+// alto com editor baixo deixaria uma faixa que parece campo e nao recebe foco.
 const CORPO = [
-  "min-h-40 w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-3 py-2",
+  "min-h-[24rem] w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-3 py-2",
   "font-body text-body-md text-on-surface focus-visible:border-primary",
-  "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-36",
+  "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[22rem]",
   "[&_h1]:font-headline [&_h1]:text-headline-md [&_h2]:font-headline [&_h2]:text-title-md [&_h3]:font-headline [&_h3]:text-label-lg",
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5",
   "[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0",

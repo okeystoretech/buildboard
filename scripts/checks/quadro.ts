@@ -214,12 +214,50 @@ if (/\.toLowerCase\(\)\s*\.includes\(/.test(quadro) || /function combina\b/.test
   falhas.push("o quadro tem a sua propria busca: duas copias divergem na primeira correcao que so uma receber");
 }
 
+// 6. O desenho do card, e o cursor que ele herda.
+const cartao = ler("src/components/ordens/cartao-ordem.tsx");
+const dialogo = ler("src/components/ordens/dialogo-ordem.tsx");
+
+// A referencia e o que a casa procura; o numero da OP e a chave do lote. Sao
+// coisas diferentes e o card as separou. Sem o rotulo "Ref." a linha vira um
+// numero solto que ninguem sabe se e OP ou peca.
+if (!/`Ref\. \$\{o\.referencia\}`/.test(cartao)) {
+  falhas.push("o card nao escreve mais 'Ref.' antes da referencia: o numero volta a ser ambiguo");
+}
+// OP sem ficha nao tem referencia. Sem a queda para o numero, o card perde o
+// seu identificador e sobra uma linha vazia no lugar de destaque.
+if (!/o\.referencia === null \? o\.numero/.test(cartao)) {
+  falhas.push("o card nao cai para o numero da OP quando nao ha referencia: lote sem ficha fica sem identificador");
+}
+// A contagem de pecas e digitada ao criar a OP; nada a deriva da grade. As
+// duas dizem o tamanho do lote e andam na mesma linha, abaixo da referencia.
+if (!/Grade \$\{o\.grade\.join\("\/"\)\}`[\s\S]{0,80}o\.pecas/.test(cartao)) {
+  falhas.push("a contagem de pecas saiu da linha da grade: ela nao volta para junto da referencia");
+}
+// Posicao, nao so presenca: as tags foram para o topo a pedido da casa, e
+// quem as empurrar de volta para o rodape nao quebra teste de comportamento
+// nenhum — por isso a regra compara a ordem no arquivo.
+const ondeTags = cartao.indexOf("o.tags.map");
+const ondeDificuldade = cartao.indexOf("dificuldade.pilula");
+if (ondeTags === -1 || ondeDificuldade === -1) {
+  falhas.push("o card perdeu as tags ou a pilula de dificuldade");
+} else if (ondeTags > ondeDificuldade) {
+  falhas.push("as tags desceram do topo do card: elas vem antes da pilula de dificuldade");
+}
+// O <dialog> e filho do CartaoOrdem, que mora no involucro de arraste do
+// quadro. Sem cortar a heranca, a mao aberta do `cursor-grab` vale dentro do
+// dialogo inteiro — inclusive sobre o editor, onde o cursor tem de ser o de
+// texto. A regra so cobra o corte enquanto o arraste pintar o cursor.
+if (/cursor-grab/.test(quadro) && !/cursor-auto/.test(dialogo)) {
+  falhas.push("o dialogo nao corta o cursor-grab do quadro: a mao de arrastar volta a valer sobre a area de digitacao");
+}
+
 if (falhas.length) {
   console.error(`quadro: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), e a tela sem segunda copia da regra.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
 );
 process.exit(0);

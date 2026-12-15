@@ -42,6 +42,24 @@ export function CartaoOrdem({
 
   return (
     <Card className="relative flex flex-col gap-gutter-xs p-gutter-sm">
+      {o.tags.length === 0 ? null : (
+        // Topo do card, em linha propria. Em texto e cor, nunca so cor: duas
+        // etiquetas de tons parecidos nao se distinguiriam. Linha propria e
+        // nao ao lado da dificuldade porque tag e lista de tamanho livre —
+        // dividir a linha faria o relogio e o "Mover" dancarem conforme o
+        // numero de etiquetas.
+        <ul className="flex flex-wrap gap-1">
+          {o.tags.map((t) => (
+            <li
+              key={t.id}
+              className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
+            >
+              {t.nome}
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="flex items-center gap-gutter-xs">
         <span className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
           {dificuldade.nome}
@@ -58,8 +76,27 @@ export function CartaoOrdem({
         <MoverOrdem ordem={o} etapas={etapas} aoMover={aoMover} />
       </div>
 
-      <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
-        {o.numero} · {o.pecas.toLocaleString("pt-BR")} pç
+      {/* A referencia e o que a casa procura no card, entao e ela que leva o
+          destaque. O numero da OP vai para a ponta, discreto: e a chave do
+          lote — o arraste e o historico vao por ele — mas nao e como a peca e
+          chamada. OP sem ficha nao tem referencia: ali o numero volta a ser o
+          identificador, e nao se repete na ponta. */}
+      <p className="flex items-baseline gap-gutter-xs font-body text-label-sm tabular-nums">
+        <span className="text-on-surface">
+          {o.referencia === null ? o.numero : `Ref. ${o.referencia}`}
+        </span>
+        {o.referencia === null ? null : (
+          <span className="ml-auto text-on-surface-variant">{o.numero}</span>
+        )}
+      </p>
+
+      {/* A grade logo abaixo da referencia, com a contagem de pecas junto: as
+          duas dizem o tamanho do lote, e a contagem e digitada ao criar a OP —
+          nada a calcula a partir da grade. */}
+      <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
+        {[o.grade.length === 0 ? null : `Grade ${o.grade.join("/")}`, `${o.pecas.toLocaleString("pt-BR")} pç`]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
 
       <h3 className="flex items-start gap-gutter-xs font-headline text-label-lg text-balance text-on-surface">
@@ -79,12 +116,6 @@ export function CartaoOrdem({
         </button>
       </h3>
 
-      {o.referencia === null && o.grade.length === 0 ? null : (
-        <p className="font-body text-body-sm text-on-surface-variant">
-          {[o.referencia, o.grade.length === 0 ? null : `Grade ${o.grade.join("/")}`].filter(Boolean).join(" · ")}
-        </p>
-      )}
-
       <p className="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant">
         {o.oficina === "" ? null : (
           <>
@@ -100,21 +131,6 @@ export function CartaoOrdem({
           </span>
         )}
       </p>
-
-      {o.tags.length === 0 ? null : (
-        // Rodape do card, como no desenho aprovado. Em texto e cor, nunca so
-        // cor: duas etiquetas de tons parecidos nao se distinguiriam.
-        <ul className="flex flex-wrap gap-1">
-          {o.tags.map((t) => (
-            <li
-              key={t.id}
-              className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
-            >
-              {t.nome}
-            </li>
-          ))}
-        </ul>
-      )}
 
       {/* Montado so quando abre: os campos nascem do que esta gravado, sem
           efeito nenhum para devolve-los ao lugar depois de um Esc. */}

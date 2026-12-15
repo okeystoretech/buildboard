@@ -174,7 +174,15 @@ export function DialogoOrdem({
       ref={dialogo}
       onClose={aoFechar}
       aria-labelledby={`dialogo-${o.numero}`}
-      className="m-auto max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/40 open:flex"
+      // cursor-auto corta uma heranca: o <dialog> e filho do CartaoOrdem, que
+      // mora no involucro de arraste do quadro (`cursor-grab`), entao sem isto
+      // a mao aberta do arraste valia dentro do dialogo inteiro — inclusive
+      // sobre o editor, onde o cursor tem de ser o de texto. Aqui, e nao no
+      // editor: a heranca atinge tudo que esta dentro, nao so ele.
+      // Largura em vw com teto: o lote abre quase na tela inteira, como a
+      // referencia aprovada, mas um monitor ultralargo nao estica a linha de
+      // texto do editor ate ficar ilegivel.
+      className="m-auto max-h-[92vh] w-[94vw] max-w-[110rem] cursor-auto flex-col overflow-hidden rounded-lg bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/40 open:flex"
     >
       <header className="flex items-start gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
         <div className="flex flex-1 flex-col gap-gutter-xs">
@@ -202,7 +210,7 @@ export function DialogoOrdem({
         </Button>
       </header>
 
-      <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1fr_21rem]">
+      <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1fr_24rem]">
         <div className="flex min-h-0 flex-col overflow-hidden">
           <div role="tablist" aria-label={`Conteúdo de ${o.numero}`} className="flex gap-gutter-md border-b border-outline-variant px-gutter-lg" onKeyDown={teclado}>
             {ABAS.map((a) => (
