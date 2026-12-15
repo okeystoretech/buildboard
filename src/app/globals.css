@@ -305,6 +305,12 @@
    quadrada, porque sobra faixa dos lados. */
 .croqui-caixa {
   aspect-ratio: 209 / 135;
+  /* A marcacao e gravada em % deste quadro, entao a letra e o traco dela sao
+     medidos em % dele tambem (cqw) — e e esta linha que da a unidade. Sem ela
+     caem na medida padrao e o rotulo, que na tela ocupa um quadro de ~1030px,
+     sai do mesmo tamanho num quadro de ~530px no papel: o dobro, um rotulo
+     por cima do outro. */
+  container-type: inline-size;
 }
 
 /* A caixa acima reserva o espaco na folha; esta moldura, dentro dela, abraca o

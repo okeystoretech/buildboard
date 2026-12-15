@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   CORES_MARCACAO,
+  DESTAQUE_TRACO,
   ESCALA_MARCACAO,
   FERRAMENTAS_CROQUI,
   HEX_MARCACAO,
@@ -520,6 +521,17 @@ export function Croqui({
                       : { x: (m.x + m.x2) / 2, y: (m.y + m.y2) / 2 };
                 const tx = centro.x;
                 const ty = centro.y;
+                // Onde o rotulo cabe. A largura sai de uma estimativa de
+                // 0,72em por caractere: e a conta do pior caso medido na
+                // 0242027 (palavra curta em caixa alta, sem espaco, deu
+                // 0,70em). Estimar por cima e o lado seguro — a caixa encolhe
+                // ate o texto, entao sobrar estimativa so empurra o rotulo um
+                // pouco mais para dentro, enquanto faltar quebraria linha a
+                // toa. Com a largura conhecida, o centro so precisa ficar a
+                // meia largura de cada borda e o rotulo nunca sai do quadro:
+                // perto da borda ele desliza para dentro em vez de encolher.
+                const larguraRotulo = Math.min(45, m.texto.length * 0.72 * escala.fonte);
+                const centroRotulo = Math.min(Math.max(tx, larguraRotulo / 2), 100 - larguraRotulo / 2);
                 return (
                   <g
                     key={i}
@@ -560,7 +572,7 @@ export function Croqui({
                               x2={`${m.seta.x}%`}
                               y2={`${m.seta.y}%`}
                               stroke={hex}
-                              strokeWidth={ativa && alvo === "seta" ? escala.traco + 2 : escala.traco}
+                              style={{ strokeWidth: `${ativa && alvo === "seta" ? escala.traco * DESTAQUE_TRACO : escala.traco}cqw` }}
                               markerEnd={`url(#seta-${m.cor}-${idSeta})`}
                             />
                           </g>
@@ -574,7 +586,7 @@ export function Croqui({
                           fill={hex}
                           fillOpacity={0.08}
                           stroke={hex}
-                          strokeWidth={ativa && alvo === "forma" ? escala.traco + 1 : escala.traco}
+                          style={{ strokeWidth: `${ativa && alvo === "forma" ? escala.traco * DESTAQUE_TRACO : escala.traco}cqw` }}
                           strokeDasharray={ativa && alvo === "forma" ? "6 4" : undefined}
                         />
                       </>
@@ -614,7 +626,7 @@ export function Croqui({
                           vectorEffect="non-scaling-stroke"
                           fill="none"
                           stroke={hex}
-                          strokeWidth={ativa ? escala.traco + 1 : escala.traco}
+                          style={{ strokeWidth: `${ativa ? escala.traco * DESTAQUE_TRACO : escala.traco}cqw` }}
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         />
@@ -637,7 +649,7 @@ export function Croqui({
                           x2={`${m.x2}%`}
                           y2={`${m.y2}%`}
                           stroke={hex}
-                          strokeWidth={ativa ? escala.traco + 1 : escala.traco}
+                          style={{ strokeWidth: `${ativa ? escala.traco * DESTAQUE_TRACO : escala.traco}cqw` }}
                           strokeLinecap="round"
                           // So a seta leva ponta. A linha reta e a mesma
                           // geometria sem ela — e e por isso que ela existe.
@@ -647,21 +659,50 @@ export function Croqui({
                     )}
 
                     {m.texto === "" ? null : (
-                      <text
-                        x={`${tx}%`}
-                        y={`${ty}%`}
-                        dy={m.tipo === "quadrado" ? 0 : -8}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize={escala.fonte}
-                        fill={hex}
-                        stroke={halo(m.cor)}
-                        strokeWidth={3}
-                        paintOrder="stroke"
-                        className="font-body select-none"
-                      >
-                        {m.texto}
-                      </text>
+                      // O rotulo e HTML dentro do SVG, e nao <text>: texto de
+                      // SVG nao quebra linha, e com textAnchor="middle" um
+                      // rotulo perto da borda saia metade para fora e era
+                      // cortado — no papel, onde o quadro e quase metade da
+                      // largura da tela, isso acontecia com quase todos.
+                      // O foreignObject cobre o quadro inteiro e o rotulo se
+                      // posiciona dentro dele em % como as formas.
+                      <foreignObject x="0" y="0" width="100%" height="100%" overflow="visible" className="pointer-events-none">
+                        <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                          <div
+                            className="font-body select-none absolute text-center"
+                            style={{
+                              // So o rotulo volta a receber ponteiro: o
+                              // foreignObject cobre o quadro inteiro e com
+                              // ponteiro nele nada mais seria clicavel. Clicar
+                              // no rotulo pega a marcacao porque o data-i do
+                              // <g> esta acima dele na arvore.
+                              pointerEvents: "auto",
+                              left: `${centroRotulo}%`,
+                              top: `${ty}%`,
+                              // A nota escreve no meio da propria caixa; a
+                              // seta, a linha e o rabisco escrevem acima do
+                              // traco, para o texto nao sentar em cima dele.
+                              transform: `translate(-50%, ${m.tipo === "quadrado" ? "-50%" : "calc(-50% - 0.8cqw)"})`,
+                              // max-content antes do maxWidth: so com left,
+                              // uma caixa absoluta se encolhe ao que sobra ate
+                              // a borda direita, e o rotulo perto dela quebrava
+                              // linha mesmo cabendo. O translate que o centra
+                              // acontece depois, e nao devolve esse espaco.
+                              width: "max-content",
+                              maxWidth: `${larguraRotulo}%`,
+                              fontSize: `${escala.fonte}cqw`,
+                              lineHeight: 1.15,
+                              color: hex,
+                              // A aureola do <text> era stroke + paintOrder,
+                              // que nao existe em HTML. A mesma sombra curta
+                              // repetida tres vezes fecha o contorno.
+                              textShadow: `0 0 2px ${halo(m.cor)}, 0 0 2px ${halo(m.cor)}, 0 0 2px ${halo(m.cor)}`,
+                            }}
+                          >
+                            {m.texto}
+                          </div>
+                        </div>
+                      </foreignObject>
                     )}
 
                     {!ativa || desenhando

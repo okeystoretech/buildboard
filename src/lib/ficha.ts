@@ -76,14 +76,25 @@ export const HEX_MARCACAO: Record<CorMarcacao, string> = {
 
 // Um unico "tamanho" move traco e texto juntos: dois controles separados para
 // a mesma ideia e so mais coisa para a pessoa decidir.
+//
+// Os numeros sao % da largura do quadro do croqui (unidade cqw), e nao px: a
+// marcacao e gravada em % do quadro, entao o tamanho dela tambem tem de ser.
+// Em px a letra ficava do mesmo tamanho num quadro de 1030px na tela e num de
+// ~530px no papel, ou seja, o dobro no papel — rotulo em cima de rotulo. Os
+// valores sao os px de antes divididos por mil, a largura redonda do quadro
+// na tela: quem ja anotou uma ficha continua vendo o que anotou.
 export const ESCALA_MARCACAO: Record<
   TamanhoMarcacao,
   { traco: number; fonte: number }
 > = {
-  p: { traco: 2, fonte: 11 },
-  m: { traco: 3, fonte: 14 },
-  g: { traco: 4, fonte: 19 },
+  p: { traco: 0.2, fonte: 1.1 },
+  m: { traco: 0.3, fonte: 1.4 },
+  g: { traco: 0.4, fonte: 1.9 },
 };
+
+// Quanto o traco engrossa quando a marcacao esta na mao. Era "+1" / "+2" em
+// px; em % do quadro um inteiro seria tres vezes o traco inteiro.
+export const DESTAQUE_TRACO = 1.35;
 
 const formatacao = {
   texto: z.string(),

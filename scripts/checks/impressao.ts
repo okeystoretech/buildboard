@@ -176,6 +176,37 @@ else {
   }
 }
 
+// O rotulo da marcacao. Ate 15/12/2026 ele era um <text> de SVG com a letra em
+// px: num quadro de ~1030px na tela e de ~530px no papel a letra saia do mesmo
+// tamanho, ou seja, do dobro no papel, texto de SVG nao quebra linha e o
+// textAnchor="middle" cortava na borda metade de quase todo rotulo da direita.
+// As quatro regras abaixo sao as quatro pecas da correcao; cada uma sozinha
+// deixa o papel errado de novo.
+if (!/\.croqui-caixa \{[^}]*container-type: inline-size;/.test(css)) {
+  falhas.push(".croqui-caixa sem container-type: inline-size — a letra e o traco da marcacao voltam a px fixo e dobram de tamanho no papel");
+}
+if (!/fontSize: `\$\{escala\.fonte\}cqw`/.test(croquiTsx)) {
+  falhas.push("a letra da marcacao nao esta em cqw: no papel ela sai do tamanho da tela, num quadro quase metade menor");
+}
+for (const [trecho] of croquiTsx.matchAll(/strokeWidth=\{[^}]*escala\.traco[^}]*\}/g)) {
+  falhas.push(`traco da marcacao em unidade de usuario (${trecho.slice(0, 40)}): no papel ele engrossa junto com a letra`);
+}
+if (!/<foreignObject[\s\S]{0,3000}\{m\.texto\}/.test(croquiTsx)) {
+  falhas.push("o rotulo da marcacao voltou a ser texto de SVG: ele nao quebra linha e sai cortado na borda do papel");
+}
+// Nao basta quebrar linha: o rotulo tem de saber a propria largura para o
+// centro dele parar a meia largura da borda. Sem o max-content a caixa se
+// encolhe ao que sobra ate a borda direita e quebra linha a toa.
+if (!/const larguraRotulo = Math\.min\(45, m\.texto\.length \* [\d.]+ \* escala\.fonte\);/.test(croquiTsx)) {
+  falhas.push("croqui.tsx sem a largura estimada do rotulo: sem ela nao ha como manter o rotulo dentro do quadro");
+}
+if (!/Math\.min\(Math\.max\(tx, larguraRotulo \/ 2\), 100 - larguraRotulo \/ 2\)/.test(croquiTsx)) {
+  falhas.push("o rotulo nao desliza para dentro perto da borda: no papel ele volta a sair pela lateral do quadro");
+}
+if (!/width: "max-content"/.test(croquiTsx)) {
+  falhas.push('rotulo sem width: "max-content": encostado na borda direita ele quebra linha mesmo cabendo');
+}
+
 // As Alteracoes preenchem a altura do croqui em vez de ditá-la. Sem o h-0 as
 // 7 linhas do textarea voltam a esticar a linha do grid, e encolher o croqui
 // para a ficha caber numa folha deixa de ter efeito — custa uma pagina.
@@ -474,5 +505,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias, valor de texto saindo como texto e quebrando linha, Base sem celula vazia, uma pagina, e a Ficha Tecnica com os 10 campos de identificacao no alto (9 so de leitura e a data de liberacao editavel).");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias (letra e traco da marcacao medidos no quadro, rotulo que quebra linha e desliza para dentro da borda), valor de texto saindo como texto e quebrando linha, Base sem celula vazia, uma pagina, e a Ficha Tecnica com os 10 campos de identificacao no alto (9 so de leitura e a data de liberacao editavel).");
 process.exit(0);
