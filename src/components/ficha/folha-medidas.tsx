@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
-import { CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
@@ -150,10 +150,10 @@ export function FolhaMedidas({
       {/* A coluna de medida e um tamanho da grade. Sem grade nao ha o que
           medir, e uma tabela de uma coluna so nao explica o que falta. */}
       {f.grade.length > 0 ? null : (
-        <p className="border border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+        <AvisoVazio className="border">
           A grade da peça está vazia. As colunas de medida são os tamanhos da grade — preencha a grade na Ficha
           Protótipo e elas aparecem aqui.
-        </p>
+        </AvisoVazio>
       )}
 
       {GRUPOS_MEDIDA.map((grupo) => {
@@ -176,9 +176,9 @@ export function FolhaMedidas({
           >
             <Faixa>{tabela.titulo}</Faixa>
             {linhas.length === 0 ? (
-              <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+              <AvisoVazio>
                 Nenhuma medida nesta tabela.
-              </p>
+              </AvisoVazio>
             ) : (
               <div className="overflow-x-auto print:overflow-visible">
                 <table className="w-full border-collapse">

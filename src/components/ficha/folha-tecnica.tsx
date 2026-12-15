@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
-import { CabecalhoFolha, CampoArea, CampoData, CampoLido, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, CampoArea, CampoData, CampoLido, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
 import { enviarCroqui } from "@/lib/acoes-croqui";
@@ -158,9 +158,9 @@ function SecaoAviamentos({
 <section className="flex flex-col border border-outline-variant">
         <Faixa>{titulo}</Faixa>
         {linhas.length === 0 ? (
-          <p className="nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+          <AvisoVazio>
             Nenhum aviamento. Use “Aviamento” para criar o primeiro.
-          </p>
+          </AvisoVazio>
         ) : (
           <table className="w-full border-collapse">
             <caption className="sr-only">
@@ -518,9 +518,9 @@ export function FolhaTecnica({
                 enxerga a outra, e dois lugares para o mesmo tecido deixariam a
                 composicao livre para discordar de si mesma. */}
             {f.tecidos.length === 0 ? (
-              <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+              <AvisoVazio>
                 Os tecidos vêm da Base, na aba Ficha de Protótipo.
-              </p>
+              </AvisoVazio>
             ) : (
               // Uma linha por tecido, nao quatro: empilhados, os dois tecidos
               // gastavam 8,6cm dos 19,8cm da folha para dizer oito coisas.
@@ -561,9 +561,9 @@ export function FolhaTecnica({
           <section className="flex flex-col border border-outline-variant">
             <Faixa>Costura</Faixa>
             {f.agulhas.length === 0 ? (
-              <p className="nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+              <AvisoVazio>
                 Nenhuma máquina. Use “Máquina” para criar a primeira.
-              </p>
+              </AvisoVazio>
             ) : (
               <table className="w-full border-collapse">
                 <caption className="sr-only">Agulha de cada máquina usada na peça</caption>
@@ -654,9 +654,9 @@ export function FolhaTecnica({
               <section key={tipo} className="flex flex-col border border-outline-variant print:break-inside-avoid">
                 <Faixa nivel="h3">{NOME_ACABAMENTO[tipo]}</Faixa>
                 {doTipo.length === 0 ? (
-                  <p className="nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-sm font-body text-body-sm text-on-surface-variant">
+                  <AvisoVazio className="py-gutter-sm text-body-sm">
                     Sem cor de {NOME_ACABAMENTO[tipo].toLowerCase()}.
-                  </p>
+                  </AvisoVazio>
                 ) : (
                   <table className="w-full border-collapse">
                     <caption className="sr-only">{NOME_ACABAMENTO[tipo]}: cor, fornecedor e código da cor</caption>

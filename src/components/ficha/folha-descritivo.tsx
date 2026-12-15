@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { CirclePlus, Undo2, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import { CabecalhoFolha, CampoTexto, Faixa, GRADE_FIO } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, CampoTexto, Faixa, GRADE_FIO } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import {
   cliqueNoDesenho,
@@ -227,10 +227,10 @@ export function FolhaDescritivo({
         <section className="flex flex-col border border-outline-variant">
           <Faixa>Partes</Faixa>
           {f.partesMolde.length === 0 ? (
-            <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+            <AvisoVazio>
               Nenhuma parte listada. Use “Adicionar descrição” sobre o desenho: cada chamada
               criada lá vira uma linha aqui, já numerada.
-            </p>
+            </AvisoVazio>
           ) : (
             <ol className={cn("grid grid-cols-1", GRADE_FIO, "border-t border-outline-variant")}>
               {f.partesMolde.map((parte) => (

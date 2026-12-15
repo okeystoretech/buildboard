@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { CabecalhoFolha, CampoArea, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, CampoArea, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
 import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
@@ -110,9 +110,9 @@ export function FolhaOperacional({
       <section className="flui-no-papel flex flex-col border border-outline-variant">
         <Faixa>Sequência operacional</Faixa>
         {f.passos.length === 0 ? (
-          <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+          <AvisoVazio>
             Nenhum passo na sequência. Use “Passo” para criar o primeiro.
-          </p>
+          </AvisoVazio>
         ) : (
           <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full border-collapse">

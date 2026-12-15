@@ -1,6 +1,6 @@
 "use client";
 
-import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { diferencaDoMolde, interpretarDecimal, medidaDoPiloto, sinalDaDiferenca } from "@/lib/ficha";
 import { formatarCm, formatarDiferencaCm, semUnidade } from "@/lib/format";
 import type { Rascunho } from "@/lib/rascunho";
@@ -72,10 +72,10 @@ export function FolhaMedidasMolde({
       <section className="flex flex-col border border-outline-variant">
         <Faixa>Medidas do molde</Faixa>
         {linhas.length === 0 ? (
-          <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+          <AvisoVazio>
             Nenhuma parte medida. As partes desta folha são as mesmas da aba Medidas, tabela da peça pronta — crie-as
             lá e elas aparecem aqui para receber a medida do molde.
-          </p>
+          </AvisoVazio>
         ) : (
           <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full border-collapse">

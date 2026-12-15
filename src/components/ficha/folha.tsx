@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { paraInputData, deInputData, textoOuTraco } from "@/lib/format";
+import { formatarData, paraInputData, deInputData, textoOuTraco } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // A folha usa o truque de grade com gap de 1px: o fundo do container aparece
@@ -145,6 +145,32 @@ export function ValorImpresso({ valor, className }: { valor: string; className?:
   );
 }
 
+/**
+ * O aviso de lista vazia: "Nenhum aviamento. Use “Aviamento”…".
+ *
+ * `nao-imprime` porque o aviso e ajuda de tela: ele manda clicar num botao que
+ * no papel nao existe, e impresso le-se como conteudo da ficha — a mesma razao
+ * pela qual a dica cinza dos campos sai transparente. Lista sem linha sai em
+ * branco, que e a verdade.
+ *
+ * Componente, e nao a classe repetida em cada folha, porque repetida ela ja
+ * falhou: das dez listas da ficha, cinco levavam `nao-imprime` e cinco nao, e
+ * o aviso saia impresso no Descritivo, nas duas folhas de Medidas, na
+ * Operacional e no Pre Custo.
+ */
+export function AvisoVazio({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p
+      className={cn(
+        "nao-imprime border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant",
+        className,
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
 export function CampoTexto({
   rotulo,
   valor,
@@ -206,8 +232,13 @@ export function CampoData({
         type="date"
         value={paraInputData(valor)}
         onChange={(e) => aoMudar(deInputData(e.target.value))}
-        className={ENTRADA}
+        className={cn(ENTRADA, "print:hidden")}
       />
+      {/* O <input type="date"> vazio desenha "dd/mm/aaaa" sozinho. Nao e
+          placeholder, entao a regra que apaga a dica no papel nao o alcanca, e
+          impresso ele se le como a data de liberacao. Gemeo de texto, como no
+          CampoTexto: sem data o campo sai em branco, que e a verdade. */}
+      <ValorImpresso valor={valor === null ? "" : formatarData(valor)} />
     </Celula>
   );
 }

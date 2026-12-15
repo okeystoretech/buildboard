@@ -275,6 +275,33 @@ if (!/\.ficha input::placeholder[\s\S]{0,120}color: transparent/.test(print)) {
   falhas.push("placeholder visivel no papel: campo vazio sai parecendo preenchido");
 }
 
+// O aviso de lista vazia ("Nenhum aviamento. Use “Aviamento”…") e irmao da
+// dica cinza: ajuda de tela que, impressa, se le como conteudo da ficha — e
+// ainda manda clicar num botao que no papel nao existe. Ele vive num lugar so,
+// AvisoVazio, porque espalhado ele ja falhou: cinco das onze listas estavam
+// com nao-imprime e seis sem, e o aviso saia impresso no Descritivo, nas duas
+// folhas de Medidas, na Operacional e no Pre Custo.
+const avisoVazio = ler("src/components/ficha/folha.tsx");
+if (!/export function AvisoVazio[\s\S]{0,400}"nao-imprime /.test(avisoVazio)) {
+  falhas.push("AvisoVazio sem nao-imprime: o aviso de lista vazia volta a sair impresso na ficha");
+}
+// E ninguem reescreve o paragrafo a mao ao lado dele: e assim que a classe se
+// perde de novo.
+// So <p>: a nota de rodape da tabela de medidas tem a mesma cara e tem de sair
+// impressa — e ela que diz como ler a tolerancia, e quem mede le o papel.
+for (const [, literal] of ficha.matchAll(/<p\s+className="([^"\n]*border-outline-variant[^"\n]*text-on-surface-variant[^"\n]*)"/g)) {
+  if (!literal.includes("nao-imprime")) {
+    falhas.push(`aviso de lista vazia escrito a mao e sem nao-imprime — use AvisoVazio: "${literal}"`);
+  }
+}
+
+// O <input type="date"> vazio desenha "dd/mm/aaaa" sozinho. Nao e placeholder,
+// entao a regra acima nao o alcanca, e no papel essa mascara se le como a data
+// preenchida. O campo de data sai pelo gemeo de texto, como o de texto.
+if (!/type="date"[\s\S]{0,300}print:hidden[\s\S]{0,400}<ValorImpresso/.test(avisoVazio)) {
+  falhas.push("CampoData sem gemeo impresso: campo de data vazio sai com 'dd/mm/aaaa' no papel");
+}
+
 // O canto de arrastar do textarea vira tres pontinhos soltos dentro do quadro.
 if (!/\.ficha textarea \{\s*\n\s*resize: none/.test(print)) {
   falhas.push("textarea sem resize: none no papel: o canto de arrastar sai impresso");
@@ -361,10 +388,11 @@ if (!/linhas\.length === 0 && "print:hidden"/.test(ficha)) {
 }
 
 // A folha de imagens vazia so tem a frase que manda usar um botao que o papel
-// nao tem. Fora de imprimir, ela ainda ocupa a folha inteira do A4.
+// nao tem. Quem a esconde agora e o AvisoVazio, conferido la em cima junto com
+// as outras dez listas — a regra que olhava so esta folha saiu daqui.
 const imagensTsx = ler("src/components/ficha/folha-imagens.tsx");
-if (!/nao-imprime[^"]*"\s*>\s*\n\s*Nenhuma imagem auxiliar/.test(imagensTsx)) {
-  falhas.push("aviso de folha de imagens vazia sem nao-imprime: o papel sai mandando clicar num botao");
+if (!/<AvisoVazio[^>]*>\s*\n\s*Nenhuma imagem auxiliar/.test(imagensTsx)) {
+  falhas.push("o aviso da folha de imagens saiu do AvisoVazio: so ele garante o nao-imprime");
 }
 
 // Impressora nao desenha o estado de um controle: a caixa de marcar sai vazia

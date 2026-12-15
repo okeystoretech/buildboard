@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import { CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { FERRAMENTAS_IMAGENS, imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
 import { type Rascunho } from "@/lib/rascunho";
@@ -42,9 +42,9 @@ export function FolhaImagens({
       />
 
       {f.imagens.length === 0 ? (
-        <p className="nao-imprime border border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+        <AvisoVazio className="border">
           Nenhuma imagem auxiliar. Use “Imagem” para criar a primeira.
-        </p>
+        </AvisoVazio>
       ) : (
         // Duas por folha, como na planilha: uma por linha desperdicaria metade
         // da largura do A4 deitado e dobraria o numero de paginas.

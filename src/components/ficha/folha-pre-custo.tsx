@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { interpretarDecimal, preCustoTotal, totalDaLinha } from "@/lib/ficha";
 import { formatarReais, semUnidade } from "@/lib/format";
@@ -115,9 +115,9 @@ export function FolhaPreCusto({
       <section className="flex flex-col border border-outline-variant">
         <Faixa>Matérias-primas</Faixa>
         {f.materiasPrimas.length === 0 ? (
-          <p className="border-t border-outline-variant px-gutter-sm py-gutter-md font-body text-body-md text-on-surface-variant">
+          <AvisoVazio>
             Nenhuma matéria-prima listada. O total da peça sai da soma destas linhas.
-          </p>
+          </AvisoVazio>
         ) : (
           <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full border-collapse">
