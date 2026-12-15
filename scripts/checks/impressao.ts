@@ -302,6 +302,33 @@ if (!/type="date"[\s\S]{0,300}print:hidden[\s\S]{0,400}<ValorImpresso/.test(avis
   falhas.push("CampoData sem gemeo impresso: campo de data vazio sai com 'dd/mm/aaaa' no papel");
 }
 
+// Quadro em branco nao vai para o papel. Ate 15/12 todos estes saiam como uma
+// faixa de titulo rosa sobre nada: na ficha 0242027 eram Gabaritos, Vies, Fio,
+// Informacoes sobre a peca, Observacao, as tres Alteracoes e a coluna de
+// tolerancia. Nenhum deles muda contagem de pagina — mudam o que a faccao le.
+// Na tela todos continuam: e neles que se preenche.
+const quadrosVazios: readonly (readonly [string, string, RegExp])[] = [
+  ["folha-prototipo.tsx", "1a, 2a e 3a Alteracao", /alteracao\.texto\.trim\(\) === ""\s*&&\s*"print:hidden"/],
+  ["folha-tecnica.tsx", "Tiras/Rolote e Vies", /!tiraEscrita\(tira\)\s*&&\s*"print:hidden"/],
+  ["folha-tecnica.tsx", "Calcadores e Gabaritos", /marcados\.length === 0\s*&&\s*"print:hidden"/],
+  ["folha-tecnica.tsx", "Linha, Fio e Ziper", /doTipo\.length === 0\s*&&\s*"print:hidden"/],
+  ["folha-tecnica.tsx", "Informacoes sobre a peca", /f\.informacoesPeca\.trim\(\) === ""\s*&&\s*"print:hidden"/],
+  ["folha-operacional.tsx", "Observacao", /semObservacao && "print:hidden"/],
+  ["folha-medidas.tsx", 'coluna "Tole. \u00b1"', /semTolerancia && "print:hidden"/],
+];
+for (const [arquivo, bloco, regra] of quadrosVazios) {
+  if (!regra.test(ler(`src/components/ficha/${arquivo}`))) {
+    falhas.push(`${bloco} (${arquivo}) voltou a imprimir vazio: so a faixa do titulo sobre um quadro em branco`);
+  }
+}
+// E o vazio e lido do dado, nao de um atalho: `semTolerancia` fixo em false
+// passaria na regra acima sem esconder nada.
+if (!/const semTolerancia =\s*\n?\s*tabela\.tolerancia && linhas\.every\(\(l\) => l\.medida\.toleranciaCm === null\)/.test(
+  ler("src/components/ficha/folha-medidas.tsx"),
+)) {
+  falhas.push("semTolerancia nao e mais 'nenhuma linha tem tolerancia': a coluna pode sumir com dado dentro");
+}
+
 // O canto de arrastar do textarea vira tres pontinhos soltos dentro do quadro.
 if (!/\.ficha textarea \{\s*\n\s*resize: none/.test(print)) {
   falhas.push("textarea sem resize: none no papel: o canto de arrastar sai impresso");
@@ -567,5 +594,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias (letra e traco da marcacao medidos no quadro, rotulo que quebra linha e desliza para dentro da borda), valor de texto saindo como texto e quebrando linha, Base sem celula vazia, uma pagina, e a Ficha Tecnica com os 10 campos de identificacao no alto (9 so de leitura e a data de liberacao editavel).");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias (letra e traco da marcacao medidos no quadro, rotulo que quebra linha e desliza para dentro da borda), valor de texto saindo como texto e quebrando linha, Base sem celula vazia, quadro em branco fora do papel, uma pagina, e a Ficha Tecnica com os 10 campos de identificacao no alto (9 so de leitura e a data de liberacao editavel).");
 process.exit(0);

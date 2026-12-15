@@ -66,6 +66,8 @@ export function FolhaOperacional({
     );
   };
 
+  const semObservacao = f.observacaoCostura.trim() === "";
+
   return (
     <>
       <CabecalhoFolha
@@ -79,7 +81,15 @@ export function FolhaOperacional({
       {/* Os dois textos valem para a sequencia inteira, e a faccao le a
           margem antes do primeiro passo: por isso vem acima da tabela, como
           na planilha, e nao numa nota de rodape. */}
-      <div className="grid grid-cols-1 border border-outline-variant lg:grid-cols-2 print:grid-cols-2 print:gap-px">
+      <div
+        className={cn(
+          "grid grid-cols-1 border border-outline-variant lg:grid-cols-2 print:grid-cols-2 print:gap-px",
+          // Sem observacao a margem fica com a linha inteira, em vez de metade
+          // dela ao lado de um quadro em branco — e o texto da margem, que e
+          // longo, para de quebrar em duas linhas.
+          semObservacao && "print:grid-cols-1",
+        )}
+      >
         <section className="flex flex-col">
           <Faixa>Margem de costura</Faixa>
           <CampoArea
@@ -90,7 +100,7 @@ export function FolhaOperacional({
             aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, margemCostura: v }))}
           />
         </section>
-        <section className="flex flex-col">
+        <section className={cn("flex flex-col", semObservacao && "print:hidden")}>
           <Faixa>Observação</Faixa>
           <CampoArea
             rotulo="Observação da costura"

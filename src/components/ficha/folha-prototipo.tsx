@@ -153,7 +153,16 @@ export function FolhaPrototipo({
             para a ficha caber na folha deixa de ter efeito. */}
         <aside className="flex flex-col gap-gutter-md print:gap-px print:h-full">
           {f.alteracoes.map((alteracao, i) => (
-            <section key={i} className="border border-outline-variant flex flex-col print:flex-1 print:min-h-0">
+            <section
+              key={i}
+              className={cn(
+                "border border-outline-variant flex flex-col print:flex-1 print:min-h-0",
+                // Alteracao em branco e so a faixa do titulo sobre um quadro
+                // vazio. As que sobram esticam e ficam com a altura do croqui.
+                // Na tela ficam as tres: e nelas que a prova e anotada.
+                alteracao.texto.trim() === "" && "print:hidden",
+              )}
+            >
               <Faixa nivel="h3">{tituloAlteracao(i)}</Faixa>
               <div className="border-t border-outline-variant print:flex print:flex-1 print:min-h-0 print:flex-col">
                 <CampoArea

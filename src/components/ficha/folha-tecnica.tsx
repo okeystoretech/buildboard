@@ -20,6 +20,7 @@ import {
   GABARITOS,
   MAXIMO_COMBINACAO,
   NOME_ACABAMENTO,
+  tiraEscrita,
   TIPOS_ACABAMENTO,
   type Acabamento,
   type Agulha,
@@ -52,7 +53,14 @@ function BlocoTira({
   aoMudar: (muda: (t: Tira) => Tira) => void;
 }) {
   return (
-    <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
+    <section
+      className={cn(
+        "flex flex-col border border-outline-variant print:break-inside-avoid",
+        // Sem um campo sequer, no papel sobra a faixa do titulo sobre cinco
+        // rotulos em branco. Na tela ela fica: e onde se preenche.
+        !tiraEscrita(tira) && "print:hidden",
+      )}
+    >
       <Faixa nivel="h3">{titulo}</Faixa>
       <div className={cn("grid grid-cols-1 border-t border-outline-variant", GRADE_FIO)}>
         <CampoTexto
@@ -92,7 +100,14 @@ function ListaMarcavel<T extends string>({
   aoMarcar: (nome: T, marcado: boolean) => void;
 }) {
   return (
-    <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
+    <section
+      className={cn(
+        "flex flex-col border border-outline-variant print:break-inside-avoid",
+        // A lista imprime so o que foi marcado (print:hidden no <li>), entao
+        // sem nada marcado o papel recebe a faixa do titulo e mais nada.
+        marcados.length === 0 && "print:hidden",
+      )}
+    >
       <Faixa nivel="h3">{titulo}</Faixa>
       <ul className={cn("grid grid-cols-1 border-t border-outline-variant print:grid-cols-2", GRADE_FIO)}>
         {nomes.map((nome) => {
@@ -500,7 +515,14 @@ export function FolhaTecnica({
             </section>
           </div>
 
-          <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
+          <section
+            className={cn(
+              "flex flex-col border border-outline-variant print:break-inside-avoid",
+              // Quadro de texto livre em branco: no papel so a faixa e uma
+              // tira cinza. Na tela fica, que e onde se escreve.
+              f.informacoesPeca.trim() === "" && "print:hidden",
+            )}
+          >
             <Faixa>Informações sobre a peça</Faixa>
             <CampoArea
               rotulo="Informações sobre a peça"
@@ -651,7 +673,15 @@ export function FolhaTecnica({
           {TIPOS_ACABAMENTO.map((tipo) => {
             const doTipo = f.acabamentos.map((a, i) => ({ a, i })).filter(({ a }) => a.tipo === tipo);
             return (
-              <section key={tipo} className="flex flex-col border border-outline-variant print:break-inside-avoid">
+              <section
+                key={tipo}
+                className={cn(
+                  "flex flex-col border border-outline-variant print:break-inside-avoid",
+                  // Tipo sem nenhuma cor e so a faixa no papel. Os outros dois
+                  // esticam e ficam com as colunas de cor mais largas.
+                  doTipo.length === 0 && "print:hidden",
+                )}
+              >
                 <Faixa nivel="h3">{NOME_ACABAMENTO[tipo]}</Faixa>
                 {doTipo.length === 0 ? (
                   <AvisoVazio className="py-gutter-sm text-body-sm">

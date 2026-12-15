@@ -9,6 +9,7 @@ import {
   ABAS_FICHA,
   imagemAuxiliarVazia,
   tiraVazia,
+  tiraEscrita,
   marcacaoEm,
   moverPasso,
   PASSO_VAZIO,
@@ -604,11 +605,25 @@ if (/impressas\.includes\(/.test(shell)) {
   falhas.push("o shell escolhe folha pelo 'impressas' cru — folha vazia volta ao papel e a quebra de pagina erra a primeira");
 }
 
+// 14. Tira escrita e tira com qualquer um dos cinco campos: e esse "qualquer"
+// que decide se Tiras/Rolote e Vies vao para o papel. Um campo so, e o bloco
+// sai inteiro — os outros quatro em branco vao junto, porque ali o branco e a
+// resposta.
+if (tiraEscrita(tiraVazia())) falhas.push("tira sem nenhum campo contou como escrita: o bloco vazio volta ao papel");
+if (tiraEscrita({ ...tiraVazia(), sentido: "   " })) {
+  falhas.push("tira so com espaco contou como escrita: o bloco em branco volta ao papel");
+}
+for (const campo of ["comprimentoLargura", "sentido", "tecido", "aparelho", "quantidade"] as const) {
+  if (!tiraEscrita({ ...tiraVazia(), [campo]: "x" })) {
+    falhas.push(`tira com ${campo} preenchido nao contou como escrita: o bloco sumiria do papel com dado dentro`);
+  }
+}
+
 if (falhas.length) {
   console.error(`abas: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log(
-  `abas: ${ABAS_FICHA.length} abas, pre-custo de exemplo em R$ ${totalExemplo.toFixed(3)} e as ${PLANILHA_MOLDE.length} diferencas de molde como na planilha, piloto e diferenca derivados, medida presa ao nome do tamanho, os tres estados alcancaveis em cada aba, vazio oco, estado tambem em texto, cada aba com seu painel, o schema recusa numero de parte repetido, e folha vazia nao vai para o papel (menos quando a ficha inteira esta vazia, que e a folha em branco para preencher a mao).`,
+  `abas: ${ABAS_FICHA.length} abas, pre-custo de exemplo em R$ ${totalExemplo.toFixed(3)} e as ${PLANILHA_MOLDE.length} diferencas de molde como na planilha, piloto e diferenca derivados, medida presa ao nome do tamanho, os tres estados alcancaveis em cada aba, vazio oco, estado tambem em texto, cada aba com seu painel, o schema recusa numero de parte repetido, tira escrita e tira com qualquer um dos cinco campos, e folha vazia nao vai para o papel (menos quando a ficha inteira esta vazia, que e a folha em branco para preencher a mao).`,
 );

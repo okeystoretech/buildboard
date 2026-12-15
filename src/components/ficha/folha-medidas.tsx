@@ -163,6 +163,13 @@ export function FolhaMedidas({
         // errada.
         const linhas = f.medidas.map((medida, i) => ({ medida, i })).filter((l) => l.medida.grupo === grupo);
         const colunas = (tabela.codigo ? 1 : 0) + 1 + (tabela.tolerancia ? 1 : 0) + f.grade.length;
+        // Coluna de tolerancia sem uma tolerancia sequer: no papel sao 7rem de
+        // celulas em branco atravessando a tabela, e a nota de rodape que
+        // explica como le-la deixa de ter o que explicar. Na tela ela fica, que
+        // e onde se digita. O colSpan da nota continua contando a coluna: o
+        // navegador corta o que passa do fim da linha.
+        const semTolerancia =
+          tabela.tolerancia && linhas.every((l) => l.medida.toleranciaCm === null);
 
         return (
           // Tabela sem linha nao imprime: no papel ela gasta 2,1cm — mais que
@@ -196,7 +203,7 @@ export function FolhaMedidas({
                         Partes medidas
                       </th>
                       {!tabela.tolerancia ? null : (
-                        <th scope="col" className={cn(TITULO, "w-[7rem]")}>
+                        <th scope="col" className={cn(TITULO, "w-[7rem]", semTolerancia && "print:hidden")}>
                           Tole. ±
                         </th>
                       )}
@@ -252,7 +259,7 @@ export function FolhaMedidas({
                           <ValorImpresso valor={medida.nome} className={VALOR} />
                         </td>
                         {!tabela.tolerancia ? null : (
-                          <td className={CELULA}>
+                          <td className={cn(CELULA, semTolerancia && "print:hidden")}>
                             {/* Vazio e o "X" da planilha: medida sem tolerancia.
                                 Por isso zero vira nulo em vez de ficar como
                                 zero, que significaria exigir a medida exata. */}
@@ -329,7 +336,10 @@ export function FolhaMedidas({
                       <tr>
                         <td
                           colSpan={colunas}
-                          className="border border-outline-variant px-gutter-sm py-2 font-body text-body-sm text-on-surface-variant"
+                          className={cn(
+                            "border border-outline-variant px-gutter-sm py-2 font-body text-body-sm text-on-surface-variant",
+                            semTolerancia && "print:hidden",
+                          )}
                         >
                           As margens de tolerância valem para a circunferência total. Ex.: circunferência da cintura de
                           66 cm com ± 1 cm é liberada com 65 cm ou 67 cm na circunferência total.

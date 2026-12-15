@@ -301,6 +301,13 @@ export const tiraVazia = (): Tira => ({
   quantidade: "",
 });
 
+// Tira sem um campo sequer preenchido: no papel ela e so a faixa do titulo
+// sobre cinco rotulos em branco, e some. Os cinco campos sao texto, entao
+// "vazia" aqui e literal — nao ha numero nem lista com um vazio proprio.
+export function tiraEscrita(t: Tira): boolean {
+  return Object.values(t).some((v) => v.trim() !== "");
+}
+
 // A agulha por maquina. Nao e derivada das maquinas da aba Operacional de
 // proposito: na planilha da peca a lista traz OVERLOQUE, que nenhum passo da
 // sequencia usa. Sao duas perguntas diferentes — que maquinas preparar e em
