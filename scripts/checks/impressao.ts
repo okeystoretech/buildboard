@@ -329,6 +329,27 @@ if (!/const semTolerancia =\s*\n?\s*tabela\.tolerancia && linhas\.every\(\(l\) =
   falhas.push("semTolerancia nao e mais 'nenhuma linha tem tolerancia': a coluna pode sumir com dado dentro");
 }
 
+// Sem Alteracao escrita o Croqui toma a linha inteira da folha de prova, em
+// vez de deixar 18rem de branco ao lado. As tres pontas tem de andar juntas:
+// a linha vira uma coluna so, a secao do croqui ganha o teto de altura, e a
+// coluna das Alteracoes sai da folha. Sem o teto o quadro seguiria o
+// aspect-ratio na largura nova (~184mm) e a Base cairia na pagina 2.
+const prova = ler("src/components/ficha/folha-prototipo.tsx");
+for (const [parte, regra] of [
+  ["a linha nao vira coluna unica", /semAlteracoes && "print:grid-cols-1"/],
+  ["a secao do croqui nao ganha o teto", /semAlteracoes && "croqui-prova"/],
+  ["a coluna das Alteracoes continua na folha", /semAlteracoes && "print:hidden"/],
+] as const) {
+  if (!regra.test(prova)) falhas.push(`croqui largo na folha de prova: ${parte}`);
+}
+// O teto existe mesmo, e e o medido: a Base pula para a pagina 2 a partir de
+// 153mm nesta folha.
+const tetoProva = /\.ficha \.croqui-prova \.croqui-caixa \{\s*\n\s*max-height: (\d+)mm;/.exec(print);
+if (tetoProva === null) falhas.push("croqui-prova sem teto de altura: a Base cai na pagina 2 da folha de prova");
+else if (Number(tetoProva[1]) > 145) {
+  falhas.push(`teto do croqui-prova em ${tetoProva[1]}mm: medido, a Base cai na pagina 2 a partir de 153mm`);
+}
+
 // O canto de arrastar do textarea vira tres pontinhos soltos dentro do quadro.
 if (!/\.ficha textarea \{\s*\n\s*resize: none/.test(print)) {
   falhas.push("textarea sem resize: none no papel: o canto de arrastar sai impresso");

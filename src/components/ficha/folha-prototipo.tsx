@@ -36,6 +36,7 @@ export function FolhaPrototipo({
 }) {
   const f = rascunho.ficha;
   const texto = (k: string) => rascunho.textos[k] ?? "";
+  const semAlteracoes = f.alteracoes.every((a) => a.texto.trim() === "");
 
   const mudar = <K extends keyof FichaTecnica>(
     campo: K,
@@ -134,8 +135,16 @@ export function FolhaPrototipo({
 
       {/* Na folha a coluna da esquerda e o quadro do croqui (20,9cm) e as
           Alteracoes ficam ao lado, com o que sobra da largura util do A4. */}
-      <div className="croqui-linha grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] print:grid-cols-[1fr_18rem] gap-gutter-md print:gap-px items-start print:items-stretch print:flex-1 print:min-h-0">
-        <section className="flex flex-col border border-outline-variant">
+      <div
+        className={cn(
+          "croqui-linha grid grid-cols-1 lg:grid-cols-[1fr_minmax(14rem,18rem)] print:grid-cols-[1fr_18rem] gap-gutter-md print:gap-px items-start print:items-stretch print:flex-1 print:min-h-0",
+          // Sem nenhuma Alteracao escrita a coluna delas sairia em branco: o
+          // Croqui toma a linha inteira, e o teto de altura de croqui-prova
+          // impede que a Base caia na pagina 2.
+          semAlteracoes && "print:grid-cols-1",
+        )}
+      >
+        <section className={cn("flex flex-col border border-outline-variant", semAlteracoes && "croqui-prova")}>
           <Faixa>Croqui</Faixa>
           <div className="flex-1 border-t border-outline-variant print:grid print:min-h-0">
             <Croqui
@@ -151,7 +160,7 @@ export function FolhaPrototipo({
             ditá-la. O h-0 zera a altura que as 7 linhas do textarea pedem:
             sem ele sao elas que esticam a linha do grid, e encolher o croqui
             para a ficha caber na folha deixa de ter efeito. */}
-        <aside className="flex flex-col gap-gutter-md print:gap-px print:h-full">
+        <aside className={cn("flex flex-col gap-gutter-md print:gap-px print:h-full", semAlteracoes && "print:hidden")}>
           {f.alteracoes.map((alteracao, i) => (
             <section
               key={i}

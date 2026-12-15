@@ -391,6 +391,17 @@
     max-height: 70mm;
   }
 
+  /* O mesmo na folha de prova: sem as tres Alteracoes escritas, o Croqui toma
+     a linha inteira (croqui-prova na secao). O teto e outro porque a folga da
+     pagina e outra — aqui so o cabecalho de identificacao e a Base dividem a
+     folha com o desenho. Medido em PDF nesta folha: a Base pula para a pagina
+     2 a partir de 153mm, e 140mm deixa 18mm de sobra, que absorve umas cinco
+     linhas de valor que quebrem no cabecalho. Com a largura, a anotacao cresce
+     junto: ela e medida em cqw, e o quadro passa de 209mm para 285mm. */
+  .ficha .croqui-prova .croqui-caixa {
+    max-height: 140mm;
+  }
+
   .ficha input[type="date"]::-webkit-calendar-picker-indicator {
     display: none;
   }
