@@ -15,6 +15,7 @@ import {
   combinaBusca,
   filtrarOrdens,
   ordenarOrdens,
+  quantosFiltros,
   temFiltro,
   type FiltroOrdens,
   type OrdemNoQuadro,
@@ -187,6 +188,29 @@ for (const p of [{ termo: "a" }, { dificuldade: "alta" }, { tags: ["x"] }, { soA
   if (!temFiltro(filtro(p))) falhas.push(`temFiltro nao viu o filtro ${JSON.stringify(p)}`);
 }
 if (temFiltro(filtro({ termo: "   " }))) falhas.push("temFiltro contou espaco em branco como busca");
+// O numero no botao "Filtrar" e o unico aviso de que ha filtro ligado agora
+// que os controles vivem escondidos num painel. Contar errado e esconder card
+// em silencio — exatamente o que a barra aberta evitava por estar a vista.
+if (quantosFiltros(FILTRO_VAZIO) !== 0) falhas.push("quantosFiltros contou filtro onde nao ha nenhum");
+for (const p of [{ termo: "a" }, { dificuldade: "alta" }, { tags: ["x"] }, { soAtrasadas: true }] as Partial<FiltroOrdens>[]) {
+  if (quantosFiltros(filtro(p)) !== 1) falhas.push(`quantosFiltros nao contou o filtro ${JSON.stringify(p)}`);
+}
+// Tres tags marcadas sao um criterio, nao tres: o numero conta criterio
+// ligado, senao o botao diz "7" para quem so mexeu nas tags.
+if (quantosFiltros(filtro({ tags: ["a", "b", "c"] })) !== 1) {
+  falhas.push("quantosFiltros contou cada tag: o numero conta criterio ligado, nao etiqueta marcada");
+}
+if (quantosFiltros(filtro({ termo: "a", dificuldade: "alta", tags: ["x"], soAtrasadas: true })) !== 4) {
+  falhas.push("quantosFiltros nao somou os quatro criterios");
+}
+if (quantosFiltros(filtro({ termo: "   " })) !== 0) falhas.push("quantosFiltros contou espaco em branco como busca");
+// As duas respondem a mesma pergunta: se divergirem, o "Limpar" aparece sem
+// numero no botao, ou o contrario.
+for (const p of [{}, { termo: "a" }, { termo: "   " }, { tags: ["x"] }, { soAtrasadas: true }] as Partial<FiltroOrdens>[]) {
+  if (temFiltro(filtro(p)) !== quantosFiltros(filtro(p)) > 0) {
+    falhas.push(`temFiltro e quantosFiltros discordam em ${JSON.stringify(p)}`);
+  }
+}
 
 // 5. A tela usa estas funcoes, e nao uma segunda copia delas. Duas buscas na
 // mesma pagina divergem na primeira correcao que so uma receber.
@@ -252,12 +276,59 @@ if (/cursor-grab/.test(quadro) && !/cursor-auto/.test(dialogo)) {
   falhas.push("o dialogo nao corta o cursor-grab do quadro: a mao de arrastar volta a valer sobre a area de digitacao");
 }
 
+// 7. A barra: o que esconde card vive atras de um botao so.
+//
+// Antes os tres controles ficavam abertos, e cada tag era uma pilula na
+// barra. Com as 6 da casa a barra ja ia inteira, e a lista nao tem teto: a
+// vigesima tag quebra a barra em tres linhas. Nenhum teste de comportamento
+// pega isso — a regra le o arquivo.
+const barra = ler("src/components/ordens/barra-filtros.tsx");
+// A quebra de linha separa a tag do "<dialog>" escrito no comentario logo acima.
+const abrePainel = barra.indexOf("<dialog\n");
+const fechaPainel = barra.indexOf("</dialog>");
+if (abrePainel === -1 || fechaPainel === -1) {
+  falhas.push("a barra perdeu o painel de filtros: os controles voltaram a ficar abertos na barra");
+} else {
+  // Cada ancora e o que so existe naquele controle.
+  for (const [nome, ancora] of [
+    ["a dificuldade", "id={idDificuldade}"],
+    ["o so atrasadas", "checked={filtro.soAtrasadas}"],
+    ["as tags", "<fieldset"],
+  ] as const) {
+    const onde = barra.indexOf(ancora);
+    if (onde === -1 || onde < abrePainel || onde > fechaPainel) {
+      falhas.push(`${nome} saiu do painel e voltou para a barra aberta`);
+    }
+  }
+  // A ordenacao fica fora: ela nao esconde card nenhum, e escondê-la custaria
+  // dois cliques para trocar o que esta no topo da coluna.
+  const ordem = barra.indexOf("id={idOrdem}");
+  if (ordem === -1 || ordem > abrePainel) {
+    falhas.push("a ordenacao entrou no painel: ela nao esconde card, e nao tem por que custar dois cliques");
+  }
+  // A contagem fica fora pelo motivo inverso: dentro, so se veria depois de
+  // abrir, que e quando ja nao e aviso.
+  const contagem = barra.indexOf("aria-live");
+  if (contagem === -1 || contagem < fechaPainel) {
+    falhas.push("a contagem de lotes entrou no painel: aviso que so aparece depois de abrir nao avisa");
+  }
+}
+// Fechado, o botao e tudo o que diz que ha filtro ligado.
+if (!/<BadgeNumeric valor=\{quantos\}/.test(barra) || !/quantosFiltros\(filtro\)/.test(barra)) {
+  falhas.push("o botao Filtrar nao mostra mais quantos criterios estao ligados: filtro ligado fica invisivel com o painel fechado");
+}
+// <dialog> nativo, como no resto da casa: Esc, prisao de foco e inert do
+// fundo vem do navegador. Painel escrito a mao perde os tres em silencio.
+if (!/showModal\(\)/.test(barra)) {
+  falhas.push("o painel de filtros deixou de ser <dialog> modal: Esc e prisao de foco somem sem dar erro");
+}
+
 if (falhas.length) {
   console.error(`quadro: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
 );
 process.exit(0);

@@ -54,9 +54,29 @@ export type FiltroOrdens = {
 
 export const FILTRO_VAZIO: FiltroOrdens = { termo: "", dificuldade: null, tags: [], soAtrasadas: false };
 
+/**
+ * Quantos filtros estao escondendo card. O numero sai no botao "Filtrar", que
+ * e o unico aviso de que ha filtro ligado depois que os controles passaram
+ * para dentro de um painel — fechado, nada mais na barra os mostra.
+ *
+ * As tags contam como uma: elas se somam em OU e sao um criterio so ("tem
+ * alguma destas"). Contar tres tags como tres filtros diria que ha mais coisa
+ * escondendo do que ha.
+ */
+export function quantosFiltros(f: FiltroOrdens): number {
+  return (
+    (f.termo.trim() === "" ? 0 : 1) +
+    (f.dificuldade === null ? 0 : 1) +
+    (f.tags.length === 0 ? 0 : 1) +
+    (f.soAtrasadas ? 1 : 0)
+  );
+}
+
 /** Se ha algo escondendo card: e o que acende o "Limpar" e explica o vazio. */
 export function temFiltro(f: FiltroOrdens): boolean {
-  return f.termo.trim() !== "" || f.dificuldade !== null || f.tags.length > 0 || f.soAtrasadas;
+  // Derivado da contagem, e nao uma segunda lista dos mesmos quatro campos:
+  // filtro novo acrescentado so la passa a valer nos dois na mesma hora.
+  return quantosFiltros(f) > 0;
 }
 
 /**

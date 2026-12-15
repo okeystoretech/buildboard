@@ -1,6 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { BadgeNumeric } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import {
@@ -11,6 +13,7 @@ import {
 import {
   FILTRO_VAZIO,
   ORDENACOES,
+  quantosFiltros,
   temFiltro,
   type FiltroOrdens,
   type Ordenacao,
@@ -46,6 +49,18 @@ export function BarraFiltros({
   const idOrdem = useId();
   const idDificuldade = useId();
   const filtrando = temFiltro(filtro);
+  const quantos = quantosFiltros(filtro);
+  const painel = useRef<HTMLDialogElement>(null);
+  const [aberto, setAberto] = useState(false);
+
+  // Mesmo <dialog> nativo do resto do sistema: Esc, prisao de foco e inert do
+  // fundo vem do navegador, e nao de um popover escrito a mao.
+  useEffect(() => {
+    const el = painel.current;
+    if (!el) return;
+    if (aberto && !el.open) el.showModal();
+    if (!aberto && el.open) el.close();
+  }, [aberto]);
 
   return (
     <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -65,81 +80,113 @@ export function BarraFiltros({
         ))}
       </Select>
 
-      <label htmlFor={idDificuldade} className="ml-gutter-sm font-body text-label-lg text-on-surface-variant">
-        Dificuldade
-      </label>
-      <Select
-        id={idDificuldade}
-        className="h-9 min-h-0 w-auto py-1"
-        value={filtro.dificuldade ?? ""}
-        onChange={(e) => aoFiltrar({ ...filtro, dificuldade: e.target.value === "" ? null : e.target.value })}
+      {/* Um botao so para o que esconde card. Antes os tres controles ficavam
+          abertos na barra, e as tags eram uma pilula cada: com as 6 da casa a
+          barra ja ia inteira, e a lista nao tem teto — quem cria a vigesima
+          tag quebra a barra em tres linhas. O painel nao tem esse limite.
+          A ordenacao fica fora porque nao esconde nada. */}
+      <Button
+        variant={filtrando ? "primary" : "secondary"}
+        className="ml-gutter-sm h-9"
+        aria-expanded={aberto}
+        aria-haspopup="dialog"
+        onClick={() => setAberto(true)}
       >
-        {/* Vazio e "todas", e nao "Indefinida" — que e uma das quatro. */}
-        <option value="">Todas</option>
-        {DIFICULDADES.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.nome}
-          </option>
-        ))}
-      </Select>
+        <SlidersHorizontal className="size-[18px]" aria-hidden />
+        Filtrar
+        {quantos === 0 ? null : <BadgeNumeric valor={quantos} />}
+      </Button>
 
-      <label
-        className={cn(
-          "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 font-body text-label-sm",
-          "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
-          filtro.soAtrasadas
-            ? "border-transparent bg-error-container text-on-error-container"
-            : "border-outline-variant text-on-surface-variant",
+      <dialog
+        ref={painel}
+        onClose={() => setAberto(false)}
+        aria-label="Filtrar os lotes do quadro"
+        className="m-auto w-full max-w-sm flex-col gap-gutter-md rounded-lg bg-surface-container-lowest p-gutter-lg text-on-surface backdrop:bg-inverse-surface/40 open:flex"
+      >
+        <h2 className="font-headline text-title-md">Filtrar</h2>
+
+        <label htmlFor={idDificuldade} className="font-body text-label-lg text-on-surface-variant">
+          Dificuldade
+        </label>
+        <Select
+          id={idDificuldade}
+          className="h-9 min-h-0 w-full py-1"
+          value={filtro.dificuldade ?? ""}
+          onChange={(e) => aoFiltrar({ ...filtro, dificuldade: e.target.value === "" ? null : e.target.value })}
+        >
+          {/* Vazio e "todas", e nao "Indefinida" — que e uma das quatro. */}
+          <option value="">Todas</option>
+          {DIFICULDADES.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.nome}
+            </option>
+          ))}
+        </Select>
+
+        <label
+          className={cn(
+            "flex cursor-pointer items-center gap-2 self-start rounded-full border px-3 py-1.5 font-body text-label-sm",
+            "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
+            filtro.soAtrasadas
+              ? "border-transparent bg-error-container text-on-error-container"
+              : "border-outline-variant text-on-surface-variant",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={filtro.soAtrasadas}
+            onChange={(e) => aoFiltrar({ ...filtro, soAtrasadas: e.target.checked })}
+            className="sr-only"
+          />
+          Só atrasadas
+        </label>
+
+        {tags.length === 0 ? null : (
+          <fieldset className="flex flex-wrap items-center gap-gutter-xs">
+            {/* O rotulo diz o que marcar duas faz: sem isso, quem marca a
+                segunda tag e ve mais cards acha que o filtro quebrou. */}
+            <legend className="sr-only">Tags — mostra os lotes com qualquer uma das marcadas</legend>
+            {tags.map((t) => {
+              const marcada = filtro.tags.includes(t.id);
+              const cor = corDaEtapa(t.cor);
+              return (
+                <label
+                  key={t.id}
+                  title="Mostra os lotes com qualquer uma das tags marcadas"
+                  className={cn(
+                    "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 font-body text-label-sm",
+                    "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
+                    marcada ? cor.pilula : "border border-outline-variant text-on-surface-variant",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={marcada}
+                    onChange={() =>
+                      aoFiltrar({
+                        ...filtro,
+                        tags: marcada ? filtro.tags.filter((id) => id !== t.id) : [...filtro.tags, t.id],
+                      })
+                    }
+                    className="sr-only"
+                  />
+                  <span aria-hidden className={cn("size-2 shrink-0 rounded-full", marcada ? cor.ponto : "bg-outline-variant")} />
+                  {t.nome}
+                </label>
+              );
+            })}
+          </fieldset>
         )}
-      >
-        <input
-          type="checkbox"
-          checked={filtro.soAtrasadas}
-          onChange={(e) => aoFiltrar({ ...filtro, soAtrasadas: e.target.checked })}
-          className="sr-only"
-        />
-        Só atrasadas
-      </label>
 
-      {tags.length === 0 ? null : (
-        <fieldset className="flex flex-wrap items-center gap-gutter-xs">
-          {/* O rotulo diz o que marcar duas faz: sem isso, quem marca a
-              segunda tag e ve mais cards acha que o filtro quebrou. */}
-          <legend className="sr-only">Tags — mostra os lotes com qualquer uma das marcadas</legend>
-          {tags.map((t) => {
-            const marcada = filtro.tags.includes(t.id);
-            const cor = corDaEtapa(t.cor);
-            return (
-              <label
-                key={t.id}
-                title="Mostra os lotes com qualquer uma das tags marcadas"
-                className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 font-body text-label-sm",
-                  "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
-                  marcada ? cor.pilula : "border border-outline-variant text-on-surface-variant",
-                )}
-              >
-                <input
-                  type="checkbox"
-                  checked={marcada}
-                  onChange={() =>
-                    aoFiltrar({
-                      ...filtro,
-                      tags: marcada ? filtro.tags.filter((id) => id !== t.id) : [...filtro.tags, t.id],
-                    })
-                  }
-                  className="sr-only"
-                />
-                <span aria-hidden className={cn("size-2 shrink-0 rounded-full", marcada ? cor.ponto : "bg-outline-variant")} />
-                {t.nome}
-              </label>
-            );
-          })}
-        </fieldset>
-      )}
+        <Button variant="secondary" onClick={() => setAberto(false)}>
+          Fechar
+        </Button>
+      </dialog>
 
       {/* A contagem e o que impede o filtro de esconder card em silencio:
-          sem ela, "sumiu um lote" e indistinguivel de "esta filtrado". */}
+          sem ela, "sumiu um lote" e indistinguivel de "esta filtrado". Ela
+          fica fora do painel justamente por isso: dentro, so se veria depois
+          de abrir, que e quando ja nao e aviso. */}
       <p aria-live="polite" className="ml-auto font-body text-body-sm text-on-surface-variant tabular-nums">
         {filtrando ? `${mostrando} de ${total} ${total === 1 ? "ordem" : "ordens"}` : `${total} ${total === 1 ? "ordem" : "ordens"}`}
       </p>
