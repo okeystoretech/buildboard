@@ -3,16 +3,53 @@ import { BotaoColunas } from "@/components/ordens/botao-colunas";
 import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
 import { BotaoTags } from "@/components/ordens/botao-tags";
 import { QuadroOrdens } from "@/components/ordens/quadro-ordens";
+import { SeletorQuadro } from "@/components/ordens/seletor-quadro";
 import { PageHeader } from "@/components/shell/page-header";
 import { Porta } from "@/components/shell/porta";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listarEtapas, listarOrdens, listarTags, proximoNumero, referenciasParaOrdem } from "@/lib/ordens-db";
+import {
+  listarEtapas,
+  listarOrdens,
+  listarQuadros,
+  listarTags,
+  proximoNumero,
+  quadroPadrao,
+  referenciasParaOrdem,
+} from "@/lib/ordens-db";
+import type { QuadroNaTela } from "@/lib/ordens";
 
-async function Quadro() {
+type Busca = Promise<{ [chave: string]: string | string[] | undefined }>;
+
+/**
+ * Qual quadro a pagina mostra: o do endereco, ou o mais antigo.
+ *
+ * Id invalido cai no padrao em vez de dar erro: link velho de um quadro
+ * apagado abre o quadro da casa, que e o que a pessoa esperava ver ao clicar
+ * em "Ordens de produção".
+ */
+async function escolherQuadro(busca: Busca): Promise<{ quadros: QuadroNaTela[]; atual: QuadroNaTela | null }> {
+  const [quadros, padrao] = await Promise.all([listarQuadros(), quadroPadrao()]);
+  const pedido = (await busca).quadro;
+  const id = typeof pedido === "string" ? pedido : null;
+  return { quadros, atual: quadros.find((q) => q.id === id) ?? padrao };
+}
+
+async function Quadro({ busca }: { busca: Busca }) {
+  const { atual } = await escolherQuadro(busca);
+  // So acontece com o banco sem quadro nenhum, que a migracao nao deixa: e a
+  // saida honesta em vez de um `!` que estoura no primeiro acesso.
+  if (atual === null) {
+    return (
+      <Card>
+        <EmptyState titulo="Nenhum quadro" descricao="O sistema está sem quadro de produção." />
+      </Card>
+    );
+  }
+
   const [ordens, etapas, tags, referencias, proximo] = await Promise.all([
-    listarOrdens(),
-    listarEtapas(),
+    listarOrdens(atual.id),
+    listarEtapas(atual.id),
     listarTags(),
     referenciasParaOrdem(),
     proximoNumero(),
@@ -35,7 +72,7 @@ async function Quadro() {
   return <QuadroOrdens ordens={ordens} etapas={etapas} tags={tags} agora={new Date().toISOString()} />;
 }
 
-export default function Pagina() {
+export default function Pagina({ searchParams }: { searchParams: Busca }) {
   // A porta desta ferramenta, dentro de um <Suspense> porque ela le o cookie
   // da sessao: fora de uma fronteira, a rota inteira ficaria presa ao pedido.
   // Quem digita a URL de uma ferramenta que nao alcanca e mandado de volta.
@@ -48,7 +85,7 @@ export default function Pagina() {
             descricao="O quadro por etapa, com a entrega mais próxima em cima de cada coluna."
             acoes={
               <Suspense fallback={null}>
-                <Acoes />
+                <Acoes busca={searchParams} />
               </Suspense>
             }
           />
@@ -62,7 +99,7 @@ export default function Pagina() {
               </Card>
             }
           >
-            <Quadro />
+            <Quadro busca={searchParams} />
           </Suspense>
         </>
       </Porta>
@@ -70,17 +107,21 @@ export default function Pagina() {
   );
 }
 
-async function Acoes() {
+async function Acoes({ busca }: { busca: Busca }) {
+  const { quadros, atual } = await escolherQuadro(busca);
+  if (atual === null) return null;
+
   const [referencias, etapas, tags, proximo] = await Promise.all([
     referenciasParaOrdem(),
-    listarEtapas(),
+    listarEtapas(atual.id),
     listarTags(),
     proximoNumero(),
   ]);
   return (
     <div className="flex items-center gap-gutter-sm">
+      <SeletorQuadro quadros={quadros} atual={atual} />
       <BotaoTags tags={tags} />
-      <BotaoColunas etapas={etapas} />
+      <BotaoColunas quadroId={atual.id} etapas={etapas} />
       <BotaoNovaOrdem referencias={referencias} etapas={etapas} proximo={proximo} />
     </div>
   );

@@ -450,6 +450,21 @@ model TentativaLogin {
 // tem — quantas pecas, em que oficina, para quando — e aponta para a
 // referencia, de onde vem marca, descricao, grade e croqui. Uma peca pode
 // render varias OPs (lotes diferentes), por isso referencia nao e unica.
+// Um quadro e um fluxo inteiro: as colunas sao dele, e o lote pertence ao
+// quadro da coluna em que esta. Nao ha coluna `quadroId` na OP de proposito —
+// guardada nas duas pontas, um lote poderia apontar para o quadro A com a
+// coluna do quadro B, e nada na tela diria qual das duas manda.
+//
+// O nome e unico no sistema: dois quadros "Produção" seriam dois fluxos que
+// ninguem distingue no seletor.
+model Quadro {
+  id       String   @id @default(uuid())
+  nome     String   @unique
+  criadoEm DateTime @default(now())
+
+  etapas EtapaProducao[]
+}
+
 // As colunas do quadro. Eram constante no codigo e viraram dado no dia em que
 // a casa passou a criar e renomear coluna.
 //
@@ -460,17 +475,24 @@ model EtapaProducao {
   // Estavel e opaco: a OP guarda isto. As cinco primeiras nasceram com as
   // chaves da constante antiga ("modelagem", "em-corte"...) e as novas nascem
   // com uuid, porque o rotulo muda e a chave nao pode mudar junto.
-  id      String @id @default(uuid())
-  // Dois nomes iguais no mesmo quadro seriam duas colunas que ninguem
-  // distingue ao mover um lote.
-  rotulo  String @unique
-  cor     String
+  id       String @id @default(uuid())
+  // Restrict e nao Cascade: apagar o quadro levaria consigo as colunas, e com
+  // elas os lotes ficariam apontando para coluna que nao existe mais. Quadro
+  // com coluna dentro nao se apaga — a mesma regra da pasta com ficha.
+  quadroId String
+  quadro   Quadro @relation(fields: [quadroId], references: [id], onDelete: Restrict)
+  rotulo   String
+  cor      String
   // A posicao no fluxo, renumerada de uma vez a cada insercao. A ultima
   // coluna e a que encerra o lote (nela nada atrasa), e coluna nova entra
   // sempre antes dela.
-  posicao Int
+  posicao  Int
 
-  @@index([posicao])
+  // Dois nomes iguais no mesmo quadro seriam duas colunas que ninguem
+  // distingue ao mover um lote. Em quadros diferentes sao outro fluxo: todo
+  // quadro pode ter o seu "Concluído".
+  @@unique([quadroId, rotulo])
+  @@index([quadroId, posicao])
 }
 
 model OrdemProducao {

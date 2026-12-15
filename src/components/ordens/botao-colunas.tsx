@@ -76,7 +76,7 @@ function Paleta({ nome, valor, aoEscolher }: { nome: string; valor: string; aoEs
  *  - a ultima nao se apaga, senao o quadro fica sem fim de fluxo;
  *  - apagar pede para onde vao os lotes, e cada um deixa evento no historico.
  */
-export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
+export function BotaoColunas({ quadroId, etapas }: { quadroId: string; etapas: readonly EtapaOrdem[] }) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -305,7 +305,7 @@ export function BotaoColunas({ etapas }: { etapas: readonly EtapaOrdem[] }) {
               disabled={ocupado || nova.trim() === ""}
               onClick={() =>
                 void executar(
-                  () => criarEtapa({ rotulo: nova, cor }),
+                  () => criarEtapa(quadroId, { rotulo: nova, cor }),
                   () => {
                     setNova("");
                     setCor(CORES_ETAPA[0].id);

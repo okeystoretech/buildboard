@@ -11,6 +11,30 @@ import { z } from "zod";
 import { limparConteudo, type Conteudo } from "@/lib/conteudo";
 import { SEM_VALOR } from "@/lib/format";
 
+/** Um quadro, como o seletor o recebe. */
+export type QuadroNaTela = {
+  readonly id: string;
+  readonly nome: string;
+};
+
+/** Nome em branco, so espaco ou igual ao de outro quadro nao e nome. */
+export const NomeQuadroSchema = z.string().trim().min(1).max(40);
+
+/**
+ * Com o que um quadro novo nasce.
+ *
+ * Nao nasce vazio de proposito: o sistema inteiro assume que a ultima coluna
+ * e a que encerra o lote, e que ha para onde mover — um quadro sem coluna
+ * nao aceitaria uma OP, e um de coluna unica faria o fim do fluxo ser
+ * tambem o comeco. Tres e o fluxo mais curto que ainda e um fluxo; o resto
+ * se cria e se renomeia pela tela, como nas outras colunas.
+ */
+export const COLUNAS_DO_QUADRO_NOVO = [
+  { rotulo: "A fazer", cor: "azul" },
+  { rotulo: "Em produção", cor: "ambar" },
+  { rotulo: "Concluído", cor: "verde" },
+] as const;
+
 /** Uma coluna do quadro, como a tela a recebe. */
 export type EtapaOrdem = {
   readonly id: string;

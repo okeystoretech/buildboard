@@ -23,6 +23,7 @@ import {
   historicoDaOrdem,
   listarEtapas,
   listarOrdens,
+  quadroPadrao,
   listarTags,
 } from "@/lib/ordens-db";
 import { ler } from "../ler";
@@ -102,7 +103,9 @@ async function main() {
       await prisma.tag.delete({ where: { id: repetida.id } });
     }
 
-    const etapas = await listarEtapas();
+    const quadro = await quadroPadrao();
+    if (quadro === null) throw new Error("o sistema esta sem quadro nenhum");
+    const etapas = await listarEtapas(quadro.id);
     const lote = await criarOrdem({ ...base, referencia: null, etapa: etapas[0].id });
     if (lote.ok) criados.ordens.push(lote.numero);
     if (!lote.ok) falhas.push(`criarOrdem recusou o lote do portao: ${lote.erros.join("; ")}`);
@@ -115,7 +118,7 @@ async function main() {
       if (!aplicou.ok) falhas.push(`editarOrdem recusou aplicar tags: ${aplicou.erros.join("; ")}`);
       else if (aplicou.mudancas !== 2) falhas.push(`aplicar duas tags contou ${aplicou.mudancas} mudanca(s)`);
 
-      const comTags = (await listarOrdens()).find((o) => o.numero === lote.numero);
+      const comTags = (await listarOrdens(quadro.id)).find((o) => o.numero === lote.numero);
       if (comTags?.tags.length !== 2) falhas.push(`o lote saiu com ${comTags?.tags.length} tag(s), esperadas 2`);
       // Em ordem de nome: a mesma lista no card e no dialogo, senao as
       // pilulas trocam de lugar a cada recarga.
@@ -146,7 +149,7 @@ async function main() {
       // 4c. Editar sem o campo nao descola etiqueta nenhuma.
       const semTags = await editarOrdem(lote.numero, { ...base, oficina: "Mesa do portao" });
       if (!semTags.ok) falhas.push("editarOrdem recusou uma edicao sem o campo de tags");
-      const aindaComTags = (await listarOrdens()).find((o) => o.numero === lote.numero);
+      const aindaComTags = (await listarOrdens(quadro.id)).find((o) => o.numero === lote.numero);
       if (aindaComTags?.tags.length !== 2) {
         falhas.push("editar sem mandar tags descolou as etiquetas do lote");
       }
@@ -155,7 +158,7 @@ async function main() {
       const tirou = await editarOrdem(lote.numero, { ...base, oficina: "Mesa do portao", tags: [tagA.id] });
       if (!tirou.ok) falhas.push("editarOrdem recusou tirar uma tag");
       else if (tirou.mudancas !== 1) falhas.push(`tirar uma tag contou ${tirou.mudancas} mudanca(s)`);
-      const comUma = (await listarOrdens()).find((o) => o.numero === lote.numero);
+      const comUma = (await listarOrdens(quadro.id)).find((o) => o.numero === lote.numero);
       if (comUma?.tags.length !== 1 || comUma.tags[0]?.id !== tagA.id) {
         falhas.push("tirar uma tag levou a outra junto");
       }
@@ -180,7 +183,7 @@ async function main() {
       if (depoisDoRename?.nome !== "Portao A renomeada") {
         falhas.push(`renomearTag gravou "${depoisDoRename?.nome}": o nome nao foi aparado nem trocado`);
       }
-      const aindaColada = (await listarOrdens()).find((o) => o.numero === lote.numero);
+      const aindaColada = (await listarOrdens(quadro.id)).find((o) => o.numero === lote.numero);
       if (!aindaColada?.tags.some((t) => t.id === tagA.id)) {
         falhas.push("renomear a tag descolou a etiqueta do lote: a OP guarda o id, nao o nome");
       }
@@ -211,7 +214,7 @@ async function main() {
       if ((await prisma.ordemProducao.findUnique({ where: { numero: lote.numero } })) === null) {
         falhas.push("apagar a tag apagou a ordem de producao junto");
       }
-      const semNenhuma = (await listarOrdens()).find((o) => o.numero === lote.numero);
+      const semNenhuma = (await listarOrdens(quadro.id)).find((o) => o.numero === lote.numero);
       if (semNenhuma?.tags.length !== 0) falhas.push("apagar a tag deixou a etiqueta colada no lote");
       if ((await prisma.tagNaOrdem.count({ where: { tagId: tagA.id } })) !== 0) {
         falhas.push("apagar a tag deixou a ligacao orfa no banco");

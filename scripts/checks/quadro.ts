@@ -323,12 +323,38 @@ if (!/showModal\(\)/.test(barra)) {
   falhas.push("o painel de filtros deixou de ser <dialog> modal: Esc e prisao de foco somem sem dar erro");
 }
 
+// 8. Qual quadro esta na tela mora no endereco, e nao no estado da pagina.
+//
+// Filtro e ordenacao sao da tela porque so escondem card que ja desceu; o
+// quadro decide o que o servidor busca. Guardado so em memoria, recarregar a
+// pagina ou mandar o link abriria outro quadro, e o card "perdido" estaria no
+// quadro que a pessoa nao esta vendo.
+const pagina = ler("src/app/(app)/ordens/page.tsx");
+if (!/searchParams/.test(pagina) || !/\.quadro\b/.test(pagina)) {
+  falhas.push("a pagina das ordens nao le mais o quadro do endereco: a escolha deixa de caber num link");
+}
+for (const [nome, chamada] of [
+  ["os lotes", "listarOrdens(atual.id)"],
+  ["as colunas", "listarEtapas(atual.id)"],
+] as const) {
+  if (!pagina.includes(chamada)) {
+    falhas.push(`a pagina nao busca ${nome} do quadro escolhido: ${chamada} saiu do arquivo`);
+  }
+}
+if (!/<SeletorQuadro/.test(pagina)) {
+  falhas.push("a pagina nao mostra mais o seletor: sem ele nao ha como saber em que quadro se esta, nem trocar");
+}
+const seletor = ler("src/components/ordens/seletor-quadro.tsx");
+if (!/\/ordens\?quadro=/.test(seletor)) {
+  falhas.push("o seletor deixou de navegar: trocar de quadro virou estado de tela e some no F5");
+}
+
 if (falhas.length) {
   console.error(`quadro: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
 );
 process.exit(0);

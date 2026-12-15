@@ -6,6 +6,7 @@ import {
   apagarEtapa as apagarColuna,
   apagarTag as apagarEtiqueta,
   criarEtapa as gravarEtapa,
+  criarQuadro as gravarQuadro,
   criarTag as gravarTag,
   criarOrdem as gravarOrdem,
   editarOrdem as gravarEdicao,
@@ -103,9 +104,23 @@ export async function enviarImagemDaOrdem(
 // As colunas do quadro. Criar e renomear sao edicao; apagar e exclusao, e
 // nao por simetria: apagar uma coluna move todo lote que estava nela, e quem
 // nao pode excluir nao pode mexer no lote dos outros por tabela.
-export async function criarEtapa(entrada: unknown) {
+export async function criarEtapa(quadroId: unknown, entrada: unknown) {
   await exigirEdicao("/ordens");
-  const r = await gravarEtapa(entrada);
+  const r = await gravarEtapa(quadroId, entrada);
+  if (r.ok) revalidatePath("/ordens");
+  return r;
+}
+
+/**
+ * Um quadro novo, com as colunas de partida dentro.
+ *
+ * Edicao e nao exclusao, como criar coluna: nada do que ja existe se perde.
+ * Apagar e renomear quadro ainda nao existem — o Restrict do banco ja barra
+ * apagar um quadro com coluna dentro, que sao todos.
+ */
+export async function criarQuadro(nome: unknown) {
+  await exigirEdicao("/ordens");
+  const r = await gravarQuadro(nome);
   if (r.ok) revalidatePath("/ordens");
   return r;
 }

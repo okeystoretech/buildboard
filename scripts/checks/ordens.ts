@@ -17,6 +17,7 @@ import {
   corDaEtapa,
   deInputEntrega,
   descreverEvento,
+  COLUNAS_DO_QUADRO_NOVO,
   diaDaEntrega,
   diasNaEtapa,
   ehEtapa,
@@ -35,6 +36,9 @@ import {
   historicoDaOrdem,
   listarEtapas,
   listarOrdens,
+  listarQuadros,
+  criarQuadro,
+  quadroPadrao,
   moverOrdem,
   editarEtapa,
 } from "@/lib/ordens-db";
@@ -46,12 +50,18 @@ const falhas: string[] = [];
 // O que este portao criou no quadro de verdade, para a limpeza saber
 // exatamente o que apagar. Por id e nao por padrao: "toda OP sem oficina com
 // 10 pecas" tambem descreve lote de verdade da casa.
-const criados: { ordens: string[]; etapas: string[] } = { ordens: [], etapas: [] };
+const criados: { ordens: string[]; etapas: string[]; quadros: string[] } = {
+  ordens: [],
+  etapas: [],
+  quadros: [],
+};
 
-// Os lotes saem antes das colunas: a OP guarda o id da etapa.
+// Nesta ordem: a OP guarda o id da etapa, e a etapa guarda o do quadro.
 const limpar = async () => {
   await prisma.ordemProducao.deleteMany({ where: { numero: { in: criados.ordens } } });
   await prisma.etapaProducao.deleteMany({ where: { id: { in: criados.etapas } } });
+  await prisma.etapaProducao.deleteMany({ where: { quadroId: { in: criados.quadros } } });
+  await prisma.quadro.deleteMany({ where: { id: { in: criados.quadros } } });
 };
 
 // 1. A paleta das colunas e fechada e escrita por extenso. A cor e a unica
@@ -287,6 +297,17 @@ if (!dialogoCard.includes("descreverEvento")) {
 // 8. Contra o banco: a OP que aponta para referencia que nao existe nao entra.
 // Card orfao no quadro e lote que a fabrica nao acha.
 async function main() {
+  // Todo quadro tem as suas colunas. O portao trabalha no quadro da casa — o
+  // mesmo que a pagina abre quando o endereco nao diz qual — e nunca em
+  // quadro de teste: as colunas daqui sao as de verdade.
+  const quadro = await quadroPadrao();
+  if (quadro === null) {
+    falhas.push("o sistema esta sem quadro nenhum: as colunas ficaram sem dono");
+    console.error("ordens: 1 falha(s)");
+    for (const f of falhas) console.error(`  - ${f}`);
+    process.exit(1);
+  }
+
   const inventada = await criarOrdem({ ...base, referencia: "0009999" });
   if (inventada.ok) {
     falhas.push("criarOrdem aceitou referencia que nao existe");
@@ -308,7 +329,7 @@ async function main() {
 
   // As colunas sao dado. O portao usa as que o quadro tem hoje, nunca chave
   // fixa: um rename ou um reseed nao pode quebrar o teste.
-  const vivas = await listarEtapas();
+  const vivas = await listarEtapas(quadro.id);
   if (vivas.length < 3) falhas.push(`o quadro tem ${vivas.length} coluna(s); o portao precisa de 3`);
   const partida = vivas[0];
   const destino = vivas[2];
@@ -420,7 +441,7 @@ async function main() {
       // documento rico de cada lote para isso era baixar ate 20 000 caracteres
       // por card para jogar fora quase tudo. O documento tem dono proprio
       // (conteudoDaOrdem), buscado quando o card abre, como o historico.
-      const noQuadro = (await listarOrdens()).find((x) => x.numero === criada.numero);
+      const noQuadro = (await listarOrdens(quadro.id)).find((x) => x.numero === criada.numero);
       if (noQuadro === undefined) falhas.push("a OP editada sumiu do quadro");
       else {
         if (noQuadro.primeiraLinha !== "lote do portao") {
@@ -490,14 +511,14 @@ async function main() {
 
   // 9. As colunas, contra o banco. Criar, renomear e apagar sao o que a casa
   // faz na tela, e cada um tem um jeito proprio de estragar o quadro.
-  const originais = await listarEtapas();
+  const originais = await listarEtapas(quadro.id);
   const fim = originais[originais.length - 1];
 
-  const nova = await criarEtapa({ rotulo: "Enfesto (portao)", cor: "indigo" });
+  const nova = await criarEtapa(quadro.id, { rotulo: "Enfesto (portao)", cor: "indigo" });
   if (nova.ok) criados.etapas.push(nova.id);
   if (!nova.ok) falhas.push(`criarEtapa recusou coluna valida: ${nova.erros.join("; ")}`);
   else {
-    const comNova = await listarEtapas();
+    const comNova = await listarEtapas(quadro.id);
     // Entra antes da ultima: depois dela, o lote ja entregue voltaria a poder
     // atrasar, e o fim do fluxo deixaria de ser o fim.
     if (comNova[comNova.length - 1]?.id !== fim.id) {
@@ -509,7 +530,7 @@ async function main() {
     if (comNova.some((e, i) => e.posicao !== i)) falhas.push("as posicoes das colunas sairam com buraco ou empate");
 
     // Nome repetido: duas colunas que ninguem distingue ao mover um lote.
-    const repetida = await criarEtapa({ rotulo: "enfesto (PORTAO)", cor: "indigo" });
+    const repetida = await criarEtapa(quadro.id, { rotulo: "enfesto (PORTAO)", cor: "indigo" });
     if (repetida.ok) {
       falhas.push("criarEtapa aceitou nome repetido (so a caixa alta mudou)");
       await prisma.etapaProducao.delete({ where: { id: repetida.id } });
@@ -542,7 +563,7 @@ async function main() {
       // recusaria dizendo que a coluna ja existe — ela mesma.
       const recolorida = await editarEtapa(nova.id, { rotulo: "Enfesto e risco (portao)", cor: "turquesa" });
       if (!recolorida.ok) falhas.push(`editarEtapa recusou trocar so a cor: ${recolorida.erros.join("; ")}`);
-      const corGravada = (await listarEtapas()).find((e) => e.id === nova.id)?.cor;
+      const corGravada = (await listarEtapas(quadro.id)).find((e) => e.id === nova.id)?.cor;
       if (corGravada !== "turquesa") falhas.push(`editarEtapa nao gravou a cor: a coluna ficou "${corGravada}"`);
       // Cor fora da paleta nao entra: o Tailwind compila as classes no build,
       // entao um id inventado pinta a coluna de nada.
@@ -566,7 +587,7 @@ async function main() {
       if ((await historicoDaOrdem(lote.numero)).length !== antesDoApagar + 1) {
         falhas.push("apagar a coluna moveu o lote sem gravar evento: o historico perde o pulo");
       }
-      if ((await listarEtapas()).some((e) => e.id === nova.id)) falhas.push("apagarEtapa nao apagou a coluna");
+      if ((await listarEtapas(quadro.id)).some((e) => e.id === nova.id)) falhas.push("apagarEtapa nao apagou a coluna");
       await prisma.ordemProducao.delete({ where: { numero: lote.numero } });
     }
     await prisma.etapaProducao.deleteMany({ where: { id: nova.id } });
@@ -579,7 +600,7 @@ async function main() {
     // Repoe o que a falha derrubou. Este portao mexe no quadro de verdade, e
     // coluna estrutural apagada por uma regressao deixaria a casa sem fim de
     // fluxo depois de um `npm run check` que so devia acusar o problema.
-    await prisma.etapaProducao.create({ data: fim });
+    await prisma.etapaProducao.create({ data: { ...fim, quadroId: quadro.id } });
   }
   if ((await apagarEtapa(originais[0].id, originais[0].id)).ok) {
     falhas.push("apagarEtapa aceitou mandar os lotes para a propria coluna apagada");
@@ -588,8 +609,80 @@ async function main() {
   if ((await apagarEtapa(originais[0].id, "coluna-que-nao-existe")).ok) {
     falhas.push("apagarEtapa aceitou destino inventado");
   }
-  if ((await listarEtapas()).length !== originais.length) {
+  if ((await listarEtapas(quadro.id)).length !== originais.length) {
     falhas.push("o portao deixou coluna de teste no banco");
+  }
+
+  // 10. Varios quadros. O que um quadro tem nao aparece no outro, e e isso
+  // que faz dois fluxos serem dois fluxos: sem a separacao, criar o segundo
+  // quadro so acrescentaria colunas ao primeiro.
+  const antesDosQuadros = await listarQuadros();
+  const outro = await criarQuadro("Acabamento (portao)");
+  if (!outro.ok) falhas.push(`criarQuadro recusou um nome valido: ${outro.erros.join("; ")}`);
+  else {
+    criados.quadros.push(outro.id);
+
+    // Quadro nasce com colunas: sem elas nao aceita OP nenhuma, e nao ha tela
+    // para consertar isso depois.
+    const colunasNovas = await listarEtapas(outro.id);
+    if (colunasNovas.length !== COLUNAS_DO_QUADRO_NOVO.length) {
+      falhas.push(`o quadro novo nasceu com ${colunasNovas.length} coluna(s), e nascem ${COLUNAS_DO_QUADRO_NOVO.length}`);
+    }
+    if (colunasNovas.length < 2) falhas.push("o quadro novo nasceu sem fluxo: precisa de uma coluna de trabalho e a que encerra");
+    if (colunasNovas.some((e, i) => e.posicao !== i)) {
+      falhas.push("as posicoes do quadro novo sairam com buraco ou empate");
+    }
+
+    // A separacao, nos dois sentidos: nenhuma coluna de um aparece no outro.
+    const daCasa = await listarEtapas(quadro.id);
+    if (daCasa.some((e) => colunasNovas.some((n) => n.id === e.id))) {
+      falhas.push("as colunas dos dois quadros se misturaram: o quadro deixou de separar fluxo");
+    }
+    if (daCasa.length !== originais.length) {
+      falhas.push("criar um quadro mexeu nas colunas do quadro da casa");
+    }
+
+    // O mesmo nome em dois quadros e o caso normal: todo quadro tem o seu fim
+    // de fluxo, e nenhum deles e o do outro.
+    const repetidoNoOutro = await criarEtapa(outro.id, { rotulo: originais[0].rotulo, cor: "indigo" });
+    if (!repetidoNoOutro.ok) {
+      falhas.push(`criarEtapa recusou em outro quadro um nome que so existe no da casa: ${repetidoNoOutro.erros.join("; ")}`);
+    } else await prisma.etapaProducao.delete({ where: { id: repetidoNoOutro.id } });
+
+    // O lote e do quadro da coluna em que esta, e nao atravessa para o outro:
+    // movido, o card sumiria do quadro de quem o arrastou.
+    const loteDaCasa = await criarOrdem({ ...base, etapa: originais[0].id });
+    if (!loteDaCasa.ok) falhas.push(`criarOrdem recusou lote no quadro da casa: ${loteDaCasa.erros.join("; ")}`);
+    else {
+      criados.ordens.push(loteDaCasa.numero);
+      if ((await moverOrdem(loteDaCasa.numero, colunasNovas[0].id)).ok) {
+        falhas.push("moverOrdem levou o lote para a coluna de outro quadro: o card some do quadro de quem o arrastou");
+      }
+      if ((await apagarEtapa(originais[0].id, colunasNovas[0].id)).ok) {
+        falhas.push("apagarEtapa mandou os lotes para a coluna de outro quadro");
+      }
+      // O quadro so desce os seus lotes.
+      if ((await listarOrdens(outro.id)).some((o) => o.numero === loteDaCasa.numero)) {
+        falhas.push("o lote de um quadro apareceu no outro: listarOrdens deixou de filtrar pelo quadro");
+      }
+      if (!(await listarOrdens(quadro.id)).some((o) => o.numero === loteDaCasa.numero)) {
+        falhas.push("o lote sumiu do proprio quadro");
+      }
+      await prisma.ordemProducao.delete({ where: { numero: loteDaCasa.numero } });
+    }
+
+    // Nome repetido e nome em branco: dois quadros que ninguem distingue no
+    // seletor, e um sem nome nenhum.
+    if ((await criarQuadro("acabamento (PORTAO)")).ok) {
+      falhas.push("criarQuadro aceitou nome repetido (so a caixa alta mudou)");
+    }
+    if ((await criarQuadro("   ")).ok) falhas.push("criarQuadro aceitou nome em branco");
+
+    await prisma.etapaProducao.deleteMany({ where: { quadroId: outro.id } });
+    await prisma.quadro.delete({ where: { id: outro.id } });
+  }
+  if ((await listarQuadros()).length !== antesDosQuadros.length) {
+    falhas.push("o portao deixou quadro de teste no banco");
   }
 
   if (await prisma.ordemProducao.findFirst({ where: { oficina: "", pecas: 10, referencia: null } })) {
@@ -604,7 +697,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias e lote que nao atravessa para outro quadro — conferido contra o banco.`,
   );
   process.exit(0);
 }

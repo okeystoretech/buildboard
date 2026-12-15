@@ -4,8 +4,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { prisma } from "@/lib/db";
 import {
+  COLUNAS_DO_QUADRO_NOVO,
   EdicaoOrdemSchema,
   EtapaSchema,
+  NomeQuadroSchema,
   NomeTagSchema,
   OrdemSchema,
   TagSchema,
@@ -17,6 +19,7 @@ import {
   proximaSequencia,
   SEQUENCIA_MAXIMA_OP,
   type EtapaOrdem,
+  type QuadroNaTela,
   type TagNaTela,
 } from "@/lib/ordens";
 
@@ -55,6 +58,10 @@ const LIMITE_ETAPAS = 24;
 // escolha e vira busca, que e outra tela.
 const LIMITE_TAGS = 40;
 
+// Teto de quadros. O seletor os mostra por extenso, como as tags: passando de
+// algumas dezenas ele deixa de ser escolha e vira busca, que e outra tela.
+const LIMITE_QUADROS = 20;
+
 // marca mora na pasta, nao na ficha: e a pasta que e a colecao de uma marca.
 // O Prisma quer assinatura de indice numa coluna Json; o nosso documento e
 // tipado de proposito, com os nos que conteudo.ts aceita. A conversao e so
@@ -63,9 +70,17 @@ const comoJson = (c: Conteudo) => c as unknown as Prisma.InputJsonObject;
 
 const DA_FICHA = { select: { descricao: true, grade: true, pasta: { select: { marca: true } } } } as const;
 
-/** Entrega mais proxima primeiro: dentro da coluna, o que aperta fica em cima. */
-export async function listarOrdens(): Promise<ResumoOrdem[]> {
+/**
+ * Entrega mais proxima primeiro: dentro da coluna, o que aperta fica em cima.
+ *
+ * Por quadro, e pelas colunas dele: a OP nao guarda o quadro — ela guarda a
+ * coluna, e a coluna e que pertence ao quadro. Guardado nas duas pontas, um
+ * lote poderia dizer quadro A com coluna do quadro B.
+ */
+export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
+  const colunas = await prisma.etapaProducao.findMany({ where: { quadroId }, select: { id: true } });
   const ordens = await prisma.ordemProducao.findMany({
+    where: { etapa: { in: colunas.map((c) => c.id) } },
     orderBy: [{ entregaEm: { sort: "asc", nulls: "last" } }, { numero: "asc" }],
     include: { ficha: DA_FICHA, tags: { include: { tag: true }, orderBy: { tag: { nome: "asc" } } } },
   });
@@ -88,13 +103,84 @@ export async function listarOrdens(): Promise<ResumoOrdem[]> {
   }));
 }
 
+/** Os quadros do sistema, em ordem de nome: a lista do seletor. */
+export async function listarQuadros(): Promise<QuadroNaTela[]> {
+  const quadros = await prisma.quadro.findMany({ orderBy: { nome: "asc" } });
+  return quadros.map((q) => ({ id: q.id, nome: q.nome }));
+}
+
+/**
+ * O quadro que a pagina abre quando o endereco nao diz qual.
+ *
+ * O mais antigo, e nao o primeiro da lista por nome: o da casa estava aqui
+ * antes de existir seletor, e um quadro novo chamado "Acabamento" nao pode
+ * passar a ser o que todo mundo ve ao clicar em "Ordens de produção".
+ */
+export async function quadroPadrao(): Promise<QuadroNaTela | null> {
+  const q = await prisma.quadro.findFirst({ orderBy: { criadoEm: "asc" } });
+  return q === null ? null : { id: q.id, nome: q.nome };
+}
+
+/**
+ * Cria um quadro com as colunas de partida.
+ *
+ * As colunas nascem junto, na mesma transacao: um quadro sem coluna nao
+ * aceita OP nenhuma e nao tem fim de fluxo, entao ele so existe inteiro ou
+ * nao existe.
+ */
+export async function criarQuadro(nome: unknown): Promise<{ ok: true; id: string } | { ok: false; erros: string[] }> {
+  const r = NomeQuadroSchema.safeParse(nome);
+  if (!r.success) return { ok: false, erros: ["O nome do quadro não pode ficar em branco."] };
+
+  // Pela caixa tambem: "Produção" e "PRODUÇÃO" seriam dois quadros que
+  // ninguem distingue no seletor.
+  const quadros = await listarQuadros();
+  if (quadros.some((q) => q.nome.toLocaleLowerCase("pt-BR") === r.data.toLocaleLowerCase("pt-BR"))) {
+    return { ok: false, erros: [`Já existe um quadro chamado "${r.data}".`] };
+  }
+  if (quadros.length >= LIMITE_QUADROS) {
+    return { ok: false, erros: [`O sistema comporta ${LIMITE_QUADROS} quadros, e já tem ${quadros.length}.`] };
+  }
+
+  try {
+    const criado = await prisma.quadro.create({
+      data: {
+        nome: r.data,
+        etapas: { create: COLUNAS_DO_QUADRO_NOVO.map((c, i) => ({ rotulo: c.rotulo, cor: c.cor, posicao: i })) },
+      },
+    });
+    return { ok: true, id: criado.id };
+  } catch (erro) {
+    // P2002: outra pessoa levou o mesmo nome entre a leitura e o insert.
+    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      return { ok: false, erros: [`Já existe um quadro chamado "${r.data}".`] };
+    }
+    throw erro;
+  }
+}
+
+/**
+ * De que quadro e esta coluna.
+ *
+ * As tres funcoes que mexem em coluna ja recebem o id dela, e o quadro sai
+ * dai: pedir o quadro junto seria um segundo parametro que o cliente poderia
+ * mandar discordando do primeiro.
+ */
+async function quadroDaEtapa(id: string): Promise<string | null> {
+  const e = await prisma.etapaProducao.findUnique({ where: { id }, select: { quadroId: true } });
+  return e?.quadroId ?? null;
+}
+
 /**
  * As colunas do quadro, na ordem do fluxo. Uma leitura so, partilhada pela
  * pagina inteira: a cor do cabecalho, o rotulo do card e o menu de mover sao
  * a mesma lista, senao voltam a divergir.
  */
-export async function listarEtapas(): Promise<EtapaOrdem[]> {
-  const etapas = await prisma.etapaProducao.findMany({ orderBy: [{ posicao: "asc" }, { rotulo: "asc" }] });
+export async function listarEtapas(quadroId: string): Promise<EtapaOrdem[]> {
+  const etapas = await prisma.etapaProducao.findMany({
+    where: { quadroId },
+    orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
+  });
   return etapas.map((e) => ({ id: e.id, rotulo: e.rotulo, cor: e.cor, posicao: e.posicao }));
 }
 
@@ -104,11 +190,17 @@ export async function listarEtapas(): Promise<EtapaOrdem[]> {
  * atrasar. Renumera o quadro inteiro na mesma transacao — sao poucas linhas,
  * e posicao com buraco acaba em duas colunas disputando o mesmo lugar.
  */
-export async function criarEtapa(entrada: unknown): Promise<{ ok: true; id: string } | { ok: false; erros: string[] }> {
+export async function criarEtapa(
+  quadroId: unknown,
+  entrada: unknown,
+): Promise<{ ok: true; id: string } | { ok: false; erros: string[] }> {
   const r = EtapaSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+  if (typeof quadroId !== "string" || (await prisma.quadro.count({ where: { id: quadroId } })) === 0) {
+    return { ok: false, erros: ["Este quadro não existe mais."] };
+  }
 
-  const etapas = await listarEtapas();
+  const etapas = await listarEtapas(quadroId);
   if (etapas.some((e) => e.rotulo.toLocaleLowerCase("pt-BR") === r.data.rotulo.toLocaleLowerCase("pt-BR"))) {
     return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
   }
@@ -121,7 +213,9 @@ export async function criarEtapa(entrada: unknown): Promise<{ ok: true; id: stri
   const depois = etapas.slice(posicao);
   try {
     const criada = await prisma.$transaction(async (tx) => {
-      const nova = await tx.etapaProducao.create({ data: { rotulo: r.data.rotulo, cor: r.data.cor, posicao } });
+      const nova = await tx.etapaProducao.create({
+        data: { quadroId, rotulo: r.data.rotulo, cor: r.data.cor, posicao },
+      });
       for (const [i, e] of [...antes, nova, ...depois].entries()) {
         if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
       }
@@ -151,7 +245,11 @@ export async function editarEtapa(id: unknown, entrada: unknown): Promise<{ ok: 
   const r = EtapaSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
 
-  const etapas = await listarEtapas();
+  const quadroId = await quadroDaEtapa(id);
+  if (quadroId === null) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  // So as do mesmo quadro disputam o nome: "Concluído" em dois quadros sao
+  // dois fins de fluxo, nao um nome repetido.
+  const etapas = await listarEtapas(quadroId);
   if (!etapas.some((e) => e.id === id)) return { ok: false, erros: ["Esta coluna não existe mais."] };
   // Com `e.id !== id`: trocar so a cor manda o nome que a coluna ja tem, e sem
   // isto o sistema diria que ela ja existe — ela mesma.
@@ -187,8 +285,13 @@ export async function apagarEtapa(
   destino: unknown,
   usuarioId: string | null = null,
 ): Promise<{ ok: true; movidos: number } | { ok: false; erros: string[] }> {
-  const etapas = await listarEtapas();
-  if (typeof id !== "string" || !ehEtapa(etapas, id)) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  if (typeof id !== "string") return { ok: false, erros: ["Esta coluna não existe mais."] };
+  const quadroId = await quadroDaEtapa(id);
+  if (quadroId === null) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  // As colunas do quadro dela, e so: mandar os lotes para a coluna de outro
+  // quadro os tiraria deste sem que nada na tela dissesse para onde foram.
+  const etapas = await listarEtapas(quadroId);
+  if (!ehEtapa(etapas, id)) return { ok: false, erros: ["Esta coluna não existe mais."] };
   if (typeof destino !== "string" || !ehEtapa(etapas, destino)) {
     return { ok: false, erros: ["Escolha para qual coluna vão os lotes."] };
   }
@@ -361,7 +464,10 @@ export async function criarOrdem(
 
   // A coluna existe? O zod so conferiu a forma do id. Server Action e
   // endpoint publico: o id pode vir de uma coluna apagada ha um segundo.
-  const etapas = await listarEtapas();
+  // O quadro sai da propria coluna: e nela que o lote entra, e e dela que ele
+  // herda o quadro.
+  const quadroDoLote = await quadroDaEtapa(r.data.etapa);
+  const etapas = quadroDoLote === null ? [] : await listarEtapas(quadroDoLote);
   if (!ehEtapa(etapas, r.data.etapa)) return { ok: false, erros: ["Esta coluna não existe no quadro."] };
 
   // O numero sai aqui e nao na tela: duas pessoas criando ao mesmo tempo
@@ -414,11 +520,15 @@ export async function moverOrdem(
   usuarioId: string | null = null,
 ): Promise<{ ok: true } | { ok: false; erros: string[] }> {
   if (typeof numero !== "string" || numero === "") return { ok: false, erros: ["Ordem não informada."] };
-  const etapas = await listarEtapas();
-  if (!ehEtapa(etapas, destino)) return { ok: false, erros: ["Esta etapa não existe no quadro."] };
 
   const ordem = await prisma.ordemProducao.findUnique({ where: { numero } });
   if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
+  // So dentro do quadro em que o lote ja esta: a coluna de outro quadro faria
+  // o card sumir do quadro de quem o arrastou e aparecer num que ele nao
+  // estava olhando.
+  const quadroId = await quadroDaEtapa(ordem.etapa);
+  const etapas = quadroId === null ? [] : await listarEtapas(quadroId);
+  if (!ehEtapa(etapas, destino)) return { ok: false, erros: ["Esta etapa não existe no quadro."] };
   // Soltar o card na coluna onde ele ja estava nao e movimentacao: gravar
   // isso encheria o historico de linhas que nao contam nada.
   if (ordem.etapa === destino) return { ok: true };
