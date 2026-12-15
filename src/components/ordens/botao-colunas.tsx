@@ -141,7 +141,10 @@ export function BotaoColunas({ quadroId, etapas }: { quadroId: string; etapas: r
 
   return (
     <>
-      <Button variant="secondary" onClick={abrir}>
+      {/* Cor cheia: e a unica acao da barra que cria alguma coisa, e herdou o
+          lugar e o destaque do "Nova ordem", que saiu quando a ordem passou a
+          nascer da ficha. */}
+      <Button onClick={abrir}>
         <Plus className="size-[18px]" aria-hidden />
         Nova coluna
       </Button>

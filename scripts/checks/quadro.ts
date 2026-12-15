@@ -300,12 +300,6 @@ if (abrePainel === -1 || fechaPainel === -1) {
       falhas.push(`${nome} saiu do painel e voltou para a barra aberta`);
     }
   }
-  // A ordenacao fica fora: ela nao esconde card nenhum, e escondê-la custaria
-  // dois cliques para trocar o que esta no topo da coluna.
-  const ordem = barra.indexOf("id={idOrdem}");
-  if (ordem === -1 || ordem > abrePainel) {
-    falhas.push("a ordenacao entrou no painel: ela nao esconde card, e nao tem por que custar dois cliques");
-  }
   // A contagem fica fora pelo motivo inverso: dentro, so se veria depois de
   // abrir, que e quando ja nao e aviso.
   const contagem = barra.indexOf("aria-live");
@@ -313,6 +307,31 @@ if (abrePainel === -1 || fechaPainel === -1) {
     falhas.push("a contagem de lotes entrou no painel: aviso que so aparece depois de abrir nao avisa");
   }
 }
+// As quatro acoes do quadro vivem na barra, nesta ordem. Tres delas moravam no
+// cabecalho da pagina e o Filtrar aqui: a pessoa procurava em duas alturas da
+// tela o mesmo painel de controle. A ordem e a pedida — Quadro, Filtrar, Tags,
+// Nova coluna — e so a leitura do arquivo a guarda, porque trocar dois JSX de
+// lugar nao quebra teste de comportamento nenhum.
+const acoes = [
+  ["o seletor de quadro", "<SeletorQuadro"],
+  ["o botao Filtrar", "<SlidersHorizontal"],
+  ["o botao de tags", "<BotaoTags"],
+  ["o botao de nova coluna", "<BotaoColunas"],
+] as const;
+let anterior = -1;
+for (const [nome, ancora] of acoes) {
+  const onde = barra.indexOf(ancora);
+  if (onde === -1) {
+    falhas.push(`${nome} saiu da barra de acoes do quadro`);
+    break;
+  }
+  if (onde < anterior) {
+    falhas.push(`${nome} saiu de ordem na barra: a fileira e Quadro, Filtrar, Tags e Nova coluna`);
+    break;
+  }
+  anterior = onde;
+}
+
 // Fechado, o botao e tudo o que diz que ha filtro ligado.
 if (!/<BadgeNumeric valor=\{quantos\}/.test(barra) || !/quantosFiltros\(filtro\)/.test(barra)) {
   falhas.push("o botao Filtrar nao mostra mais quantos criterios estao ligados: filtro ligado fica invisivel com o painel fechado");
@@ -341,12 +360,25 @@ for (const [nome, chamada] of [
     falhas.push(`a pagina nao busca ${nome} do quadro escolhido: ${chamada} saiu do arquivo`);
   }
 }
-if (!/<SeletorQuadro/.test(pagina)) {
-  falhas.push("a pagina nao mostra mais o seletor: sem ele nao ha como saber em que quadro se esta, nem trocar");
+// O quadro vazio tambem desenha. A barra de acoes mora dentro do quadro desde
+// que as quatro acoes se juntaram, e 18 dos 19 quadros da casa ainda nao
+// receberam lote: uma tela de "nenhuma ordem" no lugar do quadro deixaria
+// justamente esses sem como trocar de quadro e sem como criar coluna.
+if (/ordens\.length === 0/.test(pagina)) {
+  falhas.push("a pagina voltou a trocar o quadro vazio por um aviso: quadro sem lote perde a barra de acoes inteira");
 }
 const seletor = ler("src/components/ordens/seletor-quadro.tsx");
+if (!/<SeletorQuadro/.test(barra)) {
+  falhas.push("a barra nao mostra mais o seletor: sem ele nao ha como saber em que quadro se esta, nem trocar");
+}
 if (!/\/ordens\?quadro=/.test(seletor)) {
   falhas.push("o seletor deixou de navegar: trocar de quadro virou estado de tela e some no F5");
+}
+// A lista de quadros tem teto e rola. Sem isso os 19 quadros da casa empurram
+// o campo "Novo quadro", que fica embaixo dela, para fora da tela — e a lista
+// nao tem limite: quem criar o vigesimo piora o que ja esta ruim.
+if (!/max-h-\[/.test(seletor) || !/overflow-y-auto/.test(seletor)) {
+  falhas.push("a lista de quadros perdeu o teto e a rolagem: com os quadros da casa ela sai da tela");
 }
 
 if (falhas.length) {
@@ -355,6 +387,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
 );
 process.exit(0);

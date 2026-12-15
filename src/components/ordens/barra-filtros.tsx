@@ -2,51 +2,60 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { BotaoColunas } from "@/components/ordens/botao-colunas";
+import { BotaoTags } from "@/components/ordens/botao-tags";
+import { SeletorQuadro } from "@/components/ordens/seletor-quadro";
 import { BadgeNumeric } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import {
   DIFICULDADES,
   corDaEtapa,
+  type EtapaOrdem,
+  type QuadroNaTela,
   type TagNaTela,
 } from "@/lib/ordens";
 import {
   FILTRO_VAZIO,
-  ORDENACOES,
   quantosFiltros,
   temFiltro,
   type FiltroOrdens,
-  type Ordenacao,
 } from "@/lib/quadro";
 import { cn } from "@/lib/utils";
 
 /**
- * A barra de cima do quadro: por onde se ordena e o que se esconde.
+ * A barra de cima do quadro: as quatro acoes e o que se esconde.
+ *
+ * Quadro, Filtrar, Tags e Nova coluna numa fileira so. Antes tres delas
+ * viviam no cabecalho da pagina e o Filtrar aqui, e a pessoa tinha de procurar
+ * em duas alturas da tela o que e o mesmo painel de controle do quadro.
  *
  * A busca nao esta aqui — ela e a da topbar, a mesma de todas as telas, e uma
  * segunda caixa de busca na pagina so faria perguntar qual das duas vale.
  *
- * Tudo sobre os cards que a pagina ja baixou: nenhum controle daqui volta ao
- * servidor. Filtrar e esconder o que ja esta na tela.
+ * Filtrar e esconder o que ja esta na tela: nenhum filtro daqui volta ao
+ * servidor. Trocar de quadro, sim — aquilo e navegacao, ver SeletorQuadro.
  */
 export function BarraFiltros({
   filtro,
   aoFiltrar,
-  ordenacao,
-  aoOrdenar,
+  quadros,
+  quadroAtual,
+  etapas,
   tags,
   mostrando,
   total,
 }: {
   filtro: FiltroOrdens;
   aoFiltrar: (f: FiltroOrdens) => void;
-  ordenacao: Ordenacao;
-  aoOrdenar: (o: Ordenacao) => void;
+  quadros: readonly QuadroNaTela[];
+  quadroAtual: QuadroNaTela;
+  // As colunas do quadro atual, para o botao que as cria e renomeia.
+  etapas: readonly EtapaOrdem[];
   tags: readonly TagNaTela[];
   mostrando: number;
   total: number;
 }) {
-  const idOrdem = useId();
   const idDificuldade = useId();
   const filtrando = temFiltro(filtro);
   const quantos = quantosFiltros(filtro);
@@ -64,30 +73,14 @@ export function BarraFiltros({
 
   return (
     <div className="flex flex-wrap items-center gap-gutter-sm">
-      <label htmlFor={idOrdem} className="font-body text-label-lg text-on-surface-variant">
-        Ordenar por
-      </label>
-      <Select
-        id={idOrdem}
-        className="h-9 min-h-0 w-auto py-1"
-        value={ordenacao}
-        onChange={(e) => aoOrdenar(e.target.value as Ordenacao)}
-      >
-        {ORDENACOES.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.nome}
-          </option>
-        ))}
-      </Select>
+      <SeletorQuadro quadros={quadros} atual={quadroAtual} />
 
       {/* Um botao so para o que esconde card. Antes os tres controles ficavam
           abertos na barra, e as tags eram uma pilula cada: com as 6 da casa a
           barra ja ia inteira, e a lista nao tem teto — quem cria a vigesima
-          tag quebra a barra em tres linhas. O painel nao tem esse limite.
-          A ordenacao fica fora porque nao esconde nada. */}
+          tag quebra a barra em tres linhas. O painel nao tem esse limite. */}
       <Button
         variant={filtrando ? "primary" : "secondary"}
-        className="ml-gutter-sm h-9"
         aria-expanded={aberto}
         aria-haspopup="dialog"
         onClick={() => setAberto(true)}
@@ -182,6 +175,9 @@ export function BarraFiltros({
           Fechar
         </Button>
       </dialog>
+
+      <BotaoTags tags={tags} />
+      <BotaoColunas quadroId={quadroAtual.id} etapas={etapas} />
 
       {/* A contagem e o que impede o filtro de esconder card em silencio:
           sem ela, "sumiu um lote" e indistinguivel de "esta filtrado". Ela

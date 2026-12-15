@@ -54,7 +54,7 @@ export function Field({ label, erro, ajuda, obrigatorio, className, children }: 
 /**
  * A moldura de todo campo que se digita ou se escolhe, num lugar so.
  *
- * Era esta mesma string copiada em `botao-nova-ordem`, `botao-colunas` e
+ * Era esta mesma string copiada em `botao-colunas`, `dialogo-ordem` e
  * `dialogo-pasta`, cada copia livre para divergir na proxima mexida de tema —
  * e campo com borda de outra cor na mesma tela parece campo de outro tipo.
  * Exportada como classe e nao como componente so, no mesmo espirito de

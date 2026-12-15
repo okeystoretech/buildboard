@@ -23,15 +23,22 @@ import {
   type FiltroOrdens,
   type Ordenacao,
 } from "@/lib/quadro";
+import type { QuadroNaTela } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 
 export function QuadroOrdens({
   ordens,
+  quadros,
+  quadroAtual,
   etapas,
   tags,
   agora,
 }: {
   ordens: readonly ResumoOrdem[];
+  // Os quadros da casa e qual deles esta na tela: a barra de acoes vive aqui
+  // dentro, junto do filtro, e e ela que troca de quadro.
+  quadros: readonly QuadroNaTela[];
+  quadroAtual: QuadroNaTela;
   // As colunas vem do servidor na ordem do fluxo. Uma lista so para o quadro
   // inteiro: o cabecalho, o filtro dos cards e o menu de mover leem dela.
   etapas: readonly EtapaOrdem[];
@@ -46,10 +53,13 @@ export function QuadroOrdens({
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  // O filtro e a ordem sao da tela, nao da URL: o quadro ja desce inteiro, e
-  // guardar isso no endereco faria cada clique numa pilula ser uma navegacao.
+  // O filtro e da tela, nao da URL: o quadro ja desce inteiro, e guardar isso
+  // no endereco faria cada clique numa pilula ser uma navegacao.
   const [filtro, setFiltro] = useState<FiltroOrdens>(FILTRO_VAZIO);
-  const [ordenacao, setOrdenacao] = useState<Ordenacao>("entrega");
+  // Fixa desde que o controle "Ordenar por" saiu da barra. Continua sendo a
+  // entrega porque e ela que decide o que a casa olha primeiro na coluna; as
+  // outras ordens seguem em `ORDENACOES`, sem tela que as escolha.
+  const ordenacao: Ordenacao = "entrega";
 
   // Vem do servidor como texto para que a data seja a mesma nos dois lados e
   // o React nao reclame de hidratacao: "ha 3 dias" calculado no servidor e no
@@ -79,8 +89,9 @@ export function QuadroOrdens({
     <BarraFiltros
       filtro={comBusca}
       aoFiltrar={(f) => setFiltro(f)}
-      ordenacao={ordenacao}
-      aoOrdenar={setOrdenacao}
+      quadros={quadros}
+      quadroAtual={quadroAtual}
+      etapas={etapas}
       tags={tags}
       mostrando={encontradas.length}
       total={ordens.length}

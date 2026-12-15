@@ -1,9 +1,5 @@
 import { Suspense } from "react";
-import { BotaoColunas } from "@/components/ordens/botao-colunas";
-import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
-import { BotaoTags } from "@/components/ordens/botao-tags";
 import { QuadroOrdens } from "@/components/ordens/quadro-ordens";
-import { SeletorQuadro } from "@/components/ordens/seletor-quadro";
 import { PageHeader } from "@/components/shell/page-header";
 import { Porta } from "@/components/shell/porta";
 import { Card } from "@/components/ui/card";
@@ -13,9 +9,7 @@ import {
   listarOrdens,
   listarQuadros,
   listarTags,
-  proximoNumero,
   quadroPadrao,
-  referenciasParaOrdem,
 } from "@/lib/ordens-db";
 import type { QuadroNaTela } from "@/lib/ordens";
 
@@ -36,7 +30,7 @@ async function escolherQuadro(busca: Busca): Promise<{ quadros: QuadroNaTela[]; 
 }
 
 async function Quadro({ busca }: { busca: Busca }) {
-  const { atual } = await escolherQuadro(busca);
+  const { quadros, atual } = await escolherQuadro(busca);
   // So acontece com o banco sem quadro nenhum, que a migracao nao deixa: e a
   // saida honesta em vez de um `!` que estoura no primeiro acesso.
   if (atual === null) {
@@ -47,29 +41,27 @@ async function Quadro({ busca }: { busca: Busca }) {
     );
   }
 
-  const [ordens, etapas, tags, referencias, proximo] = await Promise.all([
+  const [ordens, etapas, tags] = await Promise.all([
     listarOrdens(atual.id),
     listarEtapas(atual.id),
     listarTags(),
-    referenciasParaOrdem(),
-    proximoNumero(),
   ]);
 
-  if (ordens.length === 0) {
-    return (
-      <Card>
-        <EmptyState
-          titulo="Nenhuma ordem no quadro"
-          descricao="A ordem de produção é o lote andando pelo chão de fábrica: uma peça da ficha técnica, uma quantidade e uma etapa."
-          acao={<BotaoNovaOrdem referencias={referencias} etapas={etapas} proximo={proximo} />}
-        />
-      </Card>
-    );
-  }
-
+  // Quadro vazio tambem desenha: a barra de acoes mora dentro do quadro, e sem
+  // ela nao havia como trocar de quadro nem criar coluna justamente nos
+  // quadros que ainda nao receberam lote — que e a maioria deles.
   // O "agora" sai daqui e desce como texto: calculado no navegador, o tempo na
   // coluna daria um numero no servidor e outro na hidratacao.
-  return <QuadroOrdens ordens={ordens} etapas={etapas} tags={tags} agora={new Date().toISOString()} />;
+  return (
+    <QuadroOrdens
+      ordens={ordens}
+      quadros={quadros}
+      quadroAtual={atual}
+      etapas={etapas}
+      tags={tags}
+      agora={new Date().toISOString()}
+    />
+  );
 }
 
 export default function Pagina({ searchParams }: { searchParams: Busca }) {
@@ -83,11 +75,6 @@ export default function Pagina({ searchParams }: { searchParams: Busca }) {
           <PageHeader
             titulo="Ordens de produção"
             descricao="O quadro por etapa, com a entrega mais próxima em cima de cada coluna."
-            acoes={
-              <Suspense fallback={null}>
-                <Acoes busca={searchParams} />
-              </Suspense>
-            }
           />
 
           {/* O quadro vem do Postgres, que com cacheComponents e dinamico por
@@ -104,25 +91,5 @@ export default function Pagina({ searchParams }: { searchParams: Busca }) {
         </>
       </Porta>
     </Suspense>
-  );
-}
-
-async function Acoes({ busca }: { busca: Busca }) {
-  const { quadros, atual } = await escolherQuadro(busca);
-  if (atual === null) return null;
-
-  const [referencias, etapas, tags, proximo] = await Promise.all([
-    referenciasParaOrdem(),
-    listarEtapas(atual.id),
-    listarTags(),
-    proximoNumero(),
-  ]);
-  return (
-    <div className="flex items-center gap-gutter-sm">
-      <SeletorQuadro quadros={quadros} atual={atual} />
-      <BotaoTags tags={tags} />
-      <BotaoColunas quadroId={atual.id} etapas={etapas} />
-      <BotaoNovaOrdem referencias={referencias} etapas={etapas} proximo={proximo} />
-    </div>
   );
 }
