@@ -407,12 +407,14 @@ if (comItens === null) {
   if (!presoNaForma) {
     falhas.push("o painel de cor e tamanho deixou de ser ancorado na forma escolhida");
   }
-  // A ancora vem em % da moldura do desenho e o painel pende do involucro, que
-  // tem a largura da caixa. Croqui quase quadrado deixa a moldura bem mais
-  // estreita que ela, e sem a conversao o painel abre longe da forma que se
-  // esta editando — some do lado do desenho justamente onde se foi clicar.
-  if (presoNaForma && !/left: `[^`]*moldura\.largura[^`]*`/.test(fonte)) {
-    falhas.push("o painel nao converte a ancora da moldura para a caixa: em croqui estreito ele abre deslocado da forma");
+  // A ancora e o painel tem de medir na mesma caixa. Desde 14/12/2026 a camada
+  // de marcacao cobre a caixa inteira, entao a ancora ja vem em % dela e o
+  // painel pende do involucro, que tem a mesma largura: a conversao pela
+  // moldura que existia aqui virou erro, e nao conserto. Com ela de volta, o
+  // painel abre deslocado da forma em todo croqui que nao preencha a caixa —
+  // some do lado do desenho justamente onde se foi clicar.
+  if (presoNaForma && /(?:left|top): `[^`]*moldura\.(?:largura|altura)[^`]*`/.test(fonte)) {
+    falhas.push("o painel converte a ancora pela moldura, mas a ancora ja e da caixa: ele abre deslocado da forma");
   }
   // Fora de qualquer caixa que corte: ancorado numa forma perto da borda de
   // baixo, o painel sai da area da imagem e sumiria.

@@ -312,10 +312,17 @@
    molduraDoDesenho a partir da proporcao da imagem — e por isso nao ha medida
    absoluta aqui: a moldura so encolhe dentro do que a caixa ja reservou, e o
    formato do croqui nunca estica a secao nem empurra a Base para a folha 2.
-   Some com a faixa branca dos lados de croqui quase quadrado (o Vestido Flacon
-   e 551x497 numa caixa de 1,548), e, o que importa mais, a borda e a camada de
-   marcacao passam a seguir o desenho: marcacao gravada em % cai sobre a peca e
-   nao sobre o vazio ao lado dela.
+   E a borda que segue o desenho, em vez de uma faixa branca dos lados de
+   croqui quase quadrado (o Vestido Flacon e 551x497 numa caixa de 1,548).
+
+   A camada de marcacao NAO mora aqui dentro — ate 14/12/2026 morava, e era o
+   que prendia a anotacao a foto. A faixa ao lado do desenho nao existia no
+   sistema de coordenadas e o ponteiro nao chegava la: num croqui de 982px numa
+   caixa de 1535px, 36% da area anotavel estava fora de alcance. A camada
+   passou a ser irma desta moldura, cobrindo a caixa, e a coordenada em % e da
+   caixa. Continua caindo no mesmo ponto na tela e no papel — a proporcao da
+   caixa e a mesma nas duas midias — mas nao garante mais cair sobre a peca.
+
    inset/margin centram a moldura na caixa, do mesmo jeito que o object-contain
    centrava a imagem. Absoluta de proposito: a linha do grid continua sem
    conteudo em fluxo, entao e o aspect-ratio da caixa que manda na altura. */

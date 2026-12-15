@@ -407,23 +407,29 @@ export function Croqui({
           )}
 
           {/* A moldura do desenho: a caixa acima reserva o espaco na folha e
-              esta encolhe dentro dela ate a proporcao da imagem. E ela, e nao a
-              caixa, que e a unidade das coordenadas em % — por isso a imagem e
-              a camada de marcacao moram aqui dentro, e nao ao lado. */}
+              esta encolhe dentro dela ate a proporcao da imagem. Aqui dentro
+              mora so a imagem. A camada de marcacao ficou de fora, irma dela e
+              do tamanho da caixa: anotar e util tambem na faixa ao lado de um
+              croqui estreito — e com a camada presa a moldura essa faixa nao
+              existia no sistema de coordenadas, entao o ponteiro simplesmente
+              nao chegava la. O preco e que a coordenada em % e da caixa, e nao
+              do desenho: anotacao perto da borda pode cair fora da foto, o que
+              e justamente o que se pediu. */}
           <div
             className="croqui-desenho"
             style={{ width: `${moldura.largura}%`, height: `${moldura.altura}%` }}
           >
-          {croqui === null ? null : (
-            // object-contain: o croqui aparece inteiro dentro do quadro, sem
-            // corte e sem esticar a secao para caber. Quem manda no tamanho e
-            // o quadro, para a ficha inteira continuar cabendo numa folha. Com
-            // a moldura ja na proporcao da imagem ele nao tem mais o que
-            // encaixar, e continua aqui pelo instante antes de a medida chegar
-            // e pelo caso de o arquivo nao abrir.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={croqui.url} alt={croqui.alt} className="w-full h-full object-contain" />
-          )}
+            {croqui === null ? null : (
+              // object-contain: o croqui aparece inteiro dentro do quadro, sem
+              // corte e sem esticar a secao para caber. Quem manda no tamanho e
+              // o quadro, para a ficha inteira continuar cabendo numa folha. Com
+              // a moldura ja na proporcao da imagem ele nao tem mais o que
+              // encaixar, e continua aqui pelo instante antes de a medida chegar
+              // e pelo caso de o arquivo nao abrir.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={croqui.url} alt={croqui.alt} className="w-full h-full object-contain" />
+            )}
+          </div>
 
           {croqui === null && marcacoes.length === 0 && chamadas === undefined ? null : (
             <svg
@@ -607,10 +613,13 @@ export function Croqui({
                   className="pointer-events-auto touch-none cursor-crosshair"
                 />
               ) : null}
-              {chamadas?.(proporcao)}
+              {/* A chamada do molde e um circulo, e o circulo so sai redondo
+                  se quem o desenha souber a proporcao da camada. Ela agora e a
+                  caixa, cuja proporcao e fixa — passar a da imagem desenharia
+                  elipse em todo croqui que nao fosse 209/135. */}
+              {chamadas?.(PROPORCAO_CAIXA)}
             </svg>
           )}
-          </div>
         </div>
       {!editando || sel === undefined || selecionada === null || ancora === null ? null : (
           // Logo abaixo da forma escolhida, nao no rodape do componente:
@@ -619,11 +628,11 @@ export function Croqui({
           // left preso em 55%: a partir dai o painel sairia pela direita.
           <div
             style={{
-              // A ancora vem em % da moldura, e o painel pende do involucro,
-              // que tem a largura da caixa. Sem converter, moldura estreita
-              // deixa o painel deslocado da forma que se esta editando.
-              left: `${Math.min((100 - moldura.largura) / 2 + (ancora.x * moldura.largura) / 100, 55)}%`,
-              top: `calc(${(100 - moldura.altura) / 2 + (ancora.y * moldura.altura) / 100}% + 0.5rem)`,
+              // A ancora vem em % da caixa e o painel pende do involucro, que
+              // tem a largura dela: a conversao que existia aqui era so para
+              // tirar a moldura do caminho, e saiu junto com ela.
+              left: `${Math.min(ancora.x, 55)}%`,
+              top: `calc(${ancora.y}% + 0.5rem)`,
             }}
             className="nao-imprime absolute z-10 flex flex-wrap items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface-container px-gutter-sm py-gutter-sm"
           >

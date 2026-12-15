@@ -109,13 +109,29 @@ for (const p of [0.5, 1, 1.108, PROPORCAO_CAIXA, 2, 3.5, 0, -1, Number.NaN]) {
   }
 }
 
-// A imagem e a camada de marcacao moram dentro da moldura, nao da caixa: e o
-// que faz a coordenada em % cair sobre o desenho e nao sobre o vazio ao lado.
+// A imagem mora dentro da moldura; a camada de marcacao, fora dela e do
+// tamanho da caixa. Sao coisas diferentes de proposito, e foram ate 14/12:
+// com a camada presa a moldura, a faixa ao lado de um croqui estreito nao
+// existia no sistema de coordenadas e o ponteiro nao chegava la — anotar so
+// valia sobre a foto. Em troca, a coordenada em % passa a ser da caixa: ela
+// continua caindo no mesmo ponto na tela e no papel, porque a proporcao da
+// caixa e a mesma nas duas midias (conferida acima), mas nao garante mais
+// cair sobre o desenho. E o que se pediu.
 const moldurraNoTsx = croquiTsx.indexOf('className="croqui-desenho"');
+const fechaMoldura = croquiTsx.indexOf("</div>", moldurraNoTsx);
+const imgNoTsx = croquiTsx.indexOf("<img", moldurraNoTsx);
+const svgNoTsx = croquiTsx.indexOf("<svg", moldurraNoTsx);
 if (moldurraNoTsx < 0) {
-  falhas.push("croqui.tsx nao usa .croqui-desenho: a imagem volta a flutuar na caixa e a marcacao sai do desenho");
-} else if (croquiTsx.indexOf("<img", moldurraNoTsx) < 0 || croquiTsx.indexOf("<svg", moldurraNoTsx) < 0) {
-  falhas.push("imagem ou camada de marcacao fora da moldura: a coordenada em % volta a ser da caixa");
+  falhas.push("croqui.tsx nao usa .croqui-desenho: a imagem volta a flutuar na caixa, com faixa branca dos lados");
+} else if (imgNoTsx < 0 || imgNoTsx > fechaMoldura) {
+  falhas.push("a imagem saiu da moldura: sem ela o croqui volta a flutuar na caixa em vez de abracar o desenho");
+} else if (svgNoTsx < 0 || svgNoTsx < fechaMoldura) {
+  falhas.push("a camada de marcacao voltou para dentro da moldura: anotar deixa de alcancar a faixa ao lado do desenho");
+}
+// E ela tem de cobrir a caixa inteira, nao um pedaco: e a area coberta que
+// vira o espaco anotavel, e `emPorcento` mede o retangulo desta camada.
+if (!/<svg[\s\S]{0,600}absolute inset-0 w-full h-full/.test(croquiTsx)) {
+  falhas.push("a camada de marcacao nao cobre a caixa inteira: sobra canto onde o ponteiro nao chega");
 }
 
 // Croqui de largura inteira: so quando nao ha Combinacao, e so com teto de
