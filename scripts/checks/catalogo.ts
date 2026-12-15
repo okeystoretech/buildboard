@@ -90,7 +90,7 @@ for (const folha of readdirSync("src/components/ficha").filter((f) => f.startsWi
   // da ficha, nao linha do catalogo. Vale so por <datalist>, que o navegador
   // nao desenha e a impressora nao ve — uma lista visivel voltaria a ser
   // catalogo na folha.
-  const SUGEREM = ["folha-operacional.tsx", "folha-tecnica.tsx"];
+  const SUGEREM = ["folha-operacional.tsx", "folha-tecnica.tsx", "folha-medidas.tsx"];
   if (/acoes-catalogo/.test(fonte)) {
     if (!SUGEREM.includes(folha)) {
       falhas.push(`${folha} le o catalogo: so ${SUGEREM.join(" e ")} sugerem`);
@@ -120,6 +120,41 @@ function dentroDeDatalist(fonte: string): boolean {
     if (!faixas.some(([a, b]) => m.index > a && m.index < b)) return false;
   }
   return true;
+}
+
+// A sugestao de codigo nas Medidas: o codigo acha o nome da medida, e o nome
+// aparece no corpo da opcao — codigo sozinho nao diz que medida e. As Medidas
+// do Molde mostram codigo e nome so para ler, copiados das Medidas: sugerir
+// nas duas seria a mesma linha preenchida por dois caminhos, que acabam
+// discordando.
+const medidas = ler("src/components/ficha/folha-medidas.tsx");
+if (!/carregarCatalogo\("codigos-de-medidas"\)/.test(medidas)) {
+  falhas.push("as Medidas nao leem mais os codigos da casa: o codigo voltou a ser texto decorado");
+}
+if (!/sugerir\(codigos, medida\.codigo, "codigo"\)/.test(medidas)) {
+  falhas.push("as Medidas pararam de sugerir pelo codigo");
+}
+if (!/nome: achada\.valores\.nome/.test(medidas)) {
+  falhas.push("escolher o codigo nas Medidas deixou de trazer o nome da medida junto");
+}
+if (!/<option key=\{l\.id\} value=\{l\.valores\.codigo\}>/.test(medidas)) {
+  falhas.push("a sugestao de codigo perdeu o nome no corpo da opcao: so o numero nao diz que medida e");
+}
+// Visto na tela: codigo tem um a tres digitos, e da para digitar um inteiro
+// antes de a lista chegar do servidor — sem isto o nome nao entrava e parecia
+// que a sugestao estava quebrada.
+if (!/pendente\.current = \{ i, codigo: valor \}/.test(medidas)) {
+  falhas.push("o codigo digitado antes de a lista chegar voltou a ficar sozinho na linha");
+}
+// So a linha que a pessoa digitou, e so com o nome ainda vazio: completar por
+// cima do que ela escreveu seria a tela apagando trabalho dela.
+if (!/m\.codigo !== p\.codigo \|\| m\.nome !== ""/.test(medidas)) {
+  falhas.push("a sugestao atrasada voltou a poder escrever por cima do nome que a pessoa digitou");
+}
+
+const molde = ler("src/components/ficha/folha-medidas-molde.tsx");
+if (/acoes-catalogo/.test(molde)) {
+  falhas.push("as Medidas do Molde passaram a sugerir tambem: a mesma linha com dois caminhos de preenchimento");
 }
 
 const gaveta = ler("src/components/ficha/gaveta-catalogo.tsx");
@@ -461,7 +496,7 @@ async function main() {
     process.exit(1);
   }
   const linhas = vistas.length;
-  console.log(`catalogo: ${linhas} vistas com ida e volta pelo banco, preco em Decimal com o "X" e o branco virando ausencia, texto que nao e numero recusado, milhar so com ponto, fronteira recusa campo estranho, e o catalogo nao e aba nem sai no papel.`);
+  console.log(`catalogo: ${linhas} vistas com ida e volta pelo banco, preco em Decimal com o "X" e o branco virando ausencia, texto que nao e numero recusado, milhar so com ponto, fronteira recusa campo estranho, o catalogo nao e aba nem sai no papel, e as Medidas sugerem pelo codigo (com o nome da medida na opcao) sem as Medidas do Molde sugerirem tambem.`);
   process.exit(0);
 }
 

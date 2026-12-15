@@ -1,8 +1,11 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
+import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
+import { carregarCatalogo } from "@/lib/acoes-catalogo";
 import {
   GRUPOS_MEDIDA,
   TABELAS_MEDIDA,
@@ -34,11 +37,48 @@ export function FolhaMedidas({
   const f = rascunho.ficha;
   const texto = (k: string) => rascunho.textos[k] ?? "";
 
+  // Os codigos de medida da casa, para sugerir enquanto se digita. Chegam no
+  // primeiro foco e nao na abertura da ficha, como na Operacional: quem nao
+  // mexe nesta aba nao paga a leitura. Leitura que falha deixa a lista vazia e
+  // o campo segue texto livre — sugestao e atalho, nao porta de entrada.
+  const [codigos, setCodigos] = useState<readonly LinhaCatalogo[]>([]);
+  const [pedido, setPedido] = useState(false);
+  // Codigo tem um a tres digitos: da para digitar um inteiro antes de a lista
+  // chegar, e ai o nome nao entrava e parecia que a sugestao nao funcionava.
+  // Fica guardado o que a pessoa digitou enquanto nao havia lista, e e so
+  // essa linha que se completa depois — nunca por cima do que ela escreveu.
+  const pendente = useRef<{ i: number; codigo: string } | null>(null);
+  const pedirCodigos = () => {
+    if (pedido) return;
+    setPedido(true);
+    void carregarCatalogo("codigos-de-medidas").then((lidas) => {
+      setCodigos(lidas);
+      const p = pendente.current;
+      pendente.current = null;
+      if (p === null) return;
+      const achada = acharLinha(lidas, p.codigo, "codigo");
+      if (achada === undefined) return;
+      mudarMedida(p.i, (m) => (m.codigo !== p.codigo || m.nome !== "" ? m : { ...m, nome: achada.valores.nome ?? m.nome }));
+    }, () => setCodigos([]));
+  };
+
   const mudarMedida = (i: number, muda: (m: MedidaPeca) => MedidaPeca) =>
     atualizar((a) => ({
       ...a,
       ficha: { ...a.ficha, medidas: a.ficha.medidas.map((m, j) => (j === i ? muda(m) : m)) },
     }));
+
+  // Escolher um codigo traz o nome da medida junto: e o que o catalogo sabe
+  // da linha. Tolerancia e os valores por tamanho ficam como estao — sao desta
+  // peca, nao do codigo. Com <datalist> escolher e digitar chegam pelo mesmo
+  // evento, entao digitar o codigo exato preenche igual, pelo teclado.
+  const escolherCodigo = (i: number, valor: string) => {
+    const achada = acharLinha(codigos, valor, "codigo");
+    if (codigos.length === 0) pendente.current = { i, codigo: valor };
+    mudarMedida(i, (m) =>
+      achada === undefined ? { ...m, codigo: valor } : { ...m, codigo: achada.valores.codigo ?? valor, nome: achada.valores.nome ?? m.nome },
+    );
+  };
 
   // O texto digitado e o numero interpretado andam juntos: a tela le o texto,
   // para "4," nao voltar como "4" no meio da digitacao, e a ficha guarda o
@@ -180,10 +220,24 @@ export function FolhaMedidas({
                               value={medida.codigo}
                               placeholder="Ex.: 01"
                               aria-label={`Código da linha ${i + 1}`}
-                              onChange={(e) => mudarMedida(i, (m) => ({ ...m, codigo: e.target.value }))}
+                              list={`codigos-medida-${i}`}
+                              onFocus={pedirCodigos}
+                              onChange={(e) => escolherCodigo(i, e.target.value)}
                               className={cn(ENTRADA, VALOR, "tabular-nums", "print:hidden")}
                             />
                             <ValorImpresso valor={medida.codigo} className={cn(VALOR, "tabular-nums")} />
+                            {/* O nome vai no corpo da opcao: codigo sozinho
+                                nao diz que medida e, e quem digita "18" nao
+                                tem como escolher entre dois 18 sem ele.
+                                <datalist> e do navegador — nao sai no papel
+                                nem pede CSS. */}
+                            <datalist id={`codigos-medida-${i}`}>
+                              {sugerir(codigos, medida.codigo, "codigo").map((l) => (
+                                <option key={l.id} value={l.valores.codigo}>
+                                  {l.valores.nome}
+                                </option>
+                              ))}
+                            </datalist>
                           </td>
                         )}
                         <td className={CELULA}>
