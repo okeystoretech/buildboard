@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Clock, Layers, MoveRight } from "lucide-react";
+import { useState } from "react";
+import { Clock, Layers } from "lucide-react";
 import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { marcaPorNome } from "@/lib/marcas";
-import { atrasada, corDaEtapa, diaDaEntrega, dificuldadeDe, diasNaEtapa, type EtapaOrdem, type TagNaTela } from "@/lib/ordens";
+import { atrasada, corDaEtapa, diaDaEntrega, dificuldadeDe, diasNaEtapa, type EtapaOrdem, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +17,8 @@ function tempoNaEtapa(dias: number): string {
 
 export function CartaoOrdem({
   ordem: o,
+  quadros,
+  quadroAtual,
   etapas,
   tags,
   ehFinal,
@@ -25,6 +26,10 @@ export function CartaoOrdem({
   aoMover,
 }: {
   ordem: ResumoOrdem;
+  // Todos os quadros da casa e aquele em que este card esta: o card aberto
+  // move o lote para qualquer um deles, e nao so para outra coluna deste.
+  quadros: readonly QuadroNaTela[];
+  quadroAtual: QuadroNaTela;
   etapas: readonly EtapaOrdem[];
   // Todas as tags do quadro: o card so desenha as suas, mas o dialogo que ele
   // abre precisa da lista inteira para marcar e desmarcar.
@@ -68,26 +73,15 @@ export function CartaoOrdem({
           <Clock className="size-[14px]" aria-hidden />
           {tempoNaEtapa(diasNaEtapa(o.entrouNaEtapaEm, agora))}
         </span>
-        {/* Arrastar e o caminho do mouse; este e o do teclado. Quadro que so
-            anda no arraste exclui quem navega por Tab, e isso a casa nao
-            corta. */}
-        {/* z-10 para ficar acima da sobreposicao que abre o card: sem isso o
-            clique em "Mover" cairia no diálogo do lote. */}
-        <MoverOrdem ordem={o} etapas={etapas} aoMover={aoMover} />
       </div>
 
-      {/* A referencia e o que a casa procura no card, entao e ela que leva o
-          destaque. O numero da OP vai para a ponta, discreto: e a chave do
-          lote — o arraste e o historico vao por ele — mas nao e como a peca e
-          chamada. OP sem ficha nao tem referencia: ali o numero volta a ser o
-          identificador, e nao se repete na ponta. */}
-      <p className="flex items-baseline gap-gutter-xs font-body text-label-sm tabular-nums">
-        <span className="text-on-surface">
-          {o.referencia === null ? o.numero : `Ref. ${o.referencia}`}
-        </span>
-        {o.referencia === null ? null : (
-          <span className="ml-auto text-on-surface-variant">{o.numero}</span>
-        )}
+      {/* A referencia e o que a casa procura no card, e desde que o lote passou
+          a nascer da ficha ela e a unica chamada dele: o numero da OP continua
+          sendo a chave no banco e no historico, mas saiu da vista. Lote sem
+          ficha — carga antiga ou de teste — diz isso em vez de mostrar o
+          numero, que ninguem usa para procurar peca. */}
+      <p className="font-body text-label-sm tabular-nums text-on-surface">
+        {o.referencia === null ? <span className="text-on-surface-variant">Sem referência</span> : `Ref. ${o.referencia}`}
       </p>
 
       {/* A grade logo abaixo da referencia, com a contagem de pecas junto: as
@@ -137,78 +131,15 @@ export function CartaoOrdem({
       {aberto ? (
         <DialogoOrdem
           ordem={o}
+          quadros={quadros}
+          quadroAtual={quadroAtual}
           etapas={etapas}
           tags={tags}
           agora={agora}
+          aoMover={aoMover}
           aoFechar={() => setAberto(false)}
         />
       ) : null}
     </Card>
-  );
-}
-
-function MoverOrdem({
-  ordem: o,
-  etapas,
-  aoMover,
-}: {
-  ordem: ResumoOrdem;
-  etapas: readonly EtapaOrdem[];
-  aoMover: (destino: string) => void;
-}) {
-  const dialogo = useRef<HTMLDialogElement>(null);
-  const [aberto, setAberto] = useState(false);
-
-  // Mesmo <dialog> nativo do resto do sistema: Esc, prisao de foco e inert do
-  // fundo vem do navegador.
-  useEffect(() => {
-    const el = dialogo.current;
-    if (!el) return;
-    if (aberto && !el.open) el.showModal();
-    if (!aberto && el.open) el.close();
-  }, [aberto]);
-
-  return (
-    <>
-      <Button
-        variant="icon"
-        size="icon"
-        className="relative z-10 size-7"
-        onClick={() => setAberto(true)}
-        aria-label={`Mover ${o.numero}`}
-      >
-        <MoveRight className="size-[16px]" aria-hidden />
-      </Button>
-
-      <dialog
-        ref={dialogo}
-        onClose={() => setAberto(false)}
-        aria-label={`Mover ${o.numero}`}
-        className="m-auto w-full max-w-xs flex-col gap-gutter-md rounded-lg bg-surface-container-lowest p-gutter-lg text-on-surface backdrop:bg-inverse-surface/40 open:flex"
-      >
-        <h2 className="font-headline text-title-md">Mover {o.numero}</h2>
-        <ul className="flex flex-col gap-gutter-xs">
-          {etapas.map((etapa) => (
-            <li key={etapa.id}>
-              <Button
-                variant="secondary"
-                className="w-full justify-start"
-                disabled={etapa.id === o.etapa}
-                onClick={() => {
-                  setAberto(false);
-                  aoMover(etapa.id);
-                }}
-              >
-                {etapa.rotulo}
-                {etapa.id === o.etapa ? " (onde está)" : ""}
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <Button variant="secondary" onClick={() => setAberto(false)}>
-          Cancelar
-        </Button>
-      </dialog>
-    </>
   );
 }

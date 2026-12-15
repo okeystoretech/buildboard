@@ -248,10 +248,17 @@ const dialogo = ler("src/components/ordens/dialogo-ordem.tsx");
 if (!/`Ref\. \$\{o\.referencia\}`/.test(cartao)) {
   falhas.push("o card nao escreve mais 'Ref.' antes da referencia: o numero volta a ser ambiguo");
 }
-// OP sem ficha nao tem referencia. Sem a queda para o numero, o card perde o
-// seu identificador e sobra uma linha vazia no lugar de destaque.
-if (!/o\.referencia === null \? o\.numero/.test(cartao)) {
-  falhas.push("o card nao cai para o numero da OP quando nao ha referencia: lote sem ficha fica sem identificador");
+// O numero da OP saiu da vista a pedido da casa: desde que o lote nasce da
+// ficha, a referencia e a unica chamada dele. O numero segue sendo a chave no
+// banco, no historico e no nome acessivel do botao que abre o card — o que a
+// regra guarda e que ele nao volte ao texto do cartao.
+if (/>\{o\.numero\}</.test(cartao) || /\$\{o\.numero\}`\}?\s*<\/span>/.test(cartao)) {
+  falhas.push("o numero da OP voltou ao texto do card: a casa procura por referencia, nao por OP");
+}
+// Lote sem ficha — carga antiga ou de teste — ainda precisa dizer alguma
+// coisa, senao sobra uma linha vazia no lugar de destaque.
+if (!/Sem referência/.test(cartao)) {
+  falhas.push("o card sem referencia ficou mudo: sobra uma linha vazia onde estava o identificador");
 }
 // A contagem de pecas e digitada ao criar a OP; nada a deriva da grade. As
 // duas dizem o tamanho do lote e andam na mesma linha, abaixo da referencia.
@@ -387,6 +394,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia caindo para o numero da OP, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
 );
 process.exit(0);

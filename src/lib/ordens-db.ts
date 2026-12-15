@@ -172,6 +172,15 @@ async function quadroDaEtapa(id: string): Promise<string | null> {
 }
 
 /**
+ * As colunas de um quadro qualquer, para o seletor do card: ele alcanca os
+ * outros quadros, e so o atual desce junto com a pagina.
+ */
+export async function colunasDoQuadro(quadroId: unknown): Promise<EtapaOrdem[]> {
+  if (typeof quadroId !== "string" || quadroId === "") return [];
+  return listarEtapas(quadroId);
+}
+
+/**
  * As colunas do quadro, na ordem do fluxo. Uma leitura so, partilhada pela
  * pagina inteira: a cor do cabecalho, o rotulo do card e o menu de mover sao
  * a mesma lista, senao voltam a divergir.
@@ -521,17 +530,33 @@ export async function moverOrdem(
 ): Promise<{ ok: true } | { ok: false; erros: string[] }> {
   if (typeof numero !== "string" || numero === "") return { ok: false, erros: ["Ordem não informada."] };
 
+  if (typeof destino !== "string" || destino === "") {
+    return { ok: false, erros: ["Coluna de destino não informada."] };
+  }
   const ordem = await prisma.ordemProducao.findUnique({ where: { numero } });
   if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
-  // So dentro do quadro em que o lote ja esta: a coluna de outro quadro faria
-  // o card sumir do quadro de quem o arrastou e aparecer num que ele nao
-  // estava olhando.
-  const quadroId = await quadroDaEtapa(ordem.etapa);
-  const etapas = quadroId === null ? [] : await listarEtapas(quadroId);
-  if (!ehEtapa(etapas, destino)) return { ok: false, erros: ["Esta etapa não existe no quadro."] };
   // Soltar o card na coluna onde ele ja estava nao e movimentacao: gravar
   // isso encheria o historico de linhas que nao contam nada.
   if (ordem.etapa === destino) return { ok: true };
+
+  // As duas pontas numa leitura so, cada uma com o quadro a que pertence. O
+  // lote atravessa quadro desde que o card ganhou o seletor: o arraste segue
+  // preso ao quadro na tela, mas a escolha dentro do card alcanca qualquer um.
+  const pontas = await prisma.etapaProducao.findMany({
+    where: { id: { in: [ordem.etapa, destino] } },
+    select: { id: true, rotulo: true, quadroId: true, quadro: { select: { nome: true } } },
+  });
+  const ate = pontas.find((p) => p.id === destino);
+  if (ate === undefined) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  const sai = pontas.find((p) => p.id === ordem.etapa);
+
+  // Atravessando quadro, o nome da coluna sozinho nao diz nada: os quadros da
+  // casa repetem "A fazer", "Em produção" e "Concluído", e o historico sairia
+  // como "moveu de A fazer para A fazer". Dentro do mesmo quadro o nome do
+  // quadro seria repeticao em toda linha.
+  const atravessa = sai === undefined || sai.quadroId !== ate.quadroId;
+  const lugar = (ponta: { rotulo: string; quadro: { nome: string } } | undefined, id: string) =>
+    ponta === undefined ? id : atravessa ? `${ponta.quadro.nome} · ${ponta.rotulo}` : ponta.rotulo;
 
   await prisma.$transaction([
     prisma.ordemProducao.update({
@@ -544,8 +569,8 @@ export async function moverOrdem(
         usuarioId,
         tipo: "moveu",
         campo: "etapa",
-        de: nomeDaEtapa(etapas, ordem.etapa),
-        para: nomeDaEtapa(etapas, destino),
+        de: lugar(sai, ordem.etapa),
+        para: lugar(ate, destino),
       },
     }),
   ]);

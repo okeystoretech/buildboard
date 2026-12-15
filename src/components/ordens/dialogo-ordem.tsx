@@ -16,7 +16,7 @@ import {
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { editarOrdem, lerConteudo, lerHistorico } from "@/lib/acoes-ordens";
+import { colunasDoQuadro, editarOrdem, lerConteudo, lerHistorico } from "@/lib/acoes-ordens";
 import type { Conteudo } from "@/lib/conteudo";
 import { formatarMomento } from "@/lib/format";
 import {
@@ -33,6 +33,7 @@ import {
   MAXIMO_TAGS_NA_ORDEM,
   type Dificuldade,
   type EtapaOrdem,
+  type QuadroNaTela,
   type TagNaTela,
 } from "@/lib/ordens";
 import type { EventoNaTela, ResumoOrdem } from "@/lib/ordens-db";
@@ -62,17 +63,28 @@ type Aba = (typeof ABAS)[number]["id"];
  */
 export function DialogoOrdem({
   ordem: o,
+  quadros,
+  quadroAtual,
   etapas,
   tags,
   agora,
+  aoMover,
   aoFechar,
 }: {
   ordem: ResumoOrdem;
+  // Os quadros da casa e aquele em que este card esta, para o seletor de
+  // lugar do lote.
+  quadros: readonly QuadroNaTela[];
+  quadroAtual: QuadroNaTela;
+  // As colunas do quadro que esta na tela. As de outro quadro chegam quando
+  // se escolhe esse outro quadro — nao desce o mapa inteiro da fabrica para
+  // abrir um card.
   etapas: readonly EtapaOrdem[];
   // Todas as tags do quadro, para marcar e desmarcar. `o.tags` e so as que
   // este lote ja tem.
   tags: readonly TagNaTela[];
   agora: Date;
+  aoMover: (destino: string) => void;
   aoFechar: () => void;
 }) {
   const router = useRouter();
@@ -287,12 +299,27 @@ export function DialogoOrdem({
           aria-label={`Propriedades de ${o.numero}`}
           className="flex flex-col gap-gutter-sm overflow-y-auto bg-surface-container-low px-gutter-md py-gutter-md md:border-l md:border-outline-variant"
         >
-          {/* Etapa e tempo sao fato gravado, nao campo: mover e o arraste ou o
-              botao "Mover", que reiniciam o relogio da coluna junto. */}
-          <Propriedade icone={ArrowLeftRight} rotulo="Etapa">
-            <span className={cn("inline-flex w-fit rounded-full px-2 py-0.5 font-body text-label-sm", etapa.pilula)}>
-              {nomeDaEtapa(etapas, o.etapa)}
-            </span>
+          {/* Onde o lote esta, e o unico lugar da tela que o move desde que a
+              seta saiu do card. Quadro e coluna, porque daqui ele alcanca
+              qualquer quadro: o arraste segue preso ao quadro que esta na
+              tela, que e o unico que o mouse enxerga. */}
+          <Propriedade icone={ArrowLeftRight} rotulo="Onde está">
+            <MoverLote
+              ordem={o}
+              quadros={quadros}
+              quadroAtual={quadroAtual}
+              etapas={etapas}
+              cor={etapa.pilula}
+              // Mover fecha o card. Ele nasce dos valores de quando abriu, e
+              // depois do movimento esses valores mentem: a coluna, o relogio
+              // dela e, atravessando quadro, o proprio quadro a que o lote
+              // pertence. Card aberto sobre lote que ja nao esta ali e pior do
+              // que card fechado.
+              aoMover={(destino) => {
+                aoMover(destino);
+                aoFechar();
+              }}
+            />
           </Propriedade>
           <Propriedade icone={Clock} rotulo="Tempo na etapa">
             <span className="font-body text-body-sm tabular-nums">
@@ -409,6 +436,99 @@ export function DialogoOrdem({
         </div>
       </footer>
     </dialog>
+  );
+}
+
+/**
+ * Para onde o lote vai: o quadro e a coluna, em dois passos.
+ *
+ * Dois seletores e nao um so com tudo dentro: os 19 quadros da casa somam
+ * dezenas de colunas, e uma lista unica repetiria "A fazer" dezoito vezes sem
+ * dizer de quem e cada uma.
+ *
+ * As colunas do quadro escolhido so sao buscadas quando ele deixa de ser o
+ * que esta na tela — esse ja desceu com a pagina. Enquanto a lista nao chega,
+ * o seletor de coluna fica desligado em vez de oferecer uma lista errada.
+ */
+function MoverLote({
+  ordem: o,
+  quadros,
+  quadroAtual,
+  etapas,
+  cor,
+  aoMover,
+}: {
+  ordem: ResumoOrdem;
+  quadros: readonly QuadroNaTela[];
+  quadroAtual: QuadroNaTela;
+  etapas: readonly EtapaOrdem[];
+  cor: string;
+  aoMover: (destino: string) => void;
+}) {
+  const idQuadro = useId();
+  const idColuna = useId();
+  const [quadroId, setQuadroId] = useState<string>(quadroAtual.id);
+  const [colunas, setColunas] = useState<readonly EtapaOrdem[]>(etapas);
+  const [buscando, setBuscando] = useState(false);
+
+  const trocarQuadro = async (id: string) => {
+    setQuadroId(id);
+    // O quadro da tela ja desceu com a pagina: so os outros custam leitura.
+    if (id === quadroAtual.id) {
+      setColunas(etapas);
+      return;
+    }
+    setBuscando(true);
+    // Falhando a leitura, a lista fica vazia e o seletor desligado: melhor
+    // nao poder mover do que mover para uma coluna que nao existe.
+    const lidas = await colunasDoQuadro(id).catch(() => [] as EtapaOrdem[]);
+    setBuscando(false);
+    setColunas(lidas);
+  };
+
+  return (
+    <div className="flex flex-col gap-gutter-xs">
+      <span className={cn("inline-flex w-fit rounded-full px-2 py-0.5 font-body text-label-sm", cor)}>
+        {nomeDaEtapa(etapas, o.etapa)}
+      </span>
+      <label htmlFor={idQuadro} className="sr-only">
+        Quadro de destino
+      </label>
+      <Select
+        id={idQuadro}
+        className="h-9 min-h-0 w-full py-1"
+        value={quadroId}
+        onChange={(e) => void trocarQuadro(e.target.value)}
+      >
+        {quadros.map((q) => (
+          <option key={q.id} value={q.id}>
+            {q.nome}
+          </option>
+        ))}
+      </Select>
+      <label htmlFor={idColuna} className="sr-only">
+        Coluna de destino
+      </label>
+      <Select
+        id={idColuna}
+        className="h-9 min-h-0 w-full py-1"
+        disabled={buscando || colunas.length === 0}
+        // Sem valor fixo: o seletor e um comando, nao um campo. Escolher move
+        // na hora, e depois disso o lote esta onde a pilula acima ja diz.
+        value=""
+        onChange={(e) => {
+          if (e.target.value !== "") aoMover(e.target.value);
+        }}
+      >
+        <option value="">{buscando ? "Buscando as colunas…" : "Mover para…"}</option>
+        {colunas.map((c) => (
+          <option key={c.id} value={c.id} disabled={c.id === o.etapa}>
+            {c.rotulo}
+            {c.id === o.etapa ? " (onde está)" : ""}
+          </option>
+        ))}
+      </Select>
+    </div>
   );
 }
 

@@ -138,6 +138,8 @@ export function QuadroOrdens({
           <Coluna
             key={etapa.id}
             etapa={etapa}
+            quadros={quadros}
+            quadroAtual={quadroAtual}
             etapas={etapas}
             tags={tags}
             ordens={encontradas.filter((o) => o.etapa === etapa.id)}
@@ -159,6 +161,8 @@ export function QuadroOrdens({
 
 function Coluna({
   etapa,
+  quadros,
+  quadroAtual,
   etapas,
   tags,
   ordens,
@@ -171,6 +175,8 @@ function Coluna({
   aoMover,
 }: {
   etapa: EtapaOrdem;
+  quadros: readonly QuadroNaTela[];
+  quadroAtual: QuadroNaTela;
   etapas: readonly EtapaOrdem[];
   tags: readonly TagNaTela[];
   ordens: readonly ResumoOrdem[];
@@ -237,6 +243,8 @@ function Coluna({
             >
               <CartaoOrdem
                 ordem={o}
+                quadros={quadros}
+                quadroAtual={quadroAtual}
                 etapas={etapas}
                 tags={tags}
                 ehFinal={ehEtapaFinal(etapas, o.etapa)}

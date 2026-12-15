@@ -265,9 +265,17 @@ if (!telaColunas.includes("podeExcluir")) {
 // 7b. Arrastar e o caminho do mouse. Quadro que so anda no arraste exclui
 // quem navega por teclado, e o drag-and-drop do HTML nao tem equivalente de
 // teclado nenhum — o caminho alternativo e codigo nosso ou nao existe.
-const cartao = ler("src/components/ordens/cartao-ordem.tsx");
-if (quadro.includes("draggable") && !cartao.includes("aria-label={`Mover ")) {
+//
+// A seta saiu do card a pedido da casa e o caminho mudou de lugar: hoje e o
+// seletor de quadro e coluna dentro do card aberto, que e <select> e responde
+// a Tab por natureza. Mudou o arquivo, nao a exigencia.
+const cardAberto = ler("src/components/ordens/dialogo-ordem.tsx");
+if (quadro.includes("draggable") && !/Coluna de destino/.test(cardAberto)) {
   falhas.push("o card arrasta e nao tem caminho por teclado: o quadro so anda com mouse");
+}
+// E o seletor tem de mover de verdade, nao so listar.
+if (!/aoMover\(e\.target\.value\)/.test(cardAberto)) {
+  falhas.push("o seletor de coluna do card aberto deixou de mover o lote: virou enfeite");
 }
 
 // 7c. O historico nao se apaga, nem por quem administra: log que se edita nao
@@ -617,7 +625,8 @@ async function main() {
   // que faz dois fluxos serem dois fluxos: sem a separacao, criar o segundo
   // quadro so acrescentaria colunas ao primeiro.
   const antesDosQuadros = await listarQuadros();
-  const outro = await criarQuadro("Acabamento (portao)");
+  const NOME_DO_OUTRO = "Acabamento (portao)";
+  const outro = await criarQuadro(NOME_DO_OUTRO);
   if (!outro.ok) falhas.push(`criarQuadro recusou um nome valido: ${outro.erros.join("; ")}`);
   else {
     criados.quadros.push(outro.id);
@@ -649,24 +658,45 @@ async function main() {
       falhas.push(`criarEtapa recusou em outro quadro um nome que so existe no da casa: ${repetidoNoOutro.erros.join("; ")}`);
     } else await prisma.etapaProducao.delete({ where: { id: repetidoNoOutro.id } });
 
-    // O lote e do quadro da coluna em que esta, e nao atravessa para o outro:
-    // movido, o card sumiria do quadro de quem o arrastou.
+    // O lote atravessa quadro pelo seletor do card, e o historico tem de dizer
+    // para onde. Os quadros da casa repetem "A fazer" e "Concluído": gravado
+    // so o rotulo, a linha sairia "moveu de A fazer para A fazer".
     const loteDaCasa = await criarOrdem({ ...base, etapa: originais[0].id });
     if (!loteDaCasa.ok) falhas.push(`criarOrdem recusou lote no quadro da casa: ${loteDaCasa.erros.join("; ")}`);
     else {
       criados.ordens.push(loteDaCasa.numero);
-      if ((await moverOrdem(loteDaCasa.numero, colunasNovas[0].id)).ok) {
-        falhas.push("moverOrdem levou o lote para a coluna de outro quadro: o card some do quadro de quem o arrastou");
+      const atravessou = await moverOrdem(loteDaCasa.numero, colunasNovas[0].id);
+      if (!atravessou.ok) {
+        falhas.push(`moverOrdem recusou levar o lote para outro quadro: ${atravessou.erros.join("; ")}`);
       }
-      if ((await apagarEtapa(originais[0].id, colunasNovas[0].id)).ok) {
+      // Atravessou de verdade: o quadro de destino o mostra, o de origem nao.
+      if (!(await listarOrdens(outro.id)).some((o) => o.numero === loteDaCasa.numero)) {
+        falhas.push("o lote nao chegou ao quadro de destino: mover entre quadros nao moveu nada");
+      }
+      if ((await listarOrdens(quadro.id)).some((o) => o.numero === loteDaCasa.numero)) {
+        falhas.push("o lote ficou nos dois quadros: listarOrdens deixou de filtrar pelo quadro");
+      }
+      const viagem = (await historicoDaOrdem(loteDaCasa.numero)).find((e) => e.tipo === "moveu");
+      if (viagem === undefined) {
+        falhas.push("atravessar quadro nao deixou evento: o lote muda de fabrica sem registro");
+      } else if (!viagem.de.includes(quadro.nome) || !viagem.para.includes(NOME_DO_OUTRO)) {
+        falhas.push(
+          `o evento da travessia nao diz os quadros ("${viagem.de}" -> "${viagem.para}"): com o rotulo repetido nos quadros, o historico fica ilegivel`,
+        );
+      }
+      // De volta ao quadro da casa, e dentro dele o nome do quadro nao se
+      // repete em cada linha do historico.
+      await moverOrdem(loteDaCasa.numero, originais[0].id);
+      const volta = await moverOrdem(loteDaCasa.numero, originais[1].id);
+      if (!volta.ok) falhas.push(`moverOrdem recusou mover dentro do mesmo quadro: ${volta.erros.join("; ")}`);
+      const dentro = (await historicoDaOrdem(loteDaCasa.numero)).find(
+        (e) => e.tipo === "moveu" && e.para === originais[1].rotulo,
+      );
+      if (dentro === undefined) {
+        falhas.push("mover dentro do quadro passou a escrever o nome do quadro: repeticao em toda linha do historico");
+      }
+      if ((await apagarEtapa(originais[1].id, colunasNovas[0].id)).ok) {
         falhas.push("apagarEtapa mandou os lotes para a coluna de outro quadro");
-      }
-      // O quadro so desce os seus lotes.
-      if ((await listarOrdens(outro.id)).some((o) => o.numero === loteDaCasa.numero)) {
-        falhas.push("o lote de um quadro apareceu no outro: listarOrdens deixou de filtrar pelo quadro");
-      }
-      if (!(await listarOrdens(quadro.id)).some((o) => o.numero === loteDaCasa.numero)) {
-        falhas.push("o lote sumiu do proprio quadro");
       }
       await prisma.ordemProducao.delete({ where: { numero: loteDaCasa.numero } });
     }
@@ -697,7 +727,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias e lote que nao atravessa para outro quadro — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro — conferido contra o banco.`,
   );
   process.exit(0);
 }

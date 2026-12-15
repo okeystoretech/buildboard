@@ -10,6 +10,7 @@ import {
   criarTag as gravarTag,
   criarOrdem as gravarOrdem,
   editarOrdem as gravarEdicao,
+  colunasDoQuadro as lerColunas,
   conteudoDaOrdem,
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
@@ -25,6 +26,17 @@ export async function criarOrdem(entrada: unknown) {
   const r = await gravarOrdem(entrada, s.usuario.id);
   if (r.ok) revalidatePath("/ordens");
   return r;
+}
+
+/**
+ * As colunas de outro quadro, para o seletor dentro do card.
+ *
+ * Leitura, nao edicao: exige a ferramenta e nada mais. Quem move e
+ * `moverOrdem`, e e la que a permissao de gravar e cobrada.
+ */
+export async function colunasDoQuadro(quadroId: unknown) {
+  await exigirFerramenta("/ordens");
+  return lerColunas(quadroId);
 }
 
 export async function moverOrdem(numero: unknown, destino: unknown) {
