@@ -25,9 +25,9 @@ import { ler } from "../ler";
 const falhas: string[] = [];
 
 const ETAPAS: EtapaOrdem[] = [
-  { id: "corte", rotulo: "Corte", cor: "coral", posicao: 0 },
-  { id: "costura", rotulo: "Costura", cor: "azul", posicao: 1 },
-  { id: "fim", rotulo: "Concluído", cor: "verde", posicao: 2 },
+  { id: "corte", rotulo: "Corte", cor: "coral", posicao: 0, recebeFicha: false },
+  { id: "costura", rotulo: "Costura", cor: "azul", posicao: 1, recebeFicha: false },
+  { id: "fim", rotulo: "Concluído", cor: "verde", posicao: 2, recebeFicha: false },
 ];
 
 const AGORA = new Date("2027-01-20T12:00:00.000Z");

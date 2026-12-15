@@ -487,6 +487,11 @@ model EtapaProducao {
   // coluna e a que encerra o lote (nela nada atrasa), e coluna nova entra
   // sempre antes dela.
   posicao  Int
+  // A porta de entrada da casa: ficha nova abre o lote nesta coluna. Uma so
+  // em todo o sistema — duas, e a ficha nasceria em dois quadros ao mesmo
+  // tempo. A regra mora em `editarEtapa`, que apaga a marca das outras antes
+  // de pousar esta; indice unico parcial nao cabe no schema do Prisma.
+  recebeFicha Boolean @default(false)
 
   // Dois nomes iguais no mesmo quadro seriam duas colunas que ninguem
   // distingue ao mover um lote. Em quadros diferentes sao outro fluxo: todo

@@ -12,6 +12,8 @@ import {
   type FichaTecnica,
 } from "@/lib/ficha";
 import { prisma } from "@/lib/db";
+import { ordemParaFichaNova } from "@/lib/ordens-db";
+import { CONTEUDO_VAZIO } from "@/lib/conteudo";
 import type { Prisma } from "@/generated/prisma/client";
 
 // A ficha em zod e a linha no banco nao tem a mesma forma: o croqui e um par
@@ -341,6 +343,10 @@ export async function gravarFicha(
   // passar a lista de verdade e a Server Action, e o portao `permissao-aba`
   // confere que ela passa.
   abas: readonly AbaFicha[] = ABAS_FICHA.map((a) => a.id),
+  // Quem esta gravando, so para assinar o evento do lote que a ficha abre. O
+  // padrao null e o sistema (carga de teste e portoes), e o historico le
+  // "pelo sistema" nesse caso.
+  usuarioId: string | null = null,
 ): Promise<Resultado> {
   if (referenciaOriginal === null && pastaId === null) {
     return { ok: false, erros: ["Ficha nova precisa de uma pasta."] };
@@ -383,9 +389,34 @@ export async function gravarFicha(
 
   try {
     if (referenciaOriginal === null) {
-      await prisma.ficha.create({
-        data: { ...campos, pastaId: pastaId!, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
-      });
+      // A ficha nasce e o lote dela nasce junto, na coluna marcada como porta
+      // de entrada. Numa transacao so: ficha gravada com o lote recusado
+      // deixaria a casa com ficha que nunca aparece no quadro, e lote gravado
+      // com a ficha recusada apontaria para referencia que nao existe.
+      const lote = await ordemParaFichaNova();
+      await prisma.$transaction([
+        prisma.ficha.create({
+          data: { ...campos, pastaId: pastaId!, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+        }),
+        // `pecas: 0` porque so a producao sabe quantas: a ficha nasce antes
+        // dessa conta, e numero chutado aqui vira meta que ninguem combinou.
+        ...(lote === null
+          ? []
+          : [
+              prisma.ordemProducao.create({
+                data: {
+                  numero: lote.numero,
+                  referencia: campos.referencia,
+                  etapa: lote.etapa,
+                  pecas: 0,
+                  conteudo: CONTEUDO_VAZIO as unknown as Prisma.InputJsonObject,
+                },
+              }),
+              prisma.eventoOrdem.create({
+                data: { numero: lote.numero, usuarioId, tipo: "criou", campo: "etapa", para: lote.rotulo },
+              }),
+            ]),
+      ]);
     } else {
       await prisma.ficha.update({
         where: { referencia: referenciaOriginal },

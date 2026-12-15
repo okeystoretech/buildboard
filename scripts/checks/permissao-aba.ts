@@ -31,6 +31,9 @@ const TODAS = ABAS_FICHA.map((a) => a.id);
 const ficha = (extra: Partial<FichaTecnica> = {}): FichaTecnica => ({ ...FICHA_EXEMPLO, referencia: REF, ...extra });
 
 const limpar = async () => {
+  // O lote que a ficha abriu sai antes dela: a referencia e SetNull, e apagar
+  // so a ficha deixaria card sem referencia no quadro da casa.
+  await prisma.ordemProducao.deleteMany({ where: { referencia: { startsWith: "__portao_aba_" } } });
   await prisma.ficha.deleteMany({ where: { referencia: { startsWith: "__portao_aba_" } } });
   await prisma.pasta.deleteMany({ where: { nome: { startsWith: "__portao_aba_" } } });
 };

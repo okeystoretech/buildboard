@@ -91,8 +91,8 @@ if (corDaEtapa("uma-cor-que-nao-existe") !== CORES_ETAPA[0]) {
 // renomeia. Coluna nova entra antes dela — por isso o fim continua no fim.
 {
   const q = [
-    { id: "a", rotulo: "A", cor: "roxo", posicao: 0 },
-    { id: "z", rotulo: "Z", cor: "coral", posicao: 1 },
+    { id: "a", rotulo: "A", cor: "roxo", posicao: 0, recebeFicha: false },
+    { id: "z", rotulo: "Z", cor: "coral", posicao: 1, recebeFicha: false },
   ];
   if (!ehEtapaFinal(q, "z") || ehEtapaFinal(q, "a")) falhas.push("ehEtapaFinal nao achou a ultima coluna");
   if (ehEtapaFinal([], "z")) falhas.push("quadro sem coluna devolveu etapa final");

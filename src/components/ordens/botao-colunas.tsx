@@ -88,6 +88,7 @@ export function BotaoColunas({ quadroId, etapas }: { quadroId: string; etapas: r
   const [editando, setEditando] = useState<string | null>(null);
   const [rotulo, setRotulo] = useState("");
   const [corEditada, setCorEditada] = useState<string>(CORES_ETAPA[0].id);
+  const [recebeEditada, setRecebeEditada] = useState(false);
   // O passo de apagar, dentro do mesmo painel: para onde vao os lotes.
   const [apagando, setApagando] = useState(false);
   const [destino, setDestino] = useState("");
@@ -137,7 +138,8 @@ export function BotaoColunas({ quadroId, etapas }: { quadroId: string; etapas: r
   const ultima = etapas[etapas.length - 1];
   const emEdicao = etapas.find((e) => e.id === editando) ?? null;
   const ehUltima = emEdicao !== null && emEdicao.id === ultima?.id;
-  const semMudanca = emEdicao !== null && rotulo === emEdicao.rotulo && corEditada === emEdicao.cor;
+  const semMudanca =
+    emEdicao !== null && rotulo === emEdicao.rotulo && corEditada === emEdicao.cor && recebeEditada === emEdicao.recebeFicha;
 
   return (
     <>
@@ -189,6 +191,7 @@ export function BotaoColunas({ quadroId, etapas }: { quadroId: string; etapas: r
                 setEditando(etapa.id);
                 setRotulo(etapa.rotulo);
                 setCorEditada(etapa.cor);
+                setRecebeEditada(etapa.recebeFicha);
               }}
               className={cn(PILULA, ANEL, corDaEtapa(etapa.cor).pilula, editando === etapa.id && ESCOLHIDA)}
             >
@@ -250,10 +253,37 @@ export function BotaoColunas({ quadroId, etapas }: { quadroId: string; etapas: r
 
                 <Paleta nome="cor-desta-coluna" valor={corEditada} aoEscolher={setCorEditada} />
 
+                {/* Pilula e nao caixinha solta: e a mesma forma do "So
+                    atrasadas" da barra, e fica claro quando esta ligada. */}
+                <label
+                  className={cn(
+                    PILULA,
+                    "mr-auto cursor-pointer border",
+                    "ring-offset-surface-container-low focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
+                    recebeEditada
+                      ? "border-transparent bg-primary-container text-on-primary-container"
+                      : "border-outline-variant text-on-surface-variant",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={recebeEditada}
+                    onChange={(e) => setRecebeEditada(e.target.checked)}
+                    className="sr-only"
+                  />
+                  Ficha nova entra aqui
+                </label>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Uma coluna só em todo o sistema recebe a ficha nova. Ligar esta desliga a que estiver ligada hoje, em
+                  qualquer quadro — a ficha nasce num lugar só. Sem nenhuma ligada, a ficha é salva e nenhum lote nasce.
+                </p>
+
                 <div className="flex items-center gap-gutter-xs">
                   <Button
                     disabled={ocupado || rotulo.trim() === "" || semMudanca}
-                    onClick={() => void executar(() => editarEtapa(emEdicao.id, { rotulo, cor: corEditada }))}
+                    onClick={() =>
+                      void executar(() => editarEtapa(emEdicao.id, { rotulo, cor: corEditada, recebeFicha: recebeEditada }))
+                    }
                   >
                     Salvar
                   </Button>

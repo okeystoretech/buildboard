@@ -41,6 +41,8 @@ export type EtapaOrdem = {
   readonly rotulo: string;
   readonly cor: string;
   readonly posicao: number;
+  /** A coluna onde a ficha nova abre o lote. Uma so em todo o sistema. */
+  readonly recebeFicha: boolean;
 };
 
 /**
@@ -110,6 +112,9 @@ export const RotuloEtapaSchema = z.string().trim().min(1).max(40);
 export const EtapaSchema = z.object({
   rotulo: RotuloEtapaSchema,
   cor: z.string().refine(ehCorDeEtapa, "Esta cor não está na paleta."),
+  // Ausente quer dizer "nao recebe": a tela que so muda nome e cor manda os
+  // dois campos de sempre, e a coluna nao vira porta de entrada sem querer.
+  recebeFicha: z.boolean().default(false),
 });
 
 /**

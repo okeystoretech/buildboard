@@ -16,10 +16,13 @@ export async function salvarFicha(
   const sessao = await exigirEdicao("/ficha-tecnica");
   // As abas desta pessoa vao junto: e o que impede a ficha inteira, que a
   // tela manda de volta a cada Salvar, de regravar as abas que ela nao tem.
-  const r = await gravarFicha(entrada, referenciaOriginal, pastaId, sessao.abas as AbaFicha[]);
+  const r = await gravarFicha(entrada, referenciaOriginal, pastaId, sessao.abas as AbaFicha[], sessao.usuario.id);
   if (r.ok) {
     revalidatePath("/ficha-tecnica");
     revalidatePath(`/ficha-tecnica/${r.referencia}`);
+    // A ficha nova abre um lote no quadro: sem isto o card so aparece no
+    // proximo recarregamento inteiro da pagina de ordens.
+    if (referenciaOriginal === null) revalidatePath("/ordens");
     // Renomear a referencia deixa a rota antiga servindo o que nao existe mais.
     if (referenciaOriginal !== null && referenciaOriginal !== r.referencia) {
       revalidatePath(`/ficha-tecnica/${referenciaOriginal}`);

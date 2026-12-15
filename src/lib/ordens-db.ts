@@ -190,7 +190,7 @@ export async function listarEtapas(quadroId: string): Promise<EtapaOrdem[]> {
     where: { quadroId },
     orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
   });
-  return etapas.map((e) => ({ id: e.id, rotulo: e.rotulo, cor: e.cor, posicao: e.posicao }));
+  return etapas.map((e) => ({ id: e.id, rotulo: e.rotulo, cor: e.cor, posicao: e.posicao, recebeFicha: e.recebeFicha }));
 }
 
 /**
@@ -222,8 +222,9 @@ export async function criarEtapa(
   const depois = etapas.slice(posicao);
   try {
     const criada = await prisma.$transaction(async (tx) => {
+      if (r.data.recebeFicha) await tx.etapaProducao.updateMany({ where: { recebeFicha: true }, data: { recebeFicha: false } });
       const nova = await tx.etapaProducao.create({
-        data: { quadroId, rotulo: r.data.rotulo, cor: r.data.cor, posicao },
+        data: { quadroId, rotulo: r.data.rotulo, cor: r.data.cor, posicao, recebeFicha: r.data.recebeFicha },
       });
       for (const [i, e] of [...antes, nova, ...depois].entries()) {
         if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
@@ -271,7 +272,15 @@ export async function editarEtapa(id: unknown, entrada: unknown): Promise<{ ok: 
   }
 
   try {
-    await prisma.etapaProducao.update({ where: { id }, data: { rotulo: r.data.rotulo, cor: r.data.cor } });
+    // Numa transacao so: a marca tirada das outras sem a desta coluna entrar
+    // deixaria o sistema sem porta de entrada, e a ficha nasceria sem lote.
+    await prisma.$transaction(async (tx) => {
+      if (r.data.recebeFicha) await tx.etapaProducao.updateMany({ where: { recebeFicha: true }, data: { recebeFicha: false } });
+      await tx.etapaProducao.update({
+        where: { id },
+        data: { rotulo: r.data.rotulo, cor: r.data.cor, recebeFicha: r.data.recebeFicha },
+      });
+    });
     return { ok: true };
   } catch (erro) {
     if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
@@ -456,6 +465,30 @@ export async function referenciasParaOrdem(): Promise<{ referencia: string; desc
 export async function proximoNumero(): Promise<string> {
   const usados = await prisma.ordemProducao.findMany({ select: { numero: true } });
   return formatarNumero(proximaSequencia(usados.map((o) => o.numero)));
+}
+
+/**
+ * A coluna que recebe ficha nova e o numero do lote que vai nascer nela, lidos
+ * antes da transacao que grava a ficha.
+ *
+ * Fora da transacao de proposito: a ficha e contrato da casa e nao pode se
+ * perder porque ninguem marcou a coluna de entrada. Sem coluna marcada isto
+ * devolve null, a ficha e gravada do mesmo jeito e nenhum lote nasce.
+ *
+ * shortcut: com as 500 OPs em uso tambem devolve null — a ficha salva e o lote
+ * nao nasce, sem nada na tela dizendo por que. Dar mensagem a isto quando a
+ * casa chegar perto do limite (hoje tem 1 ordem).
+ */
+export async function ordemParaFichaNova(): Promise<{ numero: string; etapa: string; rotulo: string } | null> {
+  const porta = await prisma.etapaProducao.findFirst({
+    where: { recebeFicha: true },
+    select: { id: true, rotulo: true },
+  });
+  if (porta === null) return null;
+
+  const numero = await proximoNumero();
+  if (numero === formatarNumero(0)) return null;
+  return { numero, etapa: porta.id, rotulo: porta.rotulo };
 }
 
 export async function criarOrdem(

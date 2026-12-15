@@ -5,12 +5,14 @@
 import { FICHA_EXEMPLO, type FichaTecnica } from "@/lib/ficha";
 import { acharFicha, excluirFicha, gravarFicha, moverFicha, pastaDaFicha } from "@/lib/ficha-db";
 import { editarPasta } from "@/lib/pasta-db";
+import { criarEtapa, criarQuadro, editarEtapa, listarEtapas } from "@/lib/ordens-db";
 import { prisma } from "@/lib/db";
 
 const A = "__portao_grav_a__";
 const B = "__portao_grav_b__";
 const PASTA = "__portao_grav_pasta__";
 const PASTA_2 = "__portao_grav_pasta_2__";
+const QUADRO = "__portao_grav_quadro__";
 const falhas: string[] = [];
 const ficha = (ref: string, extra: Partial<FichaTecnica> = {}): FichaTecnica =>
   ({ ...FICHA_EXEMPLO, referencia: ref, ...extra });
@@ -18,8 +20,13 @@ const ficha = (ref: string, extra: Partial<FichaTecnica> = {}): FichaTecnica =>
 // Sobra de uma execucao que morreu no meio nao pode contaminar a proxima. A
 // ficha sai antes da pasta: a chave estrangeira e Restrict de proposito.
 const limpar = async () => {
+  // O lote sai antes da ficha: a referencia e SetNull, entao apagar so a ficha
+  // deixaria no quadro da casa um card sem referencia nenhuma.
+  await prisma.ordemProducao.deleteMany({ where: { referencia: { startsWith: "__portao_grav_" } } });
   await prisma.ficha.deleteMany({ where: { referencia: { startsWith: "__portao_grav_" } } });
   await prisma.pasta.deleteMany({ where: { nome: { startsWith: "__portao_grav_" } } });
+  await prisma.etapaProducao.deleteMany({ where: { quadro: { nome: { startsWith: "__portao_grav_" } } } });
+  await prisma.quadro.deleteMany({ where: { nome: { startsWith: "__portao_grav_" } } });
 };
 
 async function main() {
@@ -140,6 +147,63 @@ async function main() {
     falhas.push("editarPasta disse ok para pasta que nao existe");
   }
 
+  // 14. A ficha pare a ordem: ela nasce na coluna marcada como porta de
+  //     entrada, com 0 pecas, e a marca e uma so em todo o sistema.
+  //     A marca que a casa tiver hoje e guardada e devolvida no fim: portao
+  //     que muda por onde a ficha de verdade entra e portao que quebra a casa.
+  const portaDaCasa = await prisma.etapaProducao.findFirst({ where: { recebeFicha: true }, select: { id: true } });
+  const quadroTeste = await criarQuadro(QUADRO);
+  if (!quadroTeste.ok) falhas.push(`criarQuadro recusou o quadro do portao: ${quadroTeste.erros.join("; ")}`);
+  else {
+    const porta = await criarEtapa(quadroTeste.id, { rotulo: "Porta", cor: "verde", recebeFicha: true });
+    if (!porta.ok) falhas.push(`criarEtapa recusou a coluna do portao: ${porta.erros.join("; ")}`);
+
+    const comLote = `${A}3`;
+    const r = await gravarFicha(ficha(comLote, { tecidos: umSo }), null, pasta.id);
+    if (!r.ok) falhas.push(`gravarFicha recusou a ficha que abre lote: ${r.erros.join("; ")}`);
+    const lote = await prisma.ordemProducao.findFirst({ where: { referencia: comLote } });
+    if (lote === null) falhas.push("a ficha nova nao abriu lote na coluna que recebe");
+    else {
+      if (porta.ok && lote.etapa !== porta.id) falhas.push("o lote da ficha nova nasceu fora da coluna que recebe");
+      if (lote.pecas !== 0) falhas.push(`o lote da ficha nova nasceu com ${lote.pecas} pecas`);
+      if ((await prisma.eventoOrdem.count({ where: { numero: lote.numero, tipo: "criou" } })) !== 1) {
+        falhas.push("o lote da ficha nova nasceu sem o evento de criacao no historico");
+      }
+    }
+
+    // Duas portas de entrada fariam a ficha nascer em dois quadros: ligar uma
+    // tem que desligar a outra, em qualquer quadro.
+    const colunas = await listarEtapas(quadroTeste.id);
+    const vizinha = colunas.find((c) => c.rotulo !== "Porta");
+    if (vizinha === undefined) falhas.push("o quadro do portao nasceu sem coluna vizinha para disputar a porta");
+    else {
+      const troca = await editarEtapa(vizinha.id, { rotulo: vizinha.rotulo, cor: vizinha.cor, recebeFicha: true });
+      if (!troca.ok) falhas.push(`editarEtapa recusou ligar o recebimento: ${troca.erros.join("; ")}`);
+      const marcadas = await prisma.etapaProducao.count({ where: { recebeFicha: true } });
+      if (marcadas !== 1) falhas.push(`${marcadas} colunas recebem ficha nova ao mesmo tempo`);
+      if (porta.ok && (await prisma.etapaProducao.findUnique({ where: { id: porta.id } }))?.recebeFicha !== false) {
+        falhas.push("ligar o recebimento numa coluna nao desligou a anterior");
+      }
+      // Mudar so o nome nao pode desligar a porta sem querer.
+      await editarEtapa(vizinha.id, { rotulo: vizinha.rotulo, cor: vizinha.cor, recebeFicha: true });
+      if ((await prisma.etapaProducao.findUnique({ where: { id: vizinha.id } }))?.recebeFicha !== true) {
+        falhas.push("regravar a coluna que recebe desligou o recebimento");
+      }
+    }
+
+    // Sem coluna marcada, a ficha e gravada do mesmo jeito e nenhum lote nasce.
+    await prisma.etapaProducao.updateMany({ where: { recebeFicha: true }, data: { recebeFicha: false } });
+    const semPorta = `${A}4`;
+    const r2 = await gravarFicha(ficha(semPorta, { tecidos: umSo }), null, pasta.id);
+    if (!r2.ok) falhas.push(`sem coluna de entrada, gravarFicha recusou a ficha: ${r2.erros.join("; ")}`);
+    if (await prisma.ordemProducao.findFirst({ where: { referencia: semPorta } })) {
+      falhas.push("nasceu lote sem nenhuma coluna marcada para receber");
+    }
+  }
+  if (portaDaCasa !== null) {
+    await prisma.etapaProducao.update({ where: { id: portaDaCasa.id }, data: { recebeFicha: true } });
+  }
+
   await limpar();
   if (await prisma.ficha.findFirst({ where: { referencia: { startsWith: "__portao_grav_" } } })) {
     falhas.push("o portao deixou ficha de teste no banco");
@@ -153,7 +217,7 @@ async function main() {
     for (const x of falhas) console.error(`  - ${x}`);
     process.exit(1);
   }
-  console.log("gravacao: recusa ficha sem pasta, incompleta e referencia repetida sem tocar na existente, cria, edita sem mudar de pasta, encolhe tecido, renomeia com cascade, move de pasta, exclui com cascade, edita a pasta mudando a marca das fichas sem renumerar, e nao grava croqui.");
+  console.log("gravacao: recusa ficha sem pasta, incompleta e referencia repetida sem tocar na existente, cria, edita sem mudar de pasta, encolhe tecido, renomeia com cascade, move de pasta, exclui com cascade, edita a pasta mudando a marca das fichas sem renumerar, nao grava croqui, e a ficha nova abre o lote com 0 pecas na unica coluna marcada para receber (ligar uma desliga a outra, e sem nenhuma a ficha salva sozinha).");
 }
 
 main()
