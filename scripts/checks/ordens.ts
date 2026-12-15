@@ -38,6 +38,8 @@ import {
   listarOrdens,
   listarQuadros,
   criarQuadro,
+  renomearQuadro,
+  apagarQuadro,
   quadroPadrao,
   moverOrdem,
   editarEtapa,
@@ -50,10 +52,15 @@ const falhas: string[] = [];
 // O que este portao criou no quadro de verdade, para a limpeza saber
 // exatamente o que apagar. Por id e nao por padrao: "toda OP sem oficina com
 // 10 pecas" tambem descreve lote de verdade da casa.
-const criados: { ordens: string[]; etapas: string[]; quadros: string[] } = {
+const criados: { ordens: string[]; etapas: string[]; quadros: string[]; porta: string | null } = {
   ordens: [],
   etapas: [],
   quadros: [],
+  // A coluna por onde a ficha da casa entra. O portao precisa mexer nela para
+  // provar as recusas, e devolve na limpeza — que roda tambem quando ele morre
+  // no meio. Deixar a casa sem porta de entrada faria a proxima ficha de
+  // verdade nascer sem lote, sem nada na tela dizendo por que.
+  porta: null,
 };
 
 // Nesta ordem: a OP guarda o id da etapa, e a etapa guarda o do quadro.
@@ -62,6 +69,10 @@ const limpar = async () => {
   await prisma.etapaProducao.deleteMany({ where: { id: { in: criados.etapas } } });
   await prisma.etapaProducao.deleteMany({ where: { quadroId: { in: criados.quadros } } });
   await prisma.quadro.deleteMany({ where: { id: { in: criados.quadros } } });
+  if (criados.porta !== null) {
+    await prisma.etapaProducao.updateMany({ where: { recebeFicha: true }, data: { recebeFicha: false } });
+    await prisma.etapaProducao.update({ where: { id: criados.porta }, data: { recebeFicha: true } });
+  }
 };
 
 // 1. A paleta das colunas e fechada e escrita por extenso. A cor e a unica
@@ -708,8 +719,66 @@ async function main() {
     }
     if ((await criarQuadro("   ")).ok) falhas.push("criarQuadro aceitou nome em branco");
 
-    await prisma.etapaProducao.deleteMany({ where: { quadroId: outro.id } });
-    await prisma.quadro.delete({ where: { id: outro.id } });
+    // 11. A engrenagem do quadro: renomear e apagar.
+    if ((await renomearQuadro(outro.id, "   ")).ok) falhas.push("renomearQuadro aceitou nome em branco");
+    if ((await renomearQuadro(outro.id, quadro.nome)).ok) {
+      falhas.push("renomearQuadro aceitou o nome de outro quadro");
+    }
+    if ((await renomearQuadro("00000000-0000-0000-0000-000000000000", "x")).ok) {
+      falhas.push("renomearQuadro disse ok para quadro que nao existe");
+    }
+    // O proprio nome passa: sem isto, salvar sem mexer no nome seria recusado.
+    if (!(await renomearQuadro(outro.id, NOME_DO_OUTRO)).ok) {
+      falhas.push("renomearQuadro recusou o quadro regravando o proprio nome");
+    }
+    const RENOMEADO = "Acabamento II (portao)";
+    if (!(await renomearQuadro(outro.id, RENOMEADO)).ok) falhas.push("renomearQuadro recusou um nome valido");
+    if ((await listarQuadros()).find((q) => q.id === outro.id)?.nome !== RENOMEADO) {
+      falhas.push("renomearQuadro nao mudou o nome do quadro");
+    }
+    // Renomear nao pode mexer em coluna: o lote guarda o id dela.
+    if ((await listarEtapas(outro.id)).length !== COLUNAS_DO_QUADRO_NOVO.length) {
+      falhas.push("renomear o quadro mexeu nas colunas dele");
+    }
+
+    // Quadro com lote dentro nao se apaga: o lote e trabalho da fabrica, e
+    // apagar o quadro o levaria junto sem aviso.
+    const colunaDoOutro = (await listarEtapas(outro.id))[0]!;
+    const refem = await criarOrdem({ ...base, etapa: colunaDoOutro.id });
+    if (!refem.ok) falhas.push(`criarOrdem recusou o lote refem: ${refem.erros.join("; ")}`);
+    else {
+      criados.ordens.push(refem.numero);
+      if ((await apagarQuadro(outro.id)).ok) falhas.push("apagarQuadro levou junto um quadro com lote dentro");
+      await prisma.eventoOrdem.deleteMany({ where: { numero: refem.numero } });
+      await prisma.ordemProducao.delete({ where: { numero: refem.numero } });
+    }
+
+    // O quadro que tem a porta de entrada tambem nao se apaga, nem a propria
+    // coluna: a ficha seguinte nasceria sem lote e ninguem veria por que.
+    // A marca da casa e guardada e devolvida — portao que muda por onde a
+    // ficha de verdade entra e portao que quebra a casa.
+    criados.porta = (await prisma.etapaProducao.findFirst({ where: { recebeFicha: true }, select: { id: true } }))?.id ?? null;
+    await editarEtapa(colunaDoOutro.id, { rotulo: colunaDoOutro.rotulo, cor: colunaDoOutro.cor, recebeFicha: true });
+    if ((await apagarQuadro(outro.id)).ok) falhas.push("apagarQuadro levou junto o quadro da coluna de entrada");
+    // Sem o `!`: se uma recusa acima tiver deixado passar, o quadro ja nao
+    // existe aqui — e o portao tem de dizer isso em vez de morrer na linha
+    // seguinte com a falha de verdade ainda nao impressa.
+    const destinoQualquer = (await listarEtapas(outro.id)).find((e) => e.id !== colunaDoOutro.id);
+    if (destinoQualquer === undefined) {
+      falhas.push("o quadro do portao sumiu antes da hora: alguma recusa de apagarQuadro deixou passar");
+    } else if ((await apagarEtapa(colunaDoOutro.id, destinoQualquer.id)).ok) {
+      falhas.push("apagarEtapa apagou a coluna por onde a ficha nova entra");
+    }
+    await editarEtapa(colunaDoOutro.id, { rotulo: colunaDoOutro.rotulo, cor: colunaDoOutro.cor, recebeFicha: false });
+    if (criados.porta !== null) {
+      await prisma.etapaProducao.update({ where: { id: criados.porta }, data: { recebeFicha: true } });
+    }
+
+    // Vazio, ele se apaga — e leva as colunas junto, senao o Restrict do
+    // banco mataria a tela em vez de avisar.
+    if (!(await apagarQuadro(outro.id)).ok) falhas.push("apagarQuadro recusou um quadro vazio");
+    if ((await listarEtapas(outro.id)).length !== 0) falhas.push("apagar o quadro deixou as colunas dele no banco");
+    if ((await apagarQuadro(outro.id)).ok) falhas.push("apagarQuadro disse ok para quadro que nao existe");
   }
   if ((await listarQuadros()).length !== antesDosQuadros.length) {
     falhas.push("o portao deixou quadro de teste no banco");
@@ -727,7 +796,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao e o ultimo nem tem a coluna de entrada — conferido contra o banco.`,
   );
   process.exit(0);
 }

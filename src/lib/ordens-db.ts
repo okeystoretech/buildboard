@@ -160,6 +160,78 @@ export async function criarQuadro(nome: unknown): Promise<{ ok: true; id: string
 }
 
 /**
+ * Renomeia o quadro, pelo mesmo schema com que ele nasce.
+ *
+ * Nao toca em coluna nem em lote: o lote guarda o id da coluna, e a coluna
+ * guarda o id do quadro — o nome e so o que a tela le.
+ */
+export async function renomearQuadro(id: unknown, nome: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Quadro não informado."] };
+  const r = NomeQuadroSchema.safeParse(nome);
+  if (!r.success) return { ok: false, erros: ["O nome do quadro não pode ficar em branco."] };
+
+  const quadros = await listarQuadros();
+  if (!quadros.some((q) => q.id === id)) return { ok: false, erros: ["Este quadro não existe mais."] };
+  // `q.id !== id`: sem isto, regravar o proprio nome diria que ele ja existe.
+  if (quadros.some((q) => q.id !== id && q.nome.toLocaleLowerCase("pt-BR") === r.data.toLocaleLowerCase("pt-BR"))) {
+    return { ok: false, erros: [`Já existe um quadro chamado "${r.data}".`] };
+  }
+
+  try {
+    await prisma.quadro.update({ where: { id }, data: { nome: r.data } });
+    return { ok: true };
+  } catch (erro) {
+    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      return { ok: false, erros: [`Já existe um quadro chamado "${r.data}".`] };
+    }
+    throw erro;
+  }
+}
+
+/**
+ * Apaga o quadro e as colunas vazias dele.
+ *
+ * Quatro recusas, todas antes de apagar qualquer coisa:
+ *  - quadro com lote dentro nao se apaga, como pasta com ficha. O lote e
+ *    trabalho da fabrica, e apagar o quadro o levaria junto sem aviso;
+ *  - o ultimo quadro nao se apaga: sem nenhum, a pagina de ordens nao tem o
+ *    que desenhar e nao ha por onde criar o proximo;
+ *  - o quadro que tem a coluna de entrada nao se apaga: a ficha seguinte
+ *    nasceria sem lote e ninguem veria por que. Mova a marca primeiro.
+ */
+export async function apagarQuadro(id: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Quadro não informado."] };
+
+  const quadro = await prisma.quadro.findUnique({
+    where: { id },
+    select: { nome: true, etapas: { select: { id: true, recebeFicha: true } } },
+  });
+  if (quadro === null) return { ok: false, erros: ["Este quadro não existe mais."] };
+
+  if ((await prisma.quadro.count()) <= 1) {
+    return { ok: false, erros: ["Este é o único quadro do sistema, e sem nenhum não há onde acompanhar lote."] };
+  }
+  if (quadro.etapas.some((e) => e.recebeFicha)) {
+    return {
+      ok: false,
+      erros: ["A coluna por onde a ficha nova entra está neste quadro. Ligue a marca noutra coluna antes de apagá-lo."],
+    };
+  }
+  const lotes = await prisma.ordemProducao.count({ where: { etapa: { in: quadro.etapas.map((e) => e.id) } } });
+  if (lotes > 0) {
+    return { ok: false, erros: [`"${quadro.nome}" tem ${lotes} lote(s) dentro. Mova-os para outro quadro antes de apagá-lo.`] };
+  }
+
+  // As colunas saem antes do quadro, na mesma transacao: a chave e Restrict,
+  // e apagar so o quadro morreria no banco em vez de avisar na tela.
+  await prisma.$transaction([
+    prisma.etapaProducao.deleteMany({ where: { quadroId: id } }),
+    prisma.quadro.delete({ where: { id } }),
+  ]);
+  return { ok: true };
+}
+
+/**
  * De que quadro e esta coluna.
  *
  * As tres funcoes que mexem em coluna ja recebem o id dela, e o quadro sai
@@ -323,6 +395,14 @@ export async function apagarEtapa(
   }
   if (etapas.length <= 2) {
     return { ok: false, erros: ["O quadro precisa de pelo menos duas colunas: uma de trabalho e a que encerra."] };
+  }
+  // Apagada a porta de entrada, a ficha seguinte nasceria sem lote e nada na
+  // tela diria por que. Mover a marca e um clique; descobrir isto, nao.
+  if (etapas.find((e) => e.id === id)?.recebeFicha === true) {
+    return {
+      ok: false,
+      erros: ["É por esta coluna que a ficha nova entra. Ligue a marca noutra coluna antes de apagá-la."],
+    };
   }
 
   const nome = nomeDaEtapa(etapas, id);

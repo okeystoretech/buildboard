@@ -387,6 +387,27 @@ if (!/\/ordens\?quadro=/.test(seletor)) {
 if (!/max-h-\[/.test(seletor) || !/overflow-y-auto/.test(seletor)) {
   falhas.push("a lista de quadros perdeu o teto e a rolagem: com os quadros da casa ela sai da tela");
 }
+// A engrenagem de cada quadro: renomear e apagar moram ali. Apagar pede a
+// senha de quem esta na sessao, como a pasta — sessao aberta num computador
+// sozinho basta para um clique, e quadro apagado nao volta.
+if (!/aria-label=\{`Configurar \$\{q\.nome\}`\}/.test(seletor)) {
+  falhas.push("o quadro perdeu a engrenagem: nao ha por onde renomear nem apagar quadro");
+}
+if (!/renomearQuadro\(/.test(seletor) || !/apagarQuadro\(/.test(seletor)) {
+  falhas.push("a engrenagem do quadro nao chama renomearQuadro e apagarQuadro");
+}
+if (!/type="password"/.test(seletor) || !/apagarQuadro\(emEdicao\.id, senha\)/.test(seletor)) {
+  falhas.push("apagar quadro deixou de pedir a senha na tela");
+}
+// Visto na tela: com `current-password` o Chrome oferece a senha salva e
+// despeja o usuario no campo de busca do topo, que e o texto mais proximo.
+if (!/autoComplete="new-password"/.test(seletor)) {
+  falhas.push("o campo de senha do quadro voltou a convidar o preenchimento automatico do navegador");
+}
+const acoesDoQuadro = ler("src/lib/acoes-ordens.ts");
+if (!/conferirSenha\(senha, pessoa\.senhaHash\)/.test(acoesDoQuadro)) {
+  falhas.push("a Server Action de apagar quadro nao confere a senha: a tela pedindo sozinha nao protege nada");
+}
 
 if (falhas.length) {
   console.error(`quadro: ${falhas.length} falha(s)`);
@@ -394,6 +415,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor.`,
 );
 process.exit(0);

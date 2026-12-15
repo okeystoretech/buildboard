@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus, Settings, Trash2 } from "lucide-react";
+import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { criarQuadro } from "@/lib/acoes-ordens";
+import { apagarQuadro, criarQuadro, renomearQuadro } from "@/lib/acoes-ordens";
 import type { QuadroNaTela } from "@/lib/ordens";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,10 @@ import { cn } from "@/lib/utils";
 // de execucao, ou aceitar cortar o nome — que e pior, porque e pelo nome que
 // se escolhe o quadro.
 const ALTURA_CINCO = "max-h-[12.25rem]";
+// ring e nao outline, pela mesma razao de botao-colunas: `outline` e
+// `outline-2` caem no mesmo grupo do tailwind-merge e so o ultimo sobrevive.
+const ANEL =
+  "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2";
 
 /**
  * Qual quadro esta na tela, e a porta para criar outro.
@@ -41,13 +46,41 @@ const ALTURA_CINCO = "max-h-[12.25rem]";
  */
 export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTela[]; atual: QuadroNaTela }) {
   const router = useRouter();
+  const { podeExcluir } = useSessao();
   const painel = useRef<HTMLDivElement>(null);
   const [aberto, setAberto] = useState(false);
   const [nome, setNome] = useState("");
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
 
+  // Qual quadro esta aberto na engrenagem, e o passo de apagar dentro dela.
+  const [editando, setEditando] = useState<string | null>(null);
+  const [nomeEditado, setNomeEditado] = useState("");
+  const [apagando, setApagando] = useState(false);
+  const [senha, setSenha] = useState("");
+
+  const limpar = () => {
+    setEditando(null);
+    setApagando(false);
+    setSenha("");
+    setErros([]);
+  };
+
   const fechar = () => painel.current?.hidePopover();
+
+  // Uma porta so para renomear e apagar: as duas recusam do mesmo jeito.
+  const executar = async (acao: () => Promise<{ ok: boolean; erros?: string[] }>, depois?: () => void) => {
+    setOcupado(true);
+    const r = await acao();
+    setOcupado(false);
+    if (!r.ok) {
+      setErros(r.erros ?? ["Não foi possível salvar."]);
+      return;
+    }
+    limpar();
+    depois?.();
+    router.refresh();
+  };
 
   const ir = (id: string) => {
     fechar();
@@ -70,6 +103,8 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
     router.push(`/ordens?quadro=${encodeURIComponent(r.id)}`);
     router.refresh();
   };
+
+  const emEdicao = quadros.find((q) => q.id === editando) ?? null;
 
   return (
     <>
@@ -97,7 +132,7 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
           const abrindo = e.newState === "open";
           setAberto(abrindo);
           if (abrindo) {
-            setErros([]);
+            limpar();
             setNome("");
             // Com 19 quadros e cinco a vista, o atual costuma nascer fora da
             // rolagem: abrir e nao achar o visto em lugar nenhum da a
@@ -124,23 +159,138 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
 
         <ul className={cn("flex flex-col gap-1 overflow-y-auto", ALTURA_CINCO)}>
           {quadros.map((q) => (
-            <li key={q.id}>
+            <li
+              key={q.id}
+              className={cn(
+                "flex items-center rounded-sm",
+                q.id === atual.id ? "bg-secondary-container text-on-secondary-container" : "hover:bg-surface-container",
+              )}
+            >
+              {/* Dois botoes irmaos e nao um dentro do outro: botao dentro de
+                  botao nao e HTML valido, e o leitor de tela le so um deles. */}
               <button
                 type="button"
                 aria-current={q.id === atual.id ? "true" : undefined}
                 onClick={() => ir(q.id)}
                 className={cn(
-                  "flex w-full items-center gap-gutter-xs rounded-sm px-gutter-sm py-2 text-left font-body text-body-md",
-                  "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2",
-                  q.id === atual.id ? "bg-secondary-container text-on-secondary-container" : "hover:bg-surface-container",
+                  "flex min-w-0 flex-1 items-center gap-gutter-xs rounded-sm px-gutter-sm py-2 text-left font-body text-body-md",
+                  ANEL,
                 )}
               >
                 <Check className={cn("size-[16px] shrink-0", q.id === atual.id ? "" : "invisible")} aria-hidden />
                 {q.nome}
               </button>
+              <button
+                type="button"
+                aria-label={`Configurar ${q.nome}`}
+                aria-expanded={editando === q.id}
+                onClick={() => {
+                  const mesmo = editando === q.id;
+                  limpar();
+                  if (mesmo) return;
+                  setEditando(q.id);
+                  setNomeEditado(q.nome);
+                }}
+                className={cn("shrink-0 rounded-sm p-2 text-on-surface-variant hover:text-on-surface", ANEL)}
+              >
+                <Settings className="size-[16px]" aria-hidden />
+              </button>
             </li>
           ))}
         </ul>
+
+        {emEdicao === null ? null : (
+          <div className="flex flex-col gap-gutter-sm rounded-sm bg-surface-container-low p-gutter-sm">
+            {apagando ? (
+              <>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Apagar <strong className="text-on-surface">{emEdicao.nome}</strong> e as colunas dele. Isto não tem
+                  volta. Digite sua senha para confirmar.
+                </p>
+                <Field label="Sua senha">
+                  {(props) => (
+                    <Input
+                      {...props}
+                      type="password"
+                      value={senha}
+                      autoFocus
+                      // new-password e nao current-password, como no dialogo
+                      // da pasta: nao e um login. Com current-password o
+                      // Chrome oferece a senha salva e derrama o usuario no
+                      // campo de busca do topo, que e o texto mais proximo.
+                      autoComplete="new-password"
+                      onChange={(e) => setSenha(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <div className="flex items-center gap-gutter-xs">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="text-error hover:bg-error-container hover:text-on-error-container"
+                    disabled={ocupado || senha === ""}
+                    onClick={() =>
+                      void executar(
+                        () => apagarQuadro(emEdicao.id, senha),
+                        // Apagado o que estava na tela, ficar nele mostraria um
+                        // quadro que nao existe mais.
+                        () => {
+                          if (emEdicao.id === atual.id) router.push("/ordens");
+                        },
+                      )
+                    }
+                  >
+                    Apagar quadro
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => { setApagando(false); setSenha(""); }}>
+                    Cancelar
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <Field label={`Nome de "${emEdicao.nome}"`}>
+                  {(props) => (
+                    <Input
+                      {...props}
+                      value={nomeEditado}
+                      maxLength={40}
+                      autoFocus
+                      onChange={(e) => setNomeEditado(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <div className="flex items-center gap-gutter-xs">
+                  <Button
+                    size="sm"
+                    disabled={ocupado || nomeEditado.trim() === "" || nomeEditado === emEdicao.nome}
+                    onClick={() => void executar(() => renomearQuadro(emEdicao.id, nomeEditado))}
+                  >
+                    Salvar
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={limpar}>
+                    Cancelar
+                  </Button>
+                </div>
+                {podeExcluir ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mr-auto text-error hover:bg-error-container hover:text-on-error-container"
+                    aria-label={`Excluir ${emEdicao.nome}`}
+                    onClick={() => {
+                      setErros([]);
+                      setApagando(true);
+                    }}
+                  >
+                    <Trash2 className="size-[16px]" aria-hidden />
+                    Excluir quadro
+                  </Button>
+                ) : null}
+              </>
+            )}
+          </div>
+        )}
 
         {/* Criar quadro e edicao, e quem decide e o servidor (exigirEdicao),
             como em "Nova coluna": a tela nao esconde o campo, ela mostra a

@@ -2,8 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
+import { prisma } from "@/lib/db";
+import { conferirSenha } from "@/lib/usuarios-db";
 import {
   apagarEtapa as apagarColuna,
+  apagarQuadro as apagarPainel,
+  renomearQuadro as gravarNomeDoQuadro,
   apagarTag as apagarEtiqueta,
   criarEtapa as gravarEtapa,
   criarQuadro as gravarQuadro,
@@ -127,13 +131,43 @@ export async function criarEtapa(quadroId: unknown, entrada: unknown) {
  * Um quadro novo, com as colunas de partida dentro.
  *
  * Edicao e nao exclusao, como criar coluna: nada do que ja existe se perde.
- * Apagar e renomear quadro ainda nao existem — o Restrict do banco ja barra
- * apagar um quadro com coluna dentro, que sao todos.
+ * Apagar o quadro pede a senha, como `excluirPasta`: e a acao que some com um
+ * quadro inteiro da tela de todo mundo.
  */
 export async function criarQuadro(nome: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarQuadro(nome);
   if (r.ok) revalidatePath("/ordens");
+  return r;
+}
+
+export async function renomearQuadro(id: unknown, nome: unknown) {
+  await exigirEdicao("/ordens");
+  const r = await gravarNomeDoQuadro(id, nome);
+  if (r.ok) revalidatePath("/ordens");
+  return r;
+}
+
+/**
+ * Apaga o quadro, com a senha de quem esta pedindo.
+ *
+ * A senha pela mesma razao de `excluirPasta`: sessao aberta num computador que
+ * ficou sozinho basta para um clique, e quadro apagado nao volta. E a senha de
+ * quem esta na sessao, nao a de um administrador qualquer.
+ */
+export async function apagarQuadro(id: unknown, senha: unknown) {
+  const s = await exigirExclusao("/ordens");
+  if (typeof senha !== "string" || senha === "") {
+    return { ok: false as const, erros: ["Digite sua senha para confirmar."] };
+  }
+  const pessoa = await prisma.usuario.findUnique({ where: { id: s.usuario.id } });
+  if (pessoa === null || !conferirSenha(senha, pessoa.senhaHash)) {
+    return { ok: false as const, erros: ["A senha não confere."] };
+  }
+
+  const r = await apagarPainel(id);
+  // layout: o quadro sai do seletor de toda a pagina, nao so da lista.
+  if (r.ok) revalidatePath("/ordens", "layout");
   return r;
 }
 

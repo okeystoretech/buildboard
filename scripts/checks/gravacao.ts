@@ -19,9 +19,20 @@ const ficha = (ref: string, extra: Partial<FichaTecnica> = {}): FichaTecnica =>
 
 // Sobra de uma execucao que morreu no meio nao pode contaminar a proxima. A
 // ficha sai antes da pasta: a chave estrangeira e Restrict de proposito.
+let ordensDaCasa: string[] | null = null;
 const limpar = async () => {
   // O lote sai antes da ficha: a referencia e SetNull, entao apagar so a ficha
   // deixaria no quadro da casa um card sem referencia nenhuma.
+  //
+  // Por diferenca e nao so por prefixo: a ficha que o portao apaga no meio do
+  // caminho leva a referencia do lote junto (SetNull), e dali em diante o
+  // prefixo nao acha mais esse lote. O que sobra e o que nao existia antes.
+  if (ordensDaCasa !== null) {
+    const agora = await prisma.ordemProducao.findMany({ select: { numero: true } });
+    const nascidas = agora.filter((o) => !ordensDaCasa!.includes(o.numero)).map((o) => o.numero);
+    await prisma.eventoOrdem.deleteMany({ where: { numero: { in: nascidas } } });
+    await prisma.ordemProducao.deleteMany({ where: { numero: { in: nascidas } } });
+  }
   await prisma.ordemProducao.deleteMany({ where: { referencia: { startsWith: "__portao_grav_" } } });
   await prisma.ficha.deleteMany({ where: { referencia: { startsWith: "__portao_grav_" } } });
   await prisma.pasta.deleteMany({ where: { nome: { startsWith: "__portao_grav_" } } });
@@ -31,6 +42,7 @@ const limpar = async () => {
 
 async function main() {
   await limpar();
+  ordensDaCasa = (await prisma.ordemProducao.findMany({ select: { numero: true } })).map((o) => o.numero);
 
   // Duas pastas de marcas diferentes: uma onde a ficha nasce e outra para onde
   // ela e movida, que e como a marca de uma referencia muda.
@@ -205,6 +217,9 @@ async function main() {
   }
 
   await limpar();
+  if ((await prisma.ordemProducao.count()) !== ordensDaCasa.length) {
+    falhas.push("o portao deixou lote de teste no quadro da casa");
+  }
   if (await prisma.ficha.findFirst({ where: { referencia: { startsWith: "__portao_grav_" } } })) {
     falhas.push("o portao deixou ficha de teste no banco");
   }
