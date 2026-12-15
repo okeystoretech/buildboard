@@ -227,14 +227,23 @@ recomendado):
    **Todos os limites de caractere que anotei no D5 são pessimistas na mesma
    proporção** — a coluna Operação aguenta ao menos 63 caracteres numa linha.
 
-   **O defeito que o papel revelou, e já corrigido:** a Operacional gastava
-   uma página inteira. A página 4 saía com 87% em branco e a sequência só
-   começava na 5. Causa: `.ficha section { break-inside: avoid }` aplicado a
-   uma seção mais alta que a folha — o navegador não consegue obedecer, então
-   empurra a seção inteira e quebra assim mesmo. A seção da sequência passou a
-   ter `.flui-no-papel`, dispensada dessa regra, e quem guarda a leitura é o
-   `print:break-inside-avoid` de cada `<tr>`. **Falta confirmar com um PDF
-   novo.**
+   **O defeito que o papel revelou, corrigido e confirmado:** a Operacional
+   gastava uma página inteira. A página 4 saía com 87% em branco e a sequência
+   só começava na 5. Causa: `.ficha section { break-inside: avoid }` aplicado
+   a uma seção mais alta que a folha — o navegador não consegue obedecer,
+   então empurra a seção inteira e quebra assim mesmo. A seção da sequência
+   passou a ter `.flui-no-papel`, dispensada dessa regra, e quem guarda a
+   leitura é o `print:break-inside-avoid` de cada `<tr>`.
+
+   **Confirmado no 2º PDF:** o documento foi de **10 para 9 páginas**. A
+   sequência agora começa logo abaixo do bloco "Margem de costura", os passos
+   1 a 19 ficam na página 4 e 20 a 29 na 5, **nenhuma linha partida na
+   quebra**, e as outras sete folhas continuam com 1 página cada. **A ficha
+   inteira sai em 9 folhas.**
+
+   **O que ainda depende de papel de verdade:** se a impressora obedece ao
+   `print-color-adjust` (no PDF as faixas e a grade saem) e como o croqui fica
+   impresso. Só isso — o resto do B1 está fechado.
 
    **Ainda em aberto, achado no PDF:**
    - O rascunho do navegador (`localStorage`, `rascunho.ts`) da ficha 2922026
