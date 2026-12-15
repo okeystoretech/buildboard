@@ -360,7 +360,11 @@ export function FolhaTecnica({
           celula vazia — dez campos nao dividem por quatro. */}
       <div
         className={cn(
-          "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 print:grid-cols-4",
+          // Cinco colunas, e nao quatro: sao 10 campos, e em quatro sobrava
+          // uma terceira fileira so com o Ticket e o Tam. piloto, cada um
+          // esticado no dobro da largura dos outros. Em cinco as duas
+          // fileiras fecham cheias e todo campo tem a mesma medida.
+          "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 print:grid-cols-5",
           GRADE_FIO,
           "border border-outline-variant",
         )}
@@ -379,8 +383,8 @@ export function FolhaTecnica({
         />
         <CampoLido rotulo="Grade" valor={f.grade.join("/")} />
 
-        <CampoLido rotulo="Ticket de produção" valor={f.ticketProducao} className="xl:col-span-2 print:col-span-2" />
-        <CampoLido rotulo="Tam. piloto" valor={f.tamanhoPiloto} className="xl:col-span-2 print:col-span-2" />
+        <CampoLido rotulo="Ticket de produção" valor={f.ticketProducao} />
+        <CampoLido rotulo="Tam. piloto" valor={f.tamanhoPiloto} />
       </div>
 
       {/* Quatro das doze colunas da planilha a esquerda: as listas sao
@@ -444,15 +448,16 @@ export function FolhaTecnica({
 
         <div className="flex flex-col gap-gutter-md print:gap-px">
           <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
-            {/* Sem nada escrito na Combinacao o Croqui ocupa as duas colunas e
-                a Combinacao sai do papel: quadro vazio impresso nao e dado, e a
-                metade que ele ocupava e o unico espaco que esta folha tem para
-                oferecer ao desenho. Ela continua na tela, senao nao havia onde
-                escrever a primeira linha. */}
+            {/* Na tela os dois dividem a linha sempre, escrita ou nao a
+                Combinacao: lugar de campo nao muda conforme o que ha dentro
+                dele. No papel, Combinacao em branco nao e dado e sai; a
+                metade que ela ocupava e o unico espaco que esta folha tem
+                para oferecer ao desenho, e o croqui a toma (croqui-largo so
+                existe dentro do @media print). */}
             <section
               className={cn(
                 "flex flex-col border border-outline-variant print:break-inside-avoid",
-                !combinacaoEscrita(f) && "croqui-largo sm:col-span-2 print:col-span-2",
+                !combinacaoEscrita(f) && "croqui-largo print:col-span-2",
               )}
             >
               <Faixa nivel="h3">Croqui</Faixa>

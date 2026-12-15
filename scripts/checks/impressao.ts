@@ -149,6 +149,12 @@ if (teto === null) {
 if (!/!combinacaoEscrita\(f\) && "croqui-largo/.test(tecnicaTsx)) {
   falhas.push("a folha tecnica alarga o croqui sem olhar a Combinacao: os dois na mesma linha nao cabem");
 }
+// So no papel. Na tela os dois dividem a linha sempre: campo que muda de
+// lugar conforme o que ha escrito dentro dele some de onde quem usa o
+// procura, e a Combinacao em branco e justamente a que se vai preencher.
+if (/croqui-largo[^"]*sm:col-span-2/.test(tecnicaTsx)) {
+  falhas.push("o croqui toma as duas colunas tambem na tela: a Combinacao vazia desce para baixo dele em vez de ficar ao lado");
+}
 if (!/!combinacaoEscrita\(f\) && "nao-imprime"/.test(tecnicaTsx)) {
   falhas.push("Combinacao vazia continua saindo no papel: quadro vazio nao e dado e rouba a altura do croqui");
 }
@@ -326,13 +332,17 @@ for (const [rotulo, valor] of IDENTIFICACAO) {
 if (!/<CampoData\s+rotulo="Data de liberação"/.test(tecnica)) {
   falhas.push("a data de liberacao sumiu do cabecalho da Ficha Tecnica: e o unico campo que se preenche la");
 }
-// Dez campos nao dividem por quatro: sem o span a terceira linha fecha com
-// duas celulas vazias, que no papel parecem campo que ninguem preencheu.
-if ((tecnica.match(/xl:col-span-2 print:col-span-2/g) ?? []).length !== 2) {
-  falhas.push("a terceira linha do cabecalho da Ficha Tecnica voltou a fechar com celula vazia");
+// Dez campos em cinco colunas fecham duas fileiras cheias. Em quatro sobrava
+// uma terceira fileira com dois campos esticados no dobro da largura; em
+// qualquer numero que nao divida 10 ela fecha com celula vazia, que no papel
+// se le como campo que ninguem preencheu.
+if (!/print:grid-cols-5[\s\S]{0,600}<CampoLido rotulo="Referência"/.test(tecnica)) {
+  falhas.push("o cabecalho da Ficha Tecnica nao sai em cinco colunas no papel: os 10 campos deixam de fechar as fileiras");
 }
-if (!/print:grid-cols-4[\s\S]{0,400}<CampoLido rotulo="Referência"/.test(tecnica)) {
-  falhas.push("o cabecalho da Ficha Tecnica perdeu as quatro colunas do papel: no A4 ele cai no layout de celular");
+for (const rotulo of ["Ticket de produção", "Tam. piloto"]) {
+  if (!new RegExp(`<CampoLido rotulo="${rotulo}" valor=\\{[^}]+\\} />`).test(tecnica)) {
+    falhas.push(`"${rotulo}" esticado no cabecalho da Ficha Tecnica: com 5 colunas os 10 campos tem todos a mesma medida`);
+  }
 }
 
 // A grade da Base pinta o fundo para desenhar os fios de 1px, entao celula
