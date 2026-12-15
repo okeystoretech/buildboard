@@ -17,6 +17,7 @@ import {
   RASCUNHO_VAZIO,
   cliqueNoDesenho,
   completudeDaAba,
+  folhasNoPapel,
   diferencaDoMolde,
   medidaDoPiloto,
   pendencias,
@@ -565,11 +566,49 @@ for (const arquivo of readdirSync("src/components/ficha").filter((f) => f.starts
   }
 }
 
+// 13. Folha vazia nao gasta papel. Na ficha 0242027 o Descritivo do Molde e as
+// Imagens saiam como duas paginas de A4 com so a faixa do topo. O criterio e o
+// mesmo ponto oco da aba, para o papel e a tela nao discordarem sobre o que e
+// "vazia".
+{
+  const ids = ABAS_FICHA.map((a) => a.id);
+  const todas = (e: Completude) =>
+    Object.fromEntries(ids.map((id) => [id, e])) as Record<AbaFicha, Completude>;
+
+  const mistura = todas("vazia");
+  mistura.prototipo = "completa";
+  mistura.medidas = "parcial";
+  const saem = folhasNoPapel(ids, mistura);
+  if (saem.join() !== "prototipo,medidas") {
+    falhas.push(`folha vazia foi para o papel: saiu "${saem.join()}" em vez de "prototipo,medidas"`);
+  }
+
+  // A borda: ficha nova, tudo vazio. Ai a folha em branco e o produto — e
+  // tambem como se tira uma folha avulsa para preencher a mao na prova.
+  if (folhasNoPapel(ids, todas("vazia")).length !== ids.length) {
+    falhas.push("ficha inteiramente vazia nao imprimiu nada: a folha em branco para preencher a mao sumiu");
+  }
+  // E marcar uma folha vazia so, no dialogo, tem de dar essa folha.
+  if (folhasNoPapel(["imagens"], todas("vazia")).join() !== "imagens") {
+    falhas.push("marcar so uma folha vazia nao imprimiu nada: nao da mais para tirar a folha em branco avulsa");
+  }
+  // Nao mexe em quem tem conteudo.
+  if (folhasNoPapel(ids, todas("parcial")).length !== ids.length) {
+    falhas.push("folha com conteudo ficou de fora do papel");
+  }
+}
+
+// E a decisao e uma so: o shell nao pode voltar a olhar "impressas" direto,
+// senao a quebra de pagina abre uma folha em branco antes da primeira que sai.
+if (/impressas\.includes\(/.test(shell)) {
+  falhas.push("o shell escolhe folha pelo 'impressas' cru — folha vazia volta ao papel e a quebra de pagina erra a primeira");
+}
+
 if (falhas.length) {
   console.error(`abas: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log(
-  `abas: ${ABAS_FICHA.length} abas, pre-custo de exemplo em R$ ${totalExemplo.toFixed(3)} e as ${PLANILHA_MOLDE.length} diferencas de molde como na planilha, piloto e diferenca derivados, medida presa ao nome do tamanho, os tres estados alcancaveis em cada aba, vazio oco, estado tambem em texto, cada aba com seu painel, e o schema recusa numero de parte repetido.`,
+  `abas: ${ABAS_FICHA.length} abas, pre-custo de exemplo em R$ ${totalExemplo.toFixed(3)} e as ${PLANILHA_MOLDE.length} diferencas de molde como na planilha, piloto e diferenca derivados, medida presa ao nome do tamanho, os tres estados alcancaveis em cada aba, vazio oco, estado tambem em texto, cada aba com seu painel, o schema recusa numero de parte repetido, e folha vazia nao vai para o papel (menos quando a ficha inteira esta vazia, que e a folha em branco para preencher a mao).`,
 );

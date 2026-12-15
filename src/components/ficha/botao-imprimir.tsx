@@ -59,6 +59,9 @@ export function BotaoImprimir({
         <p className="font-body text-body-md text-on-surface-variant">
           Escolha as abas que entram na folha. Sai em A4 paisagem, preto no branco, com os valores em vermelho.
         </p>
+        <p className="font-body text-body-md text-on-surface-variant">
+          Aba sem nada preenchido não sai no papel. Para tirar folha em branco, marque só abas vazias.
+        </p>
 
         <fieldset className="flex flex-col gap-gutter-sm">
           <legend className="sr-only">Abas da ficha</legend>

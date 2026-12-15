@@ -1482,6 +1482,27 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
   }
 }
 
+/**
+ * Das folhas marcadas no dialogo de impressao, quais saem no papel.
+ *
+ * Folha vazia so tem a faixa do topo: na ficha 0242027 o Descritivo do Molde e
+ * as Imagens gastavam duas paginas inteiras de A4 para dizer nada. "Vazia" e o
+ * mesmo criterio do ponto oco na aba, `completudeDaAba`, e nao um segundo
+ * conceito de vazio que pudesse discordar dele.
+ *
+ * Menos quando toda folha marcada esta vazia: ai a impressao e a da ficha
+ * nova, para preencher a mao na prova, e devolver folha nenhuma seria pior que
+ * devolver folha em branco. E e por essa porta que se tira uma folha em branco
+ * avulsa — marque so ela no dialogo.
+ */
+export function folhasNoPapel(
+  marcadas: readonly AbaFicha[],
+  completudes: Record<AbaFicha, Completude>,
+): readonly AbaFicha[] {
+  const comConteudo = marcadas.filter((id) => completudes[id] !== "vazia");
+  return comConteudo.length === 0 ? marcadas : comConteudo;
+}
+
 export function pendencias(ficha: FichaTecnica): string[] {
   const r = FichaTecnicaSchema.safeParse(ficha);
   if (r.success) return [];

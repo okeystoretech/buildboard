@@ -19,6 +19,7 @@ import { Button, estiloBotao } from "@/components/ui/button";
 import {
   ABAS_FICHA,
   completudeDaAba,
+  folhasNoPapel,
   pendencias,
   type AbaFicha,
   type Completude,
@@ -145,15 +146,17 @@ export function FichaPrototipo({
       } as CSSProperties)
     : undefined;
 
+  // Quem sai no papel: marcada no dialogo e com alguma coisa dentro. A regra,
+  // e o porque de a ficha toda vazia sair assim mesmo, estao em folhasNoPapel.
+  const saem = folhasNoPapel(impressas as AbaFicha[], completudes);
+  const noPapel = (id: AbaFicha) => saem.includes(id);
+
   // Tela e papel escolhem folhas por criterios diferentes: na tela aparece a
   // aba aberta, no papel as marcadas no dialogo. Por isso cada midia recebe
   // uma declaracao so — combinar "hidden" com "print:flex" deixaria a ordem
   // das classes decidir o que sai impresso.
   const visibilidade = (id: AbaFicha) =>
-    cn(
-      id === aba ? "flex" : "hidden",
-      impressas.includes(id) ? "print:flex" : "print:hidden",
-    );
+    cn(id === aba ? "flex" : "hidden", noPapel(id) ? "print:flex" : "print:hidden");
 
   /** A aba que esta pessoa nao alcanca: le-se, nao se escreve. */
   const bloqueada = (id: AbaFicha) => !abasPermitidas.includes(id);
@@ -161,9 +164,8 @@ export function FichaPrototipo({
   // Quebra antes de cada folha impressa menos a primeira. Fixa na segunda aba
   // sairia uma pagina em branco sempre que so ela fosse marcada.
   const quebra = (id: AbaFicha) =>
-    impressas.includes(id) &&
-    abas.findIndex((a) => impressas.includes(a.id)) !==
-      abas.findIndex((a) => a.id === id)
+    noPapel(id) &&
+    abas.findIndex((a) => noPapel(a.id)) !== abas.findIndex((a) => a.id === id)
       ? "print:break-before-page"
       : "";
 
