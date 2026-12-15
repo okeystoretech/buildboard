@@ -234,7 +234,27 @@ if (!/\^https\?:\\\/\\\//.test(editor)) {
 if (/data:image|FileReader|toDataURL/.test(editor)) {
   falhas.push("o editor poe a imagem dentro do documento: o JSON da ordem viraria o arquivo");
 }
-if (!editor.includes("enviarImagemDaOrdem")) falhas.push("o editor nao manda a imagem para o cofre do sistema");
+// Documento vazio e `content: []`. Entregue assim ao ProseMirror, a area abre
+// sem paragrafo nenhum: nao ha onde por o cursor, a caixa nao recebe uma letra
+// e a dica cinza, que mora no primeiro paragrafo, nao aparece.
+if (!/content: inicial\.content\.length === 0 \?/.test(editor)) {
+  falhas.push("o editor abre o documento vazio sem paragrafo: a Combinacao e o lote novo nao recebem texto nenhum");
+}
+
+// O editor nao escolhe mais a porta de envio: ele serve a descricao do lote e
+// a Combinacao da ficha, e cada uma exige permissao na sua propria tela. Quem
+// chama tem de passar uma acao do cofre — sem isso a imagem colada iria parar
+// dentro do documento ou em lugar nenhum.
+if (!/enviarImagem\(f\)/.test(editor)) falhas.push("o editor nao manda a imagem para o cofre do sistema");
+for (const [arquivo, acao] of [
+  ["src/components/ordens/dialogo-ordem.tsx", "enviarImagemDaOrdem"],
+  ["src/components/ficha/folha-tecnica.tsx", "enviarCroqui"],
+] as const) {
+  if (!new RegExp(`enviarImagem=\\{[\\s\\S]{0,200}${acao}\\(`).test(ler(arquivo))) {
+    falhas.push(`${arquivo} abre o editor sem ligar o envio de imagem a ${acao}: a imagem colada nao chega ao cofre`);
+  }
+}
+
 
 // 11. O documento sai do editor como objeto chao. `getJSON()` devolve os
 // `attrs` vivos do ProseMirror, e a Server Action os perde no caminho: o

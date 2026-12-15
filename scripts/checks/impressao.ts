@@ -45,6 +45,7 @@ for (const [, cor] of print.matchAll(/(?:^|\s)(?:background-)?color: (#[0-9a-fA-
 const proporcao = css.match(/\.croqui-caixa \{\s*\n\s*aspect-ratio: (\d+) \/ (\d+);/);
 if (proporcao === null) falhas.push("globals.css: .croqui-caixa sem aspect-ratio — a imagem mandaria na altura e a ficha estouraria a folha");
 const croquiTsx = ler("src/components/ficha/croqui.tsx");
+const tecnicaTsx = ler("src/components/ficha/folha-tecnica.tsx");
 if (!/<img[^>]*className="w-full h-full object-contain"/.test(croquiTsx)) {
   falhas.push("a imagem do croqui nao cabe inteira no quadro — object-contain e o que a mostra sem corte");
 }
@@ -145,11 +146,22 @@ if (teto === null) {
 } else if (Number(teto[1]) > 70) {
   falhas.push(`croqui-largo com teto de ${teto[1]}mm: acima dos 70mm que a folga medida da folha aguenta`);
 }
-if (!/f\.combinacao === null && "croqui-largo/.test(ler("src/components/ficha/folha-tecnica.tsx"))) {
+if (!/!combinacaoEscrita\(f\) && "croqui-largo/.test(tecnicaTsx)) {
   falhas.push("a folha tecnica alarga o croqui sem olhar a Combinacao: os dois na mesma linha nao cabem");
 }
-if (!/f\.combinacao === null && "nao-imprime"/.test(ler("src/components/ficha/folha-tecnica.tsx"))) {
+if (!/!combinacaoEscrita\(f\) && "nao-imprime"/.test(tecnicaTsx)) {
   falhas.push("Combinacao vazia continua saindo no papel: quadro vazio nao e dado e rouba a altura do croqui");
+}
+// A Combinacao virou editor de texto. No papel vale o que foi escrito, nao a
+// ferramenta: a barra sai, e a caixa do editor perde borda, cantos e altura
+// minima, que dentro de uma secao que ja tem os seus desenham caixa dentro de
+// caixa e roubam altura do croqui ao lado.
+const editorTsx = ler("src/components/ordens/editor-conteudo.tsx");
+if (!/className="nao-imprime sticky/.test(editorTsx)) {
+  falhas.push("a barra do editor sai no papel: vinte botoes de formatacao impressos no meio da ficha");
+}
+for (const classe of ["print:border-0", "print:p-0", "print:min-h-0"]) {
+  if (!editorTsx.includes(classe)) falhas.push(`o corpo do editor sem ${classe}: no papel a Combinacao vira caixa dentro de caixa e estica a linha do croqui`);
 }
 
 // O circulo numerado do Descritivo mede em % da moldura e tira a altura da
@@ -336,7 +348,6 @@ if (!/nao-imprime[^"]*"\s*>\s*\n\s*Nenhuma imagem auxiliar/.test(imagensTsx)) {
 // no papel. Antes o X ao lado dela resolvia, porque a folha trazia os sete
 // nomes; agora ela traz so os marcados, e e a ausencia do nome que diz que o
 // calcador nao foi pedido. O que nao pode e a caixa sair impressa.
-const tecnicaTsx = ler("src/components/ficha/folha-tecnica.tsx");
 if (!/type="checkbox"[\s\S]{0,200}className="nao-imprime/.test(tecnicaTsx)) {
   falhas.push("caixa de marcar sem nao-imprime: ela sai vazia no papel ao lado de todo nome");
 }

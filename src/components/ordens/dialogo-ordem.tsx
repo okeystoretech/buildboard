@@ -16,7 +16,7 @@ import {
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { colunasDoQuadro, editarOrdem, lerConteudo, lerHistorico } from "@/lib/acoes-ordens";
+import { colunasDoQuadro, editarOrdem, enviarImagemDaOrdem, lerConteudo, lerHistorico } from "@/lib/acoes-ordens";
 import type { Conteudo } from "@/lib/conteudo";
 import { formatarMomento } from "@/lib/format";
 import {
@@ -262,7 +262,16 @@ export function DialogoOrdem({
                 {conteudo === null ? (
                   <p className="py-gutter-md font-body text-body-sm text-on-surface-variant">Carregando a descrição…</p>
                 ) : (
-                  <EditorConteudo inicial={conteudo} aoMudar={setConteudo} />
+                  <EditorConteudo
+                    inicial={conteudo}
+                    aoMudar={setConteudo}
+                    dica="Ex.: lote dividido em duas remessas, a primeira sai dia 18"
+                    enviarImagem={async (f) => {
+                      const dados = new FormData();
+                      dados.set("imagem", f);
+                      return enviarImagemDaOrdem(dados);
+                    }}
+                  />
                 )}
               </div>
             ) : (

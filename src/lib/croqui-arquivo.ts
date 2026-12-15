@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import sharp from "sharp";
-import { CAMINHO_CROQUI } from "@/lib/ficha";
+import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 
 // O croqui vai para disco e o banco guarda so o caminho (stack-base 5 e 7).
 // Em producao UPLOAD_DIR aponta para o volume persistente; sem ele, a pasta

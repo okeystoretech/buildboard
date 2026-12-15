@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
+import { EditorConteudo } from "@/components/ordens/editor-conteudo";
 import { CabecalhoFolha, CampoArea, CampoData, CampoLido, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
+import { enviarCroqui } from "@/lib/acoes-croqui";
 import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
 import {
   acabamentoVazio,
@@ -13,6 +15,7 @@ import {
   AVIAMENTOS_POR_FOLHA,
   AVIAMENTO_VAZIO,
   CALCADORES,
+  combinacaoEscrita,
   emFolhas,
   GABARITOS,
   NOME_ACABAMENTO,
@@ -440,15 +443,15 @@ export function FolhaTecnica({
 
         <div className="flex flex-col gap-gutter-md print:gap-px">
           <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
-            {/* Sem Combinacao anexada o Croqui ocupa as duas colunas e a
-                Combinacao sai do papel: quadro vazio impresso nao e dado, e a
+            {/* Sem nada escrito na Combinacao o Croqui ocupa as duas colunas e
+                a Combinacao sai do papel: quadro vazio impresso nao e dado, e a
                 metade que ele ocupava e o unico espaco que esta folha tem para
-                oferecer ao desenho. Ela continua na tela, senao nao havia como
-                anexar a primeira imagem. */}
+                oferecer ao desenho. Ela continua na tela, senao nao havia onde
+                escrever a primeira linha. */}
             <section
               className={cn(
                 "flex flex-col border border-outline-variant print:break-inside-avoid",
-                f.combinacao === null && "croqui-largo sm:col-span-2 print:col-span-2",
+                !combinacaoEscrita(f) && "croqui-largo sm:col-span-2 print:col-span-2",
               )}
             >
               <Faixa nivel="h3">Croqui</Faixa>
@@ -464,15 +467,26 @@ export function FolhaTecnica({
             <section
               className={cn(
                 "flex flex-col border border-outline-variant print:break-inside-avoid",
-                f.combinacao === null && "nao-imprime",
+                !combinacaoEscrita(f) && "nao-imprime",
               )}
             >
               <Faixa nivel="h3">Combinação</Faixa>
-              <Croqui
-                croqui={f.combinacao}
-                rotulo="combinação"
-                aoTrocarImagem={(c) => mudarFicha((ficha) => ({ ...ficha, combinacao: c }))}
-              />
+              {/* O mesmo editor da descricao do lote. A altura acompanha a do
+                  croqui ao lado: esta linha do grid tem de caber na folha, e
+                  as 24rem do dialogo do lote a estourariam. */}
+              <div className="p-gutter-sm print:p-0">
+                <EditorConteudo
+                  inicial={f.combinacao}
+                  aoMudar={(c) => mudarFicha((ficha) => ({ ...ficha, combinacao: c }))}
+                  dica="Ex.: Preto com viés off white; Marsala com viés preto"
+                  altura="min-h-[12rem] [&_.ProseMirror]:min-h-[10rem]"
+                  enviarImagem={async (f) => {
+                    const dados = new FormData();
+                    dados.append("croqui", f);
+                    return enviarCroqui(dados);
+                  }}
+                />
+              </div>
             </section>
           </div>
 

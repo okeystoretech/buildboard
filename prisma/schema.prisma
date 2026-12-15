@@ -95,10 +95,12 @@ model Ficha {
   viesAparelho            String    @default("")
   viesQuantidade          String    @default("")
   informacoesPeca         String    @default("")
-  // Foto das cores da peca, ao lado do croqui na folha. Mesmo cofre: caminho
-  // aqui, arquivo em disco.
-  combinacaoUrl           String?
-  combinacaoAlt           String?
+  // As cores e tecidos em que a peca sai, ao lado do croqui na folha. Era uma
+  // foto do cofre ate 15/12/2026; virou documento rico — texto formatado e
+  // imagens — do mesmo editor e com o mesmo limpador da descricao do lote
+  // (src/lib/conteudo.ts). Nenhuma das 25 fichas tinha a foto, entao a troca
+  // nao perdeu dado.
+  combinacao              Json
   criadaEm                DateTime  @default(now())
   atualizadaEm            DateTime  @updatedAt
 

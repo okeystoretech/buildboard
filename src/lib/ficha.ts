@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CONTEUDO_VAZIO, limparConteudo, primeiraLinhaDoConteudo, type Conteudo } from "@/lib/conteudo";
+import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import type { Marca } from "@/lib/marcas";
 
 // Os campos da ficha, na ordem da planilha que o usuario usava. Um registro so
@@ -12,11 +14,6 @@ const texto = z.string().trim().min(1, "Campo obrigatorio da ficha");
 // nao pixel: a anotacao acompanha a imagem em qualquer largura de tela e no A4.
 const pct = z.number().min(0).max(100);
 
-// O url do croqui vai direto para o src de uma <img>. Restringi-lo ao formato
-// da rota propria e o que impede qualquer valor vindo do cliente — data:,
-// javascript:, endereco de terceiro — de chegar ao atributo. O nome e o
-// sha256 do conteudo, escrito por salvarCroqui.
-export const CAMINHO_CROQUI = /^\/croqui\/[0-9a-f]{64}\.webp$/;
 
 // Croqui e desenho do molde guardam a mesma coisa — um arquivo do cofre mais o
 // texto alternativo — e correm o mesmo risco, porque os dois vao para o src de
@@ -395,9 +392,11 @@ export const FichaTecnicaSchema = z
     agulhas: z.array(AgulhaSchema),
     acabamentos: z.array(AcabamentoSchema),
     informacoesPeca: z.string(),
-    // Foto das cores em que a peca sai, ao lado do croqui na planilha. Sem
-    // marcacao: ninguem anota ponto sobre ela, e so o croqui tem seta.
-    combinacao: imagem.nullable(),
+    // As cores e tecidos em que a peca sai, ao lado do croqui na planilha.
+    // Era foto do cofre; virou documento rico, o mesmo do lote. Nao e
+    // validacao, e limpeza, pela mesma razao que la: o documento chega de fora
+    // e sai daqui reconstruido a partir da lista fechada de conteudo.ts.
+    combinacao: z.unknown().transform((v): Conteudo => limparConteudo(v)),
     tecidos: z
       .array(TecidoSchema)
       .min(1, "A ficha precisa de pelo menos um tecido"),
@@ -767,7 +766,7 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   ],
   informacoesPeca:
     "Engomar busto somente pelo avesso na passa bojo. Antes quebrar decotes e laterais.",
-  combinacao: null,
+  combinacao: CONTEUDO_VAZIO,
 };
 
 // Ficha nova e rascunho: nao passa no schema de proposito, porque rascunho
@@ -807,7 +806,7 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   agulhas: [],
   acabamentos: [],
   informacoesPeca: "",
-  combinacao: null,
+  combinacao: CONTEUDO_VAZIO,
 };
 
 // Rotulo por campo, para a lista de pendencias falar a lingua da ficha em vez
@@ -1355,6 +1354,20 @@ function tiraTocada(t: Tira): boolean {
   return Object.values(t).some((v) => v !== "");
 }
 
+/**
+ * A Combinacao tem algo escrito.
+ *
+ * Nao basta comparar com o documento vazio: o editor deixa um paragrafo sem
+ * texto assim que recebe o cursor, e esse documento nao e igual a
+ * CONTEUDO_VAZIO nem tem nada dentro. A primeira linha escrita ja responde
+ * isso — e conta a imagem como linha, entao Combinacao so com foto tambem e
+ * preenchida. No papel e ela que decide se a Combinacao sai e se o croqui
+ * ocupa a folha inteira.
+ */
+export function combinacaoEscrita(f: FichaTecnica): boolean {
+  return primeiraLinhaDoConteudo(f.combinacao) !== "";
+}
+
 function tecnicaTocada(f: FichaTecnica): boolean {
   return (
     f.aviamentos.length > 0 ||
@@ -1363,7 +1376,7 @@ function tecnicaTocada(f: FichaTecnica): boolean {
     f.calcadores.length > 0 ||
     f.gabaritos.length > 0 ||
     f.informacoesPeca !== "" ||
-    f.combinacao !== null ||
+    combinacaoEscrita(f) ||
     tiraTocada(f.tiras) ||
     tiraTocada(f.vies)
   );

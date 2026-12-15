@@ -9,7 +9,7 @@
 // Server Action e endpoint publico: o JSON que chega pode ter vindo de
 // qualquer lugar, nao do editor. Por isso a limpeza e do servidor, e a tela
 // nao tem voto nenhum nisso.
-import { CAMINHO_CROQUI } from "@/lib/ficha";
+import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 
 export type MarcaConteudo = { type: string; attrs?: Record<string, unknown> };
 export type NoConteudo = {

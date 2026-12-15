@@ -30,8 +30,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { enviarImagemDaOrdem } from "@/lib/acoes-ordens";
 import { CORES_REALCE, CORES_TEXTO, type Conteudo } from "@/lib/conteudo";
+import { cn } from "@/lib/utils";
 
 // O desenho do conteudo dentro do editor. Em variante de classe e nao em CSS
 // global: o reset do Tailwind tira a aparencia de h1, ul e blockquote, e
@@ -40,10 +40,16 @@ import { CORES_REALCE, CORES_TEXTO, type Conteudo } from "@/lib/conteudo";
 // A altura mora no proprio editor, e nao num involucro esticado: o dialogo do
 // lote ocupa quase a tela, e quem cresce tem de ser a area clicavel. Involucro
 // alto com editor baixo deixaria uma faixa que parece campo e nao recebe foco.
+// Qual altura, quem diz e quem usa: o dialogo do lote tem a tela toda, a
+// Combinacao da ficha tem meia linha de um grid que precisa caber numa folha.
 const CORPO = [
-  "min-h-[24rem] w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-3 py-2",
+  "w-full rounded-sm border border-outline-variant bg-surface-container-lowest px-3 py-2",
+  // No papel o campo e a secao: borda e cantos dentro de uma secao que ja tem
+  // os seus desenham uma caixa dentro da outra, e a altura minima da tela
+  // viraria espaco em branco roubado do croqui ao lado.
+  "print:rounded-none print:border-0 print:p-0 print:min-h-0 [&_.ProseMirror]:print:min-h-0",
   "font-body text-body-md text-on-surface focus-visible:border-primary",
-  "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[22rem]",
+  "[&_.ProseMirror]:outline-none",
   "[&_h1]:font-headline [&_h1]:text-headline-md [&_h2]:font-headline [&_h2]:text-title-md [&_h3]:font-headline [&_h3]:text-label-lg",
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5",
   "[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0",
@@ -63,9 +69,20 @@ const CORPO = [
 export function EditorConteudo({
   inicial,
   aoMudar,
+  dica,
+  altura = "min-h-[24rem] [&_.ProseMirror]:min-h-[22rem]",
+  enviarImagem,
 }: {
   inicial: Conteudo;
   aoMudar: (c: Conteudo) => void;
+  // A dica cinza do campo vazio. Sem valor padrao de proposito: a do lote fala
+  // de remessa, e a mesma frase na Combinacao da ficha seria dado errado.
+  dica: string;
+  altura?: string;
+  // Quem guarda a imagem colada. Nao e detalhe de estilo: a acao do lote exige
+  // permissao de edicao em /ordens, e quem so tem a ficha nao conseguiria
+  // colar imagem na Combinacao — o editor e o mesmo, a porta nao.
+  enviarImagem: (f: File) => Promise<{ ok: true; url: string } | { ok: false; erro: string }>;
 }) {
   const arquivo = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -94,9 +111,14 @@ export function EditorConteudo({
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       Image.configure({ inline: false }),
-      Placeholder.configure({ placeholder: "Ex.: lote dividido em duas remessas, a primeira sai dia 18" }),
+      Placeholder.configure({ placeholder: dica }),
     ],
-    content: inicial,
+    // Documento vazio e `content: []`, e o ProseMirror aceita isso ao pe da
+    // letra: a area fica sem paragrafo nenhum, sem lugar para o cursor. A
+    // caixa nao recebia texto nenhum e a dica cinza, que mora no primeiro
+    // paragrafo, nao aparecia — valia para toda Combinacao e para todo lote
+    // recem-criado, que nascem com CONTEUDO_VAZIO.
+    content: inicial.content.length === 0 ? { type: "doc", content: [{ type: "paragraph" }] } : inicial,
     editorProps: {
       attributes: { class: "focus:outline-none" },
       // Colar e arrastar imagem sao os gestos naturais de quem monta uma
@@ -124,9 +146,7 @@ export function EditorConteudo({
   async function subir(f: File) {
     setEnviando(true);
     setErro(null);
-    const dados = new FormData();
-    dados.set("imagem", f);
-    const r = await enviarImagemDaOrdem(dados);
+    const r = await enviarImagem(f);
     setEnviando(false);
     if (!r.ok) {
       setErro(r.erro);
@@ -135,7 +155,7 @@ export function EditorConteudo({
     editor?.chain().focus().setImage({ src: r.url, alt: f.name.replace(/\.[^.]+$/, "") }).run();
   }
 
-  if (editor === null) return <div className={CORPO} aria-busy />;
+  if (editor === null) return <div className={cn(CORPO, altura)} aria-busy />;
 
   return (
     <div className="flex flex-col gap-gutter-sm">
@@ -167,7 +187,7 @@ export function EditorConteudo({
         </p>
       )}
 
-      <EditorContent editor={editor} className={CORPO} />
+      <EditorContent editor={editor} className={cn(CORPO, altura)} />
     </div>
   );
 }
@@ -230,7 +250,9 @@ function Barra({
     // Grudada no topo: a descricao longa rola, e uma barra que sobe junto com
     // o texto deixa quem escreve sem negrito na metade de baixo. O fundo e o
     // da folha porque sem ele o texto passaria por tras dos botoes.
-    <div className="sticky top-0 z-10 flex flex-col gap-gutter-xs bg-surface-container-lowest pt-gutter-md">
+    // nao-imprime: a Combinacao da ficha sai no papel, e vinte botoes de
+    // formatacao impressos no meio da folha nao sao dado nenhum.
+    <div className="nao-imprime sticky top-0 z-10 flex flex-col gap-gutter-xs bg-surface-container-lowest pt-gutter-md">
       {/* role=toolbar junta os botoes num grupo so para quem navega por
           teclado, em vez de vinte paradas de Tab antes do texto. */}
       <div role="toolbar" aria-label="Ferramentas de texto" className="flex flex-wrap items-center gap-gutter-xs">

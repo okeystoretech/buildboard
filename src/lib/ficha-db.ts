@@ -13,7 +13,7 @@ import {
 } from "@/lib/ficha";
 import { prisma } from "@/lib/db";
 import { ordemParaFichaNova } from "@/lib/ordens-db";
-import { CONTEUDO_VAZIO } from "@/lib/conteudo";
+import { CONTEUDO_VAZIO, limparConteudo } from "@/lib/conteudo";
 import type { Prisma } from "@/generated/prisma/client";
 
 // A ficha em zod e a linha no banco nao tem a mesma forma: o croqui e um par
@@ -110,8 +110,7 @@ export function paraBanco(f: FichaTecnica): Omit<Prisma.FichaUncheckedCreateInpu
     agulhas: { create: f.agulhas.map((a, ordem) => ({ ordem, ...a })) },
     acabamentos: { create: f.acabamentos.map((a, ordem) => ({ ordem, ...a })) },
     informacoesPeca: f.informacoesPeca,
-    combinacaoUrl: f.combinacao?.url ?? null,
-    combinacaoAlt: f.combinacao?.alt ?? null,
+    combinacao: f.combinacao as unknown as Prisma.InputJsonObject,
   };
 }
 
@@ -260,7 +259,9 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
         };
       }),
     informacoesPeca: l.informacoesPeca,
-    combinacao: l.combinacaoUrl === null ? null : { url: l.combinacaoUrl, alt: l.combinacaoAlt ?? "" },
+    // Limpo na leitura como na gravacao: a coluna e Json, e linha gravada por
+    // versao anterior do limpador nao pode chegar a tela sem passar por ele.
+    combinacao: limparConteudo(l.combinacao),
   };
 }
 

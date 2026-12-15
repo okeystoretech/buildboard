@@ -390,6 +390,35 @@ FICHA_EXEMPLO.materiasPrimas.forEach((m, i) => {
   voltaIgual(`materia${i}.valor`, m.valor);
 });
 
+// A Combinacao e documento rico e viaja pelo localStorage, que qualquer
+// script da pagina escreve. Ela nao tem conserto por caminho de arquivo como o
+// croqui: o rascunho forjado abaixo poria um javascript: no src da <img> e um
+// endereco de terceiro no href do <a> da tela — antes mesmo de alguem clicar
+// em Salvar, porque a tela desenha o rascunho.
+const forjado = reviver(
+  JSON.stringify({
+    ficha: {
+      referencia: "2922026",
+      combinacao: {
+        type: "doc",
+        content: [
+          { type: "image", attrs: { src: "javascript:alert(1)" } },
+          { type: "paragraph", content: [{ type: "text", marks: [{ type: "link", attrs: { href: "javascript:alert(2)" } }], text: "ok" }] },
+          { type: "script", content: [{ type: "text", text: "nao" }] },
+        ],
+      },
+    },
+  }),
+  FICHA_EXEMPLO,
+);
+if (forjado === null) {
+  falhas.push("rascunho com Combinacao forjada foi descartado inteiro — perde-se o resto do que foi digitado");
+} else {
+  const cru = JSON.stringify(forjado.ficha.combinacao);
+  if (cru.includes("javascript:")) falhas.push(`a Combinacao do rascunho chegou a tela com javascript: dentro (${cru.slice(0, 80)})`);
+  if (cru.includes('"script"')) falhas.push("a Combinacao do rascunho trouxe um no que conteudo.ts nao conhece");
+}
+
 // Rascunho gravado por uma versao anterior do sistema, sem os campos que
 // vieram depois. Sem completar pela ficha do servidor, a tela quebra no
 // primeiro .length de um array que ainda nao existia quando ele foi gravado —

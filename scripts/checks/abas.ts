@@ -67,7 +67,7 @@ const semTecnica: FichaTecnica = {
   agulhas: [],
   acabamentos: [],
   informacoesPeca: "",
-  combinacao: null,
+  combinacao: { type: "doc", content: [] },
   tiras: tiraVazia(),
   vies: tiraVazia(),
 };

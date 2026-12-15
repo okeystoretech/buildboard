@@ -6,7 +6,6 @@ import {
   AGULHA_VAZIA,
   AVIAMENTO_VAZIO,
   CALCADORES,
-  CAMINHO_CROQUI,
   GABARITOS,
   MARCACAO_PADRAO,
   MATERIA_PRIMA_VAZIA,
@@ -19,6 +18,8 @@ import {
   type FichaTecnica,
   type Marcacao,
 } from "@/lib/ficha";
+import { limparConteudo } from "@/lib/conteudo";
+import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { formatarGrade } from "@/lib/format";
 
 // Prefixo antigo mantido no rename: trocar orfanaria todo rascunho ja gravado
@@ -170,8 +171,11 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar
     // de novo, agora para valer.
     if (o.ficha.croqui !== null && !CAMINHO_CROQUI.test(o.ficha.croqui?.url ?? "")) o.ficha.croqui = null;
-    if (o.ficha.combinacao !== null && !CAMINHO_CROQUI.test(o.ficha.combinacao?.url ?? ""))
-      o.ficha.combinacao = null;
+    // A Combinacao e documento rico e vem do localStorage, que qualquer script
+    // da pagina escreve: ela nao tem conserto por caminho de arquivo como o
+    // croqui, e sim pelo mesmo limpador do servidor. Sem isto um rascunho
+    // forjado poria no <img> e no <a> da tela o que quisesse.
+    o.ficha.combinacao = limparConteudo(o.ficha.combinacao);
     // Os textos tambem: a tela le o que foi digitado, nao o numero da ficha,
     // e um rascunho sem as chaves novas abre os campos vazios — mostrando o
     // placeholder, que parece dado preenchido e nao e. O digitado ganha do
