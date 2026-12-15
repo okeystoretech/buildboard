@@ -37,12 +37,26 @@ export type Imagem = z.infer<typeof imagem>;
 // A4, qualquer que seja a largura.
 const ponto = z.object({ x: pct, y: pct });
 
+// Teto de pontos de um rabisco, e a distancia minima entre dois deles (em % da
+// caixa). Sao os dois lados da mesma conta: a amostragem por distancia e o que
+// impede um traco lento de virar um ponto por quadro, e o teto e a rede por
+// baixo dela. Sem os dois, o rascunho no localStorage e a ficha no banco
+// engordam com precisao que o olho nao distingue — 0,4% da caixa e meio
+// milimetro no papel.
+export const TETO_PONTOS_RABISCO = 400;
+export const DISTANCIA_MINIMA_RABISCO = 0.4;
+
 export const CORES_MARCACAO = [
   "vermelho",
   "azul",
   "verde",
   "preto",
   "branco",
+  // O amarelo entrou com as linhas da aba Imagens: e a cor com que a casa ja
+  // marcava as fotos de medida a mao. Escurecido de proposito — amarelo puro
+  // (#FFD700) sobre tecido claro desaparece, e a foto de referencia e quase
+  // sempre peca branca em fundo claro.
+  "amarelo",
 ] as const;
 export const TAMANHOS_MARCACAO = ["p", "m", "g"] as const;
 export type CorMarcacao = (typeof CORES_MARCACAO)[number];
@@ -57,6 +71,7 @@ export const HEX_MARCACAO: Record<CorMarcacao, string> = {
   verde: "#1E8A4C",
   preto: "#111111",
   branco: "#FFFFFF",
+  amarelo: "#E8B500",
 };
 
 // Um unico "tamanho" move traco e texto juntos: dois controles separados para
@@ -97,6 +112,28 @@ export const MarcacaoSchema = z.discriminatedUnion("tipo", [
     y: pct,
     x2: pct,
     y2: pct,
+    ...formatacao,
+  }),
+  // A linha reta e a seta sem a ponta, e guarda exatamente os mesmos campos:
+  // nasce, move, redimensiona e degenera pelas mesmas contas, que ja tratam
+  // qualquer marcacao de dois pontos. Tipo proprio e nao um `ponta: boolean`
+  // na seta porque e assim que ela aparece no menu — e porque um booleano
+  // deixaria o nome da ferramenta e o dado discordarem.
+  z.object({
+    tipo: z.literal("linha"),
+    x: pct,
+    y: pct,
+    x2: pct,
+    y2: pct,
+    ...formatacao,
+  }),
+  // O rabisco e o traco livre: a lista dos pontos por onde o ponteiro passou.
+  // Dois pontos no minimo, senao nao ha traco. O teto existe porque o rascunho
+  // inteiro vai para o localStorage e a ficha para o banco: sem ele, um traco
+  // longo numa tela grande vira milhares de pares e engorda os dois.
+  z.object({
+    tipo: z.literal("rabisco"),
+    pontos: z.array(ponto).min(2).max(TETO_PONTOS_RABISCO),
     ...formatacao,
   }),
 ]);
@@ -372,6 +409,14 @@ export const FichaTecnicaSchema = z
   );
 
 export type Marcacao = z.infer<typeof MarcacaoSchema>;
+
+// Que ferramentas cada folha oferece. O croqui aponta detalhe da peca, entao
+// tem seta; a aba Imagens marca o caminho de uma medida sobre a foto, onde a
+// ponta nao diz nada e o traco e tudo — e a seta sai do lugar da linha. As
+// duas listas vivem aqui e nao no componente porque e o schema que define os
+// tipos possiveis, e porque o portao as confere contra ele.
+export const FERRAMENTAS_CROQUI = ["quadrado", "seta"] as const satisfies readonly Marcacao["tipo"][];
+export const FERRAMENTAS_IMAGENS = ["quadrado", "linha", "rabisco"] as const satisfies readonly Marcacao["tipo"][];
 export type Tecido = z.infer<typeof TecidoSchema>;
 export type ParteMolde = z.infer<typeof ParteMoldeSchema>;
 export type MateriaPrima = z.infer<typeof MateriaPrimaSchema>;
@@ -992,6 +1037,16 @@ export function moverMarcacao(
       y: limita(m.y + dy, 0, 100 - m.h),
     };
   }
+  // O rabisco so anda inteiro: nao tem canto para redimensionar nem ponta para
+  // puxar, e desenha-lo e acrescentar ponto (pontoNoRabisco), nao arrastar. O
+  // limite e o ponto que chega na borda primeiro, como na seta.
+  if (m.tipo === "rabisco") {
+    const xs = m.pontos.map((p) => p.x);
+    const ys = m.pontos.map((p) => p.y);
+    const lx = limita(dx, -Math.min(...xs), 100 - Math.max(...xs));
+    const ly = limita(dy, -Math.min(...ys), 100 - Math.max(...ys));
+    return { ...m, pontos: m.pontos.map((p) => ({ x: p.x + lx, y: p.y + ly })) };
+  }
   if (modo === "p1")
     return { ...m, x: limita(m.x + dx, 0, 100), y: limita(m.y + dy, 0, 100) };
   // Desenhar uma seta e arrastar a ponta dela a partir do ponto de origem.
@@ -1043,9 +1098,33 @@ export function marcacaoEm(
   x: number,
   y: number,
 ): Marcacao {
-  return tipo === "quadrado"
-    ? { tipo, ...MARCACAO_PADRAO, x, y, w: 0, h: 0 }
-    : { tipo, ...MARCACAO_PADRAO, x, y, x2: x, y2: y };
+  if (tipo === "quadrado") return { tipo, ...MARCACAO_PADRAO, x, y, w: 0, h: 0 };
+  // Nasce com o mesmo ponto duas vezes: o traco de um ponto so nao existe, e o
+  // schema pede dois. O segundo e substituido assim que o ponteiro anda.
+  if (tipo === "rabisco") return { tipo, ...MARCACAO_PADRAO, pontos: [{ x, y }, { x, y }] };
+  return { tipo, ...MARCACAO_PADRAO, x, y, x2: x, y2: y };
+}
+
+/**
+ * Acrescenta um ponto ao rabisco, se ele estiver longe o bastante do ultimo.
+ *
+ * O traco livre e o unico que nao se recalcula a partir do inicio mais um
+ * deslocamento: ele e a lista do caminho, e cada quadro so acrescenta. Por
+ * isso ele nao passa por `moverMarcacao` enquanto esta sendo desenhado.
+ */
+export function pontoNoRabisco(m: Marcacao, x: number, y: number): Marcacao {
+  if (m.tipo !== "rabisco") return m;
+  const px = limita(x, 0, 100);
+  const py = limita(y, 0, 100);
+  const ultimo = m.pontos[m.pontos.length - 1];
+  // O segundo ponto do nascimento e uma copia do primeiro: ele e trocado, e
+  // nao somado, senao todo rabisco carregaria um ponto morto na origem.
+  if (m.pontos.length === 2 && m.pontos[0].x === ultimo.x && m.pontos[0].y === ultimo.y) {
+    return { ...m, pontos: [m.pontos[0], { x: px, y: py }] };
+  }
+  if (m.pontos.length >= TETO_PONTOS_RABISCO) return m;
+  if (Math.hypot(px - ultimo.x, py - ultimo.y) < DISTANCIA_MINIMA_RABISCO) return m;
+  return { ...m, pontos: [...m.pontos, { x: px, y: py }] };
 }
 
 // De onde a seta do quadrado sai: o ponto da borda mais perto do alvo. Com o
@@ -1069,6 +1148,15 @@ export function saidaDaSeta(
 // que ninguem consegue selecionar depois para apagar.
 export function marcacaoDegenerada(m: Marcacao): boolean {
   if (m.tipo === "quadrado") return m.w < 2 || m.h < 2;
+  // Rabisco: o que conta e o caminho andado, nao a distancia entre as pontas —
+  // um traco circular comeca e termina no mesmo lugar e e anotacao legitima.
+  if (m.tipo === "rabisco") {
+    const andado = m.pontos.reduce(
+      (soma, p, i) => (i === 0 ? 0 : soma + Math.hypot(p.x - m.pontos[i - 1].x, p.y - m.pontos[i - 1].y)),
+      0,
+    );
+    return andado < 2;
+  }
   return Math.hypot(m.x2 - m.x, m.y2 - m.y) < 2;
 }
 

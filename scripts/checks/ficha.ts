@@ -18,6 +18,11 @@ import {
   marcacaoDegenerada,
   marcacaoEm,
   moverMarcacao,
+  pontoNoRabisco,
+  FERRAMENTAS_CROQUI,
+  FERRAMENTAS_IMAGENS,
+  TETO_PONTOS_RABISCO,
+  DISTANCIA_MINIMA_RABISCO,
   rascunhoDaPasta,
   RASCUNHO_VAZIO,
   pendencias,
@@ -185,6 +190,98 @@ if (setaMovida.tipo === "seta") {
 }
 const pontaFora = moverMarcacao(seta, "p2", 999, -999);
 if (pontaFora.tipo === "seta" && (pontaFora.x2 !== 100 || pontaFora.y2 !== 0)) falhas.push("ponta da seta saiu da caixa");
+// --- As ferramentas da aba Imagens: linha reta e rabisco ------------------
+//
+// A linha reta guarda os mesmos quatro numeros da seta e por isso nao ganha
+// conta propria: ela tem de atravessar as mesmas funcoes. Se um dia alguem
+// lhe der campos proprios, e aqui que aparece.
+const linha = { ...marcacaoEm("linha", 10, 10), x2: 40, y2: 30 };
+if (linha.tipo !== "linha") falhas.push("marcacaoEm nao criou a linha reta");
+const linhaMovida = moverMarcacao(linha, "mover", 999, 0);
+if (linhaMovida.tipo === "linha" && linhaMovida.x2 !== 100) {
+  falhas.push("a linha reta nao parou na borda: ela anda pelas mesmas contas da seta");
+}
+if (marcacaoDegenerada(linha)) falhas.push("linha reta de verdade tratada como degenerada");
+if (!marcacaoDegenerada(marcacaoEm("linha", 10, 10))) {
+  falhas.push("linha de comprimento zero devia ser degenerada: clique sem arrastar nao deixa lixo");
+}
+
+// O rabisco nasce com o ponto repetido porque o schema pede dois, e o segundo
+// e trocado no primeiro movimento — somado, todo traco carregaria um ponto
+// morto na origem.
+const nasce = marcacaoEm("rabisco", 10, 10);
+if (nasce.tipo !== "rabisco" || nasce.pontos.length !== 2) {
+  falhas.push("o rabisco nao nasce com os dois pontos que o schema exige");
+}
+const primeiroAndar = pontoNoRabisco(nasce, 20, 20);
+if (primeiroAndar.tipo === "rabisco") {
+  if (primeiroAndar.pontos.length !== 2) falhas.push("o rabisco somou um ponto em vez de trocar o gemeo do nascimento");
+  if (primeiroAndar.pontos[1].x !== 20) falhas.push("o rabisco nao seguiu o ponteiro no primeiro movimento");
+}
+// Amostragem por distancia: sem ela um traco lento vira um ponto por quadro.
+const perto = pontoNoRabisco(primeiroAndar, 20 + DISTANCIA_MINIMA_RABISCO / 2, 20);
+if (perto.tipo === "rabisco" && perto.pontos.length !== 2) {
+  falhas.push("o rabisco aceitou um ponto colado no anterior: a amostragem por distancia sumiu");
+}
+const longe = pontoNoRabisco(primeiroAndar, 30, 30);
+if (longe.tipo === "rabisco" && longe.pontos.length !== 3) falhas.push("o rabisco nao aceitou um ponto distante");
+// O teto e a rede por baixo da amostragem: sem ele o rascunho e o banco
+// engordam com precisao que o olho nao distingue.
+let cheio = marcacaoEm("rabisco", 0, 0);
+for (let k = 0; k < TETO_PONTOS_RABISCO + 50; k++) cheio = pontoNoRabisco(cheio, (k * 7) % 100, (k * 13) % 100);
+if (cheio.tipo === "rabisco" && cheio.pontos.length > TETO_PONTOS_RABISCO) {
+  falhas.push(`o rabisco passou do teto: ${cheio.pontos.length} pontos`);
+}
+if (cheio.tipo === "rabisco" && !MarcacaoSchema.safeParse(cheio).success) {
+  falhas.push("o rabisco no teto nao valida: o teto do schema e o do acrescimo discordam");
+}
+// Ponto fora da caixa e preso na borda, como toda marcacao.
+const forcado = pontoNoRabisco(marcacaoEm("rabisco", 50, 50), 999, -999);
+if (forcado.tipo === "rabisco" && (forcado.pontos[1].x !== 100 || forcado.pontos[1].y !== 0)) {
+  falhas.push("o rabisco aceitou ponto fora da caixa: a anotacao sairia do papel");
+}
+// Anda inteiro e para na borda pelo ponto que chega primeiro.
+const traco = { ...marcacaoEm("rabisco", 10, 10), pontos: [{ x: 10, y: 10 }, { x: 30, y: 40 }] };
+const tracoMovido = moverMarcacao(traco, "mover", 999, 0);
+if (tracoMovido.tipo === "rabisco") {
+  if (tracoMovido.pontos[1].x !== 100) falhas.push("o rabisco nao parou na borda ao ser movido");
+  if (tracoMovido.pontos[0].x !== 80) falhas.push("o rabisco se deformou ao andar: os pontos tem de manter a distancia entre si");
+}
+// Degenerado pelo caminho andado, e nao pela distancia entre as pontas: um
+// traco circular comeca e termina no mesmo lugar e e anotacao legitima.
+const circular = {
+  ...marcacaoEm("rabisco", 50, 50),
+  pontos: [{ x: 50, y: 50 }, { x: 60, y: 50 }, { x: 60, y: 60 }, { x: 50, y: 60 }, { x: 50, y: 50 }],
+};
+if (marcacaoDegenerada(circular)) falhas.push("rabisco fechado tratado como degenerado: o que conta e o caminho andado");
+if (!marcacaoDegenerada(marcacaoEm("rabisco", 50, 50))) falhas.push("rabisco sem caminho devia ser degenerado");
+// O schema fecha as duas pontas do tamanho da lista.
+if (MarcacaoSchema.safeParse({ ...MARCACAO_PADRAO, tipo: "rabisco", pontos: [{ x: 1, y: 1 }] }).success) {
+  falhas.push("o schema aceitou rabisco de um ponto so, que nao e traco nenhum");
+}
+
+// Que folha oferece o que. A seta e do croqui, onde se aponta um detalhe da
+// peca; na aba Imagens marca-se o caminho de uma medida, e ali a ponta nao
+// diz nada. Trocar isto em silencio e o jeito de a aba voltar a ter seta.
+if (FERRAMENTAS_IMAGENS.includes("seta" as never)) {
+  falhas.push("a aba Imagens voltou a oferecer seta");
+}
+for (const t of ["linha", "rabisco"] as const) {
+  if (!FERRAMENTAS_IMAGENS.includes(t)) falhas.push(`a aba Imagens perdeu a ferramenta ${t}`);
+  if (FERRAMENTAS_CROQUI.includes(t as never)) falhas.push(`o croqui ganhou ${t}, que e ferramenta da aba Imagens`);
+}
+if (!FERRAMENTAS_CROQUI.includes("seta")) falhas.push("o croqui perdeu a seta da nota");
+const imagensTsx = ler("src/components/ficha/folha-imagens.tsx");
+if (!/ferramentas=\{FERRAMENTAS_IMAGENS\}/.test(imagensTsx)) {
+  falhas.push("a aba Imagens nao passa as suas ferramentas: ela cai nas do croqui e a seta volta");
+}
+// A seta da nota nao e ferramenta de barra: ela nasce do clique seguinte a
+// uma nota recem-criada. Sem prender esse ramo a lista, a aba Imagens perde
+// a seta do botao e continua ganhando a seta pelo clique.
+if (!/ferramentas\.includes\("seta"\)[\s\S]{0,160}seta === null/.test(ler("src/components/ficha/croqui.tsx"))) {
+  falhas.push("o clique que aponta a seta da nota nao olha a lista de ferramentas: a aba Imagens ganha seta pelo clique");
+}
+
 // Desenhar: a forma nasce sem tamanho no ponto do clique e o retangulo cresce
 // para qualquer lado, inclusive para tras, como nas formas do PowerPoint.
 const nova = marcacaoEm("quadrado", 40, 40);
@@ -461,6 +558,6 @@ if (falhas.length) {
 }
 const campos = Object.keys(FICHA_EXEMPLO).length;
 console.log(
-  `ficha: ${campos} campos na aba 1, exemplo valido, schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa, numeros voltam do texto inteiros, rascunho de versao anterior revive inteiro, e toda dica cinza comeca em "Ex.:".`,
+  `ficha: ${campos} campos na aba 1, exemplo valido, schema recusa ${recusadas} invalidas e o rascunho, marcacao presa na caixa, linha reta e rabisco com amostragem, teto e caminho andado, ferramentas separadas por folha, numeros voltam do texto inteiros, rascunho de versao anterior revive inteiro, e toda dica cinza comeca em "Ex.:".`,
 );
 process.exit(0);

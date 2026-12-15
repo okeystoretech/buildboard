@@ -4,14 +4,18 @@ import { Plus, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
 import { CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
-import { imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
+import { FERRAMENTAS_IMAGENS, imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
 import { type Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
 // Aba 8 da planilha, "Imagens auxiliares de medidas": a foto do aviamento ou
-// da textura com uma caixa de texto e uma seta apontando o detalhe. E a mesma
-// anotacao do croqui, entao e o mesmo componente — duplica-lo traria junto o
-// upload, o arraste, a colagem e o desenho da marcacao.
+// da textura com uma caixa de texto marcando o detalhe. E a mesma anotacao do
+// croqui, entao e o mesmo componente — duplica-lo traria junto o upload, o
+// arraste, a colagem e o desenho da marcacao.
+//
+// O que muda e so o conjunto de ferramentas. Aqui a foto e de uma peca real e
+// o que se marca e o caminho de uma medida sobre ela: a ponta da seta nao diz
+// nada e o traco e tudo, entao entram a linha reta e o rabisco e sai a seta.
 export function FolhaImagens({
   rascunho,
   atualizar,
@@ -93,6 +97,7 @@ export function FolhaImagens({
                 rotulo={`imagem ${i + 1}`}
                 aoTrocarImagem={(c) => mudarImagem(i, (atual) => ({ ...atual, imagem: c }))}
                 aoMudarMarcacoes={(m) => mudarImagem(i, (atual) => ({ ...atual, marcacoes: m }))}
+                ferramentas={FERRAMENTAS_IMAGENS}
               />
             </section>
           ))}

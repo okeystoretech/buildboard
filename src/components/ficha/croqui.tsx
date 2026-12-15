@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowUpRight, ImagePlus, StickyNote, Trash2 } from "lucide-react";
+import { ImagePlus, Minus, Spline, StickyNote, Trash2 } from "lucide-react";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   CORES_MARCACAO,
   ESCALA_MARCACAO,
+  FERRAMENTAS_CROQUI,
   HEX_MARCACAO,
   TAMANHOS_MARCACAO,
   marcacaoDegenerada,
   marcacaoEm,
   molduraDoDesenho,
+  pontoNoRabisco,
   PROPORCAO_CAIXA,
   saidaDaSeta,
   moverMarcacao,
@@ -31,7 +33,12 @@ type Ferramenta = Marcacao["tipo"] | null;
 
 // O tipo no schema continua "quadrado" — e a forma desenhada. Na tela ele se
 // chama nota: quem usa a ficha nao escolhe uma forma, anota um ponto da peca.
-const NOME_TIPO: Record<Marcacao["tipo"], string> = { quadrado: "Nota", seta: "Seta" };
+const NOME_TIPO: Record<Marcacao["tipo"], string> = {
+  quadrado: "Nota",
+  seta: "Seta",
+  linha: "Linha",
+  rabisco: "Rabisco",
+};
 const NOME_TAMANHO: Record<TamanhoMarcacao, string> = { p: "P", m: "M", g: "G" };
 
 // Texto colorido sobre foto precisa de auréola para continuar legível; a do
@@ -71,6 +78,7 @@ export function Croqui({
   rotulo = "croqui",
   chamadas,
   aoClicarNaImagem,
+  ferramentas = FERRAMENTAS_CROQUI,
 }: {
   croqui: Imagem;
   marcacoes?: Marcacao[];
@@ -90,6 +98,12 @@ export function Croqui({
   // Clique sobre a imagem quando nao ha ferramenta de marcacao armada, em %
   // da caixa. E o que coloca o circulo e a ponta da seta la.
   aoClicarNaImagem?: (ponto: { x: number; y: number }) => void;
+  // O que esta folha oferece. O croqui aponta detalhe da peca e tem seta; a
+  // aba Imagens marca o caminho de uma medida sobre a foto, onde a ponta nao
+  // diz nada — la a seta sai e entram a linha e o rabisco. Uma prop e nao um
+  // componente proprio: separar duplicaria o envio, o arraste, a colagem e o
+  // desenho da marcacao, que sao os mesmos nas duas.
+  ferramentas?: readonly Marcacao["tipo"][];
 }) {
   const anotavel = aoMudarMarcacoes !== undefined;
   const mudarMarcacoes = aoMudarMarcacoes ?? (() => {});
@@ -212,6 +226,15 @@ export function Croqui({
     if (a === null) return;
     const p = emPorcento(e);
     if (p === null) return;
+    // O rabisco sendo desenhado e o unico que nao se recalcula do inicial mais
+    // o deslocamento: ele e a lista do caminho andado, e cada quadro so
+    // acrescenta um ponto. Depois de pronto volta a regra geral, e ele anda
+    // inteiro por moverMarcacao.
+    const atual = marcacoes[a.i];
+    if (a.modo === "desenhar" && atual?.tipo === "rabisco") {
+      trocar(a.i, pontoNoRabisco(atual, p.px, p.py));
+      return;
+    }
     trocar(a.i, moverMarcacao(a.inicial, a.modo, p.px - a.px, p.py - a.py));
   }
 
@@ -278,17 +301,26 @@ export function Croqui({
   const proporcao = useProporcaoCroqui(croqui?.url ?? null);
   const moldura = molduraDoDesenho(proporcao);
   const escolhida = selecionada === null ? undefined : marcacoes[selecionada];
-  const selecionadaEhQuadradoSemSeta = escolhida?.tipo === "quadrado" && escolhida.seta === null && alvo === "forma";
+  // A nota so espera a ponta da seta onde a folha oferece seta. Na aba Imagens
+  // ela nao oferece: ali o clique seguinte a uma nota nao vira flecha, que e o
+  // "sem o recurso de seta" do pedido.
+  const selecionadaEhQuadradoSemSeta =
+    ferramentas.includes("seta") && escolhida?.tipo === "quadrado" && escolhida.seta === null && alvo === "forma";
 
-  // Canto inferior esquerdo da forma escolhida, em % da moldura: e dali que o
+  // Canto inferior esquerdo da forma escolhida, em % da caixa: e dali que o
   // painel de formato desce. min/max porque o quadrado pode ter sido
-  // arrastado para tras, e a seta nao tem "canto".
+  // arrastado para tras, e nem a seta nem o rabisco tem "canto".
   const ancora =
     escolhida === undefined
       ? null
       : escolhida.tipo === "quadrado"
         ? { x: Math.min(escolhida.x, escolhida.x + escolhida.w), y: Math.max(escolhida.y, escolhida.y + escolhida.h) }
-        : { x: Math.min(escolhida.x, escolhida.x2), y: Math.max(escolhida.y, escolhida.y2) };
+        : escolhida.tipo === "rabisco"
+          ? {
+              x: Math.min(...escolhida.pontos.map((p) => p.x)),
+              y: Math.max(...escolhida.pontos.map((p) => p.y)),
+            }
+          : { x: Math.min(escolhida.x, escolhida.x2), y: Math.max(escolhida.y, escolhida.y2) };
 
   return (
     <div className="flex flex-col">
@@ -309,11 +341,14 @@ export function Croqui({
 
         {!anotavel
           ? null
-          : // So o quadrado: a seta deixou de ser forma avulsa e passou a ser
-            // parte do quadrado, saindo da borda mais perto do que ela aponta.
-            // O tipo "seta" continua no schema porque ha fichas com ele
-            // gravado, e tira-lo faria a lista inteira deixar de validar.
-            (["quadrado"] as const).map((tipo) => (
+          : // A seta nao entra aqui mesmo quando a folha a oferece: ela deixou
+            // de ser forma avulsa e virou parte da nota, saindo da borda mais
+            // perto do que aponta. O que a lista decide e quais formas se
+            // desenham do zero — e e por ela que a aba Imagens ganha linha e
+            // rabisco e perde a seta.
+            ferramentas
+              .filter((tipo) => tipo !== "seta")
+              .map((tipo) => (
           <Button
             key={tipo}
             variant={ferramenta === tipo ? "primary" : "secondary"}
@@ -324,8 +359,10 @@ export function Croqui({
           >
             {tipo === "quadrado" ? (
               <StickyNote className="size-[18px]" aria-hidden />
+            ) : tipo === "rabisco" ? (
+              <Spline className="size-[18px]" aria-hidden />
             ) : (
-              <ArrowUpRight className="size-[18px]" aria-hidden />
+              <Minus className="size-[18px]" aria-hidden />
             )}
               Adicionar {NOME_TIPO[tipo].toLowerCase()}
             </Button>
@@ -353,7 +390,7 @@ export function Croqui({
             : croqui === null
               ? "Anexe uma imagem para anotar pontos dela."
               : desenhando
-                ? `Arraste sobre a imagem para marcar ${ferramenta === "quadrado" ? "a nota" : "a seta"}.`
+                ? `Arraste sobre a imagem para marcar ${ferramenta === "quadrado" ? "a nota" : `${ferramenta === "linha" ? "a" : "o"} ${NOME_TIPO[ferramenta].toLowerCase()}`}.`
                 : selecionadaEhQuadradoSemSeta
                   ? `Clique onde a seta da nota ${(selecionada ?? 0) + 1} deve apontar. Ela sai da borda mais perto.`
                   : alvo === "seta"
@@ -472,8 +509,17 @@ export function Croqui({
                 const hex = HEX_MARCACAO[m.cor];
                 const escala = ESCALA_MARCACAO[m.tamanho];
                 const ativa = selecionada === i;
-                const tx = m.tipo === "quadrado" ? m.x + m.w / 2 : (m.x + m.x2) / 2;
-                const ty = m.tipo === "quadrado" ? m.y + m.h / 2 : (m.y + m.y2) / 2;
+                // Onde o texto da marcacao pousa. No rabisco e o meio do
+                // caminho andado, e nao a media dos pontos: num traco com uma
+                // ponta cheia de curvas a media puxa o rotulo para la.
+                const centro =
+                  m.tipo === "quadrado"
+                    ? { x: m.x + m.w / 2, y: m.y + m.h / 2 }
+                    : m.tipo === "rabisco"
+                      ? m.pontos[Math.floor(m.pontos.length / 2)]
+                      : { x: (m.x + m.x2) / 2, y: (m.y + m.y2) / 2 };
+                const tx = centro.x;
+                const ty = centro.y;
                 return (
                   <g
                     key={i}
@@ -532,6 +578,47 @@ export function Croqui({
                           strokeDasharray={ativa && alvo === "forma" ? "6 4" : undefined}
                         />
                       </>
+                    ) : m.tipo === "rabisco" ? (
+                      // `points` nao aceita porcentagem como x1/y1 das linhas
+                      // aceitam: sao unidades do usuario. Este svg aninhado da
+                      // a elas um sistema de 0 a 100 nos dois eixos, que e a
+                      // unidade em que a marcacao e gravada. preserveAspect
+                      // "none" porque a caixa nao e quadrada e o traco tem de
+                      // acompanhar os dois lados dela; o esticao que isso
+                      // causaria na espessura e desfeito por
+                      // vectorEffect="non-scaling-stroke". overflow visivel
+                      // para o traco encostado na borda nao ser cortado.
+                      <svg
+                        x="0"
+                        y="0"
+                        width="100%"
+                        height="100%"
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        overflow="visible"
+                      >
+                        {/* Mesma dupla da seta: um traco largo so para o
+                            ponteiro ter o que pegar, e o traco de verdade por
+                            cima. fill=none porque polyline fecha a figura e a
+                            pintaria por dentro. */}
+                        <polyline
+                          points={m.pontos.map((p) => `${p.x},${p.y}`).join(" ")}
+                          vectorEffect="non-scaling-stroke"
+                          fill="none"
+                          stroke={hex}
+                          strokeOpacity={0.001}
+                          strokeWidth={16}
+                        />
+                        <polyline
+                          points={m.pontos.map((p) => `${p.x},${p.y}`).join(" ")}
+                          vectorEffect="non-scaling-stroke"
+                          fill="none"
+                          stroke={hex}
+                          strokeWidth={ativa ? escala.traco + 1 : escala.traco}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     ) : (
                       <>
                         {/* Linha grossa invisivel: a seta fina e quase impossivel de pegar. */}
@@ -551,7 +638,10 @@ export function Croqui({
                           y2={`${m.y2}%`}
                           stroke={hex}
                           strokeWidth={ativa ? escala.traco + 1 : escala.traco}
-                          markerEnd={`url(#seta-${m.cor}-${idSeta})`}
+                          strokeLinecap="round"
+                          // So a seta leva ponta. A linha reta e a mesma
+                          // geometria sem ela — e e por isso que ela existe.
+                          markerEnd={m.tipo === "seta" ? `url(#seta-${m.cor}-${idSeta})` : undefined}
                         />
                       </>
                     )}
@@ -578,10 +668,15 @@ export function Croqui({
                       ? null
                       : (m.tipo === "quadrado"
                           ? [{ cx: m.x + m.w, cy: m.y + m.h, modo: "tamanho" as ModoArraste, rotulo: "Redimensionar" }]
-                          : [
-                              { cx: m.x, cy: m.y, modo: "p1" as ModoArraste, rotulo: "Início da seta" },
-                              { cx: m.x2, cy: m.y2, modo: "p2" as ModoArraste, rotulo: "Ponta da seta" },
-                            ]
+                          : // O rabisco nao tem alca: nao ha canto para esticar
+                            // nem ponta para puxar num traco livre. Ele anda
+                            // inteiro, e para mudar o desenho se apaga e refaz.
+                            m.tipo === "rabisco"
+                            ? []
+                            : [
+                                { cx: m.x, cy: m.y, modo: "p1" as ModoArraste, rotulo: `Início da ${NOME_TIPO[m.tipo].toLowerCase()}` },
+                                { cx: m.x2, cy: m.y2, modo: "p2" as ModoArraste, rotulo: `Fim da ${NOME_TIPO[m.tipo].toLowerCase()}` },
+                              ]
                         ).map((p) => (
                           <circle
                             key={p.modo}
