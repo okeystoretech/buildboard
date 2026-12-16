@@ -11,6 +11,9 @@ import {
   FornecedorSchema,
   MAXIMO_CORES,
   MAXIMO_LINHAS,
+  CAMPOS_DA_COR,
+  CAMPOS_DA_NEGOCIACAO,
+  CAMPOS_DO_ARTIGO,
   MAXIMO_NUMERO,
   TIPOS,
   chegadaDoPedido,
@@ -19,7 +22,9 @@ import {
   formatarNumeroCompra,
   formatarQuantidadeDoPedido,
   quantidadeTotal,
+  rotuloDoCampo,
   totalDoPedido,
+  type CompraNaTela,
 } from "@/lib/compras";
 import { filtrarFornecedores } from "@/lib/busca";
 import {
@@ -236,6 +241,48 @@ if (FornecedorSchema.safeParse({ nome: "   ", contato: "" }).success) {
   falhas.push("o schema aceitou fornecedor sem nome");
 }
 
+// 4.3 Os campos do pedido, escritos uma vez so.
+//
+// A folha pergunta e o visor mostra os mesmos campos. Em duas listas, renomear
+// um na folha deixava o visor dizendo o nome velho, e acrescentar outro
+// deixava o visor sem ele — sem nada acusando nenhum dos dois.
+const CAMPOS = [...CAMPOS_DO_ARTIGO, ...CAMPOS_DA_NEGOCIACAO, ...CAMPOS_DA_COR];
+const chaves = new Set(CAMPOS.map((c) => c.chave));
+if (chaves.size !== CAMPOS.length) {
+  falhas.push("duas listas de campos usam a mesma chave: uma delas pegaria o rotulo da outra");
+}
+// Rotulo vazio e campo sem nome na folha e celula sem nome no visor.
+for (const campo of CAMPOS) {
+  for (const t of TIPOS) {
+    if (rotuloDoCampo(campo.chave, t.id).trim() === "") falhas.push(`o campo ${campo.chave} ficou sem rotulo`);
+  }
+}
+// O rotulo que depende da unidade muda com ela nos dois lugares de uma vez.
+if (rotuloDoCampo("valor", "tecido") === rotuloDoCampo("valor", "aviamento")) {
+  falhas.push("o rotulo do valor nao muda com a unidade: tecido se compra por metro e aviamento por peca");
+}
+if (!rotuloDoCampo("quantidade", "aviamento").includes("pç")) {
+  falhas.push(`a quantidade do aviamento pede "${rotuloDoCampo("quantidade", "aviamento")}", e nao a peca`);
+}
+// E todo campo le alguma coisa: celula em branco no visor e pedido que
+// parece nao ter o dado, e nao pedido em que ninguem preencheu.
+if (valido.success) {
+  const naTela: CompraNaTela = {
+    ...valido.data,
+    id: "do-portao",
+    criadaEm: new Date(),
+    cores: valido.data.cores.map((c, i) => ({ ...c, posicao: i })),
+  };
+  for (const campo of [...CAMPOS_DO_ARTIGO, ...CAMPOS_DA_NEGOCIACAO]) {
+    if (campo.ler(naTela).trim() === "") falhas.push(`o campo ${campo.chave} nao escreve nada no visor`);
+  }
+  for (const campo of CAMPOS_DA_COR) {
+    if (campo.ler(naTela.cores[0], naTela.tipo).trim() === "") {
+      falhas.push(`o campo ${campo.chave} da cor nao escreve nada no visor`);
+    }
+  }
+}
+
 // 5.1 O numero escrito. Quatro digitos e prefixo, como o "OP-0053" da ordem:
 // e por ele que a casa e o fornecedor falam do mesmo pedido, entao "53" e
 // "0053" nao podem ser duas grafias do mesmo numero circulando em e-mail.
@@ -316,6 +363,25 @@ if (visor.includes("<Input") || visor.includes("<Textarea")) {
 // precisa ver a foto grande, e com <img> solta o teclado nao chega nela.
 if (!visor.includes("aria-expanded")) {
   falhas.push("a amostra do visor nao amplia por botao: no teclado ninguem abriria a foto");
+}
+
+// A folha monta cada campo a mao, porque cada um e um controle diferente, mas
+// o rotulo vem da lista. Escrito aqui, ele voltaria a divergir do visor.
+if (/<Field\s+label="/.test(dialogo)) {
+  falhas.push("a folha escreve rotulo de campo a mao: ele voltaria a divergir do visor");
+}
+// E o visor percorre as listas, em vez de repetir os campos.
+for (const lista of ["CAMPOS_DO_ARTIGO", "CAMPOS_DA_NEGOCIACAO", "CAMPOS_DA_COR"]) {
+  // A chamada e nao so o nome: com a linha de import o nome continua no
+  // arquivo mesmo depois de alguem parar de percorrer a lista.
+  if (!new RegExp(`${lista}\\.(map|filter)\\(`).test(visor)) {
+    falhas.push(`o visor nao percorre ${lista}: os campos voltariam a ser dois textos`);
+  }
+}
+// Menos a chegada, que na folha e uma caixa de marcar e aqui e o estado da
+// cor: rotulo compartilhado faria um dos dois mentir.
+if (visor.replace('rotulo="Chegada"', "").includes('rotulo="')) {
+  falhas.push("o visor escreve rotulo de campo a mao: ele voltaria a divergir da folha");
 }
 
 // A amostra mora no cofre, que e rota propria atras de sessao: o otimizador
@@ -596,7 +662,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `compras: o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado e contato; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
+    `compras: a folha e o visor tiram os ${CAMPOS.length} campos do pedido da mesma lista, com rotulo em toda unidade e nenhuma celula em branco; o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado e contato; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
   );
   process.exit(0);
 }

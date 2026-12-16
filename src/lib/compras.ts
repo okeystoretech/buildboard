@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { numeroDoTexto } from "@/lib/catalogo";
-import { formatarMetros, formatarQuantidade } from "@/lib/format";
+import { formatarData, formatarMetros, formatarQuantidade, formatarReais, textoOuTraco } from "@/lib/format";
 
 /**
  * Como o frete foi fechado. Lista fechada e nao texto livre porque na planilha
@@ -43,6 +43,11 @@ export type TipoDeCompra = (typeof TIPOS)[number]["id"];
 
 export function ehTipoDeCompra(v: unknown): v is TipoDeCompra {
   return typeof v === "string" && TIPOS.some((t) => t.id === v);
+}
+
+/** Em que unidade o tipo se compra: metro no tecido, peca no aviamento. */
+export function unidadeDoTipo(tipo: TipoDeCompra): string {
+  return TIPOS.find((t) => t.id === tipo)?.unidade ?? "m";
 }
 
 /** A quantidade na unidade do tipo: metro no tecido, peca no aviamento. */
@@ -209,6 +214,95 @@ export type CompraNaTela = Omit<DadosCompra, "cores"> & {
   criadaEm: Date;
   cores: CorNaTela[];
 };
+
+/**
+ * Um campo do pedido: o rotulo e como se le o valor.
+ *
+ * A folha pergunta e o visor mostra os mesmos campos. Escritos nos dois
+ * arquivos, renomear um na folha deixava o visor dizendo o nome velho, e
+ * acrescentar outro deixava o visor sem ele — e nada acusava nenhum dos dois.
+ * Aqui esta o que os dois compartilham; o tipo de controle (texto, data,
+ * lista) fica na folha, que e quem digita.
+ */
+export type CampoDoPedido = {
+  chave: string;
+  // Funcao onde o rotulo muda com a unidade: "Valor por m" e "Valor por pç"
+  // sao o mesmo campo, e a folha e o visor tem de dizer o mesmo.
+  rotulo: string | ((tipo: TipoDeCompra) => string);
+  ler: (compra: CompraNaTela) => string;
+  /** Campo que so existe no tecido: aviamento nao tem fio para descrever. */
+  soTecido?: true;
+};
+
+/** Os campos de cima da folha, na ordem em que ela os pergunta. */
+export const CAMPOS_DO_ARTIGO = [
+  { chave: "tipo", rotulo: "O que é", ler: (c) => TIPOS.find((t) => t.id === c.tipo)?.nome ?? c.tipo },
+  { chave: "artigo", rotulo: "Artigo", ler: (c) => textoOuTraco(c.artigo) },
+  { chave: "colecao", rotulo: "Coleção", ler: (c) => textoOuTraco(c.colecao) },
+  { chave: "fornecedor", rotulo: "Fornecedor", ler: (c) => textoOuTraco(c.fornecedor) },
+  { chave: "valor", rotulo: (t) => `Valor por ${unidadeDoTipo(t)}`, ler: (c) => formatarReais(c.valor) },
+  {
+    chave: "composicoes",
+    rotulo: "Composições",
+    soTecido: true,
+    // Juntas numa linha: a composicao se le como frase ("67% poliéster,
+    // 33% viscose"), e nao como lista de coisas separadas.
+    ler: (c) => textoOuTraco(c.composicoes.join(" · ")),
+  },
+  { chave: "gramaturas", rotulo: "Gramaturas", soTecido: true, ler: (c) => textoOuTraco(c.gramaturas.join(" · ")) },
+] as const satisfies readonly CampoDoPedido[];
+
+/** Os campos da faixa de baixo da folha, na ordem em que ela os pergunta. */
+export const CAMPOS_DA_NEGOCIACAO = [
+  { chave: "freteModo", rotulo: "Frete", ler: (c) => FRETES.find((f) => f.id === c.freteModo)?.nome ?? "A negociar" },
+  { chave: "freteValor", rotulo: "Valor do frete", ler: (c) => formatarReais(c.freteValor) },
+  { chave: "prazo", rotulo: "Prazo", ler: (c) => textoOuTraco(c.prazo) },
+  { chave: "formaPagamento", rotulo: "Forma de pagamento", ler: (c) => textoOuTraco(c.formaPagamento) },
+  { chave: "condicoesPagamento", rotulo: "Condições de pagamento", ler: (c) => textoOuTraco(c.condicoesPagamento) },
+  { chave: "chegadaEm", rotulo: "Data de chegada", ler: (c) => formatarData(c.chegadaEm) },
+  { chave: "pedidoAlpha", rotulo: "Nº do pedido no Alpha", ler: (c) => textoOuTraco(c.pedidoAlpha) },
+  { chave: "notaFiscal", rotulo: "Nota fiscal", ler: (c) => textoOuTraco(c.notaFiscal) },
+] as const satisfies readonly CampoDoPedido[];
+
+/**
+ * Os campos de uma cor, na ordem da linha.
+ *
+ * O "chegou" fica de fora: na folha e uma caixa que se marca ("Chegou") e no
+ * visor e o estado da cor ("Chegada: a caminho"). Rotulo compartilhado faria
+ * um dos dois mentir.
+ */
+export const CAMPOS_DA_COR = [
+  { chave: "corFornecedor", rotulo: "Cor do fornecedor", ler: (c) => textoOuTraco(c.corFornecedor) },
+  { chave: "corAlpha", rotulo: "Cor no Alpha", ler: (c) => textoOuTraco(c.corAlpha) },
+  {
+    chave: "quantidade",
+    rotulo: (t) => `Quantidade (${unidadeDoTipo(t)})`,
+    ler: (c, tipo) => formatarQuantidadeDoPedido(tipo, c.quantidade),
+  },
+] as const satisfies readonly {
+  chave: string;
+  rotulo: string | ((tipo: TipoDeCompra) => string);
+  ler: (cor: CorNaTela, tipo: TipoDeCompra) => string;
+}[];
+
+const TODOS_OS_CAMPOS = [...CAMPOS_DO_ARTIGO, ...CAMPOS_DA_NEGOCIACAO, ...CAMPOS_DA_COR];
+
+/** A chave de um campo do pedido. Fechada: nome errado nao compila. */
+export type ChaveDeCampo = (typeof TODOS_OS_CAMPOS)[number]["chave"];
+
+/**
+ * O rotulo de um campo, na unidade do tipo.
+ *
+ * E por aqui que a folha pega os rotulos: ela monta cada campo a mao, porque
+ * cada um e um controle diferente, e o visor percorre as listas em ordem.
+ */
+export function rotuloDoCampo(chave: ChaveDeCampo, tipo: TipoDeCompra): string {
+  const campo = TODOS_OS_CAMPOS.find((c) => c.chave === chave);
+  // Nao acontece: ChaveDeCampo so admite chave que esta nas listas. O vazio
+  // existe porque o find nao sabe disso.
+  if (campo === undefined) return "";
+  return typeof campo.rotulo === "string" ? campo.rotulo : campo.rotulo(tipo);
+}
 
 /**
  * "PC-0053": o numero do pedido com quatro digitos, no molde do "OP-0053" da

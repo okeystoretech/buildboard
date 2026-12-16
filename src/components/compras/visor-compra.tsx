@@ -5,22 +5,24 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  FRETES,
-  TIPOS,
+  CAMPOS_DA_COR,
+  CAMPOS_DA_NEGOCIACAO,
+  CAMPOS_DO_ARTIGO,
   chegadaDoPedido,
   formatarNumeroCompra,
   formatarQuantidadeDoPedido,
   quantidadeTotal,
+  rotuloDoCampo,
   totalDoPedido,
   type CompraNaTela,
 } from "@/lib/compras";
-import { formatarData, formatarReais, textoOuTraco } from "@/lib/format";
+import { formatarReais } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Um dado do pedido: rotulo em cima, valor embaixo. So leitura. */
-function Dado({ rotulo, children, className }: { rotulo: string; children: React.ReactNode; className?: string }) {
+function Dado({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
-    <div className={cn("flex flex-col gap-gutter-xs min-w-0", className)}>
+    <div className="flex flex-col gap-gutter-xs min-w-0">
       <dt className="font-body text-label-sm text-on-surface-variant">{rotulo}</dt>
       <dd className="font-body text-body-md text-on-surface break-words">{children}</dd>
     </div>
@@ -64,9 +66,6 @@ export function VisorCompra({
   }, []);
 
   const { chegaram, total: quantasCores, completo } = chegadaDoPedido(compra.cores);
-  const frete = FRETES.find((f) => f.id === compra.freteModo);
-  const tipo = TIPOS.find((t) => t.id === compra.tipo);
-  const quantidade = (n: number | null) => formatarQuantidadeDoPedido(compra.tipo, n);
 
   return (
     <dialog
@@ -95,22 +94,16 @@ export function VisorCompra({
       </div>
 
       <div className="flex-1 overflow-y-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-lg">
+        {/* Os campos vem da mesma lista que a folha usa para montar as
+            perguntas: assim o visor nao fica dizendo o nome velho de um campo
+            que a folha renomeou, nem sem um campo que ela passou a pedir. */}
         <Faixa titulo="Artigo">
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-            <Dado rotulo="O que é">{tipo?.nome ?? compra.tipo}</Dado>
-            <Dado rotulo="Fornecedor">{textoOuTraco(compra.fornecedor)}</Dado>
-            <Dado rotulo="Coleção">{textoOuTraco(compra.colecao)}</Dado>
-            <Dado rotulo={`Valor por ${tipo?.unidade ?? "m"}`}>{formatarReais(compra.valor)}</Dado>
-            {compra.tipo !== "tecido" ? null : (
-              <>
-                <Dado rotulo="Composições">
-                  {compra.composicoes.length === 0 ? textoOuTraco("") : compra.composicoes.join(" · ")}
-                </Dado>
-                <Dado rotulo="Gramaturas">
-                  {compra.gramaturas.length === 0 ? textoOuTraco("") : compra.gramaturas.join(" · ")}
-                </Dado>
-              </>
-            )}
+            {CAMPOS_DO_ARTIGO.filter((campo) => !("soTecido" in campo) || compra.tipo === "tecido").map((campo) => (
+              <Dado key={campo.chave} rotulo={rotuloDoCampo(campo.chave, compra.tipo)}>
+                {campo.ler(compra)}
+              </Dado>
+            ))}
           </dl>
         </Faixa>
 
@@ -156,9 +149,13 @@ export function VisorCompra({
                 )}
 
                 <dl className="flex-1 min-w-40 grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
-                  <Dado rotulo="Cor do fornecedor">{textoOuTraco(cor.corFornecedor)}</Dado>
-                  <Dado rotulo="Cor no Alpha">{textoOuTraco(cor.corAlpha)}</Dado>
-                  <Dado rotulo="Quantidade">{quantidade(cor.quantidade)}</Dado>
+                  {CAMPOS_DA_COR.map((campo) => (
+                    <Dado key={campo.chave} rotulo={rotuloDoCampo(campo.chave, compra.tipo)}>
+                      {campo.ler(cor, compra.tipo)}
+                    </Dado>
+                  ))}
+                  {/* Fora da lista: na folha e uma caixa que se marca, aqui e
+                      o estado da cor, e a cor sozinha nao seria rotulo. */}
                   <Dado rotulo="Chegada">
                     <Badge
                       className={
@@ -178,23 +175,18 @@ export function VisorCompra({
 
         <Faixa titulo="Negociação">
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-            <Dado rotulo="Frete">{frete === undefined ? "A negociar" : frete.nome}</Dado>
-            <Dado rotulo="Valor do frete">{formatarReais(compra.freteValor)}</Dado>
-            <Dado rotulo="Prazo">{textoOuTraco(compra.prazo)}</Dado>
-            <Dado rotulo="Forma de pagamento">{textoOuTraco(compra.formaPagamento)}</Dado>
-            <Dado rotulo="Condições de pagamento" className="sm:col-span-2">
-              {textoOuTraco(compra.condicoesPagamento)}
-            </Dado>
-            <Dado rotulo="Data de chegada">{formatarData(compra.chegadaEm)}</Dado>
-            <Dado rotulo="Nº do pedido no Alpha">{textoOuTraco(compra.pedidoAlpha)}</Dado>
-            <Dado rotulo="Nota fiscal">{textoOuTraco(compra.notaFiscal)}</Dado>
+            {CAMPOS_DA_NEGOCIACAO.map((campo) => (
+              <Dado key={campo.chave} rotulo={rotuloDoCampo(campo.chave, compra.tipo)}>
+                {campo.ler(compra)}
+              </Dado>
+            ))}
           </dl>
         </Faixa>
       </div>
 
       <div className="flex items-center justify-between gap-gutter-md flex-wrap border-t border-outline-variant px-gutter-lg py-gutter-md">
         <p className="font-body text-body-md text-on-surface-variant">
-          {quantidade(quantidadeTotal(compra.cores))} ·{" "}
+          {formatarQuantidadeDoPedido(compra.tipo, quantidadeTotal(compra.cores))} ·{" "}
           <strong className="font-mono text-mono-sm text-on-surface">{formatarReais(totalDoPedido(compra))}</strong>
           {completo ? " · pedido completo" : ""}
         </p>

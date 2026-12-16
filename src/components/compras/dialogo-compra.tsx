@@ -13,6 +13,7 @@ import {
   ehTipoDeCompra,
   formatarQuantidadeDoPedido,
   quantidadeTotal,
+  rotuloDoCampo,
   totalDoPedido,
   type CompraNaTela,
   type FornecedorNaTela,
@@ -220,7 +221,9 @@ export function DialogoCompra({
   // vez, em vez de cada uso supor.
   const tipo = ehTipoDeCompra(campos.tipo) ? campos.tipo : "tecido";
   const tecido = tipo === "tecido";
-  const unidade = TIPOS.find((t) => t.id === tipo)?.unidade ?? "m";
+  // Os rotulos vem da mesma lista que o visor percorre: renomear um campo
+  // aqui renomeia nos dois, e campo novo nasce com rotulo nos dois.
+  const rotulo = (chave: Parameters<typeof rotuloDoCampo>[0]) => rotuloDoCampo(chave, tipo);
 
   const gravar = async () => {
     setGravando(true);
@@ -395,7 +398,7 @@ export function DialogoCompra({
               {/* Primeiro campo da folha: ele decide o que o resto pergunta —
                   tecido tem fio e gramatura e se compra por metro, aviamento
                   nao tem fio e se compra por peca. */}
-              <Field label="O que é" obrigatorio>
+              <Field label={rotulo("tipo")} obrigatorio>
                 {(props) => (
                   <Select {...props} value={campos.tipo} onChange={(e) => mudar("tipo", e.target.value)}>
                     {TIPOS.map((t) => (
@@ -406,17 +409,17 @@ export function DialogoCompra({
                   </Select>
                 )}
               </Field>
-              <Field label="Artigo" obrigatorio>
+              <Field label={rotulo("artigo")} obrigatorio>
                 {(props) => (
                   <Input {...props} value={campos.artigo} onChange={(e) => mudar("artigo", e.target.value)} />
                 )}
               </Field>
-              <Field label="Coleção">
+              <Field label={rotulo("colecao")}>
                 {(props) => (
                   <Input {...props} value={campos.colecao} onChange={(e) => mudar("colecao", e.target.value)} />
                 )}
               </Field>
-                <Field label="Fornecedor" obrigatorio>
+                <Field label={rotulo("fornecedor")} obrigatorio>
                   {(props) => (
                     <>
                       {/* <datalist> nativo: sugere sem roubar a digitacao, e
@@ -436,7 +439,7 @@ export function DialogoCompra({
                     </>
                   )}
                 </Field>
-                <Field label="Valor" ajuda="Por unidade do artigo, em reais.">
+                <Field label={rotulo("valor")}>
                   {(props) => (
                     <Input {...props} inputMode="decimal" value={campos.valor} onChange={(e) => mudar("valor", e.target.value)} />
                   )}
@@ -450,14 +453,14 @@ export function DialogoCompra({
               {!tecido ? null : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                   <LinhasDoArtigo
-                    rotulo="Composições"
+                    rotulo={rotulo("composicoes")}
                     singular="composição"
                     exemplo="67% poliéster"
                     linhas={composicoes}
                     aoMudar={setComposicoes}
                   />
                   <LinhasDoArtigo
-                    rotulo="Gramaturas"
+                    rotulo={rotulo("gramaturas")}
                     singular="gramatura"
                     exemplo="180 g/m²"
                     linhas={gramaturas}
@@ -520,7 +523,7 @@ export function DialogoCompra({
                       </span>
                     )}
 
-                    <Field label="Cor do fornecedor" className="flex-1 min-w-40" obrigatorio>
+                    <Field label={rotulo("corFornecedor")} className="flex-1 min-w-40" obrigatorio>
                       {(props) => (
                         <Input {...props}
                           value={cor.corFornecedor}
@@ -528,12 +531,12 @@ export function DialogoCompra({
                         />
                       )}
                     </Field>
-                    <Field label="Cor no Alpha" className="flex-1 min-w-40">
+                    <Field label={rotulo("corAlpha")} className="flex-1 min-w-40">
                       {(props) => (
                         <Input {...props} value={cor.corAlpha} onChange={(e) => mudarCor(i, { corAlpha: e.target.value })} />
                       )}
                     </Field>
-                    <Field label={`Quantidade (${unidade})`} className="w-28">
+                    <Field label={rotulo("quantidade")} className="w-28">
                       {(props) => (
                         <Input {...props}
                           inputMode="decimal"
@@ -586,7 +589,7 @@ export function DialogoCompra({
             {passo !== 2 ? null : (
             <section className="flex flex-col gap-gutter-sm">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-                <Field label="Frete" ajuda={FRETES.find((f) => f.id === campos.freteModo)?.ajuda}>
+                <Field label={rotulo("freteModo")} ajuda={FRETES.find((f) => f.id === campos.freteModo)?.ajuda}>
                   {(props) => (
                     <Select {...props} value={campos.freteModo} onChange={(e) => mudar("freteModo", e.target.value)}>
                       <option value="">A negociar</option>
@@ -598,7 +601,7 @@ export function DialogoCompra({
                     </Select>
                   )}
                 </Field>
-                <Field label="Valor do frete">
+                <Field label={rotulo("freteValor")}>
                   {(props) => (
                     <Input {...props}
                       inputMode="decimal"
@@ -607,17 +610,17 @@ export function DialogoCompra({
                     />
                   )}
                 </Field>
-                <Field label="Prazo">
+                <Field label={rotulo("prazo")}>
                   {(props) => (
                     <Input {...props} value={campos.prazo} onChange={(e) => mudar("prazo", e.target.value)} />
                   )}
                 </Field>
-                <Field label="Forma de pagamento">
+                <Field label={rotulo("formaPagamento")}>
                   {(props) => (
                     <Input {...props} value={campos.formaPagamento} onChange={(e) => mudar("formaPagamento", e.target.value)} />
                   )}
                 </Field>
-                <Field label="Condições de pagamento" className="sm:col-span-2">
+                <Field label={rotulo("condicoesPagamento")} className="sm:col-span-2">
                   {(props) => (
                     <Textarea {...props}
                       value={campos.condicoesPagamento}
@@ -628,17 +631,17 @@ export function DialogoCompra({
                     />
                   )}
                 </Field>
-                <Field label="Data de chegada">
+                <Field label={rotulo("chegadaEm")}>
                   {(props) => (
                     <Input {...props} type="date" value={campos.chegadaEm} onChange={(e) => mudar("chegadaEm", e.target.value)} />
                   )}
                 </Field>
-                <Field label="Nº do pedido no Alpha">
+                <Field label={rotulo("pedidoAlpha")}>
                   {(props) => (
                     <Input {...props} value={campos.pedidoAlpha} onChange={(e) => mudar("pedidoAlpha", e.target.value)} />
                   )}
                 </Field>
-                <Field label="Nota fiscal">
+                <Field label={rotulo("notaFiscal")}>
                   {(props) => (
                     <Input {...props} value={campos.notaFiscal} onChange={(e) => mudar("notaFiscal", e.target.value)} />
                   )}
