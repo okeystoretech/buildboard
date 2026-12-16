@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { Check, CirclePlus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,11 @@ import { criarCompra, editarCompra, enviarAmostra } from "@/lib/acoes-compras";
 import {
   FRETES,
   MAXIMO_CORES,
-  formatarNumeroCompra,
+  MAXIMO_LINHAS,
   quantidadeTotal,
   totalDoPedido,
   type CompraNaTela,
+  type FornecedorNaTela,
 } from "@/lib/compras";
 import { formatarMetros, formatarReais, paraInputData, deInputData } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -49,14 +50,16 @@ const numero = (n: number | null) => (n === null ? "" : String(n).replace(".", "
  */
 const PASSOS = ["Artigo", "Cores", "Negociação"] as const;
 
-function doPedido(c: CompraNaTela | undefined) {
+function doPedido(c: CompraNaTela | undefined, proximoNumero: number) {
   return {
+    // Numa folha nova, o proximo numero livre ja vem escrito — e proposta, nao
+    // trava: quem lanca hoje um pedido que o fornecedor ja chama de 312
+    // escreve 312 por cima.
+    numero: String(c?.numero ?? proximoNumero),
     artigo: c?.artigo ?? "",
     colecao: c?.colecao ?? "",
     fornecedor: c?.fornecedor ?? "",
     valor: numero(c?.valor ?? null),
-    composicao: c?.composicao ?? "",
-    gramatura: c?.gramatura ?? "",
     freteModo: c?.freteModo ?? "",
     freteValor: numero(c?.freteValor ?? null),
     formaPagamento: c?.formaPagamento ?? "",
@@ -68,20 +71,89 @@ function doPedido(c: CompraNaTela | undefined) {
   };
 }
 
+/**
+ * Uma lista de linhas curtas do artigo (composicoes, gramaturas).
+ *
+ * O rotulo e do grupo e cada linha diz o seu numero no nome acessivel: sem
+ * isso, seis campos iguais chamados "Composicoes" nao se distinguem em leitor
+ * de tela nenhum.
+ */
+function LinhasDoArtigo({
+  rotulo,
+  singular,
+  exemplo,
+  linhas,
+  aoMudar,
+}: {
+  rotulo: string;
+  // Escrito e nao derivado do plural: "composicoes" sem "es" nao vira
+  // "composicao" em regra nenhuma que valha a pena manter.
+  singular: string;
+  exemplo: string;
+  linhas: string[];
+  aoMudar: (linhas: string[]) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-gutter-sm">
+      <legend className="font-body text-label-sm text-on-surface-variant">{rotulo}</legend>
+
+      {linhas.map((linha, i) => (
+        <div key={i} className="flex items-center gap-gutter-sm">
+          <Input
+            aria-label={`${rotulo}, linha ${i + 1}`}
+            placeholder={exemplo}
+            value={linha}
+            onChange={(e) => aoMudar(linhas.map((l, j) => (j === i ? e.target.value : l)))}
+            className="flex-1 min-w-40"
+          />
+          <Button
+            variant="icon"
+            size="icon"
+            onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}
+            aria-label={`Tirar a linha ${i + 1} de ${rotulo.toLowerCase()}`}
+          >
+            <X className="size-[16px]" aria-hidden />
+          </Button>
+        </div>
+      ))}
+
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={linhas.length >= MAXIMO_LINHAS}
+        onClick={() => aoMudar([...linhas, ""])}
+        className="self-start"
+      >
+        <CirclePlus className="size-[18px]" aria-hidden />
+        Adicionar {singular}
+      </Button>
+    </fieldset>
+  );
+}
+
 export function DialogoCompra({
   compra,
+  fornecedores,
+  proximoNumero,
   abrirDeImediato = false,
   aoGravar,
   aoFechar,
 }: {
   compra?: CompraNaTela;
+  fornecedores: readonly FornecedorNaTela[];
+  proximoNumero: number;
   abrirDeImediato?: boolean;
   aoGravar: () => void;
   aoFechar?: () => void;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  // Proprio desta instancia: o dialogo de criar e o de editar vivem na mesma
+  // pagina, e dois <datalist> com o mesmo id deixariam um deles sem sugestao.
+  const listaFornecedores = useId();
   const [aberto, setAberto] = useState(abrirDeImediato);
-  const [campos, setCampos] = useState(() => doPedido(compra));
+  const [campos, setCampos] = useState(() => doPedido(compra, proximoNumero));
+  const [composicoes, setComposicoes] = useState<string[]>(() => [...(compra?.composicoes ?? [])]);
+  const [gramaturas, setGramaturas] = useState<string[]>(() => [...(compra?.gramaturas ?? [])]);
   const [cores, setCores] = useState<CorNoFormulario[]>(() =>
     compra === undefined
       ? [CalFaz()]
@@ -137,6 +209,8 @@ export function DialogoCompra({
     setErros([]);
     const entrada = {
       ...campos,
+      composicoes,
+      gramaturas,
       chegadaEm: deInputData(campos.chegadaEm),
       cores: cores.map((c) => ({
         corFornecedor: c.corFornecedor,
@@ -154,7 +228,9 @@ export function DialogoCompra({
       return;
     }
     if (compra === undefined) {
-      setCampos(doPedido(undefined));
+      setCampos(doPedido(undefined, proximoNumero));
+      setComposicoes([]);
+      setGramaturas([]);
       setCores([CalFaz()]);
       setPasso(0);
     }
@@ -177,9 +253,6 @@ export function DialogoCompra({
     cores: coresEmNumero,
   });
 
-  const titulo =
-    compra === undefined ? "Novo pedido" : `${formatarNumeroCompra(compra.numero)} · ${compra.artigo}`;
-
   // O que cada passo ainda deve. E a mesma exigencia do schema, escrita aqui
   // so para a trilha marcar o que falta: quem recusa continua sendo o
   // servidor. A negociacao nao tem campo obrigatorio — nada a dever.
@@ -198,7 +271,15 @@ export function DialogoCompra({
   return (
     <>
       {abrirDeImediato ? null : (
-        <Button onClick={() => setAberto(true)}>
+        <Button
+          onClick={() => {
+            // Semeia de novo ao abrir: depois de gravar, a pagina recarrega e
+            // traz outro proximoNumero: sem isto a folha seguinte proporia o
+            // numero que o pedido anterior acabou de levar.
+            setCampos(doPedido(undefined, proximoNumero));
+            setAberto(true);
+          }}
+        >
           <Plus className="size-[18px]" aria-hidden />
           Novo pedido
         </Button>
@@ -211,9 +292,24 @@ export function DialogoCompra({
         className="m-auto w-[min(52rem,92vw)] max-h-[90vh] bg-surface-container-lowest text-on-surface rounded-md p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
       >
         <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
-          <h2 id="dialogo-compra-titulo" className="font-headline text-headline-md">
-            {titulo}
-          </h2>
+          <div className="flex items-baseline gap-gutter-sm min-w-0">
+            <h2 id="dialogo-compra-titulo" className="font-headline text-headline-md">
+              Pedido
+            </h2>
+            <span className="flex items-baseline gap-1 font-mono text-mono-sm text-on-surface-variant">
+              PC-
+              <Input
+                aria-label="Número do pedido"
+                inputMode="numeric"
+                value={campos.numero}
+                onChange={(e) => mudar("numero", e.target.value.replace(/\D/g, ""))}
+                className="w-24 font-mono text-mono-sm"
+              />
+            </span>
+            {compra === undefined ? null : (
+              <span className="font-body text-body-md text-on-surface-variant truncate">· {compra.artigo}</span>
+            )}
+          </div>
           <Button variant="icon" size="icon" onClick={fechar} aria-label="Fechar">
             <X className="size-[18px]" aria-hidden />
           </Button>
@@ -273,7 +369,8 @@ export function DialogoCompra({
 
             {/* O artigo, como no alto da planilha. */}
             {passo !== 0 ? null : (
-            <section className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+            <section className="flex flex-col gap-gutter-lg">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
               <Field label="Artigo" obrigatorio>
                 {(props) => (
                   <Input {...props} value={campos.artigo} onChange={(e) => mudar("artigo", e.target.value)} />
@@ -284,26 +381,49 @@ export function DialogoCompra({
                   <Input {...props} value={campos.colecao} onChange={(e) => mudar("colecao", e.target.value)} />
                 )}
               </Field>
-              <Field label="Fornecedor" obrigatorio>
-                {(props) => (
-                  <Input {...props} value={campos.fornecedor} onChange={(e) => mudar("fornecedor", e.target.value)} />
-                )}
-              </Field>
-              <Field label="Valor" ajuda="Por unidade do artigo, em reais.">
-                {(props) => (
-                  <Input {...props} inputMode="decimal" value={campos.valor} onChange={(e) => mudar("valor", e.target.value)} />
-                )}
-              </Field>
-              <Field label="Composição">
-                {(props) => (
-                  <Input {...props} value={campos.composicao} onChange={(e) => mudar("composicao", e.target.value)} />
-                )}
-              </Field>
-              <Field label="Gramatura">
-                {(props) => (
-                  <Input {...props} value={campos.gramatura} onChange={(e) => mudar("gramatura", e.target.value)} />
-                )}
-              </Field>
+                <Field label="Fornecedor" ajuda="Nome novo entra no cadastro ao salvar." obrigatorio>
+                  {(props) => (
+                    <>
+                      {/* <datalist> nativo: sugere sem roubar a digitacao, e
+                          quem escrever nome que ainda nao existe cadastra ao
+                          salvar, em vez de ser barrado por uma lista fechada. */}
+                      <Input
+                        {...props}
+                        list={listaFornecedores}
+                        value={campos.fornecedor}
+                        onChange={(e) => mudar("fornecedor", e.target.value)}
+                      />
+                      <datalist id={listaFornecedores}>
+                        {fornecedores.map((f) => (
+                          <option key={f.id} value={f.nome} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
+                </Field>
+                <Field label="Valor" ajuda="Por unidade do artigo, em reais.">
+                  {(props) => (
+                    <Input {...props} inputMode="decimal" value={campos.valor} onChange={(e) => mudar("valor", e.target.value)} />
+                  )}
+                </Field>
+              </div>
+
+              {/* Listas porque uma peca mistura fios e um artigo pode vir em
+                  mais de uma gramatura. Linha em branco o servidor descarta. */}
+              <LinhasDoArtigo
+                rotulo="Composições"
+                singular="composição"
+                exemplo="67% poliéster"
+                linhas={composicoes}
+                aoMudar={setComposicoes}
+              />
+              <LinhasDoArtigo
+                rotulo="Gramaturas"
+                singular="gramatura"
+                exemplo="180 g/m²"
+                linhas={gramaturas}
+                aoMudar={setGramaturas}
+              />
             </section>
             )}
 

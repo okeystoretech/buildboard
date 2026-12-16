@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import {
   criarCompra as gravarCompra,
+  criarFornecedor as gravarFornecedor,
   editarCompra as gravarEdicao,
+  editarFornecedor as gravarEdicaoDeFornecedor,
   excluirCompra as apagarCompra,
+  excluirFornecedor as apagarFornecedor,
   listarCompras as lerCompras,
 } from "@/lib/compras-db";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
@@ -60,4 +63,27 @@ export async function enviarAmostra(dados: FormData): Promise<{ ok: true; url: s
     // A mensagem do sharp para arquivo corrompido nao ajuda quem esta na tela.
     return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível ler a imagem." };
   }
+}
+
+// O cadastro de fornecedores e a mesma ferramenta, entao a mesma porta: quem
+// alcanca o Registro de Compras cadastra de quem a casa compra.
+export async function criarFornecedor(entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarFornecedor(entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function editarFornecedor(id: unknown, entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarEdicaoDeFornecedor(id, entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function excluirFornecedor(id: unknown) {
+  await exigirExclusao(ROTA);
+  const r = await apagarFornecedor(id);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
 }

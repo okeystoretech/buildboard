@@ -10,10 +10,28 @@ import { Card } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { excluirCompra } from "@/lib/acoes-compras";
-import { chegadaDoPedido, formatarNumeroCompra, quantidadeTotal, totalDoPedido, type CompraNaTela } from "@/lib/compras";
+import {
+  chegadaDoPedido,
+  formatarNumeroCompra,
+  quantidadeTotal,
+  totalDoPedido,
+  type CompraNaTela,
+  type FornecedorNaTela,
+} from "@/lib/compras";
 import { formatarData, formatarMetros, formatarReais, textoOuTraco } from "@/lib/format";
 
-export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) {
+export function ListaCompras({
+  compras,
+  fornecedores,
+  proximoNumero,
+}: {
+  compras: readonly CompraNaTela[];
+  // Para o campo de fornecedor sugerir quem ja esta cadastrado. Desce do
+  // servidor com a lista: buscar a cada tecla seria ida ao banco para
+  // escrever um nome que quase sempre ja esta na tela.
+  fornecedores: readonly FornecedorNaTela[];
+  proximoNumero: number;
+}) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
   const [editando, setEditando] = useState<CompraNaTela | null>(null);
@@ -137,7 +155,11 @@ export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) 
         <p className="font-body text-body-md text-on-surface-variant">
           {compras.length === 1 ? "1 pedido" : `${compras.length} pedidos`}
         </p>
-        <DialogoCompra aoGravar={() => router.refresh()} />
+        <DialogoCompra
+          fornecedores={fornecedores}
+          proximoNumero={proximoNumero}
+          aoGravar={() => router.refresh()}
+        />
       </div>
 
       {erro === null ? null : (
@@ -165,6 +187,8 @@ export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) 
       {editando === null ? null : (
         <DialogoCompra
           compra={editando}
+          fornecedores={fornecedores}
+          proximoNumero={proximoNumero}
           abrirDeImediato
           aoFechar={() => setEditando(null)}
           aoGravar={() => {

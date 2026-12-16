@@ -1,18 +1,25 @@
 import { Suspense } from "react";
-import { ListaCompras } from "@/components/compras/lista-compras";
+import { PainelCompras } from "@/components/compras/painel-compras";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listarCompras } from "@/lib/compras-db";
+import { listarCompras, listarFornecedores, proximoNumero } from "@/lib/compras-db";
 import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
 async function Lista() {
   // A porta desta ferramenta, aqui dentro porque le o cookie da sessao e
   // precisa de uma fronteira de Suspense acima. Vale para quem digita a URL.
   await exigirFerramentaNaPagina("/compras");
-  // A permissao nao desce por prop: a lista a le do useSessao, como a de
+  // Tudo numa ida so: as tres leituras nao dependem uma da outra, e em serie
+  // a tela esperaria tres vezes pelo mesmo banco.
+  const [compras, fornecedores, numero] = await Promise.all([
+    listarCompras(),
+    listarFornecedores(),
+    proximoNumero(),
+  ]);
+  // A permissao nao desce por prop: as listas a leem do useSessao, como a de
   // usuarios. Duas fontes para a mesma regra acabam discordando.
-  return <ListaCompras compras={await listarCompras()} />;
+  return <PainelCompras compras={compras} fornecedores={fornecedores} proximoNumero={numero} />;
 }
 
 export default function Pagina() {

@@ -8,14 +8,28 @@ import { prisma } from "@/lib/db";
 import {
   CompraSchema,
   FRETES,
+  FornecedorSchema,
   MAXIMO_CORES,
+  MAXIMO_LINHAS,
+  MAXIMO_NUMERO,
   chegadaDoPedido,
   ehFrete,
   formatarNumeroCompra,
   quantidadeTotal,
   totalDoPedido,
 } from "@/lib/compras";
-import { acharCompra, criarCompra, editarCompra, excluirCompra, listarCompras } from "@/lib/compras-db";
+import {
+  acharCompra,
+  criarCompra,
+  criarFornecedor,
+  editarCompra,
+  editarFornecedor,
+  excluirCompra,
+  excluirFornecedor,
+  listarCompras,
+  listarFornecedores,
+  proximoNumero,
+} from "@/lib/compras-db";
 import { ler } from "../ler";
 
 const falhas: string[] = [];
@@ -23,17 +37,24 @@ const falhas: string[] = [];
 // O que este portao criou, para a limpeza saber o que apagar. Por id: "o
 // pedido da Dohler" tambem descreve pedido de verdade da casa.
 const criados: string[] = [];
+// Os fornecedores que este portao fez nascer, pelo nome que so ele usa: um
+// pedido de teste cadastra o fornecedor sozinho, e deixa-lo no cadastro
+// poluiria a aba da casa.
+const FORNECEDOR = "Fornecedor do portao";
+const FORNECEDOR_2 = "Outro fornecedor do portao";
 const limpar = async () => {
   await prisma.compra.deleteMany({ where: { id: { in: criados } } });
+  await prisma.fornecedor.deleteMany({ where: { nome: { in: [FORNECEDOR, FORNECEDOR_2] } } });
 };
 
 const PEDIDO = {
+  numero: "1",
   artigo: "Tricoline (portao)",
   colecao: "",
-  fornecedor: "Fornecedor do portao",
+  fornecedor: FORNECEDOR,
   valor: "10",
-  composicao: "",
-  gramatura: "",
+  composicoes: [],
+  gramaturas: [],
   freteModo: "",
   freteValor: "",
   formaPagamento: "",
@@ -54,6 +75,18 @@ const recusa = (nome: string, entrada: unknown) => {
 };
 
 recusa("pedido sem artigo", { ...PEDIDO, artigo: "   " });
+// O numero se digita, entao a fronteira e que o segura: sem numero o pedido
+// nao se acha, e "1,5" ou "0" nao nomeiam folha nenhuma.
+recusa("pedido sem numero", { ...PEDIDO, numero: "" });
+recusa("pedido com numero zero", { ...PEDIDO, numero: "0" });
+recusa("pedido com numero negativo", { ...PEDIDO, numero: "-3" });
+recusa("pedido com numero quebrado", { ...PEDIDO, numero: "1,5" });
+recusa("pedido com numero que nao e numero", { ...PEDIDO, numero: "abc" });
+recusa("pedido com numero acima do teto", { ...PEDIDO, numero: String(MAXIMO_NUMERO + 1) });
+recusa("pedido com composicoes acima do teto", {
+  ...PEDIDO,
+  composicoes: Array.from({ length: MAXIMO_LINHAS + 1 }, (_, i) => `fio ${i}`),
+});
 recusa("pedido sem fornecedor", { ...PEDIDO, fornecedor: "" });
 // Pedido sem cor nao e pedido: nao ha o que conferir na chegada, e o total
 // seria sempre zero.
@@ -140,6 +173,29 @@ for (const f of FRETES) {
 }
 if (ehFrete("cif")) falhas.push("ehFrete aceitou caixa diferente: o banco guardaria dois fretes para o mesmo acordo");
 
+// 4.1 A linha em branco do formulario nao vira linha no banco: o botao
+// "Adicionar composicao" cria a linha vazia, e gravar "" seria guardar o
+// clique em vez da informacao.
+const comLinhas = CompraSchema.safeParse({
+  ...PEDIDO,
+  composicoes: ["67% poliester", "  ", "33% viscose", ""],
+  gramaturas: ["180 g/m2"],
+});
+if (!comLinhas.success) {
+  falhas.push(`o schema recusou composicoes validas: ${comLinhas.error.issues.map((i) => i.message).join("; ")}`);
+} else {
+  const c = comLinhas.data.composicoes;
+  if (c.length !== 2) falhas.push(`sobraram ${c.length} composicoes das 4 enviadas, e deviam sobrar 2`);
+  // Em ordem: a composicao e lida como frase ("67% poliester, 33% viscose"),
+  // e trocada ela descreve outro tecido.
+  if (c[0] !== "67% poliester" || c[1] !== "33% viscose") falhas.push("as composicoes sairam fora da ordem digitada");
+}
+
+// 4.2 O cadastro de fornecedores.
+if (FornecedorSchema.safeParse({ nome: "   ", contato: "" }).success) {
+  falhas.push("o schema aceitou fornecedor sem nome");
+}
+
 // 5.1 O numero escrito. Quatro digitos e prefixo, como o "OP-0053" da ordem:
 // e por ele que a casa e o fornecedor falam do mesmo pedido, entao "53" e
 // "0053" nao podem ser duas grafias do mesmo numero circulando em e-mail.
@@ -156,7 +212,7 @@ if (!lista.includes("podeExcluir")) {
 // Apagar pedido nao tem volta e nao pede senha como a pasta: tem de pedir o
 // segundo clique. A lixeira fica ao lado do botao de abrir, e um toque
 // errado levaria um pedido de verdade.
-if (!lista.includes("confirmando")) {
+if (!lista.includes("confirmando !== ")) {
   falhas.push("a lixeira do pedido apaga no primeiro clique: exclusao sem volta precisa de confirmacao");
 }
 // window.alert trava a aba inteira ate alguem clicar, e numa lista a recusa
@@ -187,12 +243,31 @@ if (ondeErros === -1 || ondePasso === -1 || ondeErros > ondePasso) {
   falhas.push("a lista de erros do formulario ficou dentro de um passo: a recusa sumiria de quem esta noutro");
 }
 
+// A aba de fornecedores tambem apaga cadastro: as mesmas duas travas da
+// lista de pedidos valem aqui.
+const cadastro = ler("src/components/compras/lista-fornecedores.tsx");
+if (!cadastro.includes("podeExcluir")) {
+  falhas.push("a aba de fornecedores nao consulta podeExcluir: ofereceria excluir a quem nao exclui");
+}
+if (!cadastro.includes("confirmando !== ")) {
+  falhas.push("a lixeira do fornecedor apaga no primeiro clique: exclusao sem volta precisa de confirmacao");
+}
+
 async function main() {
   // 7. Contra o banco: o que entra tem que voltar igual.
   const antes = (await listarCompras()).length;
 
+  // O numero proposto e o maior ja usado mais um — e nao a contagem de linhas,
+  // que com um pedido apagado no meio proporia um numero ja em uso.
+  const maior = (await prisma.compra.aggregate({ _max: { numero: true } }))._max.numero ?? 0;
+  const proposto = await proximoNumero();
+  if (proposto !== maior + 1) falhas.push(`proximoNumero propos ${proposto}, e o maior em uso e ${maior}`);
+
   const criada = await criarCompra({
     ...PEDIDO,
+    numero: String(proposto),
+    composicoes: ["67% poliester", "", "33% viscose"],
+    gramaturas: ["180 g/m2"],
     valor: "18,90",
     freteModo: "FOB",
     freteValor: "100",
@@ -211,6 +286,17 @@ async function main() {
       falhas.push("acharCompra nao achou o pedido que acabou de ser criado");
     } else {
       if (lida.valor !== 18.9) falhas.push(`o valor voltou ${String(lida.valor)} em vez de 18.9`);
+      if (lida.numero !== proposto) falhas.push(`o numero voltou ${lida.numero} em vez de ${proposto}`);
+      if (lida.composicoes.join(" | ") !== "67% poliester | 33% viscose") {
+        falhas.push(`as composicoes voltaram "${lida.composicoes.join(" | ")}" do banco`);
+      }
+      if (lida.gramaturas.length !== 1) falhas.push("a gramatura nao voltou do banco");
+      // O fornecedor nasce do pedido: quem registra escreve o nome e segue, e
+      // o cadastro aparece sozinho na outra aba.
+      if (lida.fornecedor !== FORNECEDOR) falhas.push(`o fornecedor voltou "${lida.fornecedor}"`);
+      if ((await listarFornecedores()).find((f) => f.nome === FORNECEDOR) === undefined) {
+        falhas.push("o pedido nao cadastrou o fornecedor que citou");
+      }
       if (lida.freteModo !== "FOB") falhas.push("o frete nao voltou do banco");
       if (lida.pedidoAlpha !== "AL-9") falhas.push("o numero do pedido no Alpha nao voltou");
       if (lida.cores.length !== 2) falhas.push(`voltaram ${lida.cores.length} cores, e entraram 2`);
@@ -266,60 +352,116 @@ async function main() {
     criados.length = 0;
   }
 
-  // 8. O numero do pedido, contra o banco. E sequencia e nao a menor livre
-  // como a OP: numero de pedido ja saiu em e-mail e nota, e reusado faria duas
-  // compras diferentes responderem pelo mesmo nome na conversa com o
+  // 8. O numero do pedido, contra o banco. Unico porque e identidade: dois
+  // pedidos com o mesmo numero nao se distinguem no telefone com o
   // fornecedor.
-  const primeira = await criarCompra(PEDIDO);
-  const segunda = await criarCompra(PEDIDO);
-  if (!primeira.ok || !segunda.ok) {
-    falhas.push("criarCompra recusou os pedidos da prova do numero");
+  const n = await proximoNumero();
+  const primeira = await criarCompra({ ...PEDIDO, numero: String(n) });
+  if (!primeira.ok) {
+    falhas.push(`criarCompra recusou o pedido da prova do numero: ${primeira.erros.join("; ")}`);
   } else {
-    criados.push(primeira.id, segunda.id);
-    const a = await acharCompra(primeira.id);
-    const b = await acharCompra(segunda.id);
-    if (!a || !b) {
-      falhas.push("os pedidos da prova do numero nao voltaram do banco");
+    criados.push(primeira.id);
+
+    const repetida = await criarCompra({ ...PEDIDO, numero: String(n), artigo: "Outro (portao)" });
+    if (repetida.ok) {
+      criados.push(repetida.id);
+      falhas.push(`criarCompra aceitou o numero ${n} duas vezes`);
+      // Pelo texto da recusa, e nao por uma recusa qualquer: o numero repetido
+      // tem conserto (trocar o numero), e uma frase generica nao diz isso.
+    } else if (!repetida.erros.some((e) => e.includes("Já existe o pedido"))) {
+      falhas.push(`criarCompra recusou o numero repetido por outro motivo: ${repetida.erros.join("; ")}`);
+    }
+
+    // E o fornecedor que a gravacao recusada inventou no caminho nao fica no
+    // cadastro: a transacao leva os dois ou nenhum.
+    if ((await listarFornecedores()).some((f) => f.nome === FORNECEDOR_2)) {
+      falhas.push("o fornecedor da gravacao recusada ficou no cadastro");
+    }
+    const recusadaComFornecedorNovo = await criarCompra({
+      ...PEDIDO,
+      numero: String(n),
+      fornecedor: FORNECEDOR_2,
+    });
+    if (recusadaComFornecedorNovo.ok) {
+      criados.push(recusadaComFornecedorNovo.id);
+      falhas.push("criarCompra aceitou numero repetido so por trocar o fornecedor");
+    } else if ((await listarFornecedores()).some((f) => f.nome === FORNECEDOR_2)) {
+      falhas.push("o pedido recusado pelo numero deixou o fornecedor novo cadastrado");
+    }
+
+    // A caixa nao cria fornecedor novo: "FORNECEDOR DO PORTAO" e o mesmo de
+    // quem a casa ja compra, e dois cadastros partiriam o historico ao meio.
+    const outroNumero = await proximoNumero();
+    const comCaixa = await criarCompra({
+      ...PEDIDO,
+      numero: String(outroNumero),
+      fornecedor: FORNECEDOR.toUpperCase(),
+    });
+    if (!comCaixa.ok) {
+      falhas.push(`criarCompra recusou o pedido da prova de caixa: ${comCaixa.erros.join("; ")}`);
     } else {
-      if (a.numero === b.numero) falhas.push(`dois pedidos nasceram com o mesmo numero (${a.numero})`);
-      if (b.numero <= a.numero) falhas.push(`o segundo pedido nasceu com numero menor (${b.numero} depois de ${a.numero})`);
+      criados.push(comCaixa.id);
+      const doFornecedor = (await listarFornecedores()).filter(
+        (f) => f.nome.toUpperCase() === FORNECEDOR.toUpperCase(),
+      );
+      if (doFornecedor.length !== 1) {
+        falhas.push(`o mesmo fornecedor em outra caixa virou ${doFornecedor.length} cadastros`);
+      }
+      // O numero se edita: a casa lanca hoje o pedido que o fornecedor ja
+      // chama de outro numero.
+      const trocado = MAXIMO_NUMERO - 1;
+      const renumerada = await editarCompra(comCaixa.id, { ...PEDIDO, numero: String(trocado) });
+      if (!renumerada.ok) falhas.push(`editarCompra recusou trocar o numero: ${renumerada.erros.join("; ")}`);
+      if ((await acharCompra(comCaixa.id))?.numero !== trocado) falhas.push("editar nao trocou o numero do pedido");
+      // Mas nao para um numero que ja e de outro pedido.
+      const colidida = await editarCompra(comCaixa.id, { ...PEDIDO, numero: String(n) });
+      if (colidida.ok) falhas.push(`editarCompra levou o pedido para o numero ${n}, que ja e de outro`);
+    }
 
-      // Editar nao renumera: o numero ja esta no pedido que o fornecedor tem
-      // na mao, e trocar o artigo nao faz dele outro pedido.
-      const editada = await editarCompra(segunda.id, { ...PEDIDO, artigo: "Outro artigo (portao)" });
-      if (!editada.ok) falhas.push(`editarCompra recusou a edicao da prova do numero: ${editada.erros.join("; ")}`);
-      const depois = await acharCompra(segunda.id);
-      if (depois?.numero !== b.numero) falhas.push(`editar o pedido trocou o numero: ${String(depois?.numero)} em vez de ${b.numero}`);
-
-      // Apagado, o numero NAO volta ao bolo.
-      await excluirCompra(segunda.id);
-      criados.splice(criados.indexOf(segunda.id), 1);
-      const terceira = await criarCompra(PEDIDO);
-      if (!terceira.ok) {
-        falhas.push("criarCompra recusou o pedido depois da exclusao");
+    // 9. O cadastro de fornecedores. Quem responde por pedido nao sai: o
+    // pedido ficaria sem de quem foi comprado.
+    const cadastrados = await listarFornecedores();
+    const doPortao = cadastrados.find((f) => f.nome === FORNECEDOR);
+    if (doPortao === undefined) {
+      falhas.push("o fornecedor dos pedidos de teste sumiu do cadastro");
+    } else {
+      if (doPortao.pedidos === 0) falhas.push("o cadastro nao contou os pedidos do fornecedor");
+      const presa = await excluirFornecedor(doPortao.id);
+      if (presa.ok) falhas.push("excluirFornecedor apagou um fornecedor que responde por pedidos");
+      if ((await editarFornecedor(doPortao.id, { nome: FORNECEDOR, contato: "11 90000-0000" })).ok) {
+        if ((await listarFornecedores()).find((f) => f.id === doPortao.id)?.contato !== "11 90000-0000") {
+          falhas.push("editar o fornecedor nao gravou o contato");
+        }
       } else {
-        criados.push(terceira.id);
-        const c = await acharCompra(terceira.id);
-        if (c?.numero === b.numero) falhas.push(`o numero ${b.numero} do pedido apagado foi dado a outro pedido`);
+        falhas.push("editarFornecedor recusou uma edicao valida");
       }
     }
+
+    const solto = await criarFornecedor({ nome: FORNECEDOR_2, contato: "" });
+    if (!solto.ok) {
+      falhas.push(`criarFornecedor recusou um cadastro valido: ${solto.erros.join("; ")}`);
+    } else {
+      // Repetido so na caixa continua sendo o mesmo fornecedor.
+      const repetido = await criarFornecedor({ nome: FORNECEDOR_2.toUpperCase(), contato: "" });
+      if (repetido.ok) {
+        falhas.push("criarFornecedor cadastrou o mesmo nome duas vezes, so mudando a caixa");
+      }
+      const semPedido = await excluirFornecedor(solto.id);
+      if (!semPedido.ok) falhas.push(`excluirFornecedor recusou um cadastro sem pedido: ${semPedido.erros.join("; ")}`);
+    }
+
     for (const id of [...criados]) await excluirCompra(id);
     criados.length = 0;
+    await prisma.fornecedor.deleteMany({ where: { nome: { in: [FORNECEDOR, FORNECEDOR_2] } } });
   }
 
   if ((await listarCompras()).length !== antes) falhas.push("o portao deixou pedido de teste no banco");
 
-  // O contador volta ao que era antes deste portao rodar. Ele cria e apaga
-  // pedidos a cada `npm run check`, e sem isto o primeiro pedido de verdade da
-  // casa nasceria PC-0030 — numero queimado por teste. So aqui, depois de
-  // todas as provas: a regra de que numero apagado nao volta e provada acima,
-  // e ela vale para os pedidos da casa, nao para os que este arquivo inventou.
-  const maior = (await prisma.compra.aggregate({ _max: { numero: true } }))._max.numero;
-  await prisma.$queryRawUnsafe(
-    `SELECT setval(pg_get_serial_sequence('"Compra"', 'numero'), $1, $2)`,
-    maior ?? 1,
-    maior !== null,
-  );
+  // Fornecedor de teste nao fica no cadastro da casa: a aba de fornecedores
+  // e lida por gente, e um "Fornecedor do portao" la dentro e sujeira.
+  if ((await prisma.fornecedor.count({ where: { nome: { in: [FORNECEDOR, FORNECEDOR_2] } } })) !== 0) {
+    falhas.push("o portao deixou fornecedor de teste no cadastro");
+  }
 
   // A limpeza roda tambem quando o portao FALHA, e nao so quando ele morre:
   // falha e a corrida com mais chance de ter deixado pedido de teste na lista
@@ -331,7 +473,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `compras: o numero do pedido e sequencia do banco, que nao repete nem reaproveita o de pedido apagado e sobrevive a edicao; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
+    `compras: o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
   );
   process.exit(0);
 }

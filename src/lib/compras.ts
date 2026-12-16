@@ -34,6 +34,22 @@ export function ehFrete(v: unknown): v is Frete {
  */
 export const MAXIMO_CORES = 40;
 
+/**
+ * Teto de linhas de composicao e de gramatura por pedido.
+ *
+ * Uma peca mistura dois ou tres fios; dez ja e lista de laboratorio. O teto
+ * existe pelo mesmo motivo do de cores: o formulario nao e porta de carga.
+ */
+export const MAXIMO_LINHAS = 20;
+
+/**
+ * Teto do numero do pedido.
+ *
+ * Nao e capacidade e sim sanidade: o numero se digita, e dedo escorregado em
+ * "180" vira "1800000" sem isto. Seis digitos cobrem a casa por decadas.
+ */
+export const MAXIMO_NUMERO = 999_999;
+
 /** Quanto texto cabe num campo de uma linha. Igual ao rotulo de coluna. */
 const LINHA = z.string().trim().max(120);
 
@@ -71,13 +87,53 @@ export const CorSchema = z.object({
   amostraAlt: LINHA.default(""),
 });
 
+/**
+ * O numero do pedido como ele chega do formulario: texto, porque e o que o
+ * <input> devolve. Vazio nao vira 1 em silencio — pedido sem numero nao se
+ * acha, e um numero que ninguem escolheu e pior que uma recusa.
+ */
+const numeroPedido = z
+  .union([z.string(), z.number()])
+  .transform((v) => (typeof v === "number" ? v : Number(v.trim())))
+  .refine(
+    (n) => Number.isInteger(n) && n >= 1 && n <= MAXIMO_NUMERO,
+    `O número do pedido é um inteiro de 1 a ${MAXIMO_NUMERO}.`,
+  );
+
+/**
+ * Uma lista de linhas curtas (composicoes, gramaturas).
+ *
+ * Linha em branco sai aqui: o formulario cria a linha vazia no clique do
+ * botao, e gravar "" seria guardar o clique, nao a informacao.
+ */
+const linhas = z
+  .array(z.string().trim().max(120))
+  .default([])
+  .transform((a) => a.filter((t) => t !== ""))
+  .refine((a) => a.length <= MAXIMO_LINHAS, `São no máximo ${MAXIMO_LINHAS} linhas.`);
+
+/** O fornecedor do cadastro. Nasce sozinho quando um pedido cita nome novo. */
+export const FornecedorSchema = z.object({
+  nome: z.string().trim().min(1, "O nome do fornecedor não pode ficar em branco.").max(120),
+  contato: LINHA,
+});
+
+export type DadosFornecedor = z.infer<typeof FornecedorSchema>;
+
+/** Um fornecedor como a aba o lista, com quantos pedidos ja respondeu. */
+export type FornecedorNaTela = DadosFornecedor & {
+  id: string;
+  pedidos: number;
+};
+
 export const CompraSchema = z.object({
+  numero: numeroPedido,
   artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(120),
   colecao: LINHA,
   fornecedor: z.string().trim().min(1, "O fornecedor não pode ficar em branco.").max(120),
   valor: dinheiro,
-  composicao: z.string().trim().max(240),
-  gramatura: LINHA,
+  composicoes: linhas,
+  gramaturas: linhas,
 
   // A negociacao. Nulo e "ainda nao negociado", que e o estado de todo pedido
   // no minuto em que nasce — exigir frete na criacao faria quem registra
@@ -112,10 +168,6 @@ export type CorNaTela = DadosCor & { posicao: number };
 /** Um pedido como a lista e o formulario o leem. */
 export type CompraNaTela = Omit<DadosCompra, "cores"> & {
   id: string;
-  // O numero do pedido. Vem do banco, nunca do formulario: quem o digitasse
-  // poderia repetir o do vizinho, e e por ele que a casa e o fornecedor falam
-  // do mesmo pedido.
-  numero: number;
   criadaEm: Date;
   cores: CorNaTela[];
 };
