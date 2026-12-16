@@ -61,7 +61,12 @@ export function Field({ label, erro, ajuda, obrigatorio, className, children }: 
  * `estiloBotao`: ha <textarea> no meio da folha que nao quer o componente.
  */
 export const estiloCampo =
-  "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change placeholder:text-on-surface-variant/70 aria-invalid:border-error focus-visible:border-primary disabled:bg-surface-container disabled:text-on-surface-variant";
+  "bg-surface-container-lowest text-on-surface border border-outline-variant rounded-sm px-3 py-2 min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change placeholder:text-on-surface-variant/70 aria-invalid:border-error disabled:bg-surface-container disabled:text-on-surface-variant " +
+  // O foco engrossa a borda do proprio campo em vez do contorno solto de 2px
+  // afastado que o navegador desenha: o anel flutuava em volta de cada campo
+  // ao simples clique. Continua havendo marca de foco, e visivel — sem ela,
+  // quem anda pelo Tab nao sabe onde esta.
+  "focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(estiloCampo, className)} />;

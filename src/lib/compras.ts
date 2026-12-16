@@ -232,6 +232,8 @@ export type CampoDoPedido = {
   ler: (compra: CompraNaTela) => string;
   /** Campo que so existe no tecido: aviamento nao tem fio para descrever. */
   soTecido?: true;
+  /** Campo de texto corrido, que ocupa duas colunas na folha e no visor. */
+  largo?: true;
 };
 
 /** Os campos de cima da folha, na ordem em que ela os pergunta. */
@@ -258,7 +260,14 @@ export const CAMPOS_DA_NEGOCIACAO = [
   { chave: "freteValor", rotulo: "Valor do frete", ler: (c) => formatarReais(c.freteValor) },
   { chave: "prazo", rotulo: "Prazo", ler: (c) => textoOuTraco(c.prazo) },
   { chave: "formaPagamento", rotulo: "Forma de pagamento", ler: (c) => textoOuTraco(c.formaPagamento) },
-  { chave: "condicoesPagamento", rotulo: "Condições de pagamento", ler: (c) => textoOuTraco(c.condicoesPagamento) },
+  {
+    chave: "condicoesPagamento",
+    rotulo: "Condições de pagamento",
+    // Duas colunas: "30/60/90 dias com 2% de desconto a vista" numa coluna de
+    // um terco vira quatro linhas e descasa a faixa inteira.
+    largo: true,
+    ler: (c) => textoOuTraco(c.condicoesPagamento),
+  },
   { chave: "chegadaEm", rotulo: "Data de chegada", ler: (c) => formatarData(c.chegadaEm) },
   { chave: "pedidoAlpha", rotulo: "Nº do pedido no Alpha", ler: (c) => textoOuTraco(c.pedidoAlpha) },
   { chave: "notaFiscal", rotulo: "Nota fiscal", ler: (c) => textoOuTraco(c.notaFiscal) },
@@ -290,6 +299,11 @@ const TODOS_OS_CAMPOS = [...CAMPOS_DO_ARTIGO, ...CAMPOS_DA_NEGOCIACAO, ...CAMPOS
 /** A chave de um campo do pedido. Fechada: nome errado nao compila. */
 export type ChaveDeCampo = (typeof TODOS_OS_CAMPOS)[number]["chave"];
 
+/** Se o campo ocupa duas colunas. A folha e o visor leem a mesma resposta. */
+export function campoEhLargo(chave: ChaveDeCampo): boolean {
+  return TODOS_OS_CAMPOS.some((c) => c.chave === chave && "largo" in c);
+}
+
 /**
  * O rotulo de um campo, na unidade do tipo.
  *
@@ -305,12 +319,14 @@ export function rotuloDoCampo(chave: ChaveDeCampo, tipo: TipoDeCompra): string {
 }
 
 /**
- * "PC-0053": o numero do pedido com quatro digitos, no molde do "OP-0053" da
- * ordem. Prefixo porque a casa ja convive com dois numeros curtos, e "53"
- * sozinho nao diz qual dos dois e.
+ * "0053": o numero do pedido com quatro digitos.
+ *
+ * Os quatro digitos ficam: e por este numero que a casa e o fornecedor falam
+ * do mesmo pedido, e "53" e "0053" circulando em e-mail seriam duas grafias
+ * do mesmo. O prefixo "PC-" saiu a pedido da casa.
  */
 export function formatarNumeroCompra(numero: number): string {
-  return `PC-${String(numero).padStart(4, "0")}`;
+  return String(numero).padStart(4, "0");
 }
 
 /**

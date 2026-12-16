@@ -12,6 +12,7 @@ import {
   TIPOS,
   ehTipoDeCompra,
   formatarQuantidadeDoPedido,
+  campoEhLargo,
   quantidadeTotal,
   rotuloDoCampo,
   totalDoPedido,
@@ -320,16 +321,16 @@ export function DialogoCompra({
             <h2 id="dialogo-compra-titulo" className="font-headline text-headline-md">
               Pedido
             </h2>
-            <span className="flex items-baseline gap-1 font-mono text-mono-sm text-on-surface-variant">
-              PC-
-              <Input
-                aria-label="Número do pedido"
-                inputMode="numeric"
-                value={campos.numero}
-                onChange={(e) => mudar("numero", e.target.value.replace(/\D/g, ""))}
-                className="w-24 font-mono text-mono-sm"
-              />
-            </span>
+            {/* Mais baixo que um campo de folha: e um numero de quatro
+                digitos no alto do titulo, e com a altura de toque cheia ele
+                empurrava o cabecalho inteiro para baixo. */}
+            <Input
+              aria-label="Número do pedido"
+              inputMode="numeric"
+              value={campos.numero}
+              onChange={(e) => mudar("numero", e.target.value.replace(/\D/g, ""))}
+              className="w-20 min-h-0 h-9 py-1 font-mono text-mono-sm"
+            />
             {compra === undefined ? null : (
               <span className="font-body text-body-md text-on-surface-variant truncate">· {compra.artigo}</span>
             )}
@@ -620,7 +621,10 @@ export function DialogoCompra({
                     <Input {...props} value={campos.formaPagamento} onChange={(e) => mudar("formaPagamento", e.target.value)} />
                   )}
                 </Field>
-                <Field label={rotulo("condicoesPagamento")} className="sm:col-span-2">
+                <Field
+                  label={rotulo("condicoesPagamento")}
+                  className={cn(campoEhLargo("condicoesPagamento") && "sm:col-span-2")}
+                >
                   {(props) => (
                     <Textarea {...props}
                       value={campos.condicoesPagamento}

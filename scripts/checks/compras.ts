@@ -283,11 +283,11 @@ if (valido.success) {
   }
 }
 
-// 5.1 O numero escrito. Quatro digitos e prefixo, como o "OP-0053" da ordem:
-// e por ele que a casa e o fornecedor falam do mesmo pedido, entao "53" e
-// "0053" nao podem ser duas grafias do mesmo numero circulando em e-mail.
-if (formatarNumeroCompra(53) !== "PC-0053") {
-  falhas.push(`formatarNumeroCompra(53) escreveu "${formatarNumeroCompra(53)}" em vez de "PC-0053"`);
+// 5.1 O numero escrito, com os quatro digitos: e por ele que a casa e o
+// fornecedor falam do mesmo pedido, entao "53" e "0053" nao podem ser duas
+// grafias do mesmo numero circulando em e-mail.
+if (formatarNumeroCompra(53) !== "0053") {
+  falhas.push(`formatarNumeroCompra(53) escreveu "${formatarNumeroCompra(53)}" em vez de "0053"`);
 }
 
 // 6. A tela. Apagar pedido e exclusao, nao edicao (o portao `sessao` ja
@@ -382,6 +382,17 @@ for (const lista of ["CAMPOS_DO_ARTIGO", "CAMPOS_DA_NEGOCIACAO", "CAMPOS_DA_COR"
 // cor: rotulo compartilhado faria um dos dois mentir.
 if (visor.replace('rotulo="Chegada"', "").includes('rotulo="')) {
   falhas.push("o visor escreve rotulo de campo a mao: ele voltaria a divergir da folha");
+}
+
+// E a largura do campo tambem sai da lista: escrita a mao na folha, a
+// condicao de pagamento longa voltaria a caber numa coluna de um terco num
+// dos dois lugares so.
+for (const [onde, fonte] of [["a folha", dialogo], ["o visor", visor]] as const) {
+  // A chamada, nao o nome: a linha de import mantem o nome no arquivo mesmo
+  // depois de alguem voltar a escrever a largura a mao.
+  if (!fonte.includes("campoEhLargo(")) {
+    falhas.push(`${onde} decide a largura do campo por conta propria: ela voltaria a divergir`);
+  }
 }
 
 // A amostra mora no cofre, que e rota propria atras de sessao: o otimizador

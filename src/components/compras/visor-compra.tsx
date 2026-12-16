@@ -8,6 +8,7 @@ import {
   CAMPOS_DA_COR,
   CAMPOS_DA_NEGOCIACAO,
   CAMPOS_DO_ARTIGO,
+  campoEhLargo,
   chegadaDoPedido,
   formatarNumeroCompra,
   formatarQuantidadeDoPedido,
@@ -20,9 +21,9 @@ import { formatarReais } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Um dado do pedido: rotulo em cima, valor embaixo. So leitura. */
-function Dado({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+function Dado({ rotulo, largo, children }: { rotulo: string; largo?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-gutter-xs min-w-0">
+    <div className={cn("flex flex-col gap-gutter-xs min-w-0", largo && "sm:col-span-2")}>
       <dt className="font-body text-label-sm text-on-surface-variant">{rotulo}</dt>
       <dd className="font-body text-body-md text-on-surface break-words">{children}</dd>
     </div>
@@ -176,7 +177,11 @@ export function VisorCompra({
         <Faixa titulo="Negociação">
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
             {CAMPOS_DA_NEGOCIACAO.map((campo) => (
-              <Dado key={campo.chave} rotulo={rotuloDoCampo(campo.chave, compra.tipo)}>
+              <Dado
+                key={campo.chave}
+                rotulo={rotuloDoCampo(campo.chave, compra.tipo)}
+                largo={campoEhLargo(campo.chave)}
+              >
                 {campo.ler(compra)}
               </Dado>
             ))}
