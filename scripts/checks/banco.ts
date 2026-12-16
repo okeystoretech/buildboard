@@ -229,11 +229,33 @@ async function main() {
 
   // A referencia vem da URL e acharFicha tem que tolerar o que o antigo
   // buscarFicha tolerava: espaco na borda e caixa diferente nao sao 404.
-  const exata = await acharFicha(FICHA_EXEMPLO.referencia);
-  if (exata?.referencia !== FICHA_EXEMPLO.referencia) falhas.push("acharFicha nao achou a ficha pela referencia exata");
-  if ((await acharFicha(` ${FICHA_EXEMPLO.referencia} `)) === null) falhas.push("acharFicha nao tolera espaco na borda");
-  if ((await acharFicha(FICHA_EXEMPLO.referencia.toUpperCase())) === null) falhas.push("acharFicha nao tolera caixa diferente");
-  if ((await acharFicha("nao-existe")) !== null) falhas.push("acharFicha devia devolver null para referencia desconhecida");
+  //
+  // Contra uma ficha que este portao cria e apaga, e nao contra a semeada:
+  // apagar a 2922026 pela tela — uso normal — derrubava as tres regras, e
+  // portao que quebra quando a casa arruma a casa ensina a ignorar portao.
+  // A referencia leva LETRAS de proposito: com a "2922026" de antes, que e
+  // so digito, o toUpperCase devolvia a propria string e a regra da caixa
+  // passava provando nada — toda referencia da casa e numerica.
+  const COM_LETRA = `${SENTINELA}aA`;
+  const pastaDoTeste = await prisma.pasta.create({ data: { nome: COM_LETRA, marca: MODELO.marca, ano: 2026 } });
+  try {
+    // Com os filhos junto, como a transacao acima faz: separa-los aqui so
+    // acrescentaria nove nomes que ninguem le. Eles saem por cascade.
+    const dados = paraBanco({ ...MODELO, referencia: COM_LETRA });
+    await prisma.ficha.create({ data: { ...dados, pastaId: pastaDoTeste.id } });
+
+    const exata = await acharFicha(COM_LETRA);
+    if (exata?.referencia !== COM_LETRA) falhas.push("acharFicha nao achou a ficha pela referencia exata");
+    if ((await acharFicha(` ${COM_LETRA} `)) === null) falhas.push("acharFicha nao tolera espaco na borda");
+    if ((await acharFicha(COM_LETRA.toUpperCase())) === null) falhas.push("acharFicha nao tolera caixa diferente");
+    if ((await acharFicha(COM_LETRA.toLowerCase())) === null) falhas.push("acharFicha nao tolera caixa diferente");
+    if ((await acharFicha("nao-existe")) !== null) falhas.push("acharFicha devia devolver null para referencia desconhecida");
+  } finally {
+    // finally: se uma regra acima estourar, a ficha de teste nao fica na
+    // tela da casa como trabalho de verdade.
+    await prisma.ficha.deleteMany({ where: { referencia: COM_LETRA } });
+    await prisma.pasta.delete({ where: { id: pastaDoTeste.id } });
+  }
 
   // Ida e volta pelo par paraBanco/daBase: o que entra tem que voltar igual.
   // Chaves ordenadas: daBase monta na ordem do schema e FICHA_EXEMPLO na
