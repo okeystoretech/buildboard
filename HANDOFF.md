@@ -194,10 +194,11 @@ navegação. Vale desenhar antes de implementar de novo.
    as telas de compras foram vistas só em desktop. Vale abrir no celular ou
    com outra ferramenta.
 
-2. **Tabela de pedidos paginando não foi vista em uso** — há 9 pedidos
-   (2 páginas) e é o mesmo componente da aba de fornecedores, onde a
-   paginação foi conferida. Nunca abri a segunda página pela aba de pedidos
-   depois da última mudança.
+2. ~~**Tabela de pedidos paginando não foi vista em uso**~~ **Conferida em
+   16/12**: página 1 com 6 pedidos (0009–0004), página 2 com 3 (0003–0001),
+   "Página 2 de 2", a seta de próxima apagada no fim e a anterior trazendo de
+   volta. A aba de pedidos não tem campo de busca, então o defeito da página
+   presa (item 5 de cima) não se aplica a ela.
 
 3. **Importação de 2000 linhas não foi medida.** A importação faz uma busca
    por nome por linha dentro de uma transação. Com a planilha de 1472 que o
@@ -208,21 +209,17 @@ navegação. Vale desenhar antes de implementar de novo.
 4. **Sem XLSX.** Só CSV, como combinado. Se pedirem `.xlsx`, é uma dependência
    nova (`exceljs` ou `xlsx`) — avaliar antes.
 
-5. **As 17 amostras ficam no disco.** O script de apagar os pedidos de exemplo
-   tira a referência, mas os arquivos continuam em `uploads/` (foi de 24 para
-   41 arquivos).
+5. **As 17 amostras ficam no disco.** Apagar os pedidos de exemplo tiraria a
+   referência, mas os arquivos continuariam em `uploads/` (foi de 24 para 41
+   arquivos). Sem efeito enquanto os pedidos ficarem — ver item 6.
 
-6. **Os 9 pedidos de exemplo estão no banco de verdade** e ocuparam os números
-   0001–0009; o próximo pedido real nasce como 0010. Para apagar só eles:
-
-   ```
-   npx tsx --env-file-if-exists=.env "<scratchpad>\apagar-pedidos-demo.ts" "<scratchpad>\pedidos-demo.txt"
-   ```
-
-   Os dois arquivos estão em
-   `C:\Users\Marcos Lucas\AppData\Local\Temp\claude\s\510404028414\scratchpad\`
-   — pasta temporária, que uma limpeza do sistema apaga. **Se quiser guardar,
-   mova para o projeto.**
+6. ~~**Os 9 pedidos de exemplo estão no banco de verdade**~~ **Decidido em
+   16/12: ficam.** O usuário quer os dados no banco, para teste e avaliação.
+   Eles ocuparam os números 0001–0009, então **o próximo pedido real da casa
+   nasce como 0010**. O script que apagava só eles ficou na pasta temporária
+   da sessão anterior e **não foi guardado de propósito**: são umas 20 linhas
+   de Prisma apagando pelos números acima, refeitas em um minuto se um dia a
+   decisão mudar.
 
 7. **Navegar entre muitas páginas continua em aberto.** Com 246 páginas, só
    há anterior e próxima — o campo "Ir para" foi tentado e removido (ver item
