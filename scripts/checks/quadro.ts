@@ -290,6 +290,12 @@ if (!topo.includes("o.tags.map") || !topo.includes("dificuldade.pilula")) {
 if (!/o\.croquiUrl === null \? null :/.test(cartao) || !/src=\{o\.croquiUrl\}/.test(cartao)) {
   falhas.push("o card nao desenha a miniatura do croqui guardando o nulo");
 }
+// A direita, a pedido da casa. ml-auto e o mecanismo: sem ele a miniatura
+// encosta no nome da peca quando o nome e curto, e card nenhum fica torto o
+// bastante para alguem reparar.
+if (!/className="ml-auto size-14[^"]*"[\s\S]{0,40}\/>/.test(cartao)) {
+  falhas.push("a miniatura do croqui saiu da direita do card");
+}
 // O "+" da coluna. Tres pontas, cada uma quebrando calada sozinha: ele tem de
 // estar dentro da coluna (no topo da tela seria o "Nova ordem" que saiu), tem
 // de levar a coluna onde foi clicado — passar outro id criaria o lote na

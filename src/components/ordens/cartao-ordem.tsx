@@ -120,24 +120,6 @@ export function CartaoOrdem({
       </p>
 
       <h3 className="flex items-start gap-gutter-xs font-headline text-label-lg text-balance text-on-surface">
-        {/* A miniatura do croqui ao lado do nome da peca: no quadro se procura
-            peca pelo desenho antes de ler o texto. object-contain, nao cover,
-            como nos cartoes da pasta: croqui e desenho, e cortar a peca pela
-            metade tira justamente o que se quer reconhecer. Lote sem ficha ou
-            ficha sem desenho nao ganha moldura vazia — o card so encolhe.
-            shortcut: o navegador baixa o croqui inteiro para desenhar 56px, e
-            o quadro pede um por card; se quadro cheio ficar lento, gerar uma
-            miniatura no upload (o salvarCroqui ja reescreve a imagem). */}
-        {o.croquiUrl === null ? null : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={o.croquiUrl}
-            alt={o.croquiAlt ?? "Croqui da referência"}
-            loading="lazy"
-            decoding="async"
-            className="size-14 shrink-0 rounded-sm bg-surface-container-low object-contain"
-          />
-        )}
         {cor === null ? null : (
           <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor.faixa }} />
         )}
@@ -152,6 +134,28 @@ export function CartaoOrdem({
         >
           {o.peca ?? (o.primeiraLinha || "Sem peça")}
         </button>
+
+        {/* A miniatura do croqui a direita, a pedido da casa: o texto corre da
+            esquerda e o desenho fecha a linha, no mesmo lugar em todo card —
+            no quadro se procura peca pelo desenho antes de ler o texto.
+            ml-auto e o que a prende na direita quando o nome da peca e curto.
+            object-contain, nao cover, como nos cartoes da pasta: croqui e
+            desenho, e cortar a peca pela metade tira justamente o que se quer
+            reconhecer. Lote sem ficha ou ficha sem desenho nao ganha moldura
+            vazia — o card so encolhe.
+            shortcut: o navegador baixa o croqui inteiro para desenhar 56px, e
+            o quadro pede um por card; se quadro cheio ficar lento, gerar uma
+            miniatura no upload (o salvarCroqui ja reescreve a imagem). */}
+        {o.croquiUrl === null ? null : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={o.croquiUrl}
+            alt={o.croquiAlt ?? "Croqui da referência"}
+            loading="lazy"
+            decoding="async"
+            className="ml-auto size-14 shrink-0 rounded-sm bg-surface-container-low object-contain"
+          />
+        )}
       </h3>
 
       <p className="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant">
