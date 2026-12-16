@@ -659,6 +659,11 @@ model EventoOrdem {
 // numeracao, uma chave de verdade aqui viraria mentira em silencio.
 model Compra {
   id       String   @id @default(uuid())
+  // O numero do pedido, como a casa o chama em voz alta. Sequencia do banco e
+  // nao a menor livre como a OP: numero de pedido apagado nao volta ao bolo,
+  // porque ele ja saiu em e-mail e nota — reusa-lo faria duas compras
+  // diferentes carregarem a mesma identidade na conversa com o fornecedor.
+  numero   Int      @unique @default(autoincrement())
   // "Data e Hora" da planilha. Nasce com o registro e nao se digita: a data
   // que importa digitar e a da chegada, que e outra coluna.
   criadaEm DateTime @default(now())

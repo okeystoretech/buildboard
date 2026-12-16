@@ -11,6 +11,7 @@ import {
   MAXIMO_CORES,
   chegadaDoPedido,
   ehFrete,
+  formatarNumeroCompra,
   quantidadeTotal,
   totalDoPedido,
 } from "@/lib/compras";
@@ -139,6 +140,13 @@ for (const f of FRETES) {
 }
 if (ehFrete("cif")) falhas.push("ehFrete aceitou caixa diferente: o banco guardaria dois fretes para o mesmo acordo");
 
+// 5.1 O numero escrito. Quatro digitos e prefixo, como o "OP-0053" da ordem:
+// e por ele que a casa e o fornecedor falam do mesmo pedido, entao "53" e
+// "0053" nao podem ser duas grafias do mesmo numero circulando em e-mail.
+if (formatarNumeroCompra(53) !== "PC-0053") {
+  falhas.push(`formatarNumeroCompra(53) escreveu "${formatarNumeroCompra(53)}" em vez de "PC-0053"`);
+}
+
 // 6. A tela. Apagar pedido e exclusao, nao edicao (o portao `sessao` ja
 // confere que a acao exige exclusao; aqui e a tela que nao pode oferecer).
 const lista = ler("src/components/compras/lista-compras.tsx");
@@ -161,6 +169,22 @@ if (lista.includes("window.alert")) {
 // com ele, 120,5 m aparecia como "121 pcs" e meio metro sumia da tela.
 if (lista.includes("formatarQuantidade")) {
   falhas.push("a lista mostra a quantidade em pecas: tecido se compra por metro, e o arredondamento come a fracao");
+}
+// O numero e o que identifica o pedido: sem ele na lista, dois pedidos do
+// mesmo artigo e fornecedor viram a mesma linha para quem olha.
+if (!lista.includes("formatarNumeroCompra")) {
+  falhas.push("a lista nao mostra o numero do pedido: as linhas deixam de se identificar");
+}
+
+// O formulario e por passos, e a recusa do servidor pode ser de um campo que
+// esta em outro passo. Por isso a lista de erros vem ANTES do primeiro
+// `passo !== `: dentro de um passo, ela so apareceria para quem ja estivesse
+// olhando o campo errado.
+const dialogo = ler("src/components/compras/dialogo-compra.tsx");
+const ondeErros = dialogo.indexOf("{erros.length === 0");
+const ondePasso = dialogo.indexOf("{passo !== ");
+if (ondeErros === -1 || ondePasso === -1 || ondeErros > ondePasso) {
+  falhas.push("a lista de erros do formulario ficou dentro de um passo: a recusa sumiria de quem esta noutro");
 }
 
 async function main() {
@@ -242,7 +266,60 @@ async function main() {
     criados.length = 0;
   }
 
+  // 8. O numero do pedido, contra o banco. E sequencia e nao a menor livre
+  // como a OP: numero de pedido ja saiu em e-mail e nota, e reusado faria duas
+  // compras diferentes responderem pelo mesmo nome na conversa com o
+  // fornecedor.
+  const primeira = await criarCompra(PEDIDO);
+  const segunda = await criarCompra(PEDIDO);
+  if (!primeira.ok || !segunda.ok) {
+    falhas.push("criarCompra recusou os pedidos da prova do numero");
+  } else {
+    criados.push(primeira.id, segunda.id);
+    const a = await acharCompra(primeira.id);
+    const b = await acharCompra(segunda.id);
+    if (!a || !b) {
+      falhas.push("os pedidos da prova do numero nao voltaram do banco");
+    } else {
+      if (a.numero === b.numero) falhas.push(`dois pedidos nasceram com o mesmo numero (${a.numero})`);
+      if (b.numero <= a.numero) falhas.push(`o segundo pedido nasceu com numero menor (${b.numero} depois de ${a.numero})`);
+
+      // Editar nao renumera: o numero ja esta no pedido que o fornecedor tem
+      // na mao, e trocar o artigo nao faz dele outro pedido.
+      const editada = await editarCompra(segunda.id, { ...PEDIDO, artigo: "Outro artigo (portao)" });
+      if (!editada.ok) falhas.push(`editarCompra recusou a edicao da prova do numero: ${editada.erros.join("; ")}`);
+      const depois = await acharCompra(segunda.id);
+      if (depois?.numero !== b.numero) falhas.push(`editar o pedido trocou o numero: ${String(depois?.numero)} em vez de ${b.numero}`);
+
+      // Apagado, o numero NAO volta ao bolo.
+      await excluirCompra(segunda.id);
+      criados.splice(criados.indexOf(segunda.id), 1);
+      const terceira = await criarCompra(PEDIDO);
+      if (!terceira.ok) {
+        falhas.push("criarCompra recusou o pedido depois da exclusao");
+      } else {
+        criados.push(terceira.id);
+        const c = await acharCompra(terceira.id);
+        if (c?.numero === b.numero) falhas.push(`o numero ${b.numero} do pedido apagado foi dado a outro pedido`);
+      }
+    }
+    for (const id of [...criados]) await excluirCompra(id);
+    criados.length = 0;
+  }
+
   if ((await listarCompras()).length !== antes) falhas.push("o portao deixou pedido de teste no banco");
+
+  // O contador volta ao que era antes deste portao rodar. Ele cria e apaga
+  // pedidos a cada `npm run check`, e sem isto o primeiro pedido de verdade da
+  // casa nasceria PC-0030 — numero queimado por teste. So aqui, depois de
+  // todas as provas: a regra de que numero apagado nao volta e provada acima,
+  // e ela vale para os pedidos da casa, nao para os que este arquivo inventou.
+  const maior = (await prisma.compra.aggregate({ _max: { numero: true } }))._max.numero;
+  await prisma.$queryRawUnsafe(
+    `SELECT setval(pg_get_serial_sequence('"Compra"', 'numero'), $1, $2)`,
+    maior ?? 1,
+    maior !== null,
+  );
 
   // A limpeza roda tambem quando o portao FALHA, e nao so quando ele morre:
   // falha e a corrida com mais chance de ter deixado pedido de teste na lista
@@ -254,7 +331,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `compras: o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
+    `compras: o numero do pedido e sequencia do banco, que nao repete nem reaproveita o de pedido apagado e sobrevive a edicao; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
   );
   process.exit(0);
 }

@@ -18,6 +18,7 @@ type LinhaCompra = Awaited<ReturnType<typeof prisma.compra.findFirstOrThrow<{ in
 function daBase(l: LinhaCompra): CompraNaTela {
   return {
     id: l.id,
+    numero: l.numero,
     criadaEm: l.criadaEm,
     artigo: l.artigo,
     colecao: l.colecao,
@@ -82,7 +83,10 @@ const cores = (d: DadosCompra) =>
 
 /** Os pedidos, do mais novo para o mais velho: compra recente e a que se confere. */
 export async function listarCompras(): Promise<CompraNaTela[]> {
-  const linhas = await prisma.compra.findMany({ include: COM_CORES, orderBy: { criadaEm: "desc" } });
+  // Pelo numero e nao pela data: dois pedidos registrados no mesmo instante
+  // empatam em criadaEm, e empate deixa a lista trocando de ordem sozinha
+  // entre uma carga e outra. O numero e sequencia, entao nao empata.
+  const linhas = await prisma.compra.findMany({ include: COM_CORES, orderBy: { numero: "desc" } });
   return linhas.map(daBase);
 }
 

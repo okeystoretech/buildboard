@@ -112,9 +112,22 @@ export type CorNaTela = DadosCor & { posicao: number };
 /** Um pedido como a lista e o formulario o leem. */
 export type CompraNaTela = Omit<DadosCompra, "cores"> & {
   id: string;
+  // O numero do pedido. Vem do banco, nunca do formulario: quem o digitasse
+  // poderia repetir o do vizinho, e e por ele que a casa e o fornecedor falam
+  // do mesmo pedido.
+  numero: number;
   criadaEm: Date;
   cores: CorNaTela[];
 };
+
+/**
+ * "PC-0053": o numero do pedido com quatro digitos, no molde do "OP-0053" da
+ * ordem. Prefixo porque a casa ja convive com dois numeros curtos, e "53"
+ * sozinho nao diz qual dos dois e.
+ */
+export function formatarNumeroCompra(numero: number): string {
+  return `PC-${String(numero).padStart(4, "0")}`;
+}
 
 /**
  * Quanto foi pedido ao todo, somando as cores.

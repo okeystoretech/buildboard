@@ -2,18 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { CirclePlus, Plus, X } from "lucide-react";
+import { Check, CirclePlus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { criarCompra, editarCompra, enviarAmostra } from "@/lib/acoes-compras";
 import {
   FRETES,
   MAXIMO_CORES,
+  formatarNumeroCompra,
   quantidadeTotal,
   totalDoPedido,
   type CompraNaTela,
 } from "@/lib/compras";
 import { formatarMetros, formatarReais, paraInputData, deInputData } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 // Uma cor como o formulario a edita: tudo texto, porque e o que o <input>
 // devolve. O numero so se forma na fronteira, em compras.ts — guardar number
@@ -37,6 +39,15 @@ const CalFaz = (): CorNoFormulario => ({
 });
 
 const numero = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+
+/**
+ * As tres partes da folha, uma de cada vez.
+ *
+ * A planilha cabe numa folha de papel porque papel e largo; na tela, tudo de
+ * uma vez virava um rolo de vinte campos em que ninguem achava o que faltava
+ * preencher. Sao os mesmos blocos da planilha, na mesma ordem.
+ */
+const PASSOS = ["Artigo", "Cores", "Negociação"] as const;
 
 function doPedido(c: CompraNaTela | undefined) {
   return {
@@ -83,6 +94,7 @@ export function DialogoCompra({
           amostraAlt: c.amostraAlt,
         })),
   );
+  const [passo, setPasso] = useState(0);
   const [erros, setErros] = useState<string[]>([]);
   const [gravando, setGravando] = useState(false);
   const [enviando, setEnviando] = useState<number | null>(null);
@@ -99,6 +111,9 @@ export function DialogoCompra({
   const fechar = () => {
     setAberto(false);
     setErros([]);
+    // Volta para o comeco: reabrir no passo 3, onde o ultimo pedido parou,
+    // esconderia o artigo do pedido novo atras de dois cliques.
+    setPasso(0);
     aoFechar?.();
   };
 
@@ -141,6 +156,7 @@ export function DialogoCompra({
     if (compra === undefined) {
       setCampos(doPedido(undefined));
       setCores([CalFaz()]);
+      setPasso(0);
     }
     setAberto(false);
     aoGravar();
@@ -161,7 +177,23 @@ export function DialogoCompra({
     cores: coresEmNumero,
   });
 
-  const titulo = compra === undefined ? "Novo pedido" : `Pedido · ${compra.artigo}`;
+  const titulo =
+    compra === undefined ? "Novo pedido" : `${formatarNumeroCompra(compra.numero)} · ${compra.artigo}`;
+
+  // O que cada passo ainda deve. E a mesma exigencia do schema, escrita aqui
+  // so para a trilha marcar o que falta: quem recusa continua sendo o
+  // servidor. A negociacao nao tem campo obrigatorio — nada a dever.
+  const prontos = [
+    campos.artigo.trim() !== "" && campos.fornecedor.trim() !== "",
+    cores.length > 0 && cores.every((c) => c.corFornecedor.trim() !== ""),
+    true,
+  ];
+
+  // O certo so aparece no passo que ficou para tras com o que devia
+  // preenchido. Marcar tambem o que ninguem abriu ainda — a negociacao, que
+  // nao exige campo nenhum — faria a trilha dizer "pronto" sobre pedido em
+  // branco.
+  const concluidos = prontos.map((p, i) => p && i < passo);
 
   return (
     <>
@@ -176,7 +208,7 @@ export function DialogoCompra({
         ref={dialogo}
         onClose={fechar}
         aria-labelledby="dialogo-compra-titulo"
-        className="m-auto w-[min(60rem,92vw)] max-h-[90vh] bg-surface-container-lowest text-on-surface rounded-md p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
+        className="m-auto w-[min(52rem,92vw)] max-h-[90vh] bg-surface-container-lowest text-on-surface rounded-md p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
       >
         <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
           <h2 id="dialogo-compra-titulo" className="font-headline text-headline-md">
@@ -187,235 +219,297 @@ export function DialogoCompra({
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-lg">
-          {erros.length === 0 ? null : (
-            <ul role="alert" className="flex flex-col gap-gutter-xs rounded-sm bg-error-container text-on-error-container px-gutter-md py-gutter-sm font-body text-body-md">
-              {erros.map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          )}
+        <div className="flex-1 min-h-0 flex flex-col sm:flex-row">
+          {/* A trilha. Clicavel de proposito: na edicao, quem vem corrigir uma
+              cor nao deve atravessar o pedido inteiro para chegar nela. */}
+          <ol className="flex sm:flex-col gap-gutter-xs shrink-0 sm:w-52 border-b sm:border-b-0 sm:border-r border-outline-variant px-gutter-md py-gutter-sm sm:py-gutter-md">
+            {PASSOS.map((nome, i) => (
+              <li key={nome} className="flex-1 sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() => setPasso(i)}
+                  aria-current={passo === i ? "step" : undefined}
+                  className={cn(
+                    "flex w-full items-center gap-gutter-sm min-h-touch rounded-sm px-gutter-xs font-body text-label-lg",
+                    passo === i ? "text-on-surface" : "text-on-surface-variant hover:text-on-surface",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid place-items-center size-7 shrink-0 rounded-full border font-body text-label-md",
+                      concluidos[i]
+                        ? "bg-primary text-on-primary border-primary"
+                        : passo === i
+                          ? "border-primary text-primary"
+                          : "border-outline-variant",
+                    )}
+                  >
+                    {concluidos[i] ? <Check className="size-[16px]" /> : i + 1}
+                  </span>
+                  {/* O estado vai escrito e nao so no circulo: um check verde
+                      sozinho nao diz "pronto" para quem usa leitor de tela. */}
+                  <span className="truncate">{nome}</span>
+                  <span className="sr-only">{concluidos[i] ? ", pronto" : `, passo ${i + 1}`}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
 
-          {/* O artigo, como no alto da planilha. */}
-          <section className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-            <Field label="Artigo" obrigatorio>
-              {(props) => (
-                <Input {...props} value={campos.artigo} onChange={(e) => mudar("artigo", e.target.value)} />
-              )}
-            </Field>
-            <Field label="Coleção">
-              {(props) => (
-                <Input {...props} value={campos.colecao} onChange={(e) => mudar("colecao", e.target.value)} />
-              )}
-            </Field>
-            <Field label="Fornecedor" obrigatorio>
-              {(props) => (
-                <Input {...props} value={campos.fornecedor} onChange={(e) => mudar("fornecedor", e.target.value)} />
-              )}
-            </Field>
-            <Field label="Valor" ajuda="Por unidade do artigo, em reais.">
-              {(props) => (
-                <Input {...props} inputMode="decimal" value={campos.valor} onChange={(e) => mudar("valor", e.target.value)} />
-              )}
-            </Field>
-            <Field label="Composição">
-              {(props) => (
-                <Input {...props} value={campos.composicao} onChange={(e) => mudar("composicao", e.target.value)} />
-              )}
-            </Field>
-            <Field label="Gramatura">
-              {(props) => (
-                <Input {...props} value={campos.gramatura} onChange={(e) => mudar("gramatura", e.target.value)} />
-              )}
-            </Field>
-          </section>
+          <div
+            role="group"
+            aria-label={`Passo ${passo + 1} de ${PASSOS.length}: ${PASSOS[passo]}`}
+            className="flex-1 overflow-y-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-lg"
+          >
+            {/* Fora dos passos de proposito: a recusa pode ser de um campo
+                que esta em outra aba, e escondida com ele ninguem a leria. */}
+            {erros.length === 0 ? null : (
+              <ul role="alert" className="flex flex-col gap-gutter-xs rounded-sm bg-error-container text-on-error-container px-gutter-md py-gutter-sm font-body text-body-md">
+                {erros.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            )}
 
-          {/* As cores. Na planilha sao seis vagas fixas; aqui a lista cresce. */}
-          <section className="flex flex-col gap-gutter-sm">
-            <div className="flex items-center justify-between gap-gutter-md">
-              <h3 className="font-headline text-title-md">Cores</h3>
+            {/* O artigo, como no alto da planilha. */}
+            {passo !== 0 ? null : (
+            <section className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+              <Field label="Artigo" obrigatorio>
+                {(props) => (
+                  <Input {...props} value={campos.artigo} onChange={(e) => mudar("artigo", e.target.value)} />
+                )}
+              </Field>
+              <Field label="Coleção">
+                {(props) => (
+                  <Input {...props} value={campos.colecao} onChange={(e) => mudar("colecao", e.target.value)} />
+                )}
+              </Field>
+              <Field label="Fornecedor" obrigatorio>
+                {(props) => (
+                  <Input {...props} value={campos.fornecedor} onChange={(e) => mudar("fornecedor", e.target.value)} />
+                )}
+              </Field>
+              <Field label="Valor" ajuda="Por unidade do artigo, em reais.">
+                {(props) => (
+                  <Input {...props} inputMode="decimal" value={campos.valor} onChange={(e) => mudar("valor", e.target.value)} />
+                )}
+              </Field>
+              <Field label="Composição">
+                {(props) => (
+                  <Input {...props} value={campos.composicao} onChange={(e) => mudar("composicao", e.target.value)} />
+                )}
+              </Field>
+              <Field label="Gramatura">
+                {(props) => (
+                  <Input {...props} value={campos.gramatura} onChange={(e) => mudar("gramatura", e.target.value)} />
+                )}
+              </Field>
+            </section>
+            )}
+
+            {/* As cores. Na planilha sao seis vagas fixas; aqui a lista cresce. */}
+            {passo !== 1 ? null : (
+            <section className="flex flex-col gap-gutter-sm">
+              <ul className="flex flex-col gap-gutter-sm">
+                {cores.map((cor, i) => (
+                  <li
+                    key={i}
+                    className="flex flex-wrap items-end gap-gutter-sm border border-outline-variant rounded-sm p-gutter-sm"
+                  >
+                    {/* Fora do Field de proposito: nao e input rotulado, e um
+                        seletor de arquivo que vira previa. O <label> em volta do
+                        input ja da o nome acessivel, e o Field so acrescentaria
+                        um segundo rotulo para o mesmo controle. */}
+                    {cor.amostraUrl === null ? (
+                      <label className="flex items-center justify-center w-24 h-20 shrink-0 rounded-sm border border-dashed border-outline-variant cursor-pointer font-body text-label-sm text-on-surface-variant">
+                        {enviando === i ? "Enviando…" : `Amostra ${i + 1}`}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const a = e.target.files?.[0];
+                            if (a) void enviarImagem(i, a);
+                            // Sem isto, escolher o mesmo arquivo de novo depois
+                            // de tirar a amostra nao dispara change nenhum.
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    ) : (
+                      <span className="relative block w-24 h-20 shrink-0">
+                        <Image
+                          src={cor.amostraUrl}
+                          alt={cor.amostraAlt === "" ? `Amostra da cor ${i + 1}` : cor.amostraAlt}
+                          fill
+                          sizes="6rem"
+                          className="object-cover rounded-sm"
+                        />
+                        <Button
+                          variant="icon"
+                          size="icon"
+                          onClick={() => mudarCor(i, { amostraUrl: null })}
+                          aria-label={`Tirar a amostra da cor ${i + 1}`}
+                          className="absolute right-0 top-0 w-7 h-7"
+                        >
+                          <X className="size-[14px]" aria-hidden />
+                        </Button>
+                      </span>
+                    )}
+
+                    <Field label="Cor do fornecedor" className="flex-1 min-w-40" obrigatorio>
+                      {(props) => (
+                        <Input {...props}
+                          value={cor.corFornecedor}
+                          onChange={(e) => mudarCor(i, { corFornecedor: e.target.value })}
+                        />
+                      )}
+                    </Field>
+                    <Field label="Cor no Alpha" className="flex-1 min-w-40">
+                      {(props) => (
+                        <Input {...props} value={cor.corAlpha} onChange={(e) => mudarCor(i, { corAlpha: e.target.value })} />
+                      )}
+                    </Field>
+                    <Field label="Quantidade (m)" className="w-28">
+                      {(props) => (
+                        <Input {...props}
+                          inputMode="decimal"
+                          value={cor.quantidade}
+                          onChange={(e) => mudarCor(i, { quantidade: e.target.value })}
+                        />
+                      )}
+                    </Field>
+
+                    <label className="flex items-center gap-gutter-xs min-h-touch shrink-0 font-body text-label-lg">
+                      <input
+                        type="checkbox"
+                        checked={cor.chegou}
+                        onChange={(e) => mudarCor(i, { chegou: e.target.checked })}
+                        className="size-5"
+                      />
+                      Chegou
+                    </label>
+
+                    <Button
+                      variant="icon"
+                      size="icon"
+                      // A ultima nao se tira: pedido sem cor nenhuma o servidor
+                      // recusa, e e melhor o botao nao existir do que a recusa
+                      // chegar depois de preencher tudo.
+                      disabled={cores.length === 1}
+                      onClick={() => setCores((cs) => cs.filter((_, j) => j !== i))}
+                      aria-label={`Tirar a cor ${i + 1}`}
+                    >
+                      <X className="size-[16px]" aria-hidden />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={cores.length >= MAXIMO_CORES}
                 onClick={() => setCores((cs) => [...cs, CalFaz()])}
+                className="self-start"
               >
                 <CirclePlus className="size-[18px]" aria-hidden />
                 Adicionar cor
               </Button>
-            </div>
+            </section>
+            )}
 
-            <ul className="flex flex-col gap-gutter-sm">
-              {cores.map((cor, i) => (
-                <li
-                  key={i}
-                  className="grid grid-cols-1 lg:grid-cols-[6rem_1fr_1fr_8rem_auto_auto] gap-gutter-sm items-end border border-outline-variant rounded-sm p-gutter-sm"
-                >
-                  {/* Fora do Field de proposito: nao e input rotulado, e um
-                      seletor de arquivo que vira previa. O <label> em volta do
-                      input ja da o nome acessivel, e o Field so acrescentaria
-                      um segundo rotulo para o mesmo controle. */}
-                  {cor.amostraUrl === null ? (
-                    <label className="flex items-center justify-center h-20 rounded-sm border border-dashed border-outline-variant cursor-pointer font-body text-label-sm text-on-surface-variant">
-                      {enviando === i ? "Enviando…" : `Amostra ${i + 1}`}
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        onChange={(e) => {
-                          const a = e.target.files?.[0];
-                          if (a) void enviarImagem(i, a);
-                          // Sem isto, escolher o mesmo arquivo de novo depois
-                          // de tirar a amostra nao dispara change nenhum.
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                  ) : (
-                    <span className="relative block h-20">
-                      <Image
-                        src={cor.amostraUrl}
-                        alt={cor.amostraAlt === "" ? `Amostra da cor ${i + 1}` : cor.amostraAlt}
-                        fill
-                        sizes="6rem"
-                        className="object-cover rounded-sm"
-                      />
-                      <Button
-                        variant="icon"
-                        size="icon"
-                        onClick={() => mudarCor(i, { amostraUrl: null })}
-                        aria-label={`Tirar a amostra da cor ${i + 1}`}
-                        className="absolute right-0 top-0 w-7 h-7"
-                      >
-                        <X className="size-[14px]" aria-hidden />
-                      </Button>
-                    </span>
+            {/* A negociacao, como na faixa de baixo da planilha. */}
+            {passo !== 2 ? null : (
+            <section className="flex flex-col gap-gutter-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <Field label="Frete" ajuda={FRETES.find((f) => f.id === campos.freteModo)?.ajuda}>
+                  {(props) => (
+                    <Select {...props} value={campos.freteModo} onChange={(e) => mudar("freteModo", e.target.value)}>
+                      <option value="">A negociar</option>
+                      {FRETES.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.nome}
+                        </option>
+                      ))}
+                    </Select>
                   )}
-
-                  <Field label="Cor do fornecedor" obrigatorio>
-                    {(props) => (
-                      <Input {...props}
-                        value={cor.corFornecedor}
-                        onChange={(e) => mudarCor(i, { corFornecedor: e.target.value })}
-                      />
-                    )}
-                  </Field>
-                  <Field label="Cor no Alpha">
-                    {(props) => (
-                      <Input {...props} value={cor.corAlpha} onChange={(e) => mudarCor(i, { corAlpha: e.target.value })} />
-                    )}
-                  </Field>
-                  <Field label="Quantidade (m)">
-                    {(props) => (
-                      <Input {...props}
-                        inputMode="decimal"
-                        value={cor.quantidade}
-                        onChange={(e) => mudarCor(i, { quantidade: e.target.value })}
-                      />
-                    )}
-                  </Field>
-
-                  <label className="flex items-center gap-gutter-xs min-h-touch font-body text-label-lg">
-                    <input
-                      type="checkbox"
-                      checked={cor.chegou}
-                      onChange={(e) => mudarCor(i, { chegou: e.target.checked })}
-                      className="size-5"
+                </Field>
+                <Field label="Valor do frete">
+                  {(props) => (
+                    <Input {...props}
+                      inputMode="decimal"
+                      value={campos.freteValor}
+                      onChange={(e) => mudar("freteValor", e.target.value)}
                     />
-                    Chegou
-                  </label>
-
-                  <Button
-                    variant="icon"
-                    size="icon"
-                    // A ultima nao se tira: pedido sem cor nenhuma o servidor
-                    // recusa, e e melhor o botao nao existir do que a recusa
-                    // chegar depois de preencher tudo.
-                    disabled={cores.length === 1}
-                    onClick={() => setCores((cs) => cs.filter((_, j) => j !== i))}
-                    aria-label={`Tirar a cor ${i + 1}`}
-                  >
-                    <X className="size-[16px]" aria-hidden />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-
-            <p className="font-body text-body-md text-on-surface-variant">
-              Quantidade total: <strong>{formatarMetros(quantidadeTotal(coresEmNumero))}</strong> · Valor total do pedido:{" "}
-              <strong>{formatarReais(total)}</strong>
-            </p>
-          </section>
-
-          {/* A negociacao, como na faixa de baixo da planilha. */}
-          <section className="flex flex-col gap-gutter-sm">
-            <h3 className="font-headline text-title-md">Negociações</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-              <Field label="Frete" ajuda={FRETES.find((f) => f.id === campos.freteModo)?.ajuda}>
-                {(props) => (
-                  <Select {...props} value={campos.freteModo} onChange={(e) => mudar("freteModo", e.target.value)}>
-                    <option value="">A negociar</option>
-                    {FRETES.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.nome}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-              <Field label="Valor do frete">
-                {(props) => (
-                  <Input {...props}
-                    inputMode="decimal"
-                    value={campos.freteValor}
-                    onChange={(e) => mudar("freteValor", e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label="Prazo">
-                {(props) => (
-                  <Input {...props} value={campos.prazo} onChange={(e) => mudar("prazo", e.target.value)} />
-                )}
-              </Field>
-              <Field label="Forma de pagamento">
-                {(props) => (
-                  <Input {...props} value={campos.formaPagamento} onChange={(e) => mudar("formaPagamento", e.target.value)} />
-                )}
-              </Field>
-              <Field label="Condições de pagamento" className="sm:col-span-2">
-                {(props) => (
-                  <Textarea {...props}
-                    value={campos.condicoesPagamento}
-                    onChange={(e) => mudar("condicoesPagamento", e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label="Data de chegada">
-                {(props) => (
-                  <Input {...props} type="date" value={campos.chegadaEm} onChange={(e) => mudar("chegadaEm", e.target.value)} />
-                )}
-              </Field>
-              <Field label="Nº do pedido no Alpha">
-                {(props) => (
-                  <Input {...props} value={campos.pedidoAlpha} onChange={(e) => mudar("pedidoAlpha", e.target.value)} />
-                )}
-              </Field>
-              <Field label="Nota fiscal">
-                {(props) => (
-                  <Input {...props} value={campos.notaFiscal} onChange={(e) => mudar("notaFiscal", e.target.value)} />
-                )}
-              </Field>
-            </div>
-          </section>
+                  )}
+                </Field>
+                <Field label="Prazo">
+                  {(props) => (
+                    <Input {...props} value={campos.prazo} onChange={(e) => mudar("prazo", e.target.value)} />
+                  )}
+                </Field>
+                <Field label="Forma de pagamento">
+                  {(props) => (
+                    <Input {...props} value={campos.formaPagamento} onChange={(e) => mudar("formaPagamento", e.target.value)} />
+                  )}
+                </Field>
+                <Field label="Condições de pagamento" className="sm:col-span-2">
+                  {(props) => (
+                    <Textarea {...props}
+                      value={campos.condicoesPagamento}
+                      onChange={(e) => mudar("condicoesPagamento", e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field label="Data de chegada">
+                  {(props) => (
+                    <Input {...props} type="date" value={campos.chegadaEm} onChange={(e) => mudar("chegadaEm", e.target.value)} />
+                  )}
+                </Field>
+                <Field label="Nº do pedido no Alpha">
+                  {(props) => (
+                    <Input {...props} value={campos.pedidoAlpha} onChange={(e) => mudar("pedidoAlpha", e.target.value)} />
+                  )}
+                </Field>
+                <Field label="Nota fiscal">
+                  {(props) => (
+                    <Input {...props} value={campos.notaFiscal} onChange={(e) => mudar("notaFiscal", e.target.value)} />
+                  )}
+                </Field>
+              </div>
+            </section>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant px-gutter-lg py-gutter-md">
-          <Button variant="secondary" onClick={fechar}>
-            Cancelar
-          </Button>
-          <Button onClick={gravar} carregando={gravando}>
-            Salvar
-          </Button>
+        <div className="flex items-center justify-between gap-gutter-md flex-wrap border-t border-outline-variant px-gutter-lg py-gutter-md">
+          {/* O total vive no rodape e nao dentro das cores: ele depende do
+              preco (passo 1), das quantidades (2) e do frete (3), e quem
+              confere o pedido precisa ve-lo mudar enquanto digita qualquer um
+              dos tres. */}
+          <p className="font-body text-body-md text-on-surface-variant">
+            Total: {formatarMetros(quantidadeTotal(coresEmNumero))} ·{" "}
+            <strong className="font-mono text-mono-sm text-on-surface">{formatarReais(total)}</strong>
+          </p>
+
+          <div className="flex items-center gap-gutter-sm">
+            <Button variant="ghost" onClick={fechar}>
+              Cancelar
+            </Button>
+            {passo === 0 ? null : (
+              <Button variant="secondary" onClick={() => setPasso(passo - 1)}>
+                Voltar
+              </Button>
+            )}
+            {passo < PASSOS.length - 1 ? (
+              <Button onClick={() => setPasso(passo + 1)}>Avançar</Button>
+            ) : (
+              <Button onClick={gravar} carregando={gravando}>
+                Salvar
+              </Button>
+            )}
+          </div>
         </div>
       </dialog>
     </>

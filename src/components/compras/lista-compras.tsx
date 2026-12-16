@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { excluirCompra } from "@/lib/acoes-compras";
-import { chegadaDoPedido, quantidadeTotal, totalDoPedido, type CompraNaTela } from "@/lib/compras";
+import { chegadaDoPedido, formatarNumeroCompra, quantidadeTotal, totalDoPedido, type CompraNaTela } from "@/lib/compras";
 import { formatarData, formatarMetros, formatarReais, textoOuTraco } from "@/lib/format";
 
 export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) {
@@ -42,6 +42,12 @@ export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) 
   };
 
   const colunas: Coluna<CompraNaTela>[] = [
+    {
+      chave: "numero",
+      titulo: "Pedido",
+      mono: true,
+      celula: (c) => formatarNumeroCompra(c.numero),
+    },
     {
       chave: "artigo",
       titulo: "Artigo",
@@ -89,7 +95,7 @@ export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) 
       titulo: "Ações",
       celula: (c) => (
         <span className="flex items-center gap-gutter-xs">
-          <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${c.artigo}`}>
+          <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
             <Pencil className="size-[16px]" aria-hidden />
           </Button>
           {!podeExcluir ? null : confirmando === c.id ? (
@@ -101,7 +107,7 @@ export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) 
                 size="icon"
                 carregando={apagando === c.id}
                 onClick={() => apagar(c)}
-                aria-label={`Confirmar a exclusão do pedido ${c.artigo}, sem volta`}
+                aria-label={`Confirmar a exclusão do pedido ${formatarNumeroCompra(c.numero)}, sem volta`}
                 className="bg-error-container text-on-error-container hover:bg-error-container"
               >
                 <Trash2 className="size-[16px]" aria-hidden />
@@ -115,7 +121,7 @@ export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) 
               variant="icon"
               size="icon"
               onClick={() => apagar(c)}
-              aria-label={`Excluir o pedido ${c.artigo}`}
+              aria-label={`Excluir o pedido ${formatarNumeroCompra(c.numero)}`}
             >
               <Trash2 className="size-[16px]" aria-hidden />
             </Button>
