@@ -9,7 +9,7 @@ nova sem reler o histórico inteiro.
 >
 > **Com uma exceção: o `RESUMO.md` parou em 13/12** e não sabe nada de 14 nem de
 > 15/12 (não cita as datas uma vez sequer). Para esses dois dias, quem manda é
-> este arquivo e o `SESSAO-14-12-2026.md`.
+> este arquivo, o `SESSAO-14-12-2026.md` e o `SESSAO-15-12-2026.md`.
 
 ---
 
@@ -481,6 +481,6 @@ sessão de 15/12; é só abrir a página e descartar.
   está com **0 recados e 0 anexos** — o que os testes criaram foi apagado.
   A marca "Ficha nova entra aqui" está em **Produção · Pesquisa**.
   Conferido contra o banco em 15/12.
-- **O registro inteiro da sessão de 14/12 está no `SESSAO-14-12-2026.md`**:
-  tudo o que foi pedido, entregue, errado e pendente. O de 15/12 não tem
-  arquivo próprio — **este aqui, na seção 2.1, é o registro dele.**
+- **Cada sessão tem o seu registro inteiro:** `SESSAO-14-12-2026.md` e
+  `SESSAO-15-12-2026.md` — tudo o que foi pedido, entregue, errado e pendente,
+  incluindo os meus erros. A seção 2.1 daqui é o resumo curto de 15/12.
