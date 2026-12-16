@@ -1,0 +1,163 @@
+// O registro de compra de tecido, como a planilha "Controle de Compras" o
+// escreve: uma folha por pedido, com o artigo em cima, as cores no meio e a
+// negociacao embaixo.
+//
+// Este arquivo e a regra pura: o que e um pedido valido e o que se deriva
+// dele. Quem fala com o banco e compras-db.ts; quem fala com o Next e
+// acoes-compras.ts. A divisao e a mesma de ordens/ordens-db/acoes-ordens.
+import { z } from "zod";
+import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
+import { numeroDoTexto } from "@/lib/catalogo";
+
+/**
+ * Como o frete foi fechado. Lista fechada e nao texto livre porque na planilha
+ * sao duas caixas ao lado de "Frete" — marcar as duas nao quer dizer nada, e
+ * em texto livre "cif", "CIF" e "C.I.F." seriam tres fretes diferentes.
+ */
+export const FRETES = [
+  { id: "CIF", nome: "CIF", ajuda: "O fornecedor entrega: o frete esta no preco." },
+  { id: "FOB", nome: "FOB", ajuda: "A casa retira: o frete e pago a parte." },
+] as const;
+
+export type Frete = (typeof FRETES)[number]["id"];
+
+export function ehFrete(v: unknown): v is Frete {
+  return typeof v === "string" && FRETES.some((f) => f.id === v);
+}
+
+/**
+ * Teto de cores por pedido.
+ *
+ * A planilha tem seis vagas porque e papel; na tela nao ha vaga, so teto. 40 e
+ * alto de proposito: quem decide o tamanho do pedido e a casa. O teto existe
+ * para o formulario nao virar porta de carga.
+ */
+export const MAXIMO_CORES = 40;
+
+/** Quanto texto cabe num campo de uma linha. Igual ao rotulo de coluna. */
+const LINHA = z.string().trim().max(120);
+
+/**
+ * O numero que esta escrito, em pt-BR, ou null.
+ *
+ * Reusa o parser do catalogo em vez de um proprio: e o mesmo problema — texto
+ * digitado por gente virando dinheiro — e ele ja aprendeu que virgula em
+ * pt-BR nunca separa milhar. Um segundo parser aqui discordaria dele no dia
+ * em que um dos dois fosse corrigido.
+ */
+const numeroOuNulo = z
+  .string()
+  .trim()
+  .transform((t) => (t === "" ? null : numeroDoTexto(t)));
+
+const dinheiro = numeroOuNulo.refine((n) => n === null || (n >= 0 && n <= 99_999_999), "Valor fora da faixa.");
+
+export const CorSchema = z.object({
+  // A cor do fornecedor e o unico campo que nao pode faltar: sem ela a linha
+  // nao identifica nada, e um pedido de cores em branco nao se confere na
+  // chegada.
+  corFornecedor: z.string().trim().min(1, "A cor do fornecedor não pode ficar em branco.").max(120),
+  corAlpha: LINHA,
+  quantidade: dinheiro,
+  chegou: z.boolean().default(false),
+  // So o formato do cofre do sistema. E o mesmo cuidado do anexo do lote: o
+  // valor vem do cliente e vai direto para o src de uma <img>.
+  amostraUrl: z
+    .string()
+    .trim()
+    .regex(CAMINHO_CROQUI, "Esta imagem não veio do cofre do sistema.")
+    .nullable()
+    .default(null),
+  amostraAlt: LINHA.default(""),
+});
+
+export const CompraSchema = z.object({
+  artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(120),
+  colecao: LINHA,
+  fornecedor: z.string().trim().min(1, "O fornecedor não pode ficar em branco.").max(120),
+  valor: dinheiro,
+  composicao: z.string().trim().max(240),
+  gramatura: LINHA,
+
+  // A negociacao. Nulo e "ainda nao negociado", que e o estado de todo pedido
+  // no minuto em que nasce — exigir frete na criacao faria quem registra
+  // inventar um.
+  freteModo: z
+    .string()
+    .trim()
+    .transform((t) => (t === "" ? null : t))
+    .refine((t) => t === null || ehFrete(t), "Frete é CIF ou FOB.")
+    .nullable()
+    .default(null),
+  freteValor: dinheiro,
+  formaPagamento: LINHA,
+  condicoesPagamento: z.string().trim().max(240),
+  prazo: LINHA,
+  chegadaEm: z.date().nullable().default(null),
+  pedidoAlpha: LINHA,
+  notaFiscal: LINHA,
+
+  cores: z
+    .array(CorSchema)
+    .min(1, "Um pedido sem cor nenhuma não é um pedido.")
+    .max(MAXIMO_CORES, `O pedido comporta ${MAXIMO_CORES} cores.`),
+});
+
+export type DadosCompra = z.infer<typeof CompraSchema>;
+export type DadosCor = z.infer<typeof CorSchema>;
+
+/** Uma cor como a tela a le, ja com a posicao que o banco guardou. */
+export type CorNaTela = DadosCor & { posicao: number };
+
+/** Um pedido como a lista e o formulario o leem. */
+export type CompraNaTela = Omit<DadosCompra, "cores"> & {
+  id: string;
+  criadaEm: Date;
+  cores: CorNaTela[];
+};
+
+/**
+ * Quanto foi pedido ao todo, somando as cores.
+ *
+ * Derivado e nao guardado, como o total do pre-custo: guardado nas duas
+ * pontas, editar uma cor e esquecer o total deixaria a folha somando errado
+ * sem nada na tela dizendo por que.
+ */
+export function quantidadeTotal(cores: readonly { quantidade: number | null }[]): number {
+  return cores.reduce((s, c) => s + (c.quantidade ?? 0), 0);
+}
+
+/**
+ * Quanto o pedido custa: a quantidade total pelo valor do artigo, mais o
+ * frete quando ele e pago a parte.
+ *
+ * No CIF o frete ja esta no preco do fornecedor — soma-lo de novo cobraria
+ * duas vezes pela mesma entrega. Por isso o modo entra na conta, e nao so o
+ * valor. Sem valor de artigo nao ha total: devolve null em vez de zero,
+ * porque zero e um preco e "ninguem digitou" nao e.
+ */
+export function totalDoPedido(compra: {
+  valor: number | null;
+  freteModo: string | null;
+  freteValor: number | null;
+  cores: readonly { quantidade: number | null }[];
+}): number | null {
+  if (compra.valor === null) return null;
+  const frete = compra.freteModo === "FOB" ? (compra.freteValor ?? 0) : 0;
+  return quantidadeTotal(compra.cores) * compra.valor + frete;
+}
+
+/**
+ * Quantas cores ja chegaram, para a lista dizer em que pe esta o pedido sem
+ * abrir o card.
+ */
+export function chegadaDoPedido(cores: readonly { chegou: boolean }[]): {
+  chegaram: number;
+  total: number;
+  completo: boolean;
+} {
+  const chegaram = cores.filter((c) => c.chegou).length;
+  // Pedido sem cor nenhuma nao esta "completo": o schema ja o recusa, mas a
+  // lista le dado do banco, que pode ser mais velho que o schema.
+  return { chegaram, total: cores.length, completo: cores.length > 0 && chegaram === cores.length };
+}

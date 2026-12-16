@@ -1,0 +1,172 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Pencil, Trash2 } from "lucide-react";
+import { DialogoCompra } from "@/components/compras/dialogo-compra";
+import { useSessao } from "@/components/shell/contexto-sessao";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { DataTable, type Coluna } from "@/components/ui/data-table";
+import { Badge } from "@/components/ui/badge";
+import { excluirCompra } from "@/lib/acoes-compras";
+import { chegadaDoPedido, quantidadeTotal, totalDoPedido, type CompraNaTela } from "@/lib/compras";
+import { formatarData, formatarMetros, formatarReais, textoOuTraco } from "@/lib/format";
+
+export function ListaCompras({ compras }: { compras: readonly CompraNaTela[] }) {
+  const router = useRouter();
+  const { podeExcluir } = useSessao();
+  const [editando, setEditando] = useState<CompraNaTela | null>(null);
+  const [apagando, setApagando] = useState<string | null>(null);
+  // Apagar pedido nao tem volta e nao pede senha como a pasta, entao pede o
+  // segundo clique: o primeiro arma a linha, o segundo apaga. Sem isto, a
+  // lixeira fica a um toque de levar um pedido de verdade, e o botao vizinho
+  // e o de abrir.
+  const [confirmando, setConfirmando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const apagar = async (c: CompraNaTela) => {
+    if (confirmando !== c.id) {
+      setConfirmando(c.id);
+      setErro(null);
+      return;
+    }
+    setApagando(c.id);
+    const r = await excluirCompra(c.id);
+    setApagando(null);
+    setConfirmando(null);
+    // A recusa do servidor manda: a tela so desenha. Sem o refresh a linha
+    // some do olho e volta no proximo carregamento, que e pior que nao sumir.
+    if (r.ok) router.refresh();
+    else setErro(r.erros.join(" "));
+  };
+
+  const colunas: Coluna<CompraNaTela>[] = [
+    {
+      chave: "artigo",
+      titulo: "Artigo",
+      celula: (c) => (
+        <span className="flex flex-col">
+          <span className="font-body text-label-lg">{c.artigo}</span>
+          <span className="font-body text-label-sm text-on-surface-variant">
+            {textoOuTraco(c.fornecedor)}
+            {c.colecao === "" ? "" : ` · ${c.colecao}`}
+          </span>
+        </span>
+      ),
+    },
+    {
+      chave: "cores",
+      titulo: "Cores",
+      celula: (c) => {
+        const { chegaram, total, completo } = chegadaDoPedido(c.cores);
+        return (
+          // Verde so quando tudo chegou: parcial em verde faria a lista dizer
+          // "resolvido" sobre pedido que ainda falta conferir. O numero vai
+          // escrito, nao so a cor — cor sozinha nao e rotulo.
+          <Badge className={completo ? "bg-verde-container text-on-verde-container" : "bg-ambar-container text-on-ambar-container"}>
+            {chegaram} de {total} chegaram
+          </Badge>
+        );
+      },
+    },
+    {
+      chave: "quantidade",
+      titulo: "Quantidade",
+      numerica: true,
+      celula: (c) => formatarMetros(quantidadeTotal(c.cores)),
+    },
+    {
+      chave: "total",
+      titulo: "Total do pedido",
+      numerica: true,
+      mono: true,
+      celula: (c) => formatarReais(totalDoPedido(c)),
+    },
+    { chave: "chegada", titulo: "Chegada", celula: (c) => formatarData(c.chegadaEm) },
+    {
+      chave: "acoes",
+      titulo: "Ações",
+      celula: (c) => (
+        <span className="flex items-center gap-gutter-xs">
+          <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${c.artigo}`}>
+            <Pencil className="size-[16px]" aria-hidden />
+          </Button>
+          {!podeExcluir ? null : confirmando === c.id ? (
+            <>
+              {/* O aviso vai escrito, nao so na cor do botao: cor sozinha nao
+                  diz que o proximo clique nao tem volta. */}
+              <Button
+                variant="icon"
+                size="icon"
+                carregando={apagando === c.id}
+                onClick={() => apagar(c)}
+                aria-label={`Confirmar a exclusão do pedido ${c.artigo}, sem volta`}
+                className="bg-error-container text-on-error-container hover:bg-error-container"
+              >
+                <Trash2 className="size-[16px]" aria-hidden />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmando(null)}>
+                Cancelar
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="icon"
+              size="icon"
+              onClick={() => apagar(c)}
+              aria-label={`Excluir o pedido ${c.artigo}`}
+            >
+              <Trash2 className="size-[16px]" aria-hidden />
+            </Button>
+          )}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-gutter-md flex-wrap">
+        <p className="font-body text-body-md text-on-surface-variant">
+          {compras.length === 1 ? "1 pedido" : `${compras.length} pedidos`}
+        </p>
+        <DialogoCompra aoGravar={() => router.refresh()} />
+      </div>
+
+      {erro === null ? null : (
+        <p role="alert" className="rounded-sm bg-error-container text-on-error-container px-gutter-md py-gutter-sm font-body text-body-md">
+          {erro}
+        </p>
+      )}
+
+      <Card>
+        <DataTable
+          legenda="Pedidos de compra registrados"
+          colunas={colunas}
+          linhas={[...compras]}
+          chaveDe={(c) => c.id}
+          vazio={{
+            titulo: "Nenhum pedido registrado",
+            descricao: "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
+          }}
+        />
+      </Card>
+
+      {/* O de editar e um segundo dialogo, montado so com o pedido escolhido:
+          um dialogo so, reaproveitado, carregaria o estado do pedido anterior
+          nos campos ao abrir o seguinte. */}
+      {editando === null ? null : (
+        <DialogoCompra
+          compra={editando}
+          abrirDeImediato
+          aoFechar={() => setEditando(null)}
+          aoGravar={() => {
+            setEditando(null);
+            router.refresh();
+          }}
+        />
+      )}
+    </>
+  );
+}

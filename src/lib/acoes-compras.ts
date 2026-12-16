@@ -1,0 +1,63 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import {
+  criarCompra as gravarCompra,
+  editarCompra as gravarEdicao,
+  excluirCompra as apagarCompra,
+  listarCompras as lerCompras,
+} from "@/lib/compras-db";
+import { salvarCroqui } from "@/lib/croqui-arquivo";
+import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
+
+// Fronteira fina, como acoes-ordens: a validacao e a gravacao vivem em
+// compras-db, e aqui fica so o que depende do Next.
+const ROTA = "/compras";
+
+export async function listarCompras() {
+  await exigirFerramenta(ROTA);
+  return lerCompras();
+}
+
+export async function criarCompra(entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarCompra(entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function editarCompra(id: unknown, entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarEdicao(id, entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+/** Apagar pedido e exclusao, nao edicao: quem nao exclui nao apaga o registro de outro. */
+export async function excluirCompra(id: unknown) {
+  await exigirExclusao(ROTA);
+  const r = await apagarCompra(id);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+/**
+ * A amostra do tecido, no mesmo cofre do croqui e do anexo do lote.
+ *
+ * A guarda fica FORA do try, e nao dentro dele: foi exatamente assim que o
+ * `enviarCroqui` deixou todo upload bem-sucedido gravar no cofre sem permissao
+ * nenhuma (o 21a6cbe). Dentro do try, um caminho feliz nunca chega ao catch
+ * que cobrava a sessao.
+ */
+export async function enviarAmostra(dados: FormData): Promise<{ ok: true; url: string } | { ok: false; erro: string }> {
+  await exigirEdicao(ROTA);
+  const arquivo = dados.get("imagem");
+  if (!(arquivo instanceof File)) return { ok: false, erro: "Nenhum arquivo recebido." };
+  try {
+    const { url } = await salvarCroqui(new Uint8Array(await arquivo.arrayBuffer()));
+    return { ok: true, url };
+  } catch (e) {
+    // A mensagem do sharp para arquivo corrompido nao ajuda quem esta na tela.
+    return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível ler a imagem." };
+  }
+}

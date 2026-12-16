@@ -7,6 +7,7 @@ import {
   Package,
   Scissors,
   Settings,
+  ShoppingCart,
   type LucideIcon,
 } from "lucide-react";
 
@@ -31,6 +32,7 @@ export const NAVEGACAO: GrupoNav[] = [
   {
     grupo: "Planejamento e insumos",
     itens: [
+      { href: "/compras", rotulo: "Registro de compras", icone: ShoppingCart },
       { href: "/estoque", rotulo: "Tecidos e aviamentos", icone: Package },
       { href: "/qualidade", rotulo: "Qualidade e revisão", icone: BadgeCheck },
     ],

@@ -649,3 +649,65 @@ model EventoOrdem {
 
   @@index([numero, quando])
 }
+
+// Um pedido de compra de tecido, como a planilha "Controle de Compras" o
+// escreve: uma folha por pedido, com o artigo em cima, as cores no meio e a
+// negociacao embaixo.
+//
+// "Alpha" e o outro sistema da casa. As duas colunas que o citam sao
+// referencia cruzada em texto, nao chave: o dia em que o Alpha mudar de
+// numeracao, uma chave de verdade aqui viraria mentira em silencio.
+model Compra {
+  id       String   @id @default(uuid())
+  // "Data e Hora" da planilha. Nasce com o registro e nao se digita: a data
+  // que importa digitar e a da chegada, que e outra coluna.
+  criadaEm DateTime @default(now())
+
+  artigo     String
+  colecao    String
+  fornecedor String
+  // Preco do artigo. Decimal e nao Float porque e dinheiro, pelo mesmo motivo
+  // que o catalogo migrou as onze colunas dele.
+  valor      Decimal? @db.Decimal(12, 4)
+  composicao String   @default("")
+  gramatura  String   @default("")
+
+  // A negociacao. "CIF" ou "FOB", nunca os dois: na planilha sao duas caixas
+  // ao lado de "Frete", e marcar as duas nao quer dizer nada.
+  freteModo          String?
+  freteValor         Decimal?  @db.Decimal(12, 4)
+  formaPagamento     String    @default("")
+  condicoesPagamento String    @default("")
+  prazo              String    @default("")
+  chegadaEm          DateTime?
+  pedidoAlpha        String    @default("")
+  notaFiscal         String    @default("")
+
+  cores CorDaCompra[]
+}
+
+// Uma cor do pedido. Tabela e nao Json pelo mesmo motivo da ParteMolde: sao
+// campos de forma fixa, e coluna deixa o banco conferir.
+//
+// A quantidade e Decimal e nao Float como a metragem da ficha: aqui ela entra
+// na multiplicacao que forma o total do pedido, e total de pedido e dinheiro.
+model CorDaCompra {
+  compraId String
+  compra   Compra @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  // Ordem na folha, e e o que a tela numera. Nao e identidade de cor nenhuma:
+  // duas compras repetem a posicao 1 de proposito.
+  posicao  Int
+
+  corFornecedor String
+  // Como a casa chama a mesma cor no Alpha. Guardar so a do fornecedor faria
+  // a conferencia do pedido depender de quem lembra do de-para.
+  corAlpha      String   @default("")
+  quantidade    Decimal? @db.Decimal(12, 4)
+  chegou        Boolean  @default(false)
+
+  // A amostra do tecido, no mesmo cofre do croqui e do anexo do lote.
+  amostraUrl String?
+  amostraAlt String?
+
+  @@id([compraId, posicao])
+}
