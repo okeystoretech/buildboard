@@ -1,7 +1,7 @@
 # Handoff — Registro de Compras
 
 Sessão de 16/12/2026. Branch `master`, árvore limpa, tudo comitado.
-Último commit: `<ultimo>`.
+Último commit: `47301f9`.
 
 ---
 
@@ -151,7 +151,7 @@ navegação. Vale desenhar antes de implementar de novo.
 | `02bba1f` | cada dado do visor no seu contorno |
 | `bd82a1b` | ir direto para a pagina, e no maximo 3 sugestoes de fornecedor |
 | `4c2ca39` | docs: handoff da sessao |
-| `<ultimo>` | tira o campo de ir direto para a pagina |
+| `47301f9` | tira o campo de ir direto para a pagina |
 
 ## Arquivos que importam
 
