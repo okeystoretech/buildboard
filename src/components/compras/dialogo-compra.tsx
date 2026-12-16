@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, CirclePlus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { sugestoes } from "@/lib/busca";
 import { criarCompra, editarCompra, enviarAmostra } from "@/lib/acoes-compras";
 import {
   FRETES,
@@ -432,8 +433,11 @@ export function DialogoCompra({
                         value={campos.fornecedor}
                         onChange={(e) => mudar("fornecedor", e.target.value)}
                       />
+                      {/* Tres, e so depois de digitar: o cadastro da casa passa
+                          de mil nomes, e a lista inteira aberta ao focar o campo
+                          rolava mais do que digitar o nome inteiro. */}
                       <datalist id={listaFornecedores}>
-                        {fornecedores.map((f) => (
+                        {sugestoes(fornecedores, campos.fornecedor, (f) => f.nome).map((f) => (
                           <option key={f.id} value={f.nome} />
                         ))}
                       </datalist>

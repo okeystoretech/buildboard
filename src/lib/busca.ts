@@ -7,6 +7,35 @@ export const CARDS_POR_PAGINA = 15;
 // a pagina, e rolar uma tabela esconde o cabecalho junto.
 export const LINHAS_POR_PAGINA = 6;
 
+// No maximo tres sugestoes, como pedido: a lista existe para poupar
+// digitacao, e mais que isso custa mais leitura do que digitar o nome.
+export const SUGESTOES = 3;
+
+/**
+ * Os itens cujo texto combina com o que ja foi digitado, no maximo tres.
+ *
+ * Sem acento e sem caixa, como o resto da busca. Campo em branco nao sugere
+ * nada: com 1472 fornecedores no cadastro, a lista inteira aberta ao focar o
+ * campo so atrapalha quem ja sabe o nome.
+ *
+ * Valor repetido entra uma vez so: duas sugestoes identicas nao dao escolha
+ * nenhuma a quem digita.
+ */
+export function sugestoes<T>(itens: readonly T[], termo: string, ler: (item: T) => string): readonly T[] {
+  const alvo = normalizar(termo);
+  if (alvo === "") return [];
+  const vistos = new Set<string>();
+  const achados: T[] = [];
+  for (const item of itens) {
+    const valor = normalizar(ler(item));
+    if (valor === "" || !valor.includes(alvo) || vistos.has(valor)) continue;
+    vistos.add(valor);
+    achados.push(item);
+    if (achados.length === SUGESTOES) break;
+  }
+  return achados;
+}
+
 // Quem procura "flacon" tem de achar "Vestido Flacon", e quem digita "colecao"
 // tem de achar "Coleção": sem tirar o acento a busca falha justamente no
 // portugues. NFD separa a letra do acento, e a faixa combinante some.

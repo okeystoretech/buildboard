@@ -6,6 +6,8 @@ import { ler } from "../ler";
 import {
   CARDS_POR_PAGINA,
   LINHAS_POR_PAGINA,
+  SUGESTOES,
+  sugestoes,
   filtrarPastas,
   filtrarFichas,
   normalizar,
@@ -48,6 +50,28 @@ igual(LINHAS_POR_PAGINA, 6, "o pedido era 6 linhas por pagina na tabela");
 igual(totalDePaginas(6, LINHAS_POR_PAGINA), 1, "6 linhas cabem numa pagina");
 igual(totalDePaginas(7, LINHAS_POR_PAGINA), 2, "a 7a linha abre a segunda pagina");
 igual(paginar([1, 2, 3, 4, 5, 6, 7], 2, LINHAS_POR_PAGINA), [7], "a segunda pagina da tabela leva o resto");
+
+// --- sugestoes: tres, so depois de digitar, e sem repetir ---
+// Com 1472 fornecedores no cadastro, a lista inteira no datalist rolava mais
+// do que digitar o nome; e sem tirar o acento ela falha no portugues de novo.
+const CADASTRO = [
+  { nome: "Döhler" },
+  { nome: "DOHLER FILIAL" },
+  { nome: "Dohler Malhas" },
+  { nome: "Dohler Tecidos" },
+  { nome: "Santista" },
+] as const;
+const sug = (termo: string) => sugestoes(CADASTRO, termo, (f) => f.nome).map((f) => f.nome);
+
+igual(SUGESTOES, 3, "o pedido eram 3 sugestoes");
+igual(sug(""), [], "campo vazio nao sugere o cadastro inteiro");
+igual(sug("   "), [], "campo em branco nao sugere o cadastro inteiro");
+igual(sug("dohler").length, 3, "a sugestao para no terceiro, mesmo com quatro combinando");
+igual(sug("santista"), ["Santista"], "sugere pelo nome digitado");
+igual(sug("coats"), [], "termo sem par nao sugere nada");
+// Nome repetido so na caixa e no acento e a mesma sugestao: duas linhas
+// identicas na lista nao dao escolha nenhuma a quem digita.
+igual(sugestoes([{ n: "Döhler" }, { n: "DOHLER" }], "doh", (f) => f.n).length, 1, "sugestao repetida entra uma vez");
 igual(totalDePaginas(0), 1, "lista vazia ainda e uma pagina");
 igual(totalDePaginas(15), 1, "15 cabem numa pagina");
 igual(totalDePaginas(16), 2, "o 16o abre a segunda pagina");
@@ -104,5 +128,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} cards e ${LINHAS_POR_PAGINA} linhas por pagina, paginas sem perder card, barra ligada.`);
+console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} cards e ${LINHAS_POR_PAGINA} linhas por pagina, paginas sem perder card, ${SUGESTOES} sugestoes so depois de digitar e sem repetir, barra ligada.`);
 process.exit(0);

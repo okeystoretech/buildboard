@@ -3,7 +3,7 @@
 // lista de vistas e a validacao de uma linha — para o portao
 // scripts/checks/catalogo.ts exercitar sem banco nem navegador.
 
-import { normalizar } from "@/lib/busca";
+import { normalizar, sugestoes } from "@/lib/busca";
 
 /** Qual tabela do banco guarda a vista. */
 export type TabelaCatalogo =
@@ -226,9 +226,9 @@ export type LinhaCatalogo = {
   readonly valores: Readonly<Record<string, string>>;
 };
 
-// No maximo tres sugestoes, como pedido: a lista existe para poupar
-// digitacao, e mais que isso custa mais leitura do que digitar o nome.
-export const SUGESTOES = 3;
+// O limite e o algoritmo moram na busca: o campo de fornecedor do pedido
+// sugere do mesmo jeito, e dois limites separados sairiam do lugar um dia.
+export { SUGESTOES } from "@/lib/busca";
 
 /**
  * As linhas do catalogo cujo campo combina com o que ja foi digitado.
@@ -247,18 +247,7 @@ export function sugerir(
   termo: string,
   campo: string,
 ): readonly LinhaCatalogo[] {
-  const t = normalizar(termo);
-  if (t === "") return [];
-  const vistas = new Set<string>();
-  const achadas: LinhaCatalogo[] = [];
-  for (const l of linhas) {
-    const valor = normalizar(l.valores[campo] ?? "");
-    if (valor === "" || !valor.includes(t) || vistas.has(valor)) continue;
-    vistas.add(valor);
-    achadas.push(l);
-    if (achadas.length === SUGESTOES) break;
-  }
-  return achadas;
+  return sugestoes(linhas, termo, (l) => l.valores[campo] ?? "");
 }
 
 /**

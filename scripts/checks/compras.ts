@@ -614,6 +614,19 @@ if (!tabela.includes("paginar(")) {
 if (!tabela.includes("LINHAS_POR_PAGINA")) {
   falhas.push("a tabela do registro de compras conta as linhas por pagina por conta propria");
 }
+// E o campo de ir direto: de 211 paginas, chegar a 150 por "proxima" sao
+// 149 cliques, e so anterior/proxima deixava o fim do cadastro inalcancavel.
+if (!tabela.includes("Ir para")) {
+  falhas.push("a tabela nao tem campo de ir direto para a pagina: so anterior/proxima nao alcanca o fim");
+}
+
+// O campo de fornecedor sugere no maximo o que a busca permite, e so depois
+// de digitar: o cadastro da casa passa de mil nomes, e a lista inteira no
+// datalist rolava mais do que digitar o nome.
+if (!dialogo.includes("sugestoes(fornecedores, campos.fornecedor")) {
+  falhas.push("a folha oferece o cadastro inteiro de fornecedores no datalist: mil nomes para escolher um");
+}
+
 // Lista nova volta para a primeira pagina: sem isso, buscar estando na
 // pagina 2 mostrava "pagina 2 de 2" e escondia o comeco do que foi achado.
 if (!tabela.includes("setPagina(1)")) {
