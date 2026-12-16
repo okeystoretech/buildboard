@@ -740,6 +740,10 @@ model CorDaCompra {
 model Fornecedor {
   id       String   @id @default(uuid())
   nome     String   @unique
+  // O codigo pelo qual a casa ja chama este fornecedor. Livre e nao unico: e
+  // o numero de outro sistema, e fornecedor que nasce de um pedido entra sem
+  // codigo ate alguem ir ate o cadastro escrever.
+  codigo   String   @default("")
   // Telefone, e-mail ou o nome do vendedor: uma linha livre, porque e o que
   // a casa anota no caderno.
   contato  String   @default("")

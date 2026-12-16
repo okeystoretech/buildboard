@@ -46,18 +46,25 @@ export function filtrarPastas<T extends { readonly nome: string; readonly marca:
 }
 
 /**
- * Fornecedores cujo nome ou contato contem o termo. Termo vazio nao filtra.
+ * Fornecedores cujo nome, codigo ou contato contem o termo. Termo vazio nao
+ * filtra.
  *
  * Mesma normalizacao das fichas: quem digita "dohler" tem de achar "Döhler",
- * que e justamente como o cadastro escreve o nome.
+ * que e justamente como o cadastro escreve o nome. O codigo entra porque e
+ * por ele que a casa chama o fornecedor no outro sistema — procurar por
+ * "F-102" e tao natural quanto pelo nome.
  */
-export function filtrarFornecedores<T extends { readonly nome: string; readonly contato: string }>(
-  fornecedores: readonly T[],
-  termo: string,
-): readonly T[] {
+export function filtrarFornecedores<
+  T extends { readonly nome: string; readonly codigo: string; readonly contato: string },
+>(fornecedores: readonly T[], termo: string): readonly T[] {
   const alvo = normalizar(termo);
   if (alvo === "") return fornecedores;
-  return fornecedores.filter((f) => normalizar(f.nome).includes(alvo) || normalizar(f.contato).includes(alvo));
+  return fornecedores.filter(
+    (f) =>
+      normalizar(f.nome).includes(alvo) ||
+      normalizar(f.codigo).includes(alvo) ||
+      normalizar(f.contato).includes(alvo),
+  );
 }
 
 /** Quantas paginas os itens ocupam. Lista vazia continua sendo uma pagina. */

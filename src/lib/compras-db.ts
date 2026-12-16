@@ -230,7 +230,13 @@ export async function listarFornecedores(): Promise<FornecedorNaTela[]> {
     orderBy: { nome: "asc" },
     include: { _count: { select: { compras: true } } },
   });
-  return linhas.map((f) => ({ id: f.id, nome: f.nome, contato: f.contato, pedidos: f._count.compras }));
+  return linhas.map((f) => ({
+    id: f.id,
+    nome: f.nome,
+    codigo: f.codigo,
+    contato: f.contato,
+    pedidos: f._count.compras,
+  }));
 }
 
 export async function criarFornecedor(entrada: unknown): Promise<Resultado> {

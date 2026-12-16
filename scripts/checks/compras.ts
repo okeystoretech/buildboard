@@ -237,8 +237,19 @@ if (!comLinhas.success) {
 }
 
 // 4.2 O cadastro de fornecedores.
-if (FornecedorSchema.safeParse({ nome: "   ", contato: "" }).success) {
+if (FornecedorSchema.safeParse({ nome: "   ", codigo: "", contato: "" }).success) {
   falhas.push("o schema aceitou fornecedor sem nome");
+}
+// O codigo e de outro sistema: entra vazio sem reclamacao, porque o
+// fornecedor que nasce de um pedido nao tem um ate alguem ir ao cadastro.
+if (!FornecedorSchema.safeParse({ nome: "Döhler", codigo: "", contato: "" }).success) {
+  falhas.push("o schema exigiu um codigo escrito: quem nasce de um pedido nao tem nenhum");
+}
+// Mas a chave tem de vir, como a do contato: com valor por omissao, uma tela
+// que parasse de mandar o campo gravaria vazio por cima do que ja estava, sem
+// erro nenhum aparecendo.
+if (FornecedorSchema.safeParse({ nome: "Döhler", contato: "" }).success) {
+  falhas.push("o schema completa o codigo que a tela nao mandou: ele se perderia calado");
 }
 
 // 4.3 Os campos do pedido, escritos uma vez so.
@@ -343,6 +354,18 @@ if (!cadastro.includes("podeExcluir")) {
 if (!cadastro.includes("confirmando !== ")) {
   falhas.push("a lixeira do fornecedor apaga no primeiro clique: exclusao sem volta precisa de confirmacao");
 }
+// O codigo aparece na lista: um codigo que so existe no formulario nao serve
+// para achar o fornecedor na tela.
+if (!cadastro.includes("f.codigo")) {
+  falhas.push("a aba de fornecedores nao mostra o codigo: ele so existiria dentro do formulario");
+}
+// E a tela manda o codigo nas duas gravacoes: sem ele na chamada, a casa
+// digitava o codigo e ele nao chegava ao banco.
+for (const acao of ["criarFornecedor", "editarFornecedor"]) {
+  if (!new RegExp(`${acao}\\([^)]*codigo`).test(cadastro)) {
+    falhas.push(`a aba de fornecedores chama ${acao} sem o codigo: o que fosse digitado ali se perderia`);
+  }
+}
 // A busca filtra as linhas da tabela, e nao so a contagem no alto: uma caixa
 // de busca que nao muda a lista e enfeite que promete o que nao faz.
 if (!cadastro.includes("filtrarFornecedores(fornecedores,") || cadastro.includes("linhas={[...fornecedores]}")) {
@@ -413,14 +436,19 @@ if (!cofre.includes('"/compras"')) {
 // 6.1 A busca do cadastro, em funcao pura. Sem tirar o acento ela falha
 // justamente no portugues: "dohler" tem de achar "Dohler" escrito com trema.
 const doCadastro = [
-  { nome: "Döhler", contato: "11 90000-0000" },
-  { nome: "Santista", contato: "vendas@exemplo.com" },
+  { nome: "Döhler", codigo: "F-102", contato: "11 90000-0000" },
+  { nome: "Santista", codigo: "F-77", contato: "vendas@exemplo.com" },
 ] as const;
 if (filtrarFornecedores(doCadastro, "dohler").length !== 1) {
   falhas.push("a busca de fornecedor nao achou o nome com acento");
 }
 if (filtrarFornecedores(doCadastro, "vendas").length !== 1) {
   falhas.push("a busca de fornecedor nao procura no contato");
+}
+// E pelo codigo: e por ele que a casa chama o fornecedor no outro sistema, e
+// quem tem a nota na mao digita "F-102" antes de lembrar a grafia do nome.
+if (filtrarFornecedores(doCadastro, "f-102").length !== 1) {
+  falhas.push("a busca de fornecedor nao procura no codigo");
 }
 if (filtrarFornecedores(doCadastro, "   ").length !== 2) {
   falhas.push("a busca de fornecedor com termo vazio escondeu o cadastro");
@@ -628,16 +656,21 @@ async function main() {
       if (doPortao.pedidos === 0) falhas.push("o cadastro nao contou os pedidos do fornecedor");
       const presa = await excluirFornecedor(doPortao.id);
       if (presa.ok) falhas.push("excluirFornecedor apagou um fornecedor que responde por pedidos");
-      if ((await editarFornecedor(doPortao.id, { nome: FORNECEDOR, contato: "11 90000-0000" })).ok) {
-        if ((await listarFornecedores()).find((f) => f.id === doPortao.id)?.contato !== "11 90000-0000") {
-          falhas.push("editar o fornecedor nao gravou o contato");
-        }
+      // O fornecedor nasce do pedido sem codigo, e e no cadastro que ele
+      // ganha um: se a gravacao perdesse o campo, a casa digitava o codigo e
+      // ele sumia da tela sem erro nenhum.
+      if (doPortao.codigo !== "") falhas.push(`o fornecedor nascido do pedido veio com codigo "${doPortao.codigo}"`);
+      const comCodigo = { nome: FORNECEDOR, codigo: "F-102", contato: "11 90000-0000" };
+      if ((await editarFornecedor(doPortao.id, comCodigo)).ok) {
+        const depois = (await listarFornecedores()).find((f) => f.id === doPortao.id);
+        if (depois?.contato !== "11 90000-0000") falhas.push("editar o fornecedor nao gravou o contato");
+        if (depois?.codigo !== "F-102") falhas.push(`o codigo voltou "${String(depois?.codigo)}" em vez de F-102`);
       } else {
         falhas.push("editarFornecedor recusou uma edicao valida");
       }
     }
 
-    const solto = await criarFornecedor({ nome: FORNECEDOR_2, contato: "" });
+    const solto = await criarFornecedor({ nome: FORNECEDOR_2, codigo: "F-77", contato: "" });
     if (!solto.ok) {
       falhas.push(`criarFornecedor recusou um cadastro valido: ${solto.erros.join("; ")}`);
     } else {
@@ -645,6 +678,9 @@ async function main() {
       const repetido = await criarFornecedor({ nome: FORNECEDOR_2.toUpperCase(), contato: "" });
       if (repetido.ok) {
         falhas.push("criarFornecedor cadastrou o mesmo nome duas vezes, so mudando a caixa");
+      }
+      if ((await listarFornecedores()).find((f) => f.id === solto.id)?.codigo !== "F-77") {
+        falhas.push("criarFornecedor nao gravou o codigo do cadastro novo");
       }
       const semPedido = await excluirFornecedor(solto.id);
       if (!semPedido.ok) falhas.push(`excluirFornecedor recusou um cadastro sem pedido: ${semPedido.erros.join("; ")}`);
@@ -673,7 +709,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `compras: a folha e o visor tiram os ${CAMPOS.length} campos do pedido da mesma lista, com rotulo em toda unidade e nenhuma celula em branco; o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado e contato; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
+    `compras: a folha e o visor tiram os ${CAMPOS.length} campos do pedido da mesma lista, com rotulo em toda unidade e nenhuma celula em branco; o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado, codigo e contato, com o codigo indo e voltando do banco e o fornecedor nascido de um pedido entrando sem ele; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
   );
   process.exit(0);
 }

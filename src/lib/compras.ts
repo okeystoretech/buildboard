@@ -145,6 +145,9 @@ const linhas = z
 /** O fornecedor do cadastro. Nasce sozinho quando um pedido cita nome novo. */
 export const FornecedorSchema = z.object({
   nome: z.string().trim().min(1, "O nome do fornecedor não pode ficar em branco.").max(120),
+  // O codigo de outro sistema, nao chave daqui: por isso livre, sem exigir e
+  // sem ser unico — fornecedor que nasce de um pedido entra sem ele.
+  codigo: LINHA,
   contato: LINHA,
 });
 

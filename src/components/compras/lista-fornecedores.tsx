@@ -49,6 +49,9 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
   };
 
   const colunas: Coluna<FornecedorNaTela>[] = [
+    // Primeiro, como o numero do pedido na outra aba: e por ele que a casa
+    // chama o fornecedor no outro sistema.
+    { chave: "codigo", titulo: "Código", mono: true, celula: (f) => textoOuTraco(f.codigo) },
     { chave: "nome", titulo: "Fornecedor", celula: (f) => f.nome },
     { chave: "contato", titulo: "Contato", celula: (f) => textoOuTraco(f.contato) },
     {
@@ -103,7 +106,7 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
         <div className="flex items-center gap-gutter-sm flex-wrap">
           <SearchInput
             rotulo="Buscar fornecedor"
-            placeholder="Nome ou contato"
+            placeholder="Nome, código ou contato"
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
             className="w-full sm:w-64"
@@ -171,6 +174,7 @@ function DialogoFornecedor({
   const dialogo = useRef<HTMLDialogElement>(null);
   const [aberto, setAberto] = useState(abrirDeImediato);
   const [nome, setNome] = useState(fornecedor?.nome ?? "");
+  const [codigo, setCodigo] = useState(fornecedor?.codigo ?? "");
   const [contato, setContato] = useState(fornecedor?.contato ?? "");
   const [erros, setErros] = useState<string[]>([]);
   const [gravando, setGravando] = useState(false);
@@ -193,8 +197,8 @@ function DialogoFornecedor({
     setErros([]);
     const r =
       fornecedor === undefined
-        ? await criarFornecedor({ nome, contato })
-        : await editarFornecedor(fornecedor.id, { nome, contato });
+        ? await criarFornecedor({ nome, codigo, contato })
+        : await editarFornecedor(fornecedor.id, { nome, codigo, contato });
     setGravando(false);
     if (!r.ok) {
       setErros(r.erros);
@@ -202,6 +206,7 @@ function DialogoFornecedor({
     }
     if (fornecedor === undefined) {
       setNome("");
+      setCodigo("");
       setContato("");
     }
     setAberto(false);
@@ -246,6 +251,9 @@ function DialogoFornecedor({
 
           <Field label="Nome" obrigatorio>
             {(props) => <Input {...props} value={nome} onChange={(e) => setNome(e.target.value)} />}
+          </Field>
+          <Field label="Código" ajuda="Como a casa chama este fornecedor no outro sistema.">
+            {(props) => <Input {...props} value={codigo} onChange={(e) => setCodigo(e.target.value)} />}
           </Field>
           <Field label="Contato" ajuda="Telefone, e-mail ou o nome do vendedor.">
             {(props) => <Input {...props} value={contato} onChange={(e) => setContato(e.target.value)} />}
