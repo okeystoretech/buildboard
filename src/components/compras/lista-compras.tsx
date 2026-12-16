@@ -16,11 +16,12 @@ import {
   formatarNumeroCompra,
   formatarQuantidadeDoPedido,
   quantidadeTotal,
+  textoDoFornecedor,
   totalDoPedido,
   type CompraNaTela,
   type FornecedorNaTela,
 } from "@/lib/compras";
-import { formatarData, formatarReais, textoOuTraco } from "@/lib/format";
+import { formatarData, formatarReais } from "@/lib/format";
 
 export function ListaCompras({
   compras,
@@ -82,7 +83,7 @@ export function ListaCompras({
         >
           <span className="font-body text-label-lg">{c.artigo}</span>
           <span className="font-body text-label-sm text-on-surface-variant">
-            {textoOuTraco(c.fornecedor)}
+            {textoDoFornecedor(c)}
             {c.colecao === "" ? "" : ` · ${c.colecao}`}
           </span>
         </button>

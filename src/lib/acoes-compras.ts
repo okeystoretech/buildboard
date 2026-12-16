@@ -8,6 +8,7 @@ import {
   editarFornecedor as gravarEdicaoDeFornecedor,
   excluirCompra as apagarCompra,
   excluirFornecedor as apagarFornecedor,
+  importarFornecedores as gravarPlanilha,
   listarCompras as lerCompras,
 } from "@/lib/compras-db";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
@@ -63,6 +64,21 @@ export async function enviarAmostra(dados: FormData): Promise<{ ok: true; url: s
     // A mensagem do sharp para arquivo corrompido nao ajuda quem esta na tela.
     return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível ler a imagem." };
   }
+}
+
+/**
+ * A planilha de fornecedores que alguem escolheu na tela.
+ *
+ * FormData e nao string porque o arquivo nao passa pelo navegador duas vezes:
+ * a leitura do CSV (codificacao, separador) e do servidor, nao do cliente.
+ */
+export async function importarFornecedores(dados: FormData) {
+  await exigirEdicao(ROTA);
+  const arquivo = dados.get("planilha");
+  if (!(arquivo instanceof File)) return { ok: false as const, erros: ["Nenhum arquivo recebido."] };
+  const r = await gravarPlanilha(new Uint8Array(await arquivo.arrayBuffer()));
+  if (r.ok) revalidatePath(ROTA);
+  return r;
 }
 
 // O cadastro de fornecedores e a mesma ferramenta, entao a mesma porta: quem

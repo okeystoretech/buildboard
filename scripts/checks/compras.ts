@@ -23,10 +23,17 @@ import {
   formatarQuantidadeDoPedido,
   quantidadeTotal,
   rotuloDoCampo,
+  textoDoFornecedor,
   totalDoPedido,
   type CompraNaTela,
 } from "@/lib/compras";
 import { filtrarFornecedores } from "@/lib/busca";
+import {
+  MAXIMO_BYTES_CSV,
+  MAXIMO_LINHAS_CSV,
+  lerPlanilhaDeFornecedores,
+  textoDaPlanilha,
+} from "@/lib/fornecedores-csv";
 import {
   acharCompra,
   criarCompra,
@@ -36,6 +43,7 @@ import {
   excluirCompra,
   excluirFornecedor,
   listarCompras,
+  importarFornecedores,
   listarFornecedores,
   proximoNumero,
 } from "@/lib/compras-db";
@@ -237,19 +245,23 @@ if (!comLinhas.success) {
 }
 
 // 4.2 O cadastro de fornecedores.
-if (FornecedorSchema.safeParse({ nome: "   ", codigo: "", contato: "" }).success) {
+if (FornecedorSchema.safeParse({ nome: "   ", codigo: "", telefone1: "", telefone2: "" }).success) {
   falhas.push("o schema aceitou fornecedor sem nome");
 }
 // O codigo e de outro sistema: entra vazio sem reclamacao, porque o
 // fornecedor que nasce de um pedido nao tem um ate alguem ir ao cadastro.
-if (!FornecedorSchema.safeParse({ nome: "Döhler", codigo: "", contato: "" }).success) {
+if (!FornecedorSchema.safeParse({ nome: "Döhler", codigo: "", telefone1: "", telefone2: "" }).success) {
   falhas.push("o schema exigiu um codigo escrito: quem nasce de um pedido nao tem nenhum");
 }
-// Mas a chave tem de vir, como a do contato: com valor por omissao, uma tela
-// que parasse de mandar o campo gravaria vazio por cima do que ja estava, sem
-// erro nenhum aparecendo.
-if (FornecedorSchema.safeParse({ nome: "Döhler", contato: "" }).success) {
-  falhas.push("o schema completa o codigo que a tela nao mandou: ele se perderia calado");
+// Mas a chave tem de vir: com valor por omissao, uma tela que parasse de
+// mandar o campo gravaria vazio por cima do que ja estava, sem erro nenhum
+// aparecendo. Vale para o codigo e para os dois telefones.
+for (const faltando of ["codigo", "telefone1", "telefone2"] as const) {
+  const entrada: Record<string, string> = { nome: "Döhler", codigo: "", telefone1: "", telefone2: "" };
+  delete entrada[faltando];
+  if (FornecedorSchema.safeParse(entrada).success) {
+    falhas.push(`o schema completa o ${faltando} que a tela nao mandou: ele se perderia calado`);
+  }
 }
 
 // 4.3 Os campos do pedido, escritos uma vez so.
@@ -282,6 +294,7 @@ if (valido.success) {
     ...valido.data,
     id: "do-portao",
     criadaEm: new Date(),
+    fornecedorCodigo: "",
     cores: valido.data.cores.map((c, i) => ({ ...c, posicao: i })),
   };
   for (const campo of [...CAMPOS_DO_ARTIGO, ...CAMPOS_DA_NEGOCIACAO]) {
@@ -436,14 +449,18 @@ if (!cofre.includes('"/compras"')) {
 // 6.1 A busca do cadastro, em funcao pura. Sem tirar o acento ela falha
 // justamente no portugues: "dohler" tem de achar "Dohler" escrito com trema.
 const doCadastro = [
-  { nome: "Döhler", codigo: "F-102", contato: "11 90000-0000" },
-  { nome: "Santista", codigo: "F-77", contato: "vendas@exemplo.com" },
+  { nome: "Döhler", codigo: "F-102", telefone1: "11 90000-0000", telefone2: "" },
+  { nome: "Santista", codigo: "F-77", telefone1: "", telefone2: "11 98888-7777" },
 ] as const;
 if (filtrarFornecedores(doCadastro, "dohler").length !== 1) {
   falhas.push("a busca de fornecedor nao achou o nome com acento");
 }
-if (filtrarFornecedores(doCadastro, "vendas").length !== 1) {
-  falhas.push("a busca de fornecedor nao procura no contato");
+// Nos dois telefones: quem anota o segundo numero procura por ele depois.
+if (filtrarFornecedores(doCadastro, "90000").length !== 1) {
+  falhas.push("a busca de fornecedor nao procura no telefone 1");
+}
+if (filtrarFornecedores(doCadastro, "98888").length !== 1) {
+  falhas.push("a busca de fornecedor nao procura no telefone 2");
 }
 // E pelo codigo: e por ele que a casa chama o fornecedor no outro sistema, e
 // quem tem a nota na mao digita "F-102" antes de lembrar a grafia do nome.
@@ -455,6 +472,127 @@ if (filtrarFornecedores(doCadastro, "   ").length !== 2) {
 }
 if (filtrarFornecedores(doCadastro, "coats").length !== 0) {
   falhas.push("a busca de fornecedor devolveu quem nao combina com o termo");
+}
+
+// 6.2 O codigo no pedido. Sem ele, dois fornecedores de nome parecido viram
+// a mesma linha para quem confere a nota, que vem pelo codigo e nao pelo nome.
+const comCod = { fornecedor: "Döhler", fornecedorCodigo: "F-102" };
+if (!textoDoFornecedor(comCod).startsWith("F-102")) {
+  falhas.push(`o pedido mostra o fornecedor como "${textoDoFornecedor(comCod)}": o codigo tem de vir na frente`);
+}
+if (!textoDoFornecedor(comCod).includes("Döhler")) {
+  falhas.push("o pedido trocou o nome do fornecedor pelo codigo: quem le a tela conhece a casa pelo nome");
+}
+// E quem nasceu de um pedido nao tem codigo: " · Döhler" solto na tela era
+// traco sem nada antes.
+if (textoDoFornecedor({ fornecedor: "Döhler", fornecedorCodigo: "" }) !== "Döhler") {
+  falhas.push("o fornecedor sem codigo vem com separador sobrando na tela");
+}
+// Nos dois lugares, da mesma funcao: escrito a mao, o codigo aparecia no
+// visor e sumia da lista (ou o contrario) sem nada acusar.
+for (const [onde, fonte] of [
+  ["a lista", lista],
+  ["o visor", visor],
+] as const) {
+  if (!fonte.includes("textoDoFornecedor(") && !fonte.includes("campo.ler(")) {
+    falhas.push(`${onde} escreve o fornecedor por conta propria: o codigo voltaria a aparecer so num lugar`);
+  }
+}
+
+// 7. A planilha de fornecedores, lida em funcao pura.
+//
+// A casa exporta do Excel, que no Brasil separa por ponto e virgula e as
+// vezes grava em windows-1252: lido errado, "Döhler" entra no cadastro como
+// "D?hler" e vira um segundo fornecedor na primeira compra.
+{
+  const basica = lerPlanilhaDeFornecedores(
+    ['Código;Nome;Telefone 1;Telefone 2', 'F-102;Döhler;11 90000-0000;11 98888-7777'].join("\n"),
+  );
+  if (!basica.ok) {
+    falhas.push(`o leitor recusou uma planilha valida: ${basica.erro}`);
+  } else {
+    const l = basica.linhas[0];
+    if (l.codigo !== "F-102" || l.nome !== "Döhler" || l.telefone1 !== "11 90000-0000" || l.telefone2 !== "11 98888-7777") {
+      falhas.push(`o leitor embaralhou as colunas da planilha: ${JSON.stringify(l)}`);
+    }
+  }
+
+  // Virgula tambem, que e o separador de quem exporta em ingles, e o campo
+  // entre aspas com virgula dentro nao pode virar duas colunas.
+  const comVirgula = lerPlanilhaDeFornecedores(['cod,fornecedor,tel', 'F-9,"Malhas, Cia",11 1'].join("\n"));
+  if (!comVirgula.ok) {
+    falhas.push(`o leitor recusou a planilha separada por virgula: ${comVirgula.erro}`);
+  } else if (comVirgula.linhas[0].nome !== "Malhas, Cia" || comVirgula.linhas[0].telefone1 !== "11 1") {
+    falhas.push(`o leitor partiu o nome entre aspas: ${JSON.stringify(comVirgula.linhas[0])}`);
+  }
+
+  // Sem cabecalho nao da para adivinhar qual coluna e o nome: gravar na sorte
+  // encheria o cadastro de fornecedores chamados "11 90000-0000".
+  if (lerPlanilhaDeFornecedores(["F-102;Döhler;11 90000-0000", "F-77;Santista;11 2"].join("\n")).ok) {
+    falhas.push("o leitor aceitou planilha sem cabecalho: as colunas entrariam trocadas no cadastro");
+  }
+
+  // A linha de total que a casa deixa embaixo da tabela, e a linha em branco
+  // do fim do arquivo: contadas, nao gravadas como fornecedor sem nome.
+  const comSobra = lerPlanilhaDeFornecedores(['Nome;Telefone 1', 'Döhler;11 1', ';', ';99'].join("\n"));
+  if (!comSobra.ok) {
+    falhas.push(`o leitor recusou a planilha com linha em branco no fim: ${comSobra.erro}`);
+  } else if (comSobra.linhas.length !== 1 || comSobra.ignoradas !== 2) {
+    falhas.push(`o leitor gravou linha sem nome: ${comSobra.linhas.length} linhas e ${comSobra.ignoradas} ignoradas`);
+  }
+
+  // E o teto: a planilha da casa tem dezenas de linhas, e um arquivo errado
+  // escolhido por engano nao pode virar milhares de gravacoes numa transacao.
+  const gigante = ["Nome", ...Array.from({ length: MAXIMO_LINHAS_CSV + 1 }, (_, i) => `Fornecedor ${i}`)].join("\n");
+  if (lerPlanilhaDeFornecedores(gigante).ok) {
+    falhas.push(`o leitor aceitou planilha com mais de ${MAXIMO_LINHAS_CSV} fornecedores`);
+  }
+
+  // A planilha nao passa pelo FornecedorSchema (grava direto, numa transacao
+  // so), entao o leitor tem de entregar linha que o schema aceitaria: celula
+  // de 300 letras colada de outro sistema entraria no banco inteira, por fora
+  // do limite que a tela respeita.
+  const comprida = lerPlanilhaDeFornecedores(
+    ["Código;Nome;Telefone 1", `${"C".repeat(300)};${"N".repeat(300)};${"T".repeat(300)}`].join("\n"),
+  );
+  if (!comprida.ok) {
+    falhas.push(`o leitor recusou a planilha de celula longa: ${comprida.erro}`);
+  } else if (!FornecedorSchema.safeParse(comprida.linhas[0]).success) {
+    falhas.push("o leitor entregou linha que o cadastro recusaria: a planilha gravaria por fora do limite da tela");
+  }
+
+  // O acento em windows-1252, que e o que o Excel do Windows grava: 0xF6 e o
+  // "ö" la, e byte invalido em UTF-8.
+  const latin = new Uint8Array([0x44, 0xf6, 0x68, 0x6c, 0x65, 0x72]);
+  if (textoDaPlanilha(latin) !== "Döhler") {
+    falhas.push(`a planilha do Excel do Windows virou "${textoDaPlanilha(latin)}" em vez de Döhler`);
+  }
+  const utf8 = new TextEncoder().encode("Döhler");
+  if (textoDaPlanilha(utf8) !== "Döhler") {
+    falhas.push(`a planilha em UTF-8 virou "${textoDaPlanilha(utf8)}"`);
+  }
+}
+
+// 7.1 A tela do cadastro: os dois telefones saem dela, e o botao de importar
+// manda o arquivo para o servidor em vez de tentar ler o CSV no navegador.
+// Nas duas chamadas: numa so, o campo digitado sumia no outro caminho sem
+// erro nenhum aparecer — criar gravava o telefone e editar o apagava.
+for (const chamada of ["criarFornecedor({", "editarFornecedor(fornecedor.id, {"]) {
+  const i = cadastro.indexOf(chamada);
+  const trecho = i === -1 ? "" : cadastro.slice(i, cadastro.indexOf("})", i) + 2);
+  for (const campo of ["nome", "codigo", "telefone1", "telefone2"]) {
+    // O valor digitado, e nao so o nome do campo: `telefone2: ""` mandava a
+    // chave com texto vazio por cima do que a tela acabara de mostrar.
+    if (!new RegExp(`\\b${campo}\\s*[,}]|\\b${campo}:\\s*${campo}\\b`).test(trecho)) {
+      falhas.push(`a tela do cadastro nao manda ${campo} em ${chamada}: ele se perderia nesse caminho`);
+    }
+  }
+}
+if (!cadastro.includes("importarFornecedores(")) {
+  falhas.push("a tela do cadastro nao chama importarFornecedores: o botao de planilha nao gravaria nada");
+}
+if (!cadastro.includes("f.telefone2")) {
+  falhas.push("a lista de fornecedores nao mostra o telefone 2: quem o cadastrou nao o veria de volta");
 }
 
 async function main() {
@@ -660,22 +798,23 @@ async function main() {
       // ganha um: se a gravacao perdesse o campo, a casa digitava o codigo e
       // ele sumia da tela sem erro nenhum.
       if (doPortao.codigo !== "") falhas.push(`o fornecedor nascido do pedido veio com codigo "${doPortao.codigo}"`);
-      const comCodigo = { nome: FORNECEDOR, codigo: "F-102", contato: "11 90000-0000" };
+      const comCodigo = { nome: FORNECEDOR, codigo: "F-102", telefone1: "11 90000-0000", telefone2: "11 97777-1111" };
       if ((await editarFornecedor(doPortao.id, comCodigo)).ok) {
         const depois = (await listarFornecedores()).find((f) => f.id === doPortao.id);
-        if (depois?.contato !== "11 90000-0000") falhas.push("editar o fornecedor nao gravou o contato");
+        if (depois?.telefone1 !== "11 90000-0000") falhas.push("editar o fornecedor nao gravou o telefone 1");
+        if (depois?.telefone2 !== "11 97777-1111") falhas.push("editar o fornecedor nao gravou o telefone 2");
         if (depois?.codigo !== "F-102") falhas.push(`o codigo voltou "${String(depois?.codigo)}" em vez de F-102`);
       } else {
         falhas.push("editarFornecedor recusou uma edicao valida");
       }
     }
 
-    const solto = await criarFornecedor({ nome: FORNECEDOR_2, codigo: "F-77", contato: "" });
+    const solto = await criarFornecedor({ nome: FORNECEDOR_2, codigo: "F-77", telefone1: "", telefone2: "" });
     if (!solto.ok) {
       falhas.push(`criarFornecedor recusou um cadastro valido: ${solto.erros.join("; ")}`);
     } else {
       // Repetido so na caixa continua sendo o mesmo fornecedor.
-      const repetido = await criarFornecedor({ nome: FORNECEDOR_2.toUpperCase(), contato: "" });
+      const repetido = await criarFornecedor({ nome: FORNECEDOR_2.toUpperCase(), codigo: "", telefone1: "", telefone2: "" });
       if (repetido.ok) {
         falhas.push("criarFornecedor cadastrou o mesmo nome duas vezes, so mudando a caixa");
       }
@@ -685,6 +824,74 @@ async function main() {
       const semPedido = await excluirFornecedor(solto.id);
       if (!semPedido.ok) falhas.push(`excluirFornecedor recusou um cadastro sem pedido: ${semPedido.erros.join("; ")}`);
     }
+
+    // 7.2 A planilha gravada. O risco e duplicar: a casa ja tem no cadastro o
+    // fornecedor que nasceu de um pedido, e importar a planilha nao pode criar
+    // um segundo com o mesmo nome em outra caixa — isso partiria o historico
+    // de compras do fornecedor ao meio.
+    const csv = (linhas: string[]) => new TextEncoder().encode(linhas.join("\n"));
+    const vindos: string[] = [];
+    const planilha = await importarFornecedores(
+      csv([
+        "Código;Nome;Telefone 1;Telefone 2",
+        `F-500;${FORNECEDOR.toUpperCase()};11 95555-0001;`,
+        `F-501;${FORNECEDOR_2};11 95555-0002;11 94444-0002`,
+        ";;;",
+      ]),
+    );
+    if (!planilha.ok) {
+      falhas.push(`a importacao recusou uma planilha valida: ${planilha.erros.join("; ")}`);
+    } else {
+      if (planilha.criados !== 1 || planilha.atualizados !== 1 || planilha.ignoradas !== 1) {
+        falhas.push(
+          `a importacao contou ${planilha.criados} criados, ${planilha.atualizados} atualizados e ${planilha.ignoradas} ignorados`,
+        );
+      }
+      const agora = await listarFornecedores();
+      const mesmos = agora.filter((f) => f.nome.toLowerCase() === FORNECEDOR.toLowerCase());
+      if (mesmos.length !== 1) {
+        falhas.push(`a importacao deixou ${mesmos.length} cadastros do mesmo fornecedor: o historico se parte`);
+      }
+      // E o nome fica como esta no cadastro: a planilha escreve em caixa alta,
+      // e quem acertou a grafia na tela fez de proposito.
+      if (mesmos[0]?.nome !== FORNECEDOR) {
+        falhas.push(`a importacao reescreveu o nome do cadastro como "${String(mesmos[0]?.nome)}"`);
+      }
+      if (mesmos[0]?.telefone1 !== "11 95555-0001" || mesmos[0]?.codigo !== "F-500") {
+        falhas.push("a importacao nao gravou o codigo e o telefone de quem ja estava no cadastro");
+      }
+      const novo = agora.find((f) => f.nome === FORNECEDOR_2);
+      if (novo === undefined) {
+        falhas.push("a importacao nao criou o fornecedor que a planilha trouxe de novo");
+      } else {
+        if (novo.telefone2 !== "11 94444-0002") falhas.push("a importacao nao gravou o telefone 2 da planilha");
+        vindos.push(novo.id);
+      }
+    }
+
+    // Nome repetido dentro do proprio arquivo: a segunda linha sobrescreveria
+    // a primeira e a casa veria "atualizado" sem saber qual das duas ficou.
+    const duplicada = await importarFornecedores(csv(["Nome;Telefone 1", "Coats;11 1", "COATS;11 2"]));
+    if (duplicada.ok) {
+      falhas.push("a importacao aceitou o mesmo nome duas vezes no arquivo: uma linha sobrescreveria a outra");
+      for (const f of await listarFornecedores()) if (f.nome.toLowerCase() === "coats") vindos.push(f.id);
+    }
+    // Arquivo vazio e arquivo grande demais sao recusados ANTES de decodificar
+    // — a Server Action e endpoint publico, e um arquivo qualquer viraria
+    // string inteira na memoria do servidor antes de dar erro. Os dois acabam
+    // recusados de um jeito ou de outro (sem cabecalho), por isso o que se
+    // confere aqui e a frase: quem escolheu o arquivo errado tem de ler o
+    // motivo certo, e nao "falta a coluna Nome".
+    const vazio = await importarFornecedores(new Uint8Array());
+    if (vazio.ok || !vazio.erros[0].includes("vazio")) {
+      falhas.push(`a importacao nao recusou o arquivo vazio como vazio: ${vazio.ok ? "aceitou" : vazio.erros[0]}`);
+    }
+    const grande = await importarFornecedores(new Uint8Array(MAXIMO_BYTES_CSV + 1));
+    if (grande.ok || !grande.erros[0].includes("KB")) {
+      falhas.push(`a importacao nao recusou o arquivo grande pelo tamanho: ${grande.ok ? "aceitou" : grande.erros[0]}`);
+    }
+
+    for (const id of vindos) await excluirFornecedor(id);
 
     for (const id of [...criados]) await excluirCompra(id);
     criados.length = 0;
@@ -709,7 +916,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `compras: a folha e o visor tiram os ${CAMPOS.length} campos do pedido da mesma lista, com rotulo em toda unidade e nenhuma celula em branco; o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado, codigo e contato, com o codigo indo e voltando do banco e o fornecedor nascido de um pedido entrando sem ele; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
+    `compras: a folha e o visor tiram os ${CAMPOS.length} campos do pedido da mesma lista, com rotulo em toda unidade e nenhuma celula em branco; o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado, codigo e os dois telefones, com o codigo indo e voltando do banco, aparecendo na frente do nome no pedido, e o fornecedor nascido de um pedido entrando sem ele; a planilha do Excel e lida em ponto e virgula ou virgula, com aspas, acento de windows-1252, cabecalho exigido, linha sem nome contada e teto de ${MAXIMO_LINHAS_CSV}, e gravada sem duplicar quem ja estava no cadastro nem aceitar nome repetido no arquivo; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
   );
   process.exit(0);
 }

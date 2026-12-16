@@ -11,6 +11,12 @@ import {
   type FornecedorNaTela,
 } from "@/lib/compras";
 import { prisma } from "@/lib/db";
+import { normalizar } from "@/lib/busca";
+import {
+  MAXIMO_BYTES_CSV,
+  lerPlanilhaDeFornecedores,
+  textoDaPlanilha,
+} from "@/lib/fornecedores-csv";
 import type { Prisma } from "@/generated/prisma/client";
 
 /** O cliente de dentro de uma transacao: o mesmo prisma, sem abrir outra. */
@@ -42,6 +48,7 @@ function daBase(l: LinhaCompra): CompraNaTela {
     // O nome e nao o id: a tela e o formulario falam de fornecedor pelo nome,
     // e quem o resolve para cadastro e este arquivo.
     fornecedor: l.fornecedor.nome,
+    fornecedorCodigo: l.fornecedor.codigo,
     valor: l.valor?.toNumber() ?? null,
     composicoes: l.composicoes,
     gramaturas: l.gramaturas,
@@ -234,7 +241,8 @@ export async function listarFornecedores(): Promise<FornecedorNaTela[]> {
     id: f.id,
     nome: f.nome,
     codigo: f.codigo,
-    contato: f.contato,
+    telefone1: f.telefone1,
+    telefone2: f.telefone2,
     pedidos: f._count.compras,
   }));
 }
@@ -291,6 +299,64 @@ export async function editarFornecedor(id: unknown, entrada: unknown): Promise<R
  * quantos pedidos seguram o cadastro, que e o que a pessoa precisa saber para
  * decidir o que fazer.
  */
+/** O que a importacao fez, para a tela contar a quem clicou. */
+export type ResultadoDaImportacao =
+  | { ok: false; erros: string[] }
+  | { ok: true; criados: number; atualizados: number; ignoradas: number };
+
+/**
+ * A planilha de fornecedores, gravada.
+ *
+ * Casa pelo nome sem caixa, como o garantirFornecedor: a planilha da casa e o
+ * nome que alguem digitou num pedido sao o mesmo fornecedor, e criar um
+ * segundo cadastro partiria o historico de compras ao meio.
+ *
+ * Numa transacao so: meia planilha gravada e pior que nenhuma — ninguem sabe
+ * onde parou, e rodar de novo viraria metade atualizada duas vezes.
+ */
+export async function importarFornecedores(bytes: Uint8Array): Promise<ResultadoDaImportacao> {
+  if (bytes.byteLength === 0) return { ok: false, erros: ["O arquivo está vazio."] };
+  if (bytes.byteLength > MAXIMO_BYTES_CSV) {
+    return { ok: false, erros: [`O arquivo passa de ${Math.round(MAXIMO_BYTES_CSV / 1000)} KB.`] };
+  }
+
+  const leitura = lerPlanilhaDeFornecedores(textoDaPlanilha(bytes));
+  if (!leitura.ok) return { ok: false, erros: [leitura.erro] };
+
+  // O nome repetido dentro do proprio arquivo e recusado antes de gravar: com
+  // ele, a segunda linha sobrescreveria a primeira e a casa veria "atualizado"
+  // sem saber qual das duas ficou.
+  const vistos = new Map<string, number>();
+  for (const l of leitura.linhas) {
+    const chave = normalizar(l.nome);
+    const antes = vistos.get(chave);
+    if (antes !== undefined) {
+      return { ok: false, erros: [`"${l.nome}" aparece nas linhas ${antes} e ${l.linha} da planilha.`] };
+    }
+    vistos.set(chave, l.linha);
+  }
+
+  let criados = 0;
+  let atualizados = 0;
+  await prisma.$transaction(async (tx) => {
+    for (const l of leitura.linhas) {
+      const dados = { codigo: l.codigo, telefone1: l.telefone1, telefone2: l.telefone2 };
+      const existente = await tx.fornecedor.findFirst({ where: { nome: { equals: l.nome, mode: "insensitive" } } });
+      if (existente === null) {
+        await tx.fornecedor.create({ data: { nome: l.nome, ...dados } });
+        criados++;
+      } else {
+        // O nome fica como esta no cadastro: a planilha pode escrever
+        // "DOHLER" e quem renomeou para "Döhler" na tela fez de proposito.
+        await tx.fornecedor.update({ where: { id: existente.id }, data: dados });
+        atualizados++;
+      }
+    }
+  });
+
+  return { ok: true, criados, atualizados, ignoradas: leitura.ignoradas };
+}
+
 export async function excluirFornecedor(id: unknown): Promise<Resultado> {
   if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Este fornecedor não existe mais."] };
 

@@ -744,9 +744,11 @@ model Fornecedor {
   // o numero de outro sistema, e fornecedor que nasce de um pedido entra sem
   // codigo ate alguem ir ate o cadastro escrever.
   codigo   String   @default("")
-  // Telefone, e-mail ou o nome do vendedor: uma linha livre, porque e o que
-  // a casa anota no caderno.
-  contato  String   @default("")
+  // Os dois telefones da planilha da casa. Livres porque e o que se anota no
+  // caderno: ramal, "falar com a Rita", whatsapp. O segundo quase sempre fica
+  // vazio, e por isso tem o seu proprio campo em vez de caber no primeiro.
+  telefone1 String  @default("")
+  telefone2 String  @default("")
   criadoEm DateTime @default(now())
 
   compras Compra[]

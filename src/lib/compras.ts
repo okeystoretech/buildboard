@@ -148,7 +148,9 @@ export const FornecedorSchema = z.object({
   // O codigo de outro sistema, nao chave daqui: por isso livre, sem exigir e
   // sem ser unico — fornecedor que nasce de um pedido entra sem ele.
   codigo: LINHA,
-  contato: LINHA,
+  // Dois, como a planilha da casa: o segundo quase sempre fica vazio.
+  telefone1: LINHA,
+  telefone2: LINHA,
 });
 
 export type DadosFornecedor = z.infer<typeof FornecedorSchema>;
@@ -215,6 +217,9 @@ export type CorNaTela = DadosCor & { posicao: number };
 export type CompraNaTela = Omit<DadosCompra, "cores"> & {
   id: string;
   criadaEm: Date;
+  // O codigo vem junto do nome porque o pedido mostra os dois, mas quem
+  // digita so escreve o nome: o codigo e do cadastro, e nao se edita daqui.
+  fornecedorCodigo: string;
   cores: CorNaTela[];
 };
 
@@ -239,12 +244,22 @@ export type CampoDoPedido = {
   largo?: true;
 };
 
+/**
+ * O fornecedor como o pedido o mostra: o codigo na frente quando o cadastro
+ * tem um, porque e por ele que a casa o acha no outro sistema.
+ *
+ * Aqui e nao em cada tela: a lista e o visor dizem o mesmo fornecedor.
+ */
+export function textoDoFornecedor(c: Pick<CompraNaTela, "fornecedor" | "fornecedorCodigo">): string {
+  return c.fornecedorCodigo === "" ? textoOuTraco(c.fornecedor) : `${c.fornecedorCodigo} · ${c.fornecedor}`;
+}
+
 /** Os campos de cima da folha, na ordem em que ela os pergunta. */
 export const CAMPOS_DO_ARTIGO = [
   { chave: "tipo", rotulo: "O que é", ler: (c) => TIPOS.find((t) => t.id === c.tipo)?.nome ?? c.tipo },
   { chave: "artigo", rotulo: "Artigo", ler: (c) => textoOuTraco(c.artigo) },
   { chave: "colecao", rotulo: "Coleção", ler: (c) => textoOuTraco(c.colecao) },
-  { chave: "fornecedor", rotulo: "Fornecedor", ler: (c) => textoOuTraco(c.fornecedor) },
+  { chave: "fornecedor", rotulo: "Fornecedor", ler: (c) => textoDoFornecedor(c) },
   { chave: "valor", rotulo: (t) => `Valor por ${unidadeDoTipo(t)}`, ler: (c) => formatarReais(c.valor) },
   {
     chave: "composicoes",
