@@ -11,10 +11,12 @@ import {
 } from "@/lib/ordens";
 import {
   FILTRO_VAZIO,
+  INTERVALO_AO_VIVO,
   ORDENACOES,
   combinaBusca,
   filtrarOrdens,
   ordenarOrdens,
+  podeAtualizar,
   quantosFiltros,
   temFiltro,
   type FiltroOrdens,
@@ -404,6 +406,48 @@ if (!/type="password"/.test(seletor) || !/apagarQuadro\(emEdicao\.id, senha\)/.t
 if (!/autoComplete="new-password"/.test(seletor)) {
   falhas.push("o campo de senha do quadro voltou a convidar o preenchimento automatico do navegador");
 }
+// A atualizacao ao vivo. O risco e o mesmo da ordenacao: nada da erro. Um
+// quadro que recarrega enquanto alguem arrasta ou escreve dentro do card
+// estraga o trabalho em silencio, e um que nunca recarrega deixa duas pessoas
+// olhando quadros diferentes sem nenhuma das duas saber.
+{
+  const LIVRE = { visivel: true, cardAberto: false, arrastando: false };
+  if (!podeAtualizar(LIVRE)) falhas.push("o quadro nao recarrega nem com a aba aberta e nada em uso");
+  if (podeAtualizar({ ...LIVRE, visivel: false })) {
+    falhas.push("o quadro recarrega com a aba escondida: consulta que ninguem esta olhando");
+  }
+  if (podeAtualizar({ ...LIVRE, cardAberto: true })) {
+    falhas.push("o quadro recarrega com o card aberto: tira o cartao do lugar com alguem escrevendo dentro");
+  }
+  if (podeAtualizar({ ...LIVRE, arrastando: true })) {
+    falhas.push("o quadro recarrega no meio do arraste: redesenha o cartao que esta na mao do mouse");
+  }
+
+  // Teto e piso do relogio: mais curto vira consulta a toa, mais longo deixa
+  // de ser "ao vivo" para quem esta vendo a mesma coluna.
+  if (INTERVALO_AO_VIVO < 5_000 || INTERVALO_AO_VIVO > 60_000) {
+    falhas.push(`o relogio do quadro ficou em ${INTERVALO_AO_VIVO}ms, fora da faixa de 5s a 60s`);
+  }
+
+  // A tela tem de usar as duas coisas, e nao ter a sua propria copia da
+  // regra: `podeAtualizar` provado aqui nao protege um `if` escrito a mao la.
+  const quadroNaTela = ler("src/components/ordens/quadro-ordens.tsx");
+  if (!/podeAtualizar\(/.test(quadroNaTela) || !/INTERVALO_AO_VIVO/.test(quadroNaTela)) {
+    falhas.push("o quadro na tela nao usa podeAtualizar e INTERVALO_AO_VIVO: a regra provada aqui nao e a que roda");
+  }
+  if (!/router\.refresh\(\)/.test(quadroNaTela) || !/setInterval\(/.test(quadroNaTela)) {
+    falhas.push("o quadro deixou de se recarregar sozinho");
+  }
+  // Voltar para a aba recarrega na hora: sem isto, quem passou meia hora
+  // noutra aba olharia ate quinze segundos para um quadro velho.
+  if (!/visibilitychange/.test(quadroNaTela)) {
+    falhas.push("o quadro nao recarrega ao voltar para a aba");
+  }
+  if (!/removeEventListener\("visibilitychange"/.test(quadroNaTela) || !/clearInterval\(/.test(quadroNaTela)) {
+    falhas.push("o quadro deixa relogio ou ouvinte para tras ao sair da tela");
+  }
+}
+
 const acoesDoQuadro = ler("src/lib/acoes-ordens.ts");
 if (!/conferirSenha\(senha, pessoa\.senhaHash\)/.test(acoesDoQuadro)) {
   falhas.push("a Server Action de apagar quadro nao confere a senha: a tela pedindo sozinha nao protege nada");
@@ -415,6 +459,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo de ${INTERVALO_AO_VIVO / 1000}s, que para com a aba escondida, com o card aberto e no meio do arraste, recarrega ao voltar para a aba e recolhe relogio e ouvinte ao sair.`,
 );
 process.exit(0);

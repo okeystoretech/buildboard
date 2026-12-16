@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { BarraFiltros } from "@/components/ordens/barra-filtros";
@@ -17,8 +17,10 @@ import {
 } from "@/lib/ordens";
 import {
   FILTRO_VAZIO,
+  INTERVALO_AO_VIVO,
   filtrarOrdens,
   ordenarOrdens,
+  podeAtualizar,
   temFiltro,
   type FiltroOrdens,
   type Ordenacao,
@@ -65,6 +67,41 @@ export function QuadroOrdens({
   // o React nao reclame de hidratacao: "ha 3 dias" calculado no servidor e no
   // navegador em milissegundos diferentes dariam numeros diferentes.
   const momento = new Date(agora);
+
+  // Atualizacao ao vivo: o quadro se recarrega sozinho, para que o lote que a
+  // outra pessoa moveu apareça aqui sem ninguem apertar F5.
+  //
+  // Por ref e nao pela lista de dependencias: `arrastando` muda a cada cartao
+  // que o mouse pega, e com ele nas dependencias o relogio reiniciaria a cada
+  // arraste — na pratica, quem arrasta bastante nunca veria uma recarga.
+  const arrastandoRef = useRef(false);
+  useEffect(() => {
+    arrastandoRef.current = arrastando !== null;
+  }, [arrastando]);
+
+  useEffect(() => {
+    // O dialogo e um <dialog> nativo aberto com showModal(): perguntar ao DOM
+    // e o que evita que cada cartao tenha de avisar o quadro que abriu.
+    const liberado = () =>
+      podeAtualizar({
+        visivel: document.visibilityState === "visible",
+        cardAberto: document.querySelector("dialog[open]") !== null,
+        arrastando: arrastandoRef.current,
+      });
+    const relogio = setInterval(() => {
+      if (liberado()) router.refresh();
+    }, INTERVALO_AO_VIVO);
+    // Voltar para a aba recarrega na hora: quem passou meia hora noutra aba
+    // nao pode olhar quinze segundos para um quadro velho.
+    const aoVoltar = () => {
+      if (liberado()) router.refresh();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(relogio);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, [router]);
   // A busca mora na topbar e o resto do filtro aqui: as duas entram na mesma
   // peneira, senao uma esconderia o que a outra mostrou.
   const comBusca = { ...filtro, termo };

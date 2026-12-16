@@ -34,6 +34,44 @@ export type OrdemNoQuadro = {
   readonly tags: readonly { readonly id: string }[];
 };
 
+/**
+ * De quanto em quanto tempo o quadro se recarrega sozinho.
+ *
+ * Quinze segundos: o chao de fabrica move lote em minutos, nao em
+ * milissegundos, e o que a outra pessoa precisa e nao estar olhando para um
+ * quadro de dez minutos atras. Mais curto so acrescentaria consulta; mais
+ * longo deixaria de ser "ao vivo" para quem esta vendo a mesma coluna.
+ *
+ * shortcut: e recarga por tempo, nao conexao aberta — quem move um lote nao
+ * avisa ninguem, e os outros descobrem no proximo ciclo. Trocar por SSE
+ * quando houver HTTPS e mais de um turno na mesma coluna ao mesmo tempo: sem
+ * HTTP/2 cada aba presa gasta uma das seis conexoes que o navegador abre por
+ * endereco, e em HTTP/1.1 isso trava a propria navegacao da pessoa.
+ */
+export const INTERVALO_AO_VIVO = 15_000;
+
+/**
+ * Se o quadro pode se recarregar agora.
+ *
+ * Recarga troca o que o servidor desenhou debaixo de quem esta mexendo. Os
+ * tres casos em que isso estraga alguma coisa:
+ *
+ * - **aba escondida**: ninguem esta olhando, e a consulta seria so gasto —
+ *   quem volta para a aba recarrega na hora, que e quando importa;
+ * - **card aberto**: o dialogo nasce dos valores de quando abriu, e o lote
+ *   mudando de coluna por baixo tiraria o cartao do lugar com alguem
+ *   escrevendo dentro dele;
+ * - **arrastando**: o cartao que esta na mao do mouse nao pode ser redesenhado
+ *   no meio do caminho.
+ */
+export function podeAtualizar(estado: {
+  readonly visivel: boolean;
+  readonly cardAberto: boolean;
+  readonly arrastando: boolean;
+}): boolean {
+  return estado.visivel && !estado.cardAberto && !estado.arrastando;
+}
+
 export const ORDENACOES = [
   { id: "entrega", nome: "Entrega mais próxima" },
   { id: "numero", nome: "Número da OP" },
