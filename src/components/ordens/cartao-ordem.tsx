@@ -143,6 +143,12 @@ export function CartaoOrdem({
             desenho, e cortar a peca pela metade tira justamente o que se quer
             reconhecer. Lote sem ficha ou ficha sem desenho nao ganha moldura
             vazia — o card so encolhe.
+            bg-white cru, e nao um token: o croqui e desenho sobre branco
+            opaco (sem alpha), e esse branco e do arquivo, nao do tema. Com
+            fundo pareado, o tema escuro punha barras escuras em volta de um
+            retangulo branco aceso; branco em cima de branco faz uma lamina
+            so, e o fio de ring-outline-variant da a borda que o tema claro
+            precisa para ela nao sumir no card.
             shortcut: o navegador baixa o croqui inteiro para desenhar 56px, e
             o quadro pede um por card; se quadro cheio ficar lento, gerar uma
             miniatura no upload (o salvarCroqui ja reescreve a imagem). */}
@@ -153,7 +159,7 @@ export function CartaoOrdem({
             alt={o.croquiAlt ?? "Croqui da referência"}
             loading="lazy"
             decoding="async"
-            className="ml-auto size-14 shrink-0 rounded-sm bg-surface-container-low object-contain"
+            className="ml-auto size-14 shrink-0 rounded-sm bg-white object-contain ring-1 ring-outline-variant"
           />
         )}
       </h3>
