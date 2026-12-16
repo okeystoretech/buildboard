@@ -1,7 +1,7 @@
 # Handoff — Registro de Compras
 
 Sessão de 16/12/2026. Branch `master`, árvore limpa, tudo comitado.
-Último commit: `bd82a1b`.
+Último commit: `<ultimo>`.
 
 ---
 
@@ -112,15 +112,10 @@ Cada dado do visor tem moldura, e as faixas Artigo e Negociação ficaram
 fechadas como a linha da cor já era. O problema: "Valor por m" ficava colado
 no número da linha de baixo e os dois se liam como o mesmo campo.
 
-### 9. Ir para a página + 3 sugestões ✅
+### 9. Três sugestões de fornecedor ✅
 
-Pedidos: *"Adicione um campo para ir direto para uma página"*; *"limite as
-sugestões de fornecedor e outras coisas para 3 de acordo com o que o usuário
-digita."*
-
-Campo **"Ir para"** ao lado de anterior/próxima, só quando há mais de 2
-páginas. Aceita só dígitos, salta no Enter ou ao sair do campo, ignora número
-fora do intervalo.
+Pedido: *"limite as sugestões de fornecedor e outras coisas para 3 de acordo
+com o que o usuário digita."*
 
 O datalist do fornecedor oferecia os 1472 nomes. Agora no máximo 3, e só
 depois de digitar. O algoritmo não é novo: era o `sugerir` do catálogo, que a
@@ -128,6 +123,21 @@ Ficha Operacional e a Técnica já usavam com o mesmo limite 3 — virou
 `sugestoes()` em `src/lib/busca.ts`, e `sugerir` passou a delegar. **Um limite
 só, num lugar só.** As sugestões de operação, aviamento e código de medida
 continuam funcionando como antes.
+
+### 10. Campo "Ir para" — feito e removido ❌
+
+Pedido: *"Adicione um campo para ir direto para uma página"*. Foi feito
+(`bd82a1b`) e **removido a pedido do usuário** no commit seguinte: *"não saiu
+como esperado"*.
+
+Era um campo ao lado de anterior/próxima, visível só com mais de 2 páginas,
+que saltava no Enter ou ao sair do campo e ignorava número fora do intervalo.
+Funcionava, mas não agradou visualmente.
+
+**A paginação hoje é só anterior / "Página X de Y" / próxima.** Se o assunto
+voltar, o problema original continua de pé: com 246 páginas de fornecedores,
+chegar ao fim são 245 cliques — e a resposta de hoje é a busca, não a
+navegação. Vale desenhar antes de implementar de novo.
 
 ---
 
@@ -140,6 +150,8 @@ continuam funcionando como antes.
 | `5c04116` | 6 linhas por pagina, contorno na tabela e um telefone por coluna |
 | `02bba1f` | cada dado do visor no seu contorno |
 | `bd82a1b` | ir direto para a pagina, e no maximo 3 sugestoes de fornecedor |
+| `4c2ca39` | docs: handoff da sessao |
+| `<ultimo>` | tira o campo de ir direto para a pagina |
 
 ## Arquivos que importam
 
@@ -149,7 +161,7 @@ continuam funcionando como antes.
 | `src/lib/compras-db.ts` | `importarFornecedores`, leitura/gravação de pedidos |
 | `src/lib/compras.ts` | schemas, `textoDoFornecedor`, campos compartilhados folha/visor |
 | `src/lib/busca.ts` | `LINHAS_POR_PAGINA`, `SUGESTOES`, `sugestoes()`, `filtrarFornecedores` |
-| `src/components/ui/data-table.tsx` | paginação, contorno, campo "Ir para" |
+| `src/components/ui/data-table.tsx` | paginação e contorno da tabela |
 | `src/components/compras/lista-fornecedores.tsx` | aba de fornecedores, botão de importar |
 | `src/components/compras/visor-compra.tsx` | visor só-leitura, contornos |
 | `scripts/checks/compras.ts` | o portão do Registro de Compras |
@@ -169,9 +181,9 @@ continuam funcionando como antes.
 - Na tela (Chrome, claro e escuro): importação em duas rodadas (3 criados,
   depois 3 atualizados, sem duplicar), busca por telefone, pedido mostrando
   `F-102 · Döhler` na lista e no visor, paginação com os 1472 reais, salto
-  para a página 150 de 246, número fora do intervalo ignorado, datalist com 3
-  nomes para "tex", **0** para campo vazio, e "pajucara" sem acento achando
-  "PAJUÇARA FERRAMENTAS".
+  datalist com 3 nomes para "tex", **0** para campo vazio, e "pajucara" sem
+  acento achando "PAJUÇARA FERRAMENTAS". Depois da remoção do campo "Ir para",
+  a paginação foi vista de novo: anterior / "Página 2 de 246" / próxima.
 
 ---
 
@@ -182,9 +194,10 @@ continuam funcionando como antes.
    as telas de compras foram vistas só em desktop. Vale abrir no celular ou
    com outra ferramenta.
 
-2. **Tabela de pedidos paginando de verdade não foi vista** — há 9 pedidos
-   (2 páginas), mas o campo "Ir para" nessa aba não aparece com só 2 páginas,
-   por desenho. Confirmado só na aba de fornecedores.
+2. **Tabela de pedidos paginando não foi vista em uso** — há 9 pedidos
+   (2 páginas) e é o mesmo componente da aba de fornecedores, onde a
+   paginação foi conferida. Nunca abri a segunda página pela aba de pedidos
+   depois da última mudança.
 
 3. **Importação de 2000 linhas não foi medida.** A importação faz uma busca
    por nome por linha dentro de uma transação. Com a planilha de 1472 que o
@@ -211,9 +224,10 @@ continuam funcionando como antes.
    — pasta temporária, que uma limpeza do sistema apaga. **Se quiser guardar,
    mova para o projeto.**
 
-7. **Ideia não implementada:** com 246 páginas, a navegação é "anterior /
-   próxima / ir para". Não há primeira/última nem números de página. Ninguém
-   pediu; a busca resolve o caso comum.
+7. **Navegar entre muitas páginas continua em aberto.** Com 246 páginas, só
+   há anterior e próxima — o campo "Ir para" foi tentado e removido (ver item
+   10 acima). Não há primeira/última nem números de página. Hoje a busca
+   resolve o caso comum; se isso incomodar, desenhar antes de codar.
 
 ---
 
