@@ -435,25 +435,25 @@ quadro; sem a imagem, o risco de retrabalho vale para eles também.
 **Os três foram feitos sem ela**, a seu pedido: se a imagem chegar e pedir
 outra barra, o retrabalho é na barra, não no que Q1/Q2/Q3 construíram.
 
-### 3.5 Fora da fila — o que sobrou em 15/12
+### 3.5 Fora da fila — o estado em 16/12
 
-**A fila combinada acabou.** Nada aqui tem ordem decidida; é a mesa para a
-próxima conversa.
+**A fila combinada acabou**, e em 15/12 você percorreu esta lista e decidiu
+item por item. O que sobrou é o quadro abaixo.
 
-| O que | Onde está escrito |
+| O que | Em que pé está |
 | --- | --- |
-| **Imprimir em papel de verdade** — nunca foi feito. Falta saber se a impressora obedece ao `print-color-adjust` e como o croqui sai | 3.2 item 2 e 9-bis |
-| **A imagem da barra de filtro (A2)** — você disse que manda depois | 3.3 item 2 |
-| **A ficha 2922026 não foi salva**: o rascunho do navegador tem 29 passos contra 27 no banco, com trabalho não salvo misturado a lixo. **Não limpe o rascunho** | 3.2 item 9-bis |
-| **Pré Custo imprime dinheiro com 3 casas** (`R$ 93,273`) | 3.2 item 9-bis |
-| **Descritivo do Molde**: 6 partes numeradas no desenho, tabela vazia | 3.2 item 9-bis |
-| **HTTPS nunca foi exercitado** — parado por decisão sua | 3.3 item 4 |
-| **3 portões do "vários quadros" sem prova** de defeito real. O quarto ("lote não atravessa quadro") morreu junto com a travessia pelo card — não gastar tempo com ele | — |
-| **O usuário `TesteUser#BB`** continua no banco | 4 |
+| **Salvar a ficha 2922026** | **Sua ordem: "salvar por cima".** Ainda não executada. O banco tem 27 passos, 25 peças de molde e 15 medidas; o rascunho do navegador tem 2 passos a mais e 6 peças em branco que apagariam as 25 com nome. **Fazer a cópia de segurança antes** |
+| **Provar os 3 portões do "vários quadros"** | **Sua ordem: "resolva".** Separação entre quadros, nome repetido e quadro sem coluna: as travas existem e nunca foram vistas barrando nada. É trabalho, não licença |
+| **Apagar o `TesteUser#BB`** | **Sua ordem: "pode apagar".** Ainda no banco, perfil `user` |
+| **CI verde** (`.github/workflows/ci.yml`) | Você mandou manter como pendência. Nunca rodou neste trabalho; agora que houve push, a primeira execução vai dizer se o que foi testado no Windows passa no Linux |
+| **Pré Custo com 3 casas** | É de propósito (`R$ 93,273`, o elástico a nove décimos de centavo). Só muda se você mandar |
+| **HTTPS** | Parado por decisão sua, volta com o Dockerfile e o host |
+| **Um rascunho de teste meu** | Na "nova ficha" da pasta `9ffa53d6`. Limpá-lo foi barrado por política; é um clique seu |
 
-**Um rascunho de teste ficou no navegador**, na "nova ficha" da pasta
-`9ffa53d6-f4f0-4575-98f8-d3e541ed0fb8`. Limpá-lo foi barrado por política na
-sessão de 15/12; é só abrir a página e descartar.
+**Fechados por você em 15/12, não voltam:** a impressão em papel (*"imprimi,
+ficou bom"*), a imagem da barra de filtro (chegou e a barra foi feita), o passo
+1 `"pregar"` da 2922026 (*"esqueça"*), a proporção do quadro do croqui (fica
+como está) e o rabisco curvo do croqui.
 
 ## 4. Para a sessão nova saber
 
@@ -479,8 +479,12 @@ sessão de 15/12; é só abrir a página e descartar.
   14:24**, que é a criação dela) e **6 tags** (1º Piloto, 2º Piloto, Lov Club,
   Okey, Produção, Urgente). O histórico da OP-2055 guarda **14 eventos**, e ela
   está com **0 recados e 0 anexos** — o que os testes criaram foi apagado.
-  A marca "Ficha nova entra aqui" está em **Produção · Pesquisa**.
-  Conferido contra o banco em 15/12.
+  A marca "Ficha nova entra aqui" está em **02 - Desenvolvimento de Produto ·
+  A fazer** — você a mudou na tela em 16/12. Conferido contra o banco.
+- **A paleta de cor é só bolinha** (`src/components/ordens/paleta.tsx`), usada
+  pela coluna e pela tag. O nome da cor vive no `sr-only` e no `title`: cor
+  sozinha não é rótulo.
 - **Cada sessão tem o seu registro inteiro:** `SESSAO-14-12-2026.md` e
   `SESSAO-15-12-2026.md` — tudo o que foi pedido, entregue, errado e pendente,
-  incluindo os meus erros. A seção 2.1 daqui é o resumo curto de 15/12.
+  incluindo os meus erros. A seção 2.1 daqui é o resumo curto de 15/12, e o
+  `FECHAMENTO-15-12-2026.md` é o fecho com as suas dez decisões.
