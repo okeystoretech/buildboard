@@ -867,8 +867,13 @@ async function main() {
 
     // Nome repetido e nome em branco: dois quadros que ninguem distingue no
     // seletor, e um sem nome nenhum.
-    if ((await criarQuadro("acabamento (PORTAO)")).ok) {
-      falhas.push("criarQuadro aceitou nome repetido (so a caixa alta mudou)");
+    const repetido = await criarQuadro("acabamento (PORTAO)");
+    if (repetido.ok) falhas.push("criarQuadro aceitou nome repetido (so a caixa alta mudou)");
+    // Pelo nome, e nao por uma recusa qualquer: com a casa perto do teto de
+    // quadros, esta regra passava verde recusada pelo LIMITE, provando nada
+    // sobre o nome — o mesmo buraco que a cor "ameixa" ja abriu na paleta.
+    else if (!repetido.erros.some((e) => e.includes("Já existe um quadro"))) {
+      falhas.push(`criarQuadro recusou o nome repetido por outro motivo: ${repetido.erros.join("; ")}`);
     }
     if ((await criarQuadro("   ")).ok) falhas.push("criarQuadro aceitou nome em branco");
 
@@ -943,7 +948,11 @@ async function main() {
     falhas.push("o portao deixou ordem de teste no banco");
   }
 
+  // A limpeza roda tambem quando o portao falha, e nao so quando ele morre:
+  // falha e justamente a corrida com mais chance de ter deixado quadro, coluna
+  // ou lote de teste dentro do quadro da casa.
   if (falhas.length) {
+    await limpar().catch(() => {});
     console.error(`ordens: ${falhas.length} falha(s)`);
     for (const f of falhas) console.error(`  - ${f}`);
     process.exit(1);
@@ -958,6 +967,10 @@ async function main() {
 // no quadro de verdade: sobra dali aparece na tela como trabalho da casa.
 main().catch(async (erro) => {
   await limpar().catch(() => {});
+  // As falhas que o portao ja tinha achado saem antes do tombo: sem isto, uma
+  // regra que disparou e so depois derrubou o portao aparece como TypeError, e
+  // o diagnostico de verdade some da tela.
+  for (const f of falhas) console.error(`  - ${f}`);
   console.error("ordens: erro inesperado", erro);
   process.exit(1);
 });
