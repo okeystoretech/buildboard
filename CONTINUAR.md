@@ -443,9 +443,11 @@ item por item. O que sobrou é o quadro abaixo.
 | O que | Em que pé está |
 | --- | --- |
 | **Salvar a ficha 2922026** | **Sua ordem: "salvar por cima".** Ainda não executada. O banco tem 27 passos, 25 peças de molde e 15 medidas; o rascunho do navegador tem 2 passos a mais e 6 peças em branco que apagariam as 25 com nome. **Fazer a cópia de segurança antes** |
-| **Provar os 3 portões do "vários quadros"** | **Sua ordem: "resolva".** Separação entre quadros, nome repetido e quadro sem coluna: as travas existem e nunca foram vistas barrando nada. É trabalho, não licença |
+| ~~**Provar os 3 portões do "vários quadros"**~~ | **Feito em 16/12** (`13453c5`). Quebrei cada trava de propósito: separação **barra**; nome repetido no renomear **barra** (pelo índice único do banco); nome repetido no criar estava **cega** — a casa tem 19 quadros e o teto é 20, então o portão era recusado pelo limite, não pelo nome. A regra passou a conferir o motivo. A de quadro sem coluna disparava mas morria num TypeError antes de imprimir. **Aviso: a 20 quadros o portão não consegue mais criar o quadro de teste** |
 | ~~**Apagar o `TesteUser#BB`**~~ | **Feito em 16/12**, pela tela de Configurações. A conta não tinha sessão, evento, recado nem anexo, então nada ficou sem autor. Restam 2 usuários |
 | **CI verde** (`.github/workflows/ci.yml`) | Você mandou manter como pendência. Nunca rodou neste trabalho; agora que houve push, a primeira execução vai dizer se o que foi testado no Windows passa no Linux |
+| ~~**Descritivo do Molde: "tabela vazia"**~~ | **Respondido em 16/12: não é bug.** Legenda e desenho leem a mesma lista, então chamada sem linha é impossível. Eram 6 linhas com o nome em branco, do mesmo rascunho do item acima. **O banco mostra o inverso:** as 25 fichas têm 600 partes, todas com nome e **nenhuma com chamada**, e **nenhuma tem desenho de molde anexado** |
+| **Quadro "Desenho do molde" vazio no papel** | Achado ao responder o item acima: sem imagem, a folha imprime a faixa sobre uma moldura vazia (o empty state é `nao-imprime`). É a mesma classe que o `62ff81b` varreu da ficha inteira, e **esta folha ficou de fora do commit**. Meia página de conserto, quando você quiser |
 | **Pré Custo com 3 casas** | É de propósito (`R$ 93,273`, o elástico a nove décimos de centavo). Só muda se você mandar |
 | **HTTPS** | Parado por decisão sua, volta com o Dockerfile e o host |
 | **Um rascunho de teste meu** | Na "nova ficha" da pasta `9ffa53d6`. Limpá-lo foi barrado por política; é um clique seu |
