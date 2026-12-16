@@ -7,6 +7,7 @@ import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { apagarEtapa, criarEtapa, editarEtapa } from "@/lib/acoes-ordens";
+import { Paleta } from "@/components/ordens/paleta";
 import { CORES_ETAPA, corDaEtapa, type EtapaOrdem } from "@/lib/ordens";
 import { cn } from "@/lib/utils";
 
@@ -21,51 +22,6 @@ const PILULA = "flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-
 const ANEL = "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2";
 const ESCOLHIDA = "ring-2 ring-primary ring-offset-2";
 
-/**
- * A paleta fechada, a mesma para a coluna que nasce e para a que ja existe.
- *
- * `nome` vem de fora porque as duas paletas aparecem juntas na tela: com um
- * `name` so, os radios virariam um grupo unico e escolher numa desmarcaria a
- * outra.
- */
-function Paleta({ nome, valor, aoEscolher }: { nome: string; valor: string; aoEscolher: (id: string) => void }) {
-  return (
-    <fieldset className="flex flex-col gap-gutter-xs">
-      <legend className="font-body text-label-lg text-on-surface-variant">Cor</legend>
-      {/* Paleta fechada e nao seletor de cor: cada uma ja tem par
-          claro/noturno e ja passou em AA no portao de contraste. */}
-      <div className="flex flex-wrap gap-gutter-xs">
-        {CORES_ETAPA.map((c) => (
-          <label
-            key={c.id}
-            className={cn(
-              PILULA,
-              "cursor-pointer",
-              c.pilula,
-              // O radio e sr-only, entao o anel do teclado tem de vir para a
-              // etiqueta, ou quem navega por Tab nao sabe onde esta.
-              // focus-within e nao focus-visible: o foco cai no input
-              // escondido, nao na etiqueta.
-              "ring-offset-surface-container-lowest focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
-              valor === c.id && ESCOLHIDA,
-            )}
-          >
-            <input
-              type="radio"
-              name={nome}
-              value={c.id}
-              checked={valor === c.id}
-              onChange={() => aoEscolher(c.id)}
-              className="sr-only"
-            />
-            <span aria-hidden className={cn("size-2 rounded-full", c.ponto)} />
-            {c.nome}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 /**
  * As colunas do quadro: criar, editar e apagar.

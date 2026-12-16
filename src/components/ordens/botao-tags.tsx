@@ -7,6 +7,7 @@ import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { apagarTag, criarTag, renomearTag } from "@/lib/acoes-ordens";
+import { Paleta } from "@/components/ordens/paleta";
 import { CORES_ETAPA, corDaEtapa, type TagNaTela } from "@/lib/ordens";
 import { cn } from "@/lib/utils";
 
@@ -210,36 +211,7 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
             </Button>
           </div>
 
-          <fieldset className="flex flex-col gap-gutter-xs">
-            <legend className="font-body text-label-lg text-on-surface-variant">Cor</legend>
-            {/* A mesma paleta das colunas: cada tom ja tem par claro/noturno e
-                ja passou em AA no portao de contraste. */}
-            <div className="flex flex-wrap gap-gutter-xs">
-              {CORES_ETAPA.map((c) => (
-                <label
-                  key={c.id}
-                  className={cn(
-                    PILULA,
-                    "cursor-pointer",
-                    c.pilula,
-                    "ring-offset-surface-container-lowest focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
-                    cor === c.id && ESCOLHIDA,
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="cor-da-tag"
-                    value={c.id}
-                    checked={cor === c.id}
-                    onChange={() => setCor(c.id)}
-                    className="sr-only"
-                  />
-                  <span aria-hidden className={cn("size-2 rounded-full", c.ponto)} />
-                  {c.nome}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <Paleta nome="cor-da-tag" valor={cor} aoEscolher={setCor} />
         </div>
 
         <Button variant="secondary" onClick={() => setAberto(false)}>
