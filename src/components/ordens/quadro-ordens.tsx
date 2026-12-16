@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { BarraFiltros } from "@/components/ordens/barra-filtros";
+import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
 import { CartaoOrdem } from "@/components/ordens/cartao-ordem";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -37,6 +38,7 @@ export function QuadroOrdens({
   quadroAtual,
   etapas,
   tags,
+  referencias,
   agora,
 }: {
   ordens: readonly ResumoOrdem[];
@@ -51,6 +53,10 @@ export function QuadroOrdens({
   // desmarca a partir dela, e uma leitura por card seria uma consulta por
   // cartao na tela.
   tags: readonly TagNaTela[];
+  // As fichas que o "+" de cada coluna oferece. Uma lista so para o quadro
+  // inteiro, pela mesma razao das tags: uma leitura por coluna seria uma
+  // consulta por cabecalho na tela.
+  referencias: readonly { referencia: string; descricao: string; marca: string }[];
   agora: string;
 }) {
   const { termo } = useBusca();
@@ -220,6 +226,7 @@ export function QuadroOrdens({
             quadroAtual={quadroAtual}
             etapas={etapas}
             tags={tags}
+            referencias={referencias}
             ordens={encontradas.filter((o) => o.etapa === etapa.id)}
             agora={momento}
             alvo={sobre === etapa.id && arrastando !== null}
@@ -243,6 +250,7 @@ function Coluna({
   quadroAtual,
   etapas,
   tags,
+  referencias,
   ordens,
   agora,
   alvo,
@@ -257,6 +265,7 @@ function Coluna({
   quadroAtual: QuadroNaTela;
   etapas: readonly EtapaOrdem[];
   tags: readonly TagNaTela[];
+  referencias: readonly { referencia: string; descricao: string; marca: string }[];
   ordens: readonly ResumoOrdem[];
   agora: Date;
   alvo: boolean;
@@ -297,6 +306,9 @@ function Coluna({
         <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", corDaEtapa(etapa.cor).ponto)} />
         {etapa.rotulo}
         <span className="ml-auto font-body text-label-lg tabular-nums">{ordens.length}</span>
+        {/* O "+" fecha o cabecalho, depois da conta: a coluna se le da
+            esquerda para a direita e a acao fica no fim, longe do nome. */}
+        <BotaoNovaOrdem referencias={referencias} etapa={etapa.id} rotulo={etapa.rotulo} />
       </h2>
 
       {ordens.length === 0 ? (

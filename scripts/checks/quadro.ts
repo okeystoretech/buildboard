@@ -290,6 +290,27 @@ if (!topo.includes("o.tags.map") || !topo.includes("dificuldade.pilula")) {
 if (!/o\.croquiUrl === null \? null :/.test(cartao) || !/src=\{o\.croquiUrl\}/.test(cartao)) {
   falhas.push("o card nao desenha a miniatura do croqui guardando o nulo");
 }
+// O "+" da coluna. Tres pontas, cada uma quebrando calada sozinha: ele tem de
+// estar dentro da coluna (no topo da tela seria o "Nova ordem" que saiu), tem
+// de levar a coluna onde foi clicado — passar outro id criaria o lote na
+// coluna errada, e a tela nao mostraria diferenca — e o formulario nao pode
+// voltar a oferecer escolha de etapa, que e o que o botao por coluna resolve.
+if (!/<BotaoNovaOrdem[^>]*etapa=\{etapa\.id\}/.test(quadro)) {
+  falhas.push("o + nao nasce na coluna ou nao leva o id dela: o lote cairia na coluna errada");
+}
+const novaOrdem = ler("src/components/ordens/botao-nova-ordem.tsx");
+if (/etapas\.map/.test(novaOrdem)) {
+  falhas.push("o formulario do + voltou a escolher a etapa: a coluna e a do botao, nao a de um campo");
+}
+if (!/criarOrdem\(\{[\s\S]{0,200}etapa,/.test(novaOrdem)) {
+  falhas.push("o + nao manda a etapa recebida para criarOrdem");
+}
+// Montado so aberto. Ha um "+" por coluna e o quadro da casa tem 18: sempre
+// montado, cada coluna carregaria um formulario escondido com a lista inteira
+// de fichas dentro. Nao aparece na tela, entao so uma regra pega.
+if (!/\{aberto \? \(\s*<dialog/.test(novaOrdem)) {
+  falhas.push("o formulario do + voltou a ficar montado fechado: uma lista de fichas escondida por coluna");
+}
 const bancoDasOrdens = ler("src/lib/ordens-db.ts");
 if (!/croquiUrl: true/.test(bancoDasOrdens) || !/croquiUrl: o\.ficha\?\.croquiUrl/.test(bancoDasOrdens)) {
   falhas.push("listarOrdens nao traz o croqui da ficha: a miniatura do card nasceria vazia");
@@ -308,6 +329,13 @@ if (/cursor-grab/.test(quadro) && !/cursor-auto/.test(dialogo)) {
 // barra. Com as 6 da casa a barra ja ia inteira, e a lista nao tem teto: a
 // vigesima tag quebra a barra em tres linhas. Nenhum teste de comportamento
 // pega isso — a regra le o arquivo.
+// A lista de fichas do "+" sai da pagina, numa leitura so para o quadro
+// inteiro: sem ela o seletor de referencia ficaria vazio para sempre, e o
+// card nasceria sem peca, marca, grade nem croqui.
+if (!/referenciasParaOrdem\(\)/.test(ler("src/app/(app)/ordens/page.tsx"))) {
+  falhas.push("a pagina do quadro nao le as fichas: o seletor de referencia do + nasceria vazio");
+}
+
 const barra = ler("src/components/ordens/barra-filtros.tsx");
 // A quebra de linha separa a tag do "<dialog>" escrito no comentario logo acima.
 const abrePainel = barra.indexOf("<dialog\n");
@@ -545,6 +573,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com a dificuldade e as tags juntas no topo, a miniatura do croqui vinda da ficha e guardada contra o nulo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com a dificuldade e as tags juntas no topo, a miniatura do croqui vinda da ficha e guardada contra o nulo, o + de cada coluna criando o lote nela mesma com as fichas lidas pela pagina, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
 );
 process.exit(0);
