@@ -444,7 +444,7 @@ item por item. O que sobrou é o quadro abaixo.
 | --- | --- |
 | **Salvar a ficha 2922026** | **Sua ordem: "salvar por cima".** Ainda não executada. O banco tem 27 passos, 25 peças de molde e 15 medidas; o rascunho do navegador tem 2 passos a mais e 6 peças em branco que apagariam as 25 com nome. **Fazer a cópia de segurança antes** |
 | **Provar os 3 portões do "vários quadros"** | **Sua ordem: "resolva".** Separação entre quadros, nome repetido e quadro sem coluna: as travas existem e nunca foram vistas barrando nada. É trabalho, não licença |
-| **Apagar o `TesteUser#BB`** | **Sua ordem: "pode apagar".** Ainda no banco, perfil `user` |
+| ~~**Apagar o `TesteUser#BB`**~~ | **Feito em 16/12**, pela tela de Configurações. A conta não tinha sessão, evento, recado nem anexo, então nada ficou sem autor. Restam 2 usuários |
 | **CI verde** (`.github/workflows/ci.yml`) | Você mandou manter como pendência. Nunca rodou neste trabalho; agora que houve push, a primeira execução vai dizer se o que foi testado no Windows passa no Linux |
 | **Pré Custo com 3 casas** | É de propósito (`R$ 93,273`, o elástico a nove décimos de centavo). Só muda se você mandar |
 | **HTTPS** | Parado por decisão sua, volta com o Dockerfile e o host |
@@ -473,8 +473,8 @@ como está) e o rabisco curvo do croqui.
   terminal em lugar nenhum.
 - O banco é um Postgres em Docker (`docker compose up -d`, porta 5433). Com o
   Docker Desktop parado, 18 dos 25 portões não rodam.
-- O banco tem **3 usuários** (`AdminMarcos#BB` admin, `Wedilene#BB` com 5 abas,
-  `TesteUser#BB` perfil user), **25 fichas** em 3 pastas, **19 quadros com 70
+- O banco tem **2 usuários** (`AdminMarcos#BB` admin e `Wedilene#BB` com 5
+  abas; o `TesteUser#BB` foi apagado em 16/12), **25 fichas** em 3 pastas, **19 quadros com 70
   colunas**, uma OP (a 2055, em Croqui, com `entrouNaEtapaEm` de **13/12
   14:24**, que é a criação dela) e **6 tags** (1º Piloto, 2º Piloto, Lov Club,
   Okey, Produção, Urgente). O histórico da OP-2055 guarda **14 eventos**, e ela

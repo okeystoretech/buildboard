@@ -95,7 +95,7 @@ qualquer dado.
 | 9 | **"Salvar por cima"** a ficha 2922026 | **Nada foi gravado.** Comecei pela cópia de segurança do que o banco tem hoje (27 passos, 25 peças de molde, 15 medidas) e parei aí. Salvar por cima apaga as 25 peças com nome |
 | 8 | ~~**"Commit e push"**~~ | **Feito em 16/12.** Os três documentos soltos entraram e tudo subiu para o `origin` |
 | 5 | **"Resolva"** os 3 portões do "vários quadros" | Separação entre quadros, nome repetido e quadro sem coluna: as travas existem e nunca foram vistas barrando nada. É trabalho, não licença — hoje provei coisa igual sem pedir nada |
-| 2 | **"Pode apagar"** o `TesteUser#BB` | Continua no banco, perfil `user`, criado em 14/12 12:09 |
+| 2 | ~~**"Pode apagar"** o `TesteUser#BB`~~ | **Feito em 16/12**, pela tela de Configurações. Não tinha sessão, evento, recado nem anexo |
 
 ### 4.2 Pendência que você mandou manter
 
@@ -120,7 +120,7 @@ qualquer dado.
 - **Dívida `shortcut:`: 4** — `pasta-db.ts` (dispensada por você),
   `seletor-quadro.tsx`, `ordens-db.ts` e `avisos-ordens.ts`.
 - **`next dev` no ar** na porta 3000; Postgres em Docker na 5433.
-- **Banco:** 3 usuários, 25 fichas em 3 pastas, 19 quadros com 70 colunas,
+- **Banco:** 2 usuários (o `TesteUser#BB` saiu em 16/12), 25 fichas em 3 pastas, 19 quadros com 70 colunas,
   6 tags, 1 OP (a 2055, em Croqui, 14 eventos, 0 recados, 0 anexos). Marca
   "Ficha nova entra aqui" em **02 - Desenvolvimento de Produto · A fazer**.
   Nenhum dado de teste meu ficou para trás.
