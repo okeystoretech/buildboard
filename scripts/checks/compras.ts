@@ -420,6 +420,12 @@ if (visor.replace('rotulo="Chegada"', "").includes('rotulo="')) {
   falhas.push("o visor escreve rotulo de campo a mao: ele voltaria a divergir da folha");
 }
 
+// Cada dado do visor no seu contorno: solto na grade, o rotulo de um campo
+// e o valor do campo de baixo se liam como se fossem do mesmo.
+if (!/function Dado\([\s\S]{0,600}border border-outline-variant/.test(visor)) {
+  falhas.push("o dado do visor perdeu o contorno: os campos voltam a se misturar na grade");
+}
+
 // E a largura do campo tambem sai da lista: escrita a mao na folha, a
 // condicao de pagamento longa voltaria a caber numa coluna de um terco num
 // dos dois lugares so.

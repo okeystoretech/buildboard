@@ -20,10 +20,21 @@ import {
 import { formatarReais } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Um dado do pedido: rotulo em cima, valor embaixo. So leitura. */
+/**
+ * Um dado do pedido: rotulo em cima, valor embaixo. So leitura.
+ *
+ * Cada um no seu contorno, e nao solto na grade: sem a moldura, "Valor por m"
+ * e o numero da linha de baixo se liam como se fossem do mesmo campo, e o
+ * olho tinha de adivinhar onde um dado acaba e o outro comeca.
+ */
 function Dado({ rotulo, largo, children }: { rotulo: string; largo?: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn("flex flex-col gap-gutter-xs min-w-0", largo && "sm:col-span-2")}>
+    <div
+      className={cn(
+        "flex flex-col gap-gutter-xs min-w-0 rounded-sm border border-outline-variant px-gutter-sm py-gutter-xs",
+        largo && "sm:col-span-2",
+      )}
+    >
       <dt className="font-body text-label-sm text-on-surface-variant">{rotulo}</dt>
       <dd className="font-body text-body-md text-on-surface break-words">{children}</dd>
     </div>
@@ -99,7 +110,7 @@ export function VisorCompra({
             perguntas: assim o visor nao fica dizendo o nome velho de um campo
             que a folha renomeou, nem sem um campo que ela passou a pedir. */}
         <Faixa titulo="Artigo">
-          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm rounded-sm border border-outline-variant p-gutter-sm">
             {CAMPOS_DO_ARTIGO.filter((campo) => !("soTecido" in campo) || compra.tipo === "tecido").map((campo) => (
               <Dado key={campo.chave} rotulo={rotuloDoCampo(campo.chave, compra.tipo)}>
                 {campo.ler(compra)}
@@ -149,7 +160,7 @@ export function VisorCompra({
                   </button>
                 )}
 
-                <dl className="flex-1 min-w-40 grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+                <dl className="flex-1 min-w-40 grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
                   {CAMPOS_DA_COR.map((campo) => (
                     <Dado key={campo.chave} rotulo={rotuloDoCampo(campo.chave, compra.tipo)}>
                       {campo.ler(cor, compra.tipo)}
@@ -175,7 +186,7 @@ export function VisorCompra({
         </Faixa>
 
         <Faixa titulo="Negociação">
-          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm rounded-sm border border-outline-variant p-gutter-sm">
             {CAMPOS_DA_NEGOCIACAO.map((campo) => (
               <Dado
                 key={campo.chave}
