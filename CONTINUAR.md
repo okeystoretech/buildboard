@@ -1,11 +1,15 @@
 # Continuar daqui
 
-Resumo curto da sessão de **13–14/12/2026**, para abrir uma sessão nova sem
-reler o histórico inteiro.
+Resumo curto das sessões de **13, 14 e 15/12/2026**, para abrir uma sessão
+nova sem reler o histórico inteiro.
 
 > **O registro completo é o `RESUMO.md`**, na mesma pasta: decisões, armadilhas,
 > o que cada portão cobre e o estado do banco. Este arquivo é só a porta de
 > entrada — se os dois discordarem, o `RESUMO.md` é quem manda.
+>
+> **Com uma exceção: o `RESUMO.md` parou em 13/12** e não sabe nada de 14 nem de
+> 15/12 (não cita as datas uma vez sequer). Para esses dois dias, quem manda é
+> este arquivo e o `SESSAO-14-12-2026.md`.
 
 ---
 
@@ -58,7 +62,73 @@ repositório:
   criaram quando morrem no meio.
 
 **Os portões foram de 20 para 24**: `conteudo`, `tags`, `quadro` e
-`permissao-aba`. Toda regra nova foi vista falhando antes de passar.
+`permissao-aba`. Toda regra nova foi vista falhando antes de passar. Com o
+`readme` (item 8 de 3.2) são **25**, que é o número de hoje.
+
+### 2.1 O que entrou em 15/12 — a fila nova, cumprida
+
+Dezenove commits. **A fila combinada em 15/12 acabou**: os três itens que o
+plano do Kanban excluía (Q1, Q2 e Q3) estão fechados, e com eles os 13, 14 e 15
+de 3.2.
+
+| Commit | O que entrou |
+| --- | --- |
+| `deed843` | As quatro ações do quadro numa fileira só, e o quadro vazio também desenha |
+| `a07d80c` | O lote atravessa quadro pelo card, com seletor **quadro + coluna** dentro dele; a seta sai do cartão e o evento grava os dois quadros |
+| `ba1297d` | A marca "Ficha nova entra aqui" na coluna (uma só em todo o sistema), e a ficha nova abrindo o lote ali com `pecas: 0`, na mesma transação |
+| `72269a3` | Engrenagem no quadro: renomear e apagar pela senha, com as três recusas (quadro com lote, último quadro, quadro da coluna de entrada) |
+| `a32583c` | O código sugere e traz o nome da medida junto — só na tabela "Medidas da peça pronta" |
+| `30e3c6c` | A Ficha Técnica abre com o cabeçalho da identificação: 9 campos da Protótipo só de leitura e a **"Data de liberação", campo novo e manual** |
+| `216f3cd` | A anotação do croqui sai inteira no papel: letra e traço em `cqw` (% do quadro), rótulo em `foreignObject` |
+| `1528c6e` `3f7f72d` `9b8ee73` | A Combinação vira texto com formatação, em caixa de tamanho fixo ao lado do croqui (`MAXIMO_COMBINACAO = 450`), e o cabeçalho da Técnica em cinco colunas |
+| `4c23e27` `a14d19e` `62ff81b` `210d2a5` | Papel: aviso de lista vazia e máscara de data fora da folha; folha sem nada preenchido não gasta papel; quadro vazio **dentro** da folha também some; e o croqui toma a folha de prova (285 × 140 mm). A 0242027 foi de **10 para 7 páginas**, conferido em PDF |
+| `38f1e21` `3674a86` | **Q1** — recados e anexos de imagem no lote |
+| `75b47c0` `d14cb02` `8c2fb26` | **Q3** — o quadro se atualiza sozinho, por conexão aberta, e o aviso diz qual quadro mudou |
+
+**Q1 — as duas metades são coisas diferentes, de propósito.** O recado é a
+palavra de alguém: tabela `ComentarioOrdem` própria (não outro tipo de
+`EventoOrdem`, que diz o que *mudou*), teto de 600 caracteres, autor e hora na
+tela, e **não se apaga nem se edita** — só pelo cascade do lote. O anexo é
+documento: `AnexoOrdem`, **só imagem** (sua escolha), gravada pelo mesmo
+`salvarCroqui` do croqui (EXIF, lado máximo, formato, bomba de descompressão) e
+com o endereço conferido contra `CAMINHO_CROQUI` antes de virar linha. Teto de
+20 por lote, a mesma foto não entra duas vezes no mesmo lote
+(`@@unique([numero, url])`, e o nome do arquivo é o sha256 do conteúdo), e
+**anexo se tira**: sai a linha, o arquivo fica no cofre porque outro lote pode
+apontar para ele. No card, só os contadores 💬 e 📎 — o quadro desce com todas
+as ordens, então o conteúdo vem quando o card abre, como o histórico.
+
+**Q3 — a recarga por tempo durou meio dia.** Primeiro veio o relógio de 15s
+(`75b47c0`), porque sem HTTPS a casa está em HTTP/1.1 e cada aba com conexão
+presa gastaria uma das seis por endereço. **Você mandou fazer o SSE mesmo
+assim** (`d14cb02`): `/ordens/eventos` segura uma conexão por aba, atrás da
+sessão, com batimento de 20s e desligando ouvinte e relógio no `abort`;
+`src/lib/avisos-ordens.ts` guarda os ouvintes na memória do processo (no
+`globalThis`, como o `prisma`); e toda gravação passa por `quadroMudou` em
+`acoes-ordens.ts` — revalidar e avisar num lugar só, senão uma ação nova
+esquece o aviso. Aviso que chega com o card aberto ou no arraste fica
+**pendente** e é solto pela janela de 2s; conexão caída de vez
+(`EventSource.CLOSED`) cai para a recarga de 15s. Depois, a seu pedido
+(`8c2fb26`), o aviso passou a levar **o id do quadro** (`*` para todos) e a
+peneira ficou **na aba** (`avisoEhMeu`) — a rota teria de saber que quadro cada
+conexão está vendo, e a aba troca de quadro sem reabrir conexão. Mover avisa os
+**dois** quadros na travessia.
+`shortcut:` em `avisos-ordens.ts`: **só funciona com um processo** — trocar por
+Postgres `LISTEN/NOTIFY` se houver mais de uma instância.
+
+**Visto na tela, com abas de verdade:** recado escrito numa apareceu na outra em
+~2s sem recarregar a página; com o card aberto a observadora ficou 8s parada e
+acertou 3s depois de fechar; depois de 48s parada (dois batimentos) a conexão
+continuava entregando; e, **contando `fetch`**, a aba em "01 - Criação" fez
+**0** requisições quando o recado foi escrito na Produção, enquanto a da
+Produção fez **1**. A travessia entre quadros foi conferida com um lote de
+teste (OP-2056, criado e apagado): as abas de **origem** e de **destino**
+recarregaram as duas, sem F5 em nenhuma.
+
+Os portões `ordens` e `quadro` ganharam 46 regras novas nessas três frentes,
+todas vistas falhando. Uma regra que escrevi foi **retirada** por não ser
+provável: `CAMINHO_CROQUI` já recusa o endereço que não é texto, então nenhum
+defeito a faria disparar sozinha.
 
 ## 3. O que ficou pendente
 
@@ -305,12 +375,16 @@ recomendado):
     13 diferentes, e as 13 são as do `"X"`. Portão `catalogo` bloco 9, com
     quatro regras vistas falhando.
 
-**Entrou em 14/12, vindo do que o plano excluía** — ver 3.4 para a ordem:
+**Entrou em 14/12, vindo do que o plano excluía** — ver 3.4 para a ordem.
+**Os três estão fechados**, na ordem recomendada; o detalhe está em 2.1.
 
-13. **Q2 — vários quadros** ("+ Novo quadro"). Primeiro dos três: muda o banco
-    por baixo dos outros dois.
-14. **Q1 — anexos e comentários no card** (os ícones 📎 e 💬).
-15. **Q3 — atualização ao vivo entre duas pessoas.**
+13. ~~**Q2 — vários quadros** ("+ Novo quadro").~~ **Feito**: o banco mudou em
+    14/12 (`616774f`) e o resto da tela em 15/12 (`deed843`, `a07d80c`,
+    `ba1297d`, `72269a3`). Hoje o banco tem **19 quadros e 70 colunas**.
+14. ~~**Q1 — anexos e comentários no card** (os ícones 📎 e 💬).~~ **Feito em
+    15/12** (`38f1e21` recados, `3674a86` anexos).
+15. ~~**Q3 — atualização ao vivo entre duas pessoas.**~~ **Feito em 15/12**
+    (`75b47c0` → `d14cb02` → `8c2fb26`).
 
 ### 3.3 Ainda não analisado por você — trazer de volta
 
@@ -352,22 +426,61 @@ quadro teria de passar a perguntar. Fazer Q1 ou Q3 antes é construir duas
 vezes. A recomendação é **Q2 → Q1 → Q3**, e o Q3 pede conexão aberta com o
 servidor, que é projeto com desenho próprio.
 
+> **Cumprido em 14–15/12, nessa ordem** (ver 2.1). A ressalva do Q3 caiu junto:
+> a conexão aberta foi construída e está no ar — `/ordens/eventos`, uma por
+> aba. O que sobrou dela é a dívida de **um processo só**, anotada no código.
+
 **O A2 (a imagem da barra de filtro) trava os três.** Q1, Q2 e Q3 mexem no
 quadro; sem a imagem, o risco de retrabalho vale para eles também.
+**Os três foram feitos sem ela**, a seu pedido: se a imagem chegar e pedir
+outra barra, o retrabalho é na barra, não no que Q1/Q2/Q3 construíram.
+
+### 3.5 Fora da fila — o que sobrou em 15/12
+
+**A fila combinada acabou.** Nada aqui tem ordem decidida; é a mesa para a
+próxima conversa.
+
+| O que | Onde está escrito |
+| --- | --- |
+| **Imprimir em papel de verdade** — nunca foi feito. Falta saber se a impressora obedece ao `print-color-adjust` e como o croqui sai | 3.2 item 2 e 9-bis |
+| **A imagem da barra de filtro (A2)** — você disse que manda depois | 3.3 item 2 |
+| **A ficha 2922026 não foi salva**: o rascunho do navegador tem 29 passos contra 27 no banco, com trabalho não salvo misturado a lixo. **Não limpe o rascunho** | 3.2 item 9-bis |
+| **Pré Custo imprime dinheiro com 3 casas** (`R$ 93,273`) | 3.2 item 9-bis |
+| **Descritivo do Molde**: 6 partes numeradas no desenho, tabela vazia | 3.2 item 9-bis |
+| **HTTPS nunca foi exercitado** — parado por decisão sua | 3.3 item 4 |
+| **3 portões do "vários quadros" sem prova** de defeito real. O quarto ("lote não atravessa quadro") morreu junto com a travessia pelo card — não gastar tempo com ele | — |
+| **O usuário `TesteUser#BB`** continua no banco | 4 |
+
+**Um rascunho de teste ficou no navegador**, na "nova ficha" da pasta
+`9ffa53d6-f4f0-4575-98f8-d3e541ed0fb8`. Limpá-lo foi barrado por política na
+sessão de 15/12; é só abrir a página e descartar.
 
 ## 4. Para a sessão nova saber
 
 - **Migração aplicada pede servidor reiniciado.** O `next dev` carrega o Prisma
   Client de quando subiu; isso custou dois diagnósticos falsos em dois dias.
+  E o `migrate dev` pede `--config prisma7.config.ts`: sem isso ele imprime a
+  ajuda e não faz nada. Depois dele, `prisma generate --config …`, senão o
+  `tsc` jura que a tabela nova não existe.
+- **Derrubar o `next dev` pode precisar de `taskkill`.** Matar a tarefa mata o
+  `npm`, não o `next`: a porta 3000 fica presa pelo servidor velho, com o
+  cliente do Prisma velho dentro. `netstat -ano | grep ":3000 "` e
+  `taskkill //PID <pid> //F` — só no processo que a própria sessão subiu.
+- **`export const dynamic` não é aceito com `cacheComponents`.** A rota de SSE
+  quebra com ele; ela já é dinâmica por ler o cookie da sessão.
 - **Toda regra nova é vista falhando antes de passar.** É a regra da casa.
 - O `next dev` registra argumentos de Server Action em claro — não cole esse
   terminal em lugar nenhum.
 - O banco é um Postgres em Docker (`docker compose up -d`, porta 5433). Com o
   Docker Desktop parado, 18 dos 25 portões não rodam.
 - O banco tem **3 usuários** (`AdminMarcos#BB` admin, `Wedilene#BB` com 5 abas,
-  `TesteUser#BB` perfil user), **24 fichas** de carga, 16 colunas, uma OP (a
-  2055) e **6 tags** (1º Piloto, 2º Piloto, Lov Club, Okey, Produção, Urgente).
-  O histórico da OP-2055 guarda 16 eventos dos testes das sessões. Conferido
-  contra o banco em 14/12 — os números antigos deste item estavam velhos.
+  `TesteUser#BB` perfil user), **25 fichas** em 3 pastas, **19 quadros com 70
+  colunas**, uma OP (a 2055, em Croqui, com `entrouNaEtapaEm` de **13/12
+  14:24**, que é a criação dela) e **6 tags** (1º Piloto, 2º Piloto, Lov Club,
+  Okey, Produção, Urgente). O histórico da OP-2055 guarda **14 eventos**, e ela
+  está com **0 recados e 0 anexos** — o que os testes criaram foi apagado.
+  A marca "Ficha nova entra aqui" está em **Produção · Pesquisa**.
+  Conferido contra o banco em 15/12.
 - **O registro inteiro da sessão de 14/12 está no `SESSAO-14-12-2026.md`**:
-  tudo o que foi pedido, entregue, errado e pendente.
+  tudo o que foi pedido, entregue, errado e pendente. O de 15/12 não tem
+  arquivo próprio — **este aqui, na seção 2.1, é o registro dele.**
