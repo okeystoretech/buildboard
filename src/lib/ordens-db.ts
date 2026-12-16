@@ -48,6 +48,11 @@ export type ResumoOrdem = {
   readonly peca: string | null;
   readonly marca: string | null;
   readonly grade: readonly string[];
+  // O croqui da ficha apontada, para a miniatura do card: caminho, nunca
+  // imagem, como em toda a casa. Nulo quando o lote nao tem ficha ou a ficha
+  // ainda nao tem desenho — e ai o card simplesmente nao mostra miniatura.
+  readonly croquiUrl: string | null;
+  readonly croquiAlt: string | null;
   // As etiquetas do lote, na ordem do nome: o card desenha e o dialogo marca.
   readonly tags: readonly TagNaTela[];
   // Quantos recados, nao os recados: mesma razao da primeiraLinha — o card
@@ -78,7 +83,9 @@ const LIMITE_QUADROS = 20;
 // para o cliente aceitar o valor — o que vai gravado ja saiu da limpeza.
 const comoJson = (c: Conteudo) => c as unknown as Prisma.InputJsonObject;
 
-const DA_FICHA = { select: { descricao: true, grade: true, pasta: { select: { marca: true } } } } as const;
+const DA_FICHA = {
+  select: { descricao: true, grade: true, croquiUrl: true, croquiAlt: true, pasta: { select: { marca: true } } },
+} as const;
 
 /**
  * Entrega mais proxima primeiro: dentro da coluna, o que aperta fica em cima.
@@ -113,6 +120,8 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     peca: o.ficha?.descricao ?? null,
     marca: o.ficha?.pasta.marca ?? null,
     grade: o.ficha?.grade ?? [],
+    croquiUrl: o.ficha?.croquiUrl ?? null,
+    croquiAlt: o.ficha?.croquiAlt ?? null,
     tags: o.tags.map((t) => ({ id: t.tag.id, nome: t.tag.nome, cor: t.tag.cor })),
     recados: o._count.comentarios,
     anexos: o._count.anexos,

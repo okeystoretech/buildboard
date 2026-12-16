@@ -47,28 +47,28 @@ export function CartaoOrdem({
 
   return (
     <Card className="relative flex flex-col gap-gutter-xs p-gutter-sm">
-      {o.tags.length === 0 ? null : (
-        // Topo do card, em linha propria. Em texto e cor, nunca so cor: duas
-        // etiquetas de tons parecidos nao se distinguiriam. Linha propria e
-        // nao ao lado da dificuldade porque tag e lista de tamanho livre —
-        // dividir a linha faria o relogio e o "Mover" dancarem conforme o
-        // numero de etiquetas.
-        <ul className="flex flex-wrap gap-1">
-          {o.tags.map((t) => (
-            <li
-              key={t.id}
-              className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
-            >
-              {t.nome}
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Topo do card: a dificuldade e as tags na mesma linha, a pedido da
+          casa — tudo que classifica o lote se le de uma vez, seja qual for o
+          tipo de etiqueta. Em texto e cor, nunca so cor: duas etiquetas de
+          tons parecidos nao se distinguiriam. A dificuldade vem primeiro
+          porque sempre existe: ancorada na esquerda, ela nao danca conforme o
+          numero de tags, que e lista de tamanho livre e quebra para a linha
+          de baixo quando nao cabe. */}
+      <ul className="flex flex-wrap items-center gap-1">
+        <li className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
+          {dificuldade.nome}
+        </li>
+        {o.tags.map((t) => (
+          <li
+            key={t.id}
+            className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
+          >
+            {t.nome}
+          </li>
+        ))}
+      </ul>
 
       <div className="flex items-center gap-gutter-xs">
-        <span className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
-          {dificuldade.nome}
-        </span>
         {/* So o numero, e so quando ha: o card nao tem espaco para o texto, e
             lote sem recado nem anexo nao ganha um zero para ler. */}
         {o.anexos === 0 ? null : (
@@ -120,6 +120,24 @@ export function CartaoOrdem({
       </p>
 
       <h3 className="flex items-start gap-gutter-xs font-headline text-label-lg text-balance text-on-surface">
+        {/* A miniatura do croqui ao lado do nome da peca: no quadro se procura
+            peca pelo desenho antes de ler o texto. object-contain, nao cover,
+            como nos cartoes da pasta: croqui e desenho, e cortar a peca pela
+            metade tira justamente o que se quer reconhecer. Lote sem ficha ou
+            ficha sem desenho nao ganha moldura vazia — o card so encolhe.
+            shortcut: o navegador baixa o croqui inteiro para desenhar 56px, e
+            o quadro pede um por card; se quadro cheio ficar lento, gerar uma
+            miniatura no upload (o salvarCroqui ja reescreve a imagem). */}
+        {o.croquiUrl === null ? null : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={o.croquiUrl}
+            alt={o.croquiAlt ?? "Croqui da referência"}
+            loading="lazy"
+            decoding="async"
+            className="size-14 shrink-0 rounded-sm bg-surface-container-low object-contain"
+          />
+        )}
         {cor === null ? null : (
           <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor.faixa }} />
         )}

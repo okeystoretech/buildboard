@@ -271,15 +271,28 @@ if (!/Sem referência/.test(cartao)) {
 if (!/Grade \$\{o\.grade\.join\("\/"\)\}`[\s\S]{0,80}o\.pecas/.test(cartao)) {
   falhas.push("a contagem de pecas saiu da linha da grade: ela nao volta para junto da referencia");
 }
-// Posicao, nao so presenca: as tags foram para o topo a pedido da casa, e
-// quem as empurrar de volta para o rodape nao quebra teste de comportamento
-// nenhum — por isso a regra compara a ordem no arquivo.
-const ondeTags = cartao.indexOf("o.tags.map");
-const ondeDificuldade = cartao.indexOf("dificuldade.pilula");
-if (ondeTags === -1 || ondeDificuldade === -1) {
-  falhas.push("o card perdeu as tags ou a pilula de dificuldade");
-} else if (ondeTags > ondeDificuldade) {
-  falhas.push("as tags desceram do topo do card: elas vem antes da pilula de dificuldade");
+// Posicao, nao so presenca: a casa quer a dificuldade e as tags juntas na
+// mesma linha do topo, seja qual for o tipo de etiqueta — e quem as separar
+// de novo nao quebra teste de comportamento nenhum, por isso a regra le a
+// lista do topo no arquivo.
+const abreTopo = cartao.indexOf("<ul");
+const fechaTopo = cartao.indexOf("</ul>");
+const topo = abreTopo === -1 || fechaTopo === -1 ? "" : cartao.slice(abreTopo, fechaTopo);
+if (!topo.includes("o.tags.map") || !topo.includes("dificuldade.pilula")) {
+  falhas.push("a dificuldade e as tags nao estao na mesma lista do topo do card");
+} else if (fechaTopo > cartao.indexOf("o.referencia === null")) {
+  falhas.push("a linha de dificuldade e tags desceu do topo do card: ela vem antes da referencia");
+}
+// A miniatura do croqui. Duas pontas, porque cada uma passa sozinha sem a
+// outra: o card tem de desenhar o caminho guardando o nulo (lote sem ficha
+// ganharia imagem quebrada), e listarOrdens tem de trazer o campo da ficha
+// — sem isso o card desenharia um undefined para sempre.
+if (!/o\.croquiUrl === null \? null :/.test(cartao) || !/src=\{o\.croquiUrl\}/.test(cartao)) {
+  falhas.push("o card nao desenha a miniatura do croqui guardando o nulo");
+}
+const bancoDasOrdens = ler("src/lib/ordens-db.ts");
+if (!/croquiUrl: true/.test(bancoDasOrdens) || !/croquiUrl: o\.ficha\?\.croquiUrl/.test(bancoDasOrdens)) {
+  falhas.push("listarOrdens nao traz o croqui da ficha: a miniatura do card nasceria vazia");
 }
 // O <dialog> e filho do CartaoOrdem, que mora no involucro de arraste do
 // quadro. Sem cortar a heranca, a mao aberta do `cursor-grab` vale dentro do
@@ -532,6 +545,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com a dificuldade e as tags juntas no topo, a miniatura do croqui vinda da ficha e guardada contra o nulo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
 );
 process.exit(0);
