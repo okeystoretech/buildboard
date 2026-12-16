@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label="Abrir menu"
           aria-expanded={aberta}
           onClick={() => setAberta(true)}
-          className="lg:hidden text-on-primary-container hover:bg-on-primary-container/10"
+          className="lg:hidden bg-on-primary-container/10 text-on-primary-container hover:bg-on-primary-container/20"
         >
           <Menu className="size-5" aria-hidden />
         </Button>
@@ -113,14 +113,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Suspense>
 
         <div className="ml-auto flex items-center gap-gutter-sm lg:gap-gutter-md">
-          {barraBusca("hidden md:flex w-full max-w-64")}
+          {barraBusca("hidden md:flex w-full max-w-80")}
 
           <Button
             variant="ghost"
             size="icon"
             onClick={alternar}
             aria-label={tema === "claro" ? "Ativar modo noturno" : "Ativar modo claro"}
-            className="text-on-primary-container hover:bg-on-primary-container/10 shrink-0"
+            className="bg-on-primary-container/10 text-on-primary-container hover:bg-on-primary-container/20 shrink-0"
           >
             {tema === "claro" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
           </Button>
@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               variant="ghost"
               size="icon"
               aria-label="Sair"
-              className="text-on-primary-container hover:bg-on-primary-container/10 shrink-0"
+              className="bg-on-primary-container/10 text-on-primary-container hover:bg-on-primary-container/20 shrink-0"
             >
               <LogOut className="size-5" aria-hidden />
             </Button>

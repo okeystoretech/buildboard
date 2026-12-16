@@ -39,8 +39,11 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
         const contador = somaContadores(grupo);
         const gatilho = cn(
           "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full min-h-touch font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change",
+          // Sublinhado e nao pilula cheia: na barra, a pilula do ativo
+          // competia com os botoes redondos da direita, e duas formas fortes
+          // na mesma linha brigam.
           ativo
-            ? "bg-on-primary-container text-primary-container"
+            ? "text-on-primary-container underline decoration-2 underline-offset-[0.6rem]"
             : "text-on-primary-container-variant hover:text-on-primary-container hover:bg-on-primary-container/10",
         );
 
@@ -73,6 +76,9 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
           >
             <button
               type="button"
+              // O gatilho nao e o link da pagina: ele CONTEM o item atual.
+              // Sem isto o ativo do grupo seria so o sublinhado e a cor.
+              aria-current={ativo ? "true" : undefined}
               aria-haspopup="true"
               aria-expanded={estaAberto}
               aria-controls={estaAberto ? idMenu : undefined}
