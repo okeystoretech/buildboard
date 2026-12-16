@@ -410,6 +410,7 @@ model Usuario {
 
   sessoes      Sessao[]
   eventosOrdem EventoOrdem[]
+  comentarios  ComentarioOrdem[]
 }
 
 // A sessao aberta de alguem. Tabela e nao cookie assinado: assim ela se
@@ -531,11 +532,41 @@ model OrdemProducao {
   criadaEm        DateTime  @default(now())
   atualizadaEm    DateTime  @updatedAt
 
-  eventos EventoOrdem[]
-  tags    TagNaOrdem[]
+  eventos     EventoOrdem[]
+  tags        TagNaOrdem[]
+  comentarios ComentarioOrdem[]
 
   @@index([etapa])
   @@index([referencia])
+}
+
+// O recado que a casa deixa no lote: "falta aviamento", "cliente adiou a
+// entrega", "piloto aprovado na prova". Tabela propria, e nao mais um tipo de
+// EventoOrdem, porque as duas coisas respondem perguntas diferentes: o
+// historico e gravado pelo sistema e diz o que mudou, e ninguem escreve nele;
+// o comentario e de quem escreveu e diz o que esta acontecendo. Misturadas, o
+// historico deixaria de ser o lugar onde se confere o que o sistema fez.
+//
+// Nao e a descricao do lote: aquela e o documento da peca, se reescreve por
+// cima e nao tem autor nem hora. Comentario e de alguem, de um momento, e nao
+// se edita.
+//
+// Morre com a ordem (Cascade) e sobrevive ao usuario (SetNull), como o
+// historico: recado de lote que nao existe mais nao responde nada, e apagar
+// quem escreveu nao pode apagar o que foi dito.
+model ComentarioOrdem {
+  id        String        @id @default(uuid())
+  numero    String
+  ordem     OrdemProducao @relation(fields: [numero], references: [numero], onDelete: Cascade)
+  usuarioId String?
+  usuario   Usuario?      @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  // Texto puro, nao documento rico: recado e uma frase na coluna do lote, e um
+  // editor com imagem aqui seria a descricao de novo, com outro nome.
+  texto     String
+  criadaEm  DateTime      @default(now())
+
+  // A lista do dialogo le por lote e em ordem de tempo.
+  @@index([numero, criadaEm])
 }
 
 // O rotulo livre que a casa cola no lote: "urgente", "cliente VIP",

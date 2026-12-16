@@ -23,6 +23,7 @@ import {
   ehEtapa,
   ehEtapaFinal,
   formatarNumero,
+  MAXIMO_COMENTARIO,
   paraInputEntrega,
   proximaSequencia,
   sequenciaDoNumero,
@@ -30,7 +31,9 @@ import {
 import {
   apagarEtapa,
   criarEtapa,
+  comentariosDaOrdem,
   conteudoDaOrdem,
+  gravarComentario,
   criarOrdem,
   editarOrdem,
   historicoDaOrdem,
@@ -295,6 +298,11 @@ for (const arquivo of ["src/lib/ordens-db.ts", "src/lib/acoes-ordens.ts"]) {
   if (/eventoOrdem\.(delete|deleteMany|update|updateMany)/.test(ler(arquivo))) {
     falhas.push(`${arquivo} apaga ou edita evento: o historico deixa de ser historico`);
   }
+  // Recado tambem nao: leva o nome de quem escreveu, e quem reescreve depois
+  // deixa a combinacao de ontem sem dono. A saida tambem e o cascade.
+  if (/comentarioOrdem\.(delete|deleteMany|update|updateMany)/.test(ler(arquivo))) {
+    falhas.push(`${arquivo} apaga ou edita recado: recado com autor que se reescreve nao combina nada`);
+  }
 }
 
 // 7d. O card aberto mostra o historico e nao oferece mexer nele. Log com
@@ -505,11 +513,73 @@ async function main() {
     const some = await moverOrdem("OP-9998", destino.id);
     if (some.ok) falhas.push("moverOrdem disse ok para ordem que nao existe");
 
+    // 8b. Os recados do lote. Nao sao historico: o historico e o que o sistema
+    // registrou, e o recado e o que uma pessoa disse para a outra. Por isso
+    // tem autor, nao tem apagar, e nao pode escrever evento nenhum.
+    {
+      if ((await gravarComentario(criada.numero, "   ", null)).ok) {
+        falhas.push("gravarComentario aceitou recado em branco");
+      }
+      if ((await gravarComentario(criada.numero, "x".repeat(MAXIMO_COMENTARIO + 1), null)).ok) {
+        falhas.push(`gravarComentario aceitou recado acima de ${MAXIMO_COMENTARIO} caracteres`);
+      }
+      if ((await gravarComentario(criada.numero, 42, null)).ok) {
+        falhas.push("gravarComentario aceitou recado que nao e texto");
+      }
+      if ((await gravarComentario("OP-9998", "oi", null)).ok) {
+        falhas.push("gravarComentario disse ok para ordem que nao existe");
+      }
+
+      const eventosAntes = await prisma.eventoOrdem.count({ where: { numero: criada.numero } });
+      const antesDoRecado = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+
+      // Usuario de verdade, so lido: o nome do autor e montado de nome +
+      // sobrenome, e um recado sem autor na tela e recado que ninguem cobra.
+      const alguem = await prisma.usuario.findFirst({ select: { id: true, nome: true, sobrenome: true } });
+      if (!(await gravarComentario(criada.numero, "  primeiro recado  ", alguem?.id ?? null)).ok) {
+        falhas.push("gravarComentario recusou um recado valido");
+      }
+      if (!(await gravarComentario(criada.numero, "segundo recado", null)).ok) {
+        falhas.push("gravarComentario recusou o segundo recado");
+      }
+
+      const recados = await comentariosDaOrdem(criada.numero);
+      if (recados.length !== 2) falhas.push(`o lote ficou com ${recados.length} recado(s), e foram gravados 2`);
+      else {
+        // Mais antigo em cima: recado e conversa, e conversa se le na ordem
+        // em que foi dita.
+        if (recados[0]!.texto !== "primeiro recado") {
+          falhas.push("os recados nao vieram do mais antigo para o mais novo, ou o texto nao foi aparado");
+        }
+        if (recados[1]!.texto !== "segundo recado") falhas.push("o segundo recado nao veio como foi escrito");
+        const esperado = alguem === null ? null : `${alguem.nome} ${alguem.sobrenome}`.trim();
+        if (recados[0]!.quem !== esperado) falhas.push("o recado nao veio com o nome de quem escreveu");
+        if (recados[1]!.quem !== null) falhas.push("recado sem autor veio com autor");
+      }
+
+      // O contador do card sai do quadro, com o resto do lote: uma consulta
+      // por card seria uma consulta por lote a cada abertura da pagina.
+      const noQuadro = (await listarOrdens(quadro.id)).find((o) => o.numero === criada.numero);
+      if (noQuadro === undefined) falhas.push("a ordem com recado sumiu do quadro");
+      else if (noQuadro.recados !== 2) falhas.push(`o card contou ${noQuadro.recados} recado(s), e sao 2`);
+
+      if ((await prisma.eventoOrdem.count({ where: { numero: criada.numero } })) !== eventosAntes) {
+        falhas.push("escrever recado gravou evento: a mesma frase apareceria duas vezes no mesmo card");
+      }
+      const depoisDoRecado = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+      if (depoisDoRecado.atualizadaEm.getTime() !== antesDoRecado.atualizadaEm.getTime()) {
+        falhas.push("escrever recado mexeu na ultima atualizacao do lote: comentar nao e editar o lote");
+      }
+    }
+
     await prisma.ordemProducao.delete({ where: { numero: criada.numero } });
     // O cascade e a unica saida do evento: historico de ordem que nao existe
     // mais nao responde pergunta nenhuma.
     if ((await prisma.eventoOrdem.count({ where: { numero: criada.numero } })) !== 0) {
       falhas.push("apagar a ordem deixou o historico orfao no banco");
+    }
+    if ((await prisma.comentarioOrdem.count({ where: { numero: criada.numero } })) !== 0) {
+      falhas.push("apagar a ordem deixou os recados orfaos no banco");
     }
   }
 
@@ -796,7 +866,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao e o ultimo nem tem a coluna de entrada — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, recado com autor que entra na ordem em que foi dito, conta no card, nao vira evento, nao mexe na ultima atualizacao do lote e sai junto com o lote, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao e o ultimo nem tem a coluna de entrada — conferido contra o banco.`,
   );
   process.exit(0);
 }

@@ -5,6 +5,7 @@ import { limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo
 import { prisma } from "@/lib/db";
 import {
   COLUNAS_DO_QUADRO_NOVO,
+  ComentarioSchema,
   EdicaoOrdemSchema,
   EtapaSchema,
   NomeQuadroSchema,
@@ -20,6 +21,7 @@ import {
   SEQUENCIA_MAXIMA_OP,
   type EtapaOrdem,
   type QuadroNaTela,
+  type ComentarioNaTela,
   type TagNaTela,
 } from "@/lib/ordens";
 
@@ -45,6 +47,9 @@ export type ResumoOrdem = {
   readonly grade: readonly string[];
   // As etiquetas do lote, na ordem do nome: o card desenha e o dialogo marca.
   readonly tags: readonly TagNaTela[];
+  // Quantos recados, nao os recados: mesma razao da primeiraLinha — o card
+  // mostra um numero, e o texto e de comentariosDaOrdem, no card aberto.
+  readonly recados: number;
 };
 
 // Teto de colunas. Era 8, com a desculpa de que o quadro nao devia rolar na
@@ -82,7 +87,11 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
   const ordens = await prisma.ordemProducao.findMany({
     where: { etapa: { in: colunas.map((c) => c.id) } },
     orderBy: [{ entregaEm: { sort: "asc", nulls: "last" } }, { numero: "asc" }],
-    include: { ficha: DA_FICHA, tags: { include: { tag: true }, orderBy: { tag: { nome: "asc" } } } },
+    include: {
+      ficha: DA_FICHA,
+      tags: { include: { tag: true }, orderBy: { tag: { nome: "asc" } } },
+      _count: { select: { comentarios: true } },
+    },
   });
   return ordens.map((o) => ({
     numero: o.numero,
@@ -100,6 +109,7 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     marca: o.ficha?.pasta.marca ?? null,
     grade: o.ficha?.grade ?? [],
     tags: o.tags.map((t) => ({ id: t.tag.id, nome: t.tag.nome, cor: t.tag.cor })),
+    recados: o._count.comentarios,
   }));
 }
 
@@ -793,6 +803,48 @@ export async function editarOrdem(
     }),
   ]);
   return { ok: true, mudancas: mudancas.length + etiquetas.length };
+}
+
+/** Os recados de uma OP, do mais velho para o mais novo: conversa se le na ordem. */
+export async function comentariosDaOrdem(numero: string): Promise<ComentarioNaTela[]> {
+  const linhas = await prisma.comentarioOrdem.findMany({
+    where: { numero },
+    orderBy: { criadaEm: "asc" },
+    include: { usuario: { select: { nome: true, sobrenome: true } } },
+  });
+  return linhas.map((c) => ({
+    id: c.id,
+    texto: c.texto,
+    quando: c.criadaEm,
+    quem: c.usuario === null ? null : `${c.usuario.nome} ${c.usuario.sobrenome}`.trim(),
+  }));
+}
+
+/**
+ * Escreve um recado no lote.
+ *
+ * Nao grava evento no historico junto: o historico diz o que mudou no lote, e
+ * um recado nao muda campo nenhum. Gravar os dois faria a mesma frase aparecer
+ * em duas listas do mesmo dialogo.
+ *
+ * Por isso tambem nao mexe em `atualizadaEm`: comentar nao e editar o lote, e
+ * a "ultima atualizacao" do card responde "quando mudou a peca", nao "quando
+ * alguem falou dela".
+ */
+export async function gravarComentario(
+  numero: unknown,
+  texto: unknown,
+  usuarioId: string | null,
+): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof numero !== "string" || numero === "") return { ok: false, erros: ["Ordem não informada."] };
+  const r = ComentarioSchema.safeParse(texto);
+  if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
+  // A ordem tem de existir: sem isto o insert falharia na chave estrangeira e
+  // a tela receberia um erro do banco em vez de uma frase.
+  const existe = await prisma.ordemProducao.findUnique({ where: { numero }, select: { numero: true } });
+  if (existe === null) return { ok: false, erros: ["Ordem não encontrada."] };
+  await prisma.comentarioOrdem.create({ data: { numero, texto: r.data, usuarioId } });
+  return { ok: true };
 }
 
 /** O historico de uma OP, do mais novo para o mais velho. */

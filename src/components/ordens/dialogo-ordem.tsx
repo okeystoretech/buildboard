@@ -15,8 +15,16 @@ import {
 } from "lucide-react";
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
-import { colunasDoQuadro, editarOrdem, enviarImagemDaOrdem, lerConteudo, lerHistorico } from "@/lib/acoes-ordens";
+import { Input, Select, Textarea } from "@/components/ui/field";
+import {
+  colunasDoQuadro,
+  comentar,
+  editarOrdem,
+  enviarImagemDaOrdem,
+  lerComentarios,
+  lerConteudo,
+  lerHistorico,
+} from "@/lib/acoes-ordens";
 import type { Conteudo } from "@/lib/conteudo";
 import { formatarMomento } from "@/lib/format";
 import {
@@ -30,19 +38,25 @@ import {
   ehEtapaFinal,
   nomeDaEtapa,
   paraInputEntrega,
+  MAXIMO_COMENTARIO,
   MAXIMO_TAGS_NA_ORDEM,
   type Dificuldade,
   type EtapaOrdem,
   type QuadroNaTela,
   type TagNaTela,
 } from "@/lib/ordens";
+import type { ComentarioNaTela } from "@/lib/ordens";
 import type { EventoNaTela, ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
-// Descricao e Historico lado a lado, como as abas da ficha. O historico nao
-// e um rodape do que se escreve: e a outra metade do que o card responde.
+// Descricao, Recados e Historico lado a lado, como as abas da ficha. O
+// historico nao e um rodape do que se escreve: e a outra metade do que o card
+// responde. Recado e a terceira coisa, e nao cabe nas outras duas: a descricao
+// e o lote (sem autor, e quem edita por cima apaga o que estava), e o historico
+// e o que o sistema registrou.
 const ABAS = [
   { id: "descricao", nome: "Descrição" },
+  { id: "comentarios", nome: "Recados" },
   { id: "historico", nome: "Histórico" },
 ] as const;
 
@@ -274,6 +288,15 @@ export function DialogoOrdem({
                   />
                 )}
               </div>
+            ) : aba === "comentarios" ? (
+              <div
+                role="tabpanel"
+                id={`painel-comentarios-${o.numero}`}
+                aria-labelledby={`aba-comentarios-${o.numero}`}
+                className="pt-gutter-md"
+              >
+                <Recados numero={o.numero} />
+              </div>
             ) : (
               <div
                 role="tabpanel"
@@ -445,6 +468,103 @@ export function DialogoOrdem({
         </div>
       </footer>
     </dialog>
+  );
+}
+
+/**
+ * Os recados do lote: quem escreveu, quando, e o que disse.
+ *
+ * Estado proprio e nao do dialogo: um recado grava sozinho, sem passar pelo
+ * Salvar do rodape, e nao faz parte do formulario do lote. Quem escreveu um
+ * recado e fechou no Cancelar nao perde o recado.
+ *
+ * Nao ha apagar nem editar, de proposito: recado com nome de autor que o autor
+ * reescreve depois nao serve para combinar nada entre dois turnos.
+ */
+function Recados({ numero }: { numero: string }) {
+  // null enquanto nao chegou: lista vazia e "ninguem escreveu nada", que e o
+  // caso comum e tem texto proprio.
+  const [lista, setLista] = useState<ComentarioNaTela[] | null>(null);
+  const [texto, setTexto] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const campo = useId();
+
+  useEffect(() => {
+    let vivo = true;
+    void lerComentarios(numero).then((c) => {
+      if (vivo) setLista(c);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [numero]);
+
+  const enviar = async () => {
+    setOcupado(true);
+    const r = await comentar(numero, texto);
+    if (r.ok) {
+      setTexto("");
+      setErro("");
+      setLista(await lerComentarios(numero));
+    } else {
+      setErro(r.erros.join(" "));
+    }
+    setOcupado(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-gutter-md">
+      {lista === null ? (
+        <p className="font-body text-body-sm text-on-surface-variant">Carregando os recados…</p>
+      ) : lista.length === 0 ? (
+        <p className="font-body text-body-sm text-on-surface-variant">
+          Nenhum recado neste lote. O que for combinado aqui fica com o nome de quem escreveu.
+        </p>
+      ) : (
+        <ol className="flex flex-col gap-gutter-sm">
+          {lista.map((c) => (
+            <li key={c.id} className="flex flex-col gap-0.5">
+              {/* whitespace-pre-line: o recado e texto puro, e a quebra de
+                  linha que a pessoa digitou e parte do que ela disse. */}
+              <p className="whitespace-pre-line font-body text-body-md text-on-surface">{c.texto}</p>
+              <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                {formatarMomento(c.quando)}
+                {c.quem === null ? " · autor removido" : ` · ${c.quem}`}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
+        <label htmlFor={campo} className="font-body text-label-lg text-on-surface-variant">
+          Escrever um recado
+        </label>
+        <Textarea
+          id={campo}
+          value={texto}
+          maxLength={MAXIMO_COMENTARIO}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="Ex.: a oficina pediu mais dois dias na costura"
+          aria-invalid={erro === "" ? undefined : true}
+          aria-describedby={erro === "" ? undefined : `${campo}-erro`}
+        />
+        {erro === "" ? null : (
+          <p id={`${campo}-erro`} role="alert" className="font-body text-body-sm text-error">
+            {erro}
+          </p>
+        )}
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
+            {texto.length}/{MAXIMO_COMENTARIO}
+          </p>
+          <Button onClick={enviar} disabled={texto.trim() === "" || ocupado} carregando={ocupado}>
+            Enviar
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

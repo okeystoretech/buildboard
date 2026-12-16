@@ -169,6 +169,32 @@ export const TagSchema = z.object({
  */
 export const MAXIMO_TAGS_NA_ORDEM = 8;
 
+/**
+ * O recado que a casa deixa no lote.
+ *
+ * Teto de 600 caracteres: recado e uma frase, nao relatorio. O que precisar de
+ * mais espaco e a descricao do lote, que comporta 20 000 e aceita imagem. Sem
+ * teto, a lista do dialogo viraria uma segunda descricao sem formatacao
+ * nenhuma, e cada card abriria carregando o que ninguem le.
+ *
+ * `trim().min(1)`: espaco em branco nao e recado, e um comentario vazio na
+ * lista parece erro do sistema.
+ */
+export const MAXIMO_COMENTARIO = 600;
+export const ComentarioSchema = z.string().trim().min(1, "O recado está em branco.").max(
+  MAXIMO_COMENTARIO,
+  `O recado comporta ${MAXIMO_COMENTARIO} caracteres.`,
+);
+
+/** Um recado como a tela o le: quem escreveu, quando e o que disse. */
+export type ComentarioNaTela = {
+  readonly id: string;
+  readonly texto: string;
+  readonly quando: Date;
+  // Nulo quando quem escreveu saiu da casa: o recado fica, o nome some.
+  readonly quem: string | null;
+};
+
 // A casa ja numerou ate a OP-2054 no papel. O sistema continua de onde o
 // caderno parou: numero repetido entre o papel e a tela seria dois lotes com
 // a mesma identidade no chao de fabrica.

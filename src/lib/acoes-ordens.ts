@@ -15,7 +15,9 @@ import {
   criarOrdem as gravarOrdem,
   editarOrdem as gravarEdicao,
   colunasDoQuadro as lerColunas,
+  comentariosDaOrdem,
   conteudoDaOrdem,
+  gravarComentario,
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
   editarEtapa as gravarColuna,
@@ -71,6 +73,37 @@ export async function lerHistorico(numero: unknown) {
   await exigirFerramenta("/ordens");
   if (typeof numero !== "string" || numero === "") return [];
   return historicoDaOrdem(numero);
+}
+
+/**
+ * Os recados de uma OP, lidos quando o card abre.
+ *
+ * Mesma razao do historico: o quadro desce com todas as ordens, e os recados
+ * de todas elas junto nao cabem nessa descida — o card so mostra quantos sao.
+ *
+ * Leitura, entao basta ter a ferramenta: ler recado nao e escrever recado.
+ */
+export async function lerComentarios(numero: unknown) {
+  await exigirFerramenta("/ordens");
+  if (typeof numero !== "string" || numero === "") return [];
+  return comentariosDaOrdem(numero);
+}
+
+/**
+ * Escreve um recado no lote.
+ *
+ * Pede edicao, e nao so a ferramenta: o recado fica para todo mundo que abre o
+ * lote, com o nome de quem escreveu, e ninguem apaga depois. Quem so consulta
+ * o quadro nao deixa marca nele.
+ *
+ * `revalidatePath` por causa do contador no card — o texto em si o dialogo
+ * recarrega sozinho.
+ */
+export async function comentar(numero: unknown, texto: unknown) {
+  const s = await exigirEdicao("/ordens");
+  const r = await gravarComentario(numero, texto, s.usuario.id);
+  if (r.ok) revalidatePath("/ordens");
+  return r;
 }
 
 /**
