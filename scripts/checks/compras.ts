@@ -12,12 +12,16 @@ import {
   MAXIMO_CORES,
   MAXIMO_LINHAS,
   MAXIMO_NUMERO,
+  TIPOS,
   chegadaDoPedido,
   ehFrete,
+  ehTipoDeCompra,
   formatarNumeroCompra,
+  formatarQuantidadeDoPedido,
   quantidadeTotal,
   totalDoPedido,
 } from "@/lib/compras";
+import { filtrarFornecedores } from "@/lib/busca";
 import {
   acharCompra,
   criarCompra,
@@ -99,6 +103,9 @@ recusa("pedido acima do teto de cores", {
 // Frete fora da lista: em texto livre "cif" e "C.I.F." seriam fretes
 // diferentes, e a conta do total nao reconheceria nenhum dos dois.
 recusa("frete que nao e CIF nem FOB", { ...PEDIDO, freteModo: "CARRETO" });
+// O tipo decide a unidade da quantidade: um tipo inventado leria 120 como
+// 120 do que, e a conta do total sairia em unidade nenhuma.
+recusa("pedido de tipo inventado", { ...PEDIDO, tipo: "parafuso" });
 // A amostra vai direto para o src de uma <img>. E o mesmo cuidado do anexo
 // do lote: endereco de terceiro e data: nao entram.
 recusa("amostra de endereco de terceiro", {
@@ -110,6 +117,39 @@ recusa("amostra em data:", {
   cores: [{ ...PEDIDO.cores[0], amostraUrl: "data:image/webp;base64,AAAA" }],
 });
 recusa("amostra com nome fora do sha256", { ...PEDIDO, cores: [{ ...PEDIDO.cores[0], amostraUrl: "/croqui/foto.webp" }] });
+
+// 1.1 O tipo do artigo. Tecido por omissao: a planilha da casa so registrava
+// tecido, e pedido antigo nao tinha a pergunta para responder.
+const semTipo = CompraSchema.safeParse(PEDIDO);
+if (!semTipo.success) falhas.push("o schema recusou pedido sem tipo, que devia valer como tecido");
+else if (semTipo.data.tipo !== "tecido") falhas.push(`pedido sem tipo virou "${semTipo.data.tipo}" em vez de tecido`);
+
+// Aviamento nao guarda fio nem gramatura. A tela esconde os dois campos, mas
+// o que ja estava digitado continua no formulario: gravado, ele reapareceria
+// na proxima abertura descrevendo um ziper como se fosse malha.
+const aviamento = CompraSchema.safeParse({
+  ...PEDIDO,
+  tipo: "aviamento",
+  composicoes: ["67% poliester"],
+  gramaturas: ["180 g/m2"],
+});
+if (!aviamento.success) {
+  falhas.push(`o schema recusou um aviamento valido: ${aviamento.error.issues.map((i) => i.message).join("; ")}`);
+} else if (aviamento.data.composicoes.length !== 0 || aviamento.data.gramaturas.length !== 0) {
+  falhas.push("o aviamento gravou composicao ou gramatura: ziper nao tem fio para descrever");
+}
+if (ehTipoDeCompra("TECIDO")) falhas.push("ehTipoDeCompra aceitou caixa diferente: o banco guardaria dois tipos iguais");
+for (const t of TIPOS) {
+  if (t.unidade.trim() === "") falhas.push(`o tipo ${t.id} nao diz em que unidade a quantidade e lida`);
+}
+// Em metro o tecido, em peca o aviamento: a mesma quantidade nas duas
+// unidades e a diferenca entre 120 metros e 120 pecas de elastico.
+if (!formatarQuantidadeDoPedido("tecido", 120.5).includes("m")) {
+  falhas.push(`a quantidade de tecido saiu "${formatarQuantidadeDoPedido("tecido", 120.5)}", e nao em metro`);
+}
+if (!formatarQuantidadeDoPedido("aviamento", 120).includes("pç")) {
+  falhas.push(`a quantidade de aviamento saiu "${formatarQuantidadeDoPedido("aviamento", 120)}", e nao em peca`);
+}
 
 const valido = CompraSchema.safeParse(PEDIDO);
 if (!valido.success) falhas.push(`o schema recusou um pedido valido: ${valido.error.issues.map((i) => i.message).join("; ")}`);
@@ -221,10 +261,14 @@ if (lista.includes("window.alert")) {
   falhas.push("a lista avisa por window.alert: o alerta nativo prende a aba");
 }
 
-// Tecido se compra por metro. formatarQuantidade escreve "pcs" e arredonda:
-// com ele, 120,5 m aparecia como "121 pcs" e meio metro sumia da tela.
-if (lista.includes("formatarQuantidade")) {
-  falhas.push("a lista mostra a quantidade em pecas: tecido se compra por metro, e o arredondamento come a fracao");
+// A unidade segue o tipo do pedido. Em metro fixo, 120 pecas de elastico
+// apareciam como "120 m"; em peca fixa, 120,5 m de malha viravam "121 pcs" e
+// meio metro sumia da tela.
+if (!lista.includes("formatarQuantidadeDoPedido(c.tipo")) {
+  falhas.push("a lista mostra a quantidade em unidade fixa: ela tem de seguir tecido ou aviamento");
+}
+if (lista.includes("formatarMetros")) {
+  falhas.push("a lista ainda mede em metro: aviamento se compra por peca");
 }
 // O numero e o que identifica o pedido: sem ele na lista, dois pedidos do
 // mesmo artigo e fornecedor viram a mesma linha para quem olha.
@@ -251,6 +295,61 @@ if (!cadastro.includes("podeExcluir")) {
 }
 if (!cadastro.includes("confirmando !== ")) {
   falhas.push("a lixeira do fornecedor apaga no primeiro clique: exclusao sem volta precisa de confirmacao");
+}
+// A busca filtra as linhas da tabela, e nao so a contagem no alto: uma caixa
+// de busca que nao muda a lista e enfeite que promete o que nao faz.
+if (!cadastro.includes("filtrarFornecedores(fornecedores,") || cadastro.includes("linhas={[...fornecedores]}")) {
+  falhas.push("a aba de fornecedores nao filtra o cadastro: a busca nao acharia nada");
+}
+
+// O visor e so leitura. Sem isto, um campo editavel dentro dele deixaria a
+// casa digitando numa folha que nunca grava — e um Salvar que grava seria
+// gravacao fora do formulario, sem a trilha de passos que confere o pedido.
+const visor = ler("src/components/compras/visor-compra.tsx");
+if (visor.includes("acoes-compras")) {
+  falhas.push("o visor do pedido chama acao de gravar: ele e so leitura");
+}
+if (visor.includes("<Input") || visor.includes("<Textarea")) {
+  falhas.push("o visor do pedido tem campo de digitar: o que se digita ali nao grava em lugar nenhum");
+}
+// A amostra amplia no clique, e por botao: quem confere a cor contra o rolo
+// precisa ver a foto grande, e com <img> solta o teclado nao chega nela.
+if (!visor.includes("aria-expanded")) {
+  falhas.push("a amostra do visor nao amplia por botao: no teclado ninguem abriria a foto");
+}
+
+// A amostra mora no cofre, que e rota propria atras de sessao: o otimizador
+// de imagem do Next busca a URL por fora e nao leva o cookie, entao a foto da
+// cor voltava 404 em vez de aparecer.
+for (const [onde, fonte] of [["o formulario", dialogo], ["o visor", visor]] as const) {
+  if (fonte.includes('from "next/image"')) {
+    falhas.push(`${onde} do pedido carrega a amostra por next/image: o otimizador nao entra no cofre`);
+  }
+}
+// E o cofre so abre para quem tem a ferramenta: sem o registro de compras na
+// lista, quem so compra nao ve a amostra que ele mesmo enviou.
+const cofre = ler("src/app/croqui/[arquivo]/route.ts");
+if (!cofre.includes('"/compras"')) {
+  falhas.push("o cofre do croqui nao abre para o registro de compras: a amostra da cor voltaria 404");
+}
+
+// 6.1 A busca do cadastro, em funcao pura. Sem tirar o acento ela falha
+// justamente no portugues: "dohler" tem de achar "Dohler" escrito com trema.
+const doCadastro = [
+  { nome: "Döhler", contato: "11 90000-0000" },
+  { nome: "Santista", contato: "vendas@exemplo.com" },
+] as const;
+if (filtrarFornecedores(doCadastro, "dohler").length !== 1) {
+  falhas.push("a busca de fornecedor nao achou o nome com acento");
+}
+if (filtrarFornecedores(doCadastro, "vendas").length !== 1) {
+  falhas.push("a busca de fornecedor nao procura no contato");
+}
+if (filtrarFornecedores(doCadastro, "   ").length !== 2) {
+  falhas.push("a busca de fornecedor com termo vazio escondeu o cadastro");
+}
+if (filtrarFornecedores(doCadastro, "coats").length !== 0) {
+  falhas.push("a busca de fornecedor devolveu quem nao combina com o termo");
 }
 
 async function main() {
@@ -320,6 +419,7 @@ async function main() {
     // tirar uma renumera as outras de qualquer jeito.
     const editada = await editarCompra(criada.id, {
       ...PEDIDO,
+      numero: String(proposto),
       artigo: "Tricoline (portao) II",
       cores: [{ corFornecedor: "Azul", corAlpha: "", quantidade: "5", chegou: true, amostraUrl: null, amostraAlt: "" }],
     });
@@ -337,7 +437,7 @@ async function main() {
     if ((await editarCompra("00000000-0000-0000-0000-000000000000", PEDIDO)).ok) {
       falhas.push("editarCompra disse ok para pedido que nao existe");
     }
-    if ((await editarCompra(criada.id, { ...PEDIDO, cores: [] })).ok) {
+    if ((await editarCompra(criada.id, { ...PEDIDO, numero: String(proposto), cores: [] })).ok) {
       falhas.push("editarCompra aceitou tirar todas as cores do pedido");
     }
 
@@ -361,6 +461,29 @@ async function main() {
     falhas.push(`criarCompra recusou o pedido da prova do numero: ${primeira.erros.join("; ")}`);
   } else {
     criados.push(primeira.id);
+
+    // O tipo vai e volta do banco, e o aviamento volta sem fio: a coluna e
+    // String livre, e um tipo que a tela nao conhece leria a quantidade na
+    // unidade errada.
+    const nAviamento = await proximoNumero();
+    const avi = await criarCompra({
+      ...PEDIDO,
+      numero: String(nAviamento),
+      tipo: "aviamento",
+      artigo: "Zíper (portao)",
+      composicoes: ["67% poliester"],
+      gramaturas: ["180 g/m2"],
+    });
+    if (!avi.ok) {
+      falhas.push(`criarCompra recusou um aviamento valido: ${avi.erros.join("; ")}`);
+    } else {
+      criados.push(avi.id);
+      const lidoAvi = await acharCompra(avi.id);
+      if (lidoAvi?.tipo !== "aviamento") falhas.push(`o tipo voltou "${String(lidoAvi?.tipo)}" em vez de aviamento`);
+      if (lidoAvi !== null && (lidoAvi.composicoes.length !== 0 || lidoAvi.gramaturas.length !== 0)) {
+        falhas.push("o aviamento voltou do banco com fio ou gramatura");
+      }
+    }
 
     const repetida = await criarCompra({ ...PEDIDO, numero: String(n), artigo: "Outro (portao)" });
     if (repetida.ok) {
@@ -473,7 +596,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `compras: o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
+    `compras: o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado e contato; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
   );
   process.exit(0);
 }

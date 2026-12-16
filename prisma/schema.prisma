@@ -672,6 +672,10 @@ model Compra {
   // que importa digitar e a da chegada, que e outra coluna.
   criadaEm DateTime @default(now())
 
+  // "tecido" ou "aviamento". Muda o que a folha pergunta e em que unidade a
+  // quantidade e lida: tecido se compra por metro e tem fio para descrever;
+  // aviamento se compra por peca e nao tem composicao nenhuma.
+  tipo       String   @default("tecido")
   artigo     String
   colecao    String
   // O fornecedor e cadastro, nao texto do pedido: em texto, "Dohler",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import { DialogoCompra } from "@/components/compras/dialogo-compra";
+import { VisorCompra } from "@/components/compras/visor-compra";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,12 +14,13 @@ import { excluirCompra } from "@/lib/acoes-compras";
 import {
   chegadaDoPedido,
   formatarNumeroCompra,
+  formatarQuantidadeDoPedido,
   quantidadeTotal,
   totalDoPedido,
   type CompraNaTela,
   type FornecedorNaTela,
 } from "@/lib/compras";
-import { formatarData, formatarMetros, formatarReais, textoOuTraco } from "@/lib/format";
+import { formatarData, formatarReais, textoOuTraco } from "@/lib/format";
 
 export function ListaCompras({
   compras,
@@ -35,6 +37,9 @@ export function ListaCompras({
   const router = useRouter();
   const { podeExcluir } = useSessao();
   const [editando, setEditando] = useState<CompraNaTela | null>(null);
+  // Quem clica no pedido quer conferir o que comprou, nao mexer: a folha de
+  // edicao fica atras do lapis e do botao "Editar" de dentro do visor.
+  const [vendo, setVendo] = useState<CompraNaTela | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
   // Apagar pedido nao tem volta e nao pede senha como a pasta, entao pede o
   // segundo clique: o primeiro arma a linha, o segundo apaga. Sem isto, a
@@ -70,13 +75,17 @@ export function ListaCompras({
       chave: "artigo",
       titulo: "Artigo",
       celula: (c) => (
-        <span className="flex flex-col">
+        <button
+          type="button"
+          onClick={() => setVendo(c)}
+          className="flex flex-col text-left rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+        >
           <span className="font-body text-label-lg">{c.artigo}</span>
           <span className="font-body text-label-sm text-on-surface-variant">
             {textoOuTraco(c.fornecedor)}
             {c.colecao === "" ? "" : ` · ${c.colecao}`}
           </span>
-        </span>
+        </button>
       ),
     },
     {
@@ -98,7 +107,7 @@ export function ListaCompras({
       chave: "quantidade",
       titulo: "Quantidade",
       numerica: true,
-      celula: (c) => formatarMetros(quantidadeTotal(c.cores)),
+      celula: (c) => formatarQuantidadeDoPedido(c.tipo, quantidadeTotal(c.cores)),
     },
     {
       chave: "total",
@@ -180,6 +189,17 @@ export function ListaCompras({
           }}
         />
       </Card>
+
+      {vendo === null ? null : (
+        <VisorCompra
+          compra={vendo}
+          aoEditar={() => {
+            setVendo(null);
+            setEditando(vendo);
+          }}
+          aoFechar={() => setVendo(null)}
+        />
+      )}
 
       {/* O de editar e um segundo dialogo, montado so com o pedido escolhido:
           um dialogo so, reaproveitado, carregaria o estado do pedido anterior

@@ -4,6 +4,7 @@ import {
   CompraSchema,
   FornecedorSchema,
   ehFrete,
+  ehTipoDeCompra,
   formatarNumeroCompra,
   type CompraNaTela,
   type DadosCompra,
@@ -32,6 +33,10 @@ function daBase(l: LinhaCompra): CompraNaTela {
     id: l.id,
     numero: l.numero,
     criadaEm: l.criadaEm,
+    // Mesma leitura do freteModo: a coluna e String livre e o dominio promete
+    // tecido ou aviamento. Linha mais velha que a pergunta volta como tecido,
+    // que e o que a casa comprava antes de ela existir.
+    tipo: ehTipoDeCompra(l.tipo) ? l.tipo : "tecido",
     artigo: l.artigo,
     colecao: l.colecao,
     // O nome e nao o id: a tela e o formulario falam de fornecedor pelo nome,
@@ -67,6 +72,7 @@ function daBase(l: LinhaCompra): CompraNaTela {
 function paraBanco(d: DadosCompra, fornecedorId: string) {
   return {
     numero: d.numero,
+    tipo: d.tipo,
     artigo: d.artigo,
     colecao: d.colecao,
     fornecedorId,

@@ -12,7 +12,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ arquivo
   // sha256 do conteudo, entao nao se adivinha nem se lista — so chega aqui
   // quem ja leu o endereco num documento que alcanca.
   const s = await sessaoAtual();
-  const PORTAS = ["/ficha-tecnica", "/ordens"];
+  // O registro de compras entra pelo mesmo motivo das ordens: a amostra da
+  // cor e foto de tecido, e mora neste mesmo cofre.
+  const PORTAS = ["/ficha-tecnica", "/ordens", "/compras"];
   if (s === null || !PORTAS.some((p) => s.ferramentas.includes(p))) {
     return new Response("Não encontrado", { status: 404 });
   }

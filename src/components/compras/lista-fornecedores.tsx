@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { Field, Input } from "@/components/ui/field";
+import { SearchInput } from "@/components/ui/search-input";
 import { criarFornecedor, editarFornecedor, excluirFornecedor } from "@/lib/acoes-compras";
+import { filtrarFornecedores } from "@/lib/busca";
 import type { FornecedorNaTela } from "@/lib/compras";
 import { textoOuTraco } from "@/lib/format";
 
@@ -27,6 +29,10 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
   // lixeira fica ao lado do botao de abrir.
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // Busca local e nao ida ao banco: o cadastro inteiro ja desceu com a pagina,
+  // e filtrar no cliente responde a cada tecla sem round-trip nenhum.
+  const [termo, setTermo] = useState("");
+  const achados = filtrarFornecedores(fornecedores, termo);
 
   const apagar = async (f: FornecedorNaTela) => {
     if (confirmando !== f.id) {
@@ -88,10 +94,22 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
   return (
     <>
       <div className="flex items-center justify-between gap-gutter-md flex-wrap">
+        {/* Conta o que esta na tela e nao o cadastro todo: com a busca ligada,
+            "12 fornecedores" sobre tres linhas visiveis so confunde. */}
         <p className="font-body text-body-md text-on-surface-variant">
-          {fornecedores.length === 1 ? "1 fornecedor" : `${fornecedores.length} fornecedores`}
+          {achados.length === 1 ? "1 fornecedor" : `${achados.length} fornecedores`}
+          {termo.trim() === "" ? "" : ` de ${fornecedores.length}`}
         </p>
-        <DialogoFornecedor aoGravar={() => router.refresh()} />
+        <div className="flex items-center gap-gutter-sm flex-wrap">
+          <SearchInput
+            rotulo="Buscar fornecedor"
+            placeholder="Nome ou contato"
+            value={termo}
+            onChange={(e) => setTermo(e.target.value)}
+            className="w-full sm:w-64"
+          />
+          <DialogoFornecedor aoGravar={() => router.refresh()} />
+        </div>
       </div>
 
       {erro === null ? null : (
@@ -107,12 +125,20 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
         <DataTable
           legenda="Fornecedores cadastrados"
           colunas={colunas}
-          linhas={[...fornecedores]}
+          linhas={[...achados]}
           chaveDe={(f) => f.id}
-          vazio={{
-            titulo: "Nenhum fornecedor cadastrado",
-            descricao: "Cadastre aqui, ou registre um pedido: o fornecedor citado nele entra nesta lista sozinho.",
-          }}
+          vazio={
+            termo.trim() === ""
+              ? {
+                  titulo: "Nenhum fornecedor cadastrado",
+                  descricao:
+                    "Cadastre aqui, ou registre um pedido: o fornecedor citado nele entra nesta lista sozinho.",
+                }
+              : {
+                  titulo: "Nenhum fornecedor encontrado",
+                  descricao: `Nada no cadastro combina com “${termo.trim()}”.`,
+                }
+          }
         />
       </Card>
 

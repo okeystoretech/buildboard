@@ -158,9 +158,10 @@ if (!/sessaoAtual\(\)/.test(rota) || !/ferramentas\.includes\(/.test(rota) || !r
 }
 // As portas do cofre sao lista fechada, e esta escrita aqui tambem de
 // proposito: a descricao de uma OP leva imagem do mesmo cofre, entao /ordens
-// entrou. Qualquer porta nova amplia quem baixa a peca do cliente, e abri-la
-// tem de custar uma linha neste portao — nao pode passar despercebida.
-const PORTAS_DO_COFRE = ['"/ficha-tecnica"', '"/ordens"'];
+// entrou, e a amostra da cor de um pedido mora nele tambem, entao /compras.
+// Qualquer porta nova amplia quem baixa a peca do cliente, e abri-la tem de
+// custar uma linha neste portao — nao pode passar despercebida.
+const PORTAS_DO_COFRE = ['"/ficha-tecnica"', '"/ordens"', '"/compras"'];
 for (const porta of rota.match(/"\/[a-z-]+"/g) ?? []) {
   if (!PORTAS_DO_COFRE.includes(porta)) {
     falhas.push(`a rota do croqui serve ${porta}, que nao esta na lista acordada de portas do cofre`);

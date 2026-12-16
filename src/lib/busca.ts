@@ -45,6 +45,21 @@ export function filtrarPastas<T extends { readonly nome: string; readonly marca:
   );
 }
 
+/**
+ * Fornecedores cujo nome ou contato contem o termo. Termo vazio nao filtra.
+ *
+ * Mesma normalizacao das fichas: quem digita "dohler" tem de achar "Döhler",
+ * que e justamente como o cadastro escreve o nome.
+ */
+export function filtrarFornecedores<T extends { readonly nome: string; readonly contato: string }>(
+  fornecedores: readonly T[],
+  termo: string,
+): readonly T[] {
+  const alvo = normalizar(termo);
+  if (alvo === "") return fornecedores;
+  return fornecedores.filter((f) => normalizar(f.nome).includes(alvo) || normalizar(f.contato).includes(alvo));
+}
+
 /** Quantas paginas os itens ocupam. Lista vazia continua sendo uma pagina. */
 export function totalDePaginas(total: number, porPagina = CARDS_POR_PAGINA): number {
   return Math.max(1, Math.ceil(total / porPagina));

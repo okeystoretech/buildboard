@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { numeroDoTexto } from "@/lib/catalogo";
+import { formatarMetros, formatarQuantidade } from "@/lib/format";
 
 /**
  * Como o frete foi fechado. Lista fechada e nao texto livre porque na planilha
@@ -23,6 +24,30 @@ export type Frete = (typeof FRETES)[number]["id"];
 
 export function ehFrete(v: unknown): v is Frete {
   return typeof v === "string" && FRETES.some((f) => f.id === v);
+}
+
+/**
+ * O que se esta comprando.
+ *
+ * Nao e enfeite de relatorio: muda o que a folha pergunta e em que unidade a
+ * quantidade e lida. Tecido se compra por metro e tem fio e gramatura para
+ * descrever; aviamento se compra por peca, e perguntar a composicao de um
+ * ziper e pedir que alguem invente resposta.
+ */
+export const TIPOS = [
+  { id: "tecido", nome: "Tecido", unidade: "m" },
+  { id: "aviamento", nome: "Aviamento", unidade: "pç" },
+] as const;
+
+export type TipoDeCompra = (typeof TIPOS)[number]["id"];
+
+export function ehTipoDeCompra(v: unknown): v is TipoDeCompra {
+  return typeof v === "string" && TIPOS.some((t) => t.id === v);
+}
+
+/** A quantidade na unidade do tipo: metro no tecido, peca no aviamento. */
+export function formatarQuantidadeDoPedido(tipo: TipoDeCompra, n: number | null): string {
+  return tipo === "aviamento" ? formatarQuantidade(n) : formatarMetros(n);
 }
 
 /**
@@ -128,6 +153,14 @@ export type FornecedorNaTela = DadosFornecedor & {
 
 export const CompraSchema = z.object({
   numero: numeroPedido,
+  // Tecido por omissao: e o que a planilha da casa registra, e pedido antigo
+  // nao tinha a pergunta para responder.
+  tipo: z
+    .string()
+    .trim()
+    .default("tecido")
+    .refine(ehTipoDeCompra, "O artigo é tecido ou aviamento.")
+    .transform((t) => t as TipoDeCompra),
   artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(120),
   colecao: LINHA,
   fornecedor: z.string().trim().min(1, "O fornecedor não pode ficar em branco.").max(120),
@@ -157,7 +190,12 @@ export const CompraSchema = z.object({
     .array(CorSchema)
     .min(1, "Um pedido sem cor nenhuma não é um pedido.")
     .max(MAXIMO_CORES, `O pedido comporta ${MAXIMO_CORES} cores.`),
-});
+  })
+  // Aviamento nao guarda fio nem gramatura. A tela ja esconde os dois campos
+  // ao trocar o tipo, mas o que estava digitado antes continua no formulario
+  // — e gravado ele reapareceria na proxima abertura, descrevendo um zipper
+  // como se fosse malha.
+  .transform((c) => (c.tipo === "aviamento" ? { ...c, composicoes: [], gramaturas: [] } : c));
 
 export type DadosCompra = z.infer<typeof CompraSchema>;
 export type DadosCor = z.infer<typeof CorSchema>;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
 import { Check, CirclePlus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -10,12 +9,15 @@ import {
   FRETES,
   MAXIMO_CORES,
   MAXIMO_LINHAS,
+  TIPOS,
+  ehTipoDeCompra,
+  formatarQuantidadeDoPedido,
   quantidadeTotal,
   totalDoPedido,
   type CompraNaTela,
   type FornecedorNaTela,
 } from "@/lib/compras";
-import { formatarMetros, formatarReais, paraInputData, deInputData } from "@/lib/format";
+import { formatarReais, paraInputData, deInputData } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // Uma cor como o formulario a edita: tudo texto, porque e o que o <input>
@@ -56,6 +58,7 @@ function doPedido(c: CompraNaTela | undefined, proximoNumero: number) {
     // trava: quem lanca hoje um pedido que o fornecedor ja chama de 312
     // escreve 312 por cima.
     numero: String(c?.numero ?? proximoNumero),
+    tipo: c?.tipo ?? "tecido",
     artigo: c?.artigo ?? "",
     colecao: c?.colecao ?? "",
     fornecedor: c?.fornecedor ?? "",
@@ -93,40 +96,49 @@ function LinhasDoArtigo({
   linhas: string[];
   aoMudar: (linhas: string[]) => void;
 }) {
+  // Um campo sempre na tela, como na planilha: lista vazia e pedido que ainda
+  // nao descreveu o fio, nao pedido sem onde descrever. A linha em branco o
+  // servidor descarta, entao mostra-la nao grava nada.
+  const mostradas = linhas.length === 0 ? [""] : linhas;
+
   return (
     <fieldset className="flex flex-col gap-gutter-sm">
       <legend className="font-body text-label-sm text-on-surface-variant">{rotulo}</legend>
 
-      {linhas.map((linha, i) => (
+      {mostradas.map((linha, i) => (
         <div key={i} className="flex items-center gap-gutter-sm">
           <Input
             aria-label={`${rotulo}, linha ${i + 1}`}
             placeholder={exemplo}
             value={linha}
-            onChange={(e) => aoMudar(linhas.map((l, j) => (j === i ? e.target.value : l)))}
-            className="flex-1 min-w-40"
+            onChange={(e) => aoMudar(mostradas.map((l, j) => (j === i ? e.target.value : l)))}
+            className="flex-1 min-w-0"
           />
-          <Button
-            variant="icon"
-            size="icon"
-            onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}
-            aria-label={`Tirar a linha ${i + 1} de ${rotulo.toLowerCase()}`}
-          >
-            <X className="size-[16px]" aria-hidden />
-          </Button>
+          {/* O "+" fica so na primeira: e o campo padrao que convida a somar
+              outro. Nas de baixo o botao e o de tirar — duas setas de somar na
+              mesma coluna nao dizem qual soma onde. */}
+          {i === 0 ? (
+            <Button
+              variant="icon"
+              size="icon"
+              disabled={mostradas.length >= MAXIMO_LINHAS}
+              onClick={() => aoMudar([...mostradas, ""])}
+              aria-label={`Adicionar ${singular}`}
+            >
+              <Plus className="size-[16px]" aria-hidden />
+            </Button>
+          ) : (
+            <Button
+              variant="icon"
+              size="icon"
+              onClick={() => aoMudar(mostradas.filter((_, j) => j !== i))}
+              aria-label={`Tirar a ${singular} ${i + 1}`}
+            >
+              <X className="size-[16px]" aria-hidden />
+            </Button>
+          )}
         </div>
       ))}
-
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={linhas.length >= MAXIMO_LINHAS}
-        onClick={() => aoMudar([...linhas, ""])}
-        className="self-start"
-      >
-        <CirclePlus className="size-[18px]" aria-hidden />
-        Adicionar {singular}
-      </Button>
     </fieldset>
   );
 }
@@ -204,13 +216,22 @@ export function DialogoCompra({
     else setErros([r.erro]);
   };
 
+  // O <select> so oferece os dois, mas campos.tipo e string: estreita aqui, uma
+  // vez, em vez de cada uso supor.
+  const tipo = ehTipoDeCompra(campos.tipo) ? campos.tipo : "tecido";
+  const tecido = tipo === "tecido";
+  const unidade = TIPOS.find((t) => t.id === tipo)?.unidade ?? "m";
+
   const gravar = async () => {
     setGravando(true);
     setErros([]);
     const entrada = {
       ...campos,
-      composicoes,
-      gramaturas,
+      // Aviamento nao tem fio nem gramatura: o servidor tambem limpa, mas
+      // mandar o que a tela escondeu faria a recusa de outro campo voltar com
+      // os dois preenchidos de novo.
+      composicoes: tecido ? composicoes : [],
+      gramaturas: tecido ? gramaturas : [],
       chegadaEm: deInputData(campos.chegadaEm),
       cores: cores.map((c) => ({
         corFornecedor: c.corFornecedor,
@@ -371,6 +392,20 @@ export function DialogoCompra({
             {passo !== 0 ? null : (
             <section className="flex flex-col gap-gutter-lg">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+              {/* Primeiro campo da folha: ele decide o que o resto pergunta —
+                  tecido tem fio e gramatura e se compra por metro, aviamento
+                  nao tem fio e se compra por peca. */}
+              <Field label="O que é" obrigatorio>
+                {(props) => (
+                  <Select {...props} value={campos.tipo} onChange={(e) => mudar("tipo", e.target.value)}>
+                    {TIPOS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nome}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
               <Field label="Artigo" obrigatorio>
                 {(props) => (
                   <Input {...props} value={campos.artigo} onChange={(e) => mudar("artigo", e.target.value)} />
@@ -381,7 +416,7 @@ export function DialogoCompra({
                   <Input {...props} value={campos.colecao} onChange={(e) => mudar("colecao", e.target.value)} />
                 )}
               </Field>
-                <Field label="Fornecedor" ajuda="Nome novo entra no cadastro ao salvar." obrigatorio>
+                <Field label="Fornecedor" obrigatorio>
                   {(props) => (
                     <>
                       {/* <datalist> nativo: sugere sem roubar a digitacao, e
@@ -408,22 +443,28 @@ export function DialogoCompra({
                 </Field>
               </div>
 
-              {/* Listas porque uma peca mistura fios e um artigo pode vir em
-                  mais de uma gramatura. Linha em branco o servidor descarta. */}
-              <LinhasDoArtigo
-                rotulo="Composições"
-                singular="composição"
-                exemplo="67% poliéster"
-                linhas={composicoes}
-                aoMudar={setComposicoes}
-              />
-              <LinhasDoArtigo
-                rotulo="Gramaturas"
-                singular="gramatura"
-                exemplo="180 g/m²"
-                linhas={gramaturas}
-                aoMudar={setGramaturas}
-              />
+              {/* So no tecido: a composicao de um ziper e pergunta que faz
+                  alguem inventar resposta. Lado a lado porque sao os dois
+                  campos padrao da planilha, na mesma faixa; o que o "+"
+                  acrescenta desce abaixo do seu. */}
+              {!tecido ? null : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <LinhasDoArtigo
+                    rotulo="Composições"
+                    singular="composição"
+                    exemplo="67% poliéster"
+                    linhas={composicoes}
+                    aoMudar={setComposicoes}
+                  />
+                  <LinhasDoArtigo
+                    rotulo="Gramaturas"
+                    singular="gramatura"
+                    exemplo="180 g/m²"
+                    linhas={gramaturas}
+                    aoMudar={setGramaturas}
+                  />
+                </div>
+              )}
             </section>
             )}
 
@@ -458,12 +499,14 @@ export function DialogoCompra({
                       </label>
                     ) : (
                       <span className="relative block w-24 h-20 shrink-0">
-                        <Image
+                        {/* <img> e nao next/image: o cofre e uma rota propria
+                            atras de sessao, e o otimizador do Next nao
+                            atravessa essa porta — a amostra voltava 404. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
                           src={cor.amostraUrl}
                           alt={cor.amostraAlt === "" ? `Amostra da cor ${i + 1}` : cor.amostraAlt}
-                          fill
-                          sizes="6rem"
-                          className="object-cover rounded-sm"
+                          className="absolute inset-0 w-full h-full object-cover rounded-sm"
                         />
                         <Button
                           variant="icon"
@@ -490,7 +533,7 @@ export function DialogoCompra({
                         <Input {...props} value={cor.corAlpha} onChange={(e) => mudarCor(i, { corAlpha: e.target.value })} />
                       )}
                     </Field>
-                    <Field label="Quantidade (m)" className="w-28">
+                    <Field label={`Quantidade (${unidade})`} className="w-28">
                       {(props) => (
                         <Input {...props}
                           inputMode="decimal"
@@ -579,6 +622,9 @@ export function DialogoCompra({
                     <Textarea {...props}
                       value={campos.condicoesPagamento}
                       onChange={(e) => mudar("condicoesPagamento", e.target.value)}
+                      // Sem alca: arrastada, ela estica o campo para fora da
+                      // coluna e desalinha a faixa inteira da negociacao.
+                      className="resize-none"
                     />
                   )}
                 </Field>
@@ -609,7 +655,7 @@ export function DialogoCompra({
               confere o pedido precisa ve-lo mudar enquanto digita qualquer um
               dos tres. */}
           <p className="font-body text-body-md text-on-surface-variant">
-            Total: {formatarMetros(quantidadeTotal(coresEmNumero))} ·{" "}
+            Total: {formatarQuantidadeDoPedido(tipo, quantidadeTotal(coresEmNumero))} ·{" "}
             <strong className="font-mono text-mono-sm text-on-surface">{formatarReais(total)}</strong>
           </p>
 
