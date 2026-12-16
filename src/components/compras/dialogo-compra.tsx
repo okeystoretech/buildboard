@@ -502,13 +502,18 @@ export function DialogoCompra({
                 Voltar
               </Button>
             )}
-            {passo < PASSOS.length - 1 ? (
-              <Button onClick={() => setPasso(passo + 1)}>Avançar</Button>
-            ) : (
-              <Button onClick={gravar} carregando={gravando}>
-                Salvar
+            {passo === PASSOS.length - 1 ? null : (
+              <Button variant="secondary" onClick={() => setPasso(passo + 1)}>
+                Avançar
               </Button>
             )}
+            {/* Salvar em todo passo: quem abre um pedido so para marcar que
+                uma cor chegou nao tem de atravessar o resto da folha para
+                gravar. O que falta continua sendo o servidor quem diz, e a
+                recusa aparece aqui mesmo, fora dos passos. */}
+            <Button onClick={gravar} carregando={gravando}>
+              Salvar
+            </Button>
           </div>
         </div>
       </dialog>
