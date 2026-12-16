@@ -187,6 +187,21 @@ export const ComentarioSchema = z.string().trim().min(1, "O recado está em bran
 );
 
 /** Um recado como a tela o le: quem escreveu, quando e o que disse. */
+/**
+ * Quantas imagens cabem num lote. Nao e capricho: a lista do card e uma grade
+ * de miniaturas, e passando de algumas dezenas ela deixa de ser "o que veio
+ * junto deste lote" e vira album, que e outra tela — e cada uma e um arquivo
+ * de verdade no volume de upload.
+ */
+export const MAXIMO_ANEXOS = 20;
+
+export type AnexoNaTela = {
+  readonly id: string;
+  readonly url: string;
+  readonly quando: Date;
+  readonly quem: string | null;
+};
+
 export type ComentarioNaTela = {
   readonly id: string;
   readonly texto: string;

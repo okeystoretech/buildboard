@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, Layers, MessageSquare } from "lucide-react";
+import { Clock, Layers, MessageSquare, Paperclip } from "lucide-react";
 import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -69,10 +69,22 @@ export function CartaoOrdem({
         <span className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
           {dificuldade.nome}
         </span>
-        {/* So o numero, e so quando ha recado: o card nao tem espaco para o
-            texto, e lote sem recado nenhum nao ganha um zero para ler. */}
-        {o.recados === 0 ? null : (
+        {/* So o numero, e so quando ha: o card nao tem espaco para o texto, e
+            lote sem recado nem anexo nao ganha um zero para ler. */}
+        {o.anexos === 0 ? null : (
           <span className="ml-auto inline-flex items-center gap-1 font-body text-label-sm tabular-nums text-on-surface-variant">
+            <Paperclip className="size-[14px]" aria-hidden />
+            {o.anexos}
+            <span className="sr-only"> {o.anexos === 1 ? "anexo" : "anexos"}</span>
+          </span>
+        )}
+        {o.recados === 0 ? null : (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 font-body text-label-sm tabular-nums text-on-surface-variant",
+              o.anexos === 0 && "ml-auto",
+            )}
+          >
             <MessageSquare className="size-[14px]" aria-hidden />
             {o.recados}
             <span className="sr-only"> {o.recados === 1 ? "recado" : "recados"}</span>
@@ -81,7 +93,7 @@ export function CartaoOrdem({
         <span
           className={cn(
             "inline-flex items-center gap-1 font-body text-label-sm text-on-surface-variant",
-            o.recados === 0 && "ml-auto",
+            o.recados === 0 && o.anexos === 0 && "ml-auto",
           )}
         >
           <Clock className="size-[14px]" aria-hidden />

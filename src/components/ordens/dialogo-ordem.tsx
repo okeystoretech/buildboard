@@ -17,13 +17,16 @@ import { EditorConteudo } from "@/components/ordens/editor-conteudo";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import {
+  anexar,
   colunasDoQuadro,
   comentar,
   editarOrdem,
   enviarImagemDaOrdem,
+  lerAnexos,
   lerComentarios,
   lerConteudo,
   lerHistorico,
+  tirarAnexo,
 } from "@/lib/acoes-ordens";
 import type { Conteudo } from "@/lib/conteudo";
 import { formatarMomento } from "@/lib/format";
@@ -38,6 +41,7 @@ import {
   ehEtapaFinal,
   nomeDaEtapa,
   paraInputEntrega,
+  MAXIMO_ANEXOS,
   MAXIMO_COMENTARIO,
   MAXIMO_TAGS_NA_ORDEM,
   type Dificuldade,
@@ -45,7 +49,8 @@ import {
   type QuadroNaTela,
   type TagNaTela,
 } from "@/lib/ordens";
-import type { ComentarioNaTela } from "@/lib/ordens";
+import type { AnexoNaTela, ComentarioNaTela } from "@/lib/ordens";
+import { primeiraImagem } from "@/lib/imagem";
 import type { EventoNaTela, ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +62,7 @@ import { cn } from "@/lib/utils";
 const ABAS = [
   { id: "descricao", nome: "Descrição" },
   { id: "comentarios", nome: "Recados" },
+  { id: "anexos", nome: "Anexos" },
   { id: "historico", nome: "Histórico" },
 ] as const;
 
@@ -296,6 +302,15 @@ export function DialogoOrdem({
                 className="pt-gutter-md"
               >
                 <Recados numero={o.numero} />
+              </div>
+            ) : aba === "anexos" ? (
+              <div
+                role="tabpanel"
+                id={`painel-anexos-${o.numero}`}
+                aria-labelledby={`aba-anexos-${o.numero}`}
+                className="pt-gutter-md"
+              >
+                <Anexos numero={o.numero} />
               </div>
             ) : (
               <div
@@ -564,6 +579,121 @@ function Recados({ numero }: { numero: string }) {
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * As imagens presas ao lote: a foto que a oficina manda, o print do defeito.
+ *
+ * Mesmo cofre do croqui — quem grava o arquivo e `salvarCroqui`, dentro da
+ * acao `anexar`. Aqui so entra o arquivo escolhido e sai a grade.
+ *
+ * Estado proprio, como os Recados: anexar grava sozinho, sem passar pelo
+ * Salvar do rodape.
+ */
+function Anexos({ numero }: { numero: string }) {
+  const [lista, setLista] = useState<AnexoNaTela[] | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const arquivo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    void lerAnexos(numero).then((a) => {
+      if (vivo) setLista(a);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [numero]);
+
+  const subir = async (f: File) => {
+    setOcupado(true);
+    const dados = new FormData();
+    dados.set("imagem", f);
+    const r = await anexar(numero, dados);
+    setErro(r.ok ? "" : r.erros.join(" "));
+    if (r.ok) setLista(await lerAnexos(numero));
+    setOcupado(false);
+  };
+
+  const tirar = async (id: string) => {
+    setOcupado(true);
+    const r = await tirarAnexo(id);
+    setErro(r.ok ? "" : r.erros.join(" "));
+    if (r.ok) setLista(await lerAnexos(numero));
+    setOcupado(false);
+  };
+
+  const cheio = lista !== null && lista.length >= MAXIMO_ANEXOS;
+
+  return (
+    <div className="flex flex-col gap-gutter-md">
+      {lista === null ? (
+        <p className="font-body text-body-sm text-on-surface-variant">Carregando os anexos…</p>
+      ) : lista.length === 0 ? (
+        <p className="font-body text-body-sm text-on-surface-variant">
+          Nenhuma imagem neste lote. Entra foto da oficina, print do defeito, o que vier junto da peça.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3">
+          {lista.map((a) => (
+            <li key={a.id} className="flex flex-col gap-gutter-xs">
+              {/* Abre em aba propria: a miniatura cabe na grade, e quem precisa
+                  conferir o defeito precisa da imagem inteira. */}
+              <a
+                href={a.url}
+                target="_blank"
+                rel="noreferrer"
+                className="overflow-hidden rounded-sm border border-outline-variant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {/* <img> e nao next/image: o cofre e uma rota propria atras de
+                    sessao, e o otimizador do Next nao atravessa essa porta. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={a.url} alt={`Anexo de ${formatarMomento(a.quando)}`} className="aspect-square w-full object-cover" />
+              </a>
+              <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                {formatarMomento(a.quando)}
+                {a.quem === null ? "" : ` · ${a.quem}`}
+              </p>
+              <Button variant="secondary" onClick={() => void tirar(a.id)} disabled={ocupado}>
+                Tirar
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {erro === "" ? null : (
+        <p role="alert" className="font-body text-body-sm text-error">
+          {erro}
+        </p>
+      )}
+
+      <div className="flex items-center gap-gutter-sm border-t border-outline-variant pt-gutter-md">
+        <Button onClick={() => arquivo.current?.click()} disabled={ocupado || cheio} carregando={ocupado}>
+          Anexar imagem
+        </Button>
+        <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
+          {lista === null ? "" : `${lista.length}/${MAXIMO_ANEXOS}`}
+        </p>
+      </div>
+
+      <input
+        ref={arquivo}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = primeiraImagem(e.target.files);
+          // Limpa o campo: escolher a mesma imagem duas vezes seguidas nao
+          // dispara change nenhum se o valor continuar la.
+          e.target.value = "";
+          if (f === null) setErro("Só imagem entra no anexo (PNG, JPG ou WEBP).");
+          else void subir(f);
+        }}
+      />
     </div>
   );
 }

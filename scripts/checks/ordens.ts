@@ -23,14 +23,18 @@ import {
   ehEtapa,
   ehEtapaFinal,
   formatarNumero,
+  MAXIMO_ANEXOS,
   MAXIMO_COMENTARIO,
   paraInputEntrega,
   proximaSequencia,
   sequenciaDoNumero,
 } from "@/lib/ordens";
 import {
+  anexosDaOrdem,
+  apagarAnexo,
   apagarEtapa,
   criarEtapa,
+  gravarAnexo,
   comentariosDaOrdem,
   conteudoDaOrdem,
   gravarComentario,
@@ -572,6 +576,82 @@ async function main() {
       }
     }
 
+    // 8c. Os anexos. Imagem so, e so do cofre do sistema: o endereco vai
+    // direto para o src de uma <img> na tela de todo mundo que abre o lote.
+    {
+      const UMA = `/croqui/${"a".repeat(64)}.webp`;
+      const OUTRA = `/croqui/${"b".repeat(64)}.webp`;
+      for (const [caso, url] of [
+        ["endereco de terceiro", "https://exemplo.com/foto.webp"],
+        ["data: URL", "data:image/webp;base64,AAAA"],
+        ["caminho fora da rota", "/uploads/foto.webp"],
+        ["nome que nao e sha256", "/croqui/foto.webp"],
+        ["outra extensao", `/croqui/${"a".repeat(64)}.svg`],
+        ["vazio", ""],
+      ] as const) {
+        if ((await gravarAnexo(criada.numero, url, null)).ok) {
+          falhas.push(`gravarAnexo aceitou ${caso}: o endereco vira src de <img> na tela`);
+        }
+      }
+      if ((await gravarAnexo("OP-9998", UMA, null)).ok) falhas.push("gravarAnexo disse ok para ordem que nao existe");
+
+      const eventosAntes = await prisma.eventoOrdem.count({ where: { numero: criada.numero } });
+      const antesDoAnexo = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+
+      const alguem = await prisma.usuario.findFirst({ select: { id: true, nome: true, sobrenome: true } });
+      if (!(await gravarAnexo(criada.numero, UMA, alguem?.id ?? null)).ok) {
+        falhas.push("gravarAnexo recusou uma imagem do proprio cofre");
+      }
+      // O nome do arquivo e o sha256 do conteudo: a mesma foto duas vezes no
+      // mesmo lote seria a mesma miniatura repetida, sem nada a dizer.
+      if ((await gravarAnexo(criada.numero, UMA, null)).ok) falhas.push("gravarAnexo aceitou a mesma imagem duas vezes");
+      if (!(await gravarAnexo(criada.numero, OUTRA, null)).ok) falhas.push("gravarAnexo recusou a segunda imagem");
+
+      const anexos = await anexosDaOrdem(criada.numero);
+      if (anexos.length !== 2) falhas.push(`o lote ficou com ${anexos.length} anexo(s), e foram presos 2`);
+      else {
+        if (anexos[0]!.url !== UMA) falhas.push("os anexos nao vieram do mais antigo para o mais novo");
+        const esperado = alguem === null ? null : `${alguem.nome} ${alguem.sobrenome}`.trim();
+        if (anexos[0]!.quem !== esperado) falhas.push("o anexo nao veio com o nome de quem anexou");
+        if (anexos[1]!.quem !== null) falhas.push("anexo sem autor veio com autor");
+      }
+
+      const comAnexo = (await listarOrdens(quadro.id)).find((o) => o.numero === criada.numero);
+      if (comAnexo === undefined) falhas.push("a ordem com anexo sumiu do quadro");
+      else if (comAnexo.anexos !== 2) falhas.push(`o card contou ${comAnexo.anexos} anexo(s), e sao 2`);
+
+      if ((await prisma.eventoOrdem.count({ where: { numero: criada.numero } })) !== eventosAntes) {
+        falhas.push("anexar gravou evento: anexar nao muda campo nenhum do lote");
+      }
+      const depoisDoAnexo = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
+      if (depoisDoAnexo.atualizadaEm.getTime() !== antesDoAnexo.atualizadaEm.getTime()) {
+        falhas.push("anexar mexeu na ultima atualizacao do lote: anexar nao e editar o lote");
+      }
+
+      // Tirar sai so da lista do lote. O arquivo fica no cofre: o nome dele e
+      // o sha256 do conteudo, e outro lote pode apontar para a mesma foto.
+      if ((await apagarAnexo("nao-existe")).ok) falhas.push("apagarAnexo disse ok para anexo que nao existe");
+      const primeiro = (await anexosDaOrdem(criada.numero))[0];
+      if (primeiro !== undefined) {
+        if (!(await apagarAnexo(primeiro.id)).ok) falhas.push("apagarAnexo recusou um anexo que existe");
+        if ((await anexosDaOrdem(criada.numero)).some((a) => a.id === primeiro.id)) {
+          falhas.push("apagarAnexo deixou o anexo preso ao lote");
+        }
+      }
+
+      // Teto: a grade do card e miniatura, e cada linha e um arquivo no
+      // volume de upload.
+      for (let i = 0; i < MAXIMO_ANEXOS; i++) {
+        await gravarAnexo(criada.numero, `/croqui/${i.toString(16).padStart(64, "0")}.webp`, null);
+      }
+      if ((await anexosDaOrdem(criada.numero)).length > MAXIMO_ANEXOS) {
+        falhas.push(`o lote passou de ${MAXIMO_ANEXOS} anexos`);
+      }
+      if ((await gravarAnexo(criada.numero, `/croqui/${"f".repeat(64)}.webp`, null)).ok) {
+        falhas.push(`gravarAnexo aceitou o anexo ${MAXIMO_ANEXOS + 1}`);
+      }
+    }
+
     await prisma.ordemProducao.delete({ where: { numero: criada.numero } });
     // O cascade e a unica saida do evento: historico de ordem que nao existe
     // mais nao responde pergunta nenhuma.
@@ -580,6 +660,9 @@ async function main() {
     }
     if ((await prisma.comentarioOrdem.count({ where: { numero: criada.numero } })) !== 0) {
       falhas.push("apagar a ordem deixou os recados orfaos no banco");
+    }
+    if ((await prisma.anexoOrdem.count({ where: { numero: criada.numero } })) !== 0) {
+      falhas.push("apagar a ordem deixou os anexos orfaos no banco");
     }
   }
 
@@ -866,7 +949,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, recado com autor que entra na ordem em que foi dito, conta no card, nao vira evento, nao mexe na ultima atualizacao do lote e sai junto com o lote, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao e o ultimo nem tem a coluna de entrada — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, recado com autor que entra na ordem em que foi dito, conta no card, nao vira evento, nao mexe na ultima atualizacao do lote e sai junto com o lote, anexo so do cofre do sistema (endereco de terceiro, data: e nome fora do sha256 recusados), sem repetir a mesma foto no lote, com teto, autor, contagem no card, tambem sem evento e sem mexer na atualizacao, e tirar saindo so da lista, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao e o ultimo nem tem a coluna de entrada — conferido contra o banco.`,
   );
   process.exit(0);
 }

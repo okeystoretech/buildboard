@@ -2,6 +2,7 @@
 // moram aqui, onde o portao consegue chamar direto, sem passar pelo Next.
 import type { Prisma } from "@/generated/prisma/client";
 import { limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
+import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { prisma } from "@/lib/db";
 import {
   COLUNAS_DO_QUADRO_NOVO,
@@ -19,6 +20,8 @@ import {
   nomeDaEtapa,
   proximaSequencia,
   SEQUENCIA_MAXIMA_OP,
+  MAXIMO_ANEXOS,
+  type AnexoNaTela,
   type EtapaOrdem,
   type QuadroNaTela,
   type ComentarioNaTela,
@@ -50,6 +53,8 @@ export type ResumoOrdem = {
   // Quantos recados, nao os recados: mesma razao da primeiraLinha — o card
   // mostra um numero, e o texto e de comentariosDaOrdem, no card aberto.
   readonly recados: number;
+  // Idem para as imagens presas ao lote.
+  readonly anexos: number;
 };
 
 // Teto de colunas. Era 8, com a desculpa de que o quadro nao devia rolar na
@@ -90,7 +95,7 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     include: {
       ficha: DA_FICHA,
       tags: { include: { tag: true }, orderBy: { tag: { nome: "asc" } } },
-      _count: { select: { comentarios: true } },
+      _count: { select: { comentarios: true, anexos: true } },
     },
   });
   return ordens.map((o) => ({
@@ -110,6 +115,7 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     grade: o.ficha?.grade ?? [],
     tags: o.tags.map((t) => ({ id: t.tag.id, nome: t.tag.nome, cor: t.tag.cor })),
     recados: o._count.comentarios,
+    anexos: o._count.anexos,
   }));
 }
 
@@ -845,6 +851,68 @@ export async function gravarComentario(
   if (existe === null) return { ok: false, erros: ["Ordem não encontrada."] };
   await prisma.comentarioOrdem.create({ data: { numero, texto: r.data, usuarioId } });
   return { ok: true };
+}
+
+/** As imagens presas a uma OP, da mais velha para a mais nova. */
+export async function anexosDaOrdem(numero: string): Promise<AnexoNaTela[]> {
+  const linhas = await prisma.anexoOrdem.findMany({
+    where: { numero },
+    orderBy: { criadaEm: "asc" },
+    include: { usuario: { select: { nome: true, sobrenome: true } } },
+  });
+  return linhas.map((a) => ({
+    id: a.id,
+    url: a.url,
+    quando: a.criadaEm,
+    quem: a.usuario === null ? null : `${a.usuario.nome} ${a.usuario.sobrenome}`.trim(),
+  }));
+}
+
+/**
+ * Prende ao lote uma imagem que ja esta no cofre.
+ *
+ * O arquivo nao passa por aqui: quem o grava e `salvarCroqui`, o mesmo cofre
+ * do croqui, e o que chega e so o endereco que ele devolveu. Por isso o
+ * `CAMINHO_CROQUI` — endereco de qualquer outra forma (`data:`, site de
+ * terceiro) viraria `src` de uma `<img>` na tela de todo mundo.
+ *
+ * Como o recado: sem evento no historico e sem mexer em `atualizadaEm`.
+ * Anexar nao muda campo nenhum do lote.
+ */
+export async function gravarAnexo(
+  numero: unknown,
+  url: unknown,
+  usuarioId: string | null,
+): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof numero !== "string" || numero === "") return { ok: false, erros: ["Ordem não informada."] };
+  if (typeof url !== "string" || !CAMINHO_CROQUI.test(url)) {
+    return { ok: false, erros: ["Imagem fora do cofre do sistema."] };
+  }
+  const existe = await prisma.ordemProducao.findUnique({ where: { numero }, select: { numero: true } });
+  if (existe === null) return { ok: false, erros: ["Ordem não encontrada."] };
+  const quantos = await prisma.anexoOrdem.count({ where: { numero } });
+  if (quantos >= MAXIMO_ANEXOS) return { ok: false, erros: [`O lote comporta ${MAXIMO_ANEXOS} imagens.`] };
+  // O nome do arquivo e o sha256 do conteudo: endereco repetido no mesmo lote
+  // e a mesma foto duas vezes na mesma tela. O banco recusa pelo @@unique, e
+  // aqui a tela recebe uma frase em vez do erro do banco.
+  const repetida = await prisma.anexoOrdem.findUnique({ where: { numero_url: { numero, url } } });
+  if (repetida !== null) return { ok: false, erros: ["Essa imagem já está anexada neste lote."] };
+  await prisma.anexoOrdem.create({ data: { numero, url, usuarioId } });
+  return { ok: true };
+}
+
+/**
+ * Tira uma imagem do lote.
+ *
+ * Diferente do recado, que nao se apaga: recado e a palavra de alguem, e anexo
+ * e um documento — foto do lote errado ou print trocado tem de sair. So a
+ * linha sai; o arquivo fica no cofre, porque o nome dele e o sha256 do
+ * conteudo e outro lote pode estar apontando para a mesma foto.
+ */
+export async function apagarAnexo(id: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Anexo não informado."] };
+  const r = await prisma.anexoOrdem.deleteMany({ where: { id } });
+  return r.count === 0 ? { ok: false, erros: ["Anexo não encontrado."] } : { ok: true };
 }
 
 /** O historico de uma OP, do mais novo para o mais velho. */

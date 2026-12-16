@@ -411,6 +411,7 @@ model Usuario {
   sessoes      Sessao[]
   eventosOrdem EventoOrdem[]
   comentarios  ComentarioOrdem[]
+  anexos       AnexoOrdem[]
 }
 
 // A sessao aberta de alguem. Tabela e nao cookie assinado: assim ela se
@@ -535,6 +536,7 @@ model OrdemProducao {
   eventos     EventoOrdem[]
   tags        TagNaOrdem[]
   comentarios ComentarioOrdem[]
+  anexos      AnexoOrdem[]
 
   @@index([etapa])
   @@index([referencia])
@@ -554,6 +556,31 @@ model OrdemProducao {
 // Morre com a ordem (Cascade) e sobrevive ao usuario (SetNull), como o
 // historico: recado de lote que nao existe mais nao responde nada, e apagar
 // quem escreveu nao pode apagar o que foi dito.
+/**
+ * Uma imagem presa ao lote: a foto que a oficina manda, o print do defeito.
+ *
+ * Mesmo cofre do croqui, de proposito — `salvarCroqui` ja gira pelo EXIF,
+ * limita o lado, recusa o que nao e imagem e trava a bomba de descompressao.
+ * Aqui so fica o endereco, que e o sha256 do conteudo: a mesma foto em dois
+ * lotes e um arquivo so em disco.
+ *
+ * Por isso o `@@unique`: dentro do mesmo lote o endereco repetido seria a
+ * mesma foto duas vezes na mesma tela, sem nada a dizer de diferente.
+ */
+model AnexoOrdem {
+  id        String        @id @default(uuid())
+  numero    String
+  ordem     OrdemProducao @relation(fields: [numero], references: [numero], onDelete: Cascade)
+  usuarioId String?
+  usuario   Usuario?      @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  url       String
+  criadaEm  DateTime      @default(now())
+
+  @@unique([numero, url])
+  // A lista do dialogo le por lote e em ordem de tempo.
+  @@index([numero, criadaEm])
+}
+
 model ComentarioOrdem {
   id        String        @id @default(uuid())
   numero    String
