@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { avisarQuadro } from "@/lib/avisos-ordens";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
 import { prisma } from "@/lib/db";
 import { conferirSenha } from "@/lib/usuarios-db";
@@ -28,12 +29,28 @@ import {
 } from "@/lib/ordens-db";
 import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
 
+/**
+ * O quadro mudou: recalcula a pagina e avisa quem esta com ela aberta.
+ *
+ * As duas coisas juntas numa funcao so, e nao duas linhas em cada acao:
+ * revalidar sem avisar deixa a outra pessoa olhando o quadro de antes, e
+ * avisar sem revalidar faz a aba buscar de novo e receber o mesmo cache.
+ * Separadas, bastava esquecer uma num lugar para a falha aparecer so na tela
+ * de outra pessoa, que e onde ninguem esta olhando.
+ */
+function quadroMudou(escopo?: "layout") {
+  if (escopo === undefined) revalidatePath("/ordens");
+  // layout: o quadro sai do seletor de toda a pagina, nao so da lista.
+  else revalidatePath("/ordens", escopo);
+  avisarQuadro();
+}
+
 // Fronteira fina, como acoes-pasta: a validacao e a gravacao vivem em
 // ordens-db, e aqui fica so o que depende do Next.
 export async function criarOrdem(entrada: unknown) {
   const s = await exigirEdicao("/ordens");
   const r = await gravarOrdem(entrada, s.usuario.id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -51,14 +68,14 @@ export async function colunasDoQuadro(quadroId: unknown) {
 export async function moverOrdem(numero: unknown, destino: unknown) {
   const s = await exigirEdicao("/ordens");
   const r = await gravarMovimento(numero, destino, s.usuario.id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
 export async function editarOrdem(numero: unknown, entrada: unknown) {
   const s = await exigirEdicao("/ordens");
   const r = await gravarEdicao(numero, entrada, s.usuario.id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -99,13 +116,13 @@ export async function lerComentarios(numero: unknown) {
  * lote, com o nome de quem escreveu, e ninguem apaga depois. Quem so consulta
  * o quadro nao deixa marca nele.
  *
- * `revalidatePath` por causa do contador no card — o texto em si o dialogo
+ * `quadroMudou` por causa do contador no card — o texto em si o dialogo
  * recarrega sozinho.
  */
 export async function comentar(numero: unknown, texto: unknown) {
   const s = await exigirEdicao("/ordens");
   const r = await gravarComentario(numero, texto, s.usuario.id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -173,7 +190,7 @@ export async function lerAnexos(numero: unknown) {
  * coisas aqui, e nao em duas acoes, e o que impede o cofre de encher de
  * arquivo que nenhum lote aponta porque a segunda chamada nunca veio.
  *
- * `revalidatePath` por causa do contador no card.
+ * `quadroMudou` por causa do contador no card.
  */
 export async function anexar(
   numero: unknown,
@@ -190,7 +207,7 @@ export async function anexar(
     return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível ler a imagem."] };
   }
   const r = await gravarAnexo(numero, url, s.usuario.id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -203,7 +220,7 @@ export async function anexar(
 export async function tirarAnexo(id: unknown) {
   await exigirEdicao("/ordens");
   const r = await apagarAnexo(id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -213,7 +230,7 @@ export async function tirarAnexo(id: unknown) {
 export async function criarEtapa(quadroId: unknown, entrada: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarEtapa(quadroId, entrada);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -227,14 +244,14 @@ export async function criarEtapa(quadroId: unknown, entrada: unknown) {
 export async function criarQuadro(nome: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarQuadro(nome);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
 export async function renomearQuadro(id: unknown, nome: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarNomeDoQuadro(id, nome);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -256,22 +273,21 @@ export async function apagarQuadro(id: unknown, senha: unknown) {
   }
 
   const r = await apagarPainel(id);
-  // layout: o quadro sai do seletor de toda a pagina, nao so da lista.
-  if (r.ok) revalidatePath("/ordens", "layout");
+  if (r.ok) quadroMudou("layout");
   return r;
 }
 
 export async function editarEtapa(id: unknown, entrada: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarColuna(id, entrada);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
 export async function apagarEtapa(id: unknown, destino: unknown) {
   const s = await exigirExclusao("/ordens");
   const r = await apagarColuna(id, destino, s.usuario.id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -281,7 +297,7 @@ export async function apagarEtapa(id: unknown, destino: unknown) {
 export async function criarTag(entrada: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarTag(entrada);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
@@ -289,13 +305,13 @@ export async function criarTag(entrada: unknown) {
 export async function renomearTag(id: unknown, nome: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarNomeDaTag(id, nome);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }
 
 export async function apagarTag(id: unknown) {
   const s = await exigirExclusao("/ordens");
   const r = await apagarEtiqueta(id, s.usuario.id);
-  if (r.ok) revalidatePath("/ordens");
+  if (r.ok) quadroMudou();
   return r;
 }

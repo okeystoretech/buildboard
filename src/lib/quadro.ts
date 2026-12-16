@@ -34,21 +34,31 @@ export type OrdemNoQuadro = {
   readonly tags: readonly { readonly id: string }[];
 };
 
+/** A rota que segura a conexao aberta e avisa quando o quadro muda. */
+export const ROTA_AO_VIVO = "/ordens/eventos";
+
 /**
- * De quanto em quanto tempo o quadro se recarrega sozinho.
+ * De quanto em quanto tempo a aba tenta soltar uma recarga que ficou presa.
  *
- * Quinze segundos: o chao de fabrica move lote em minutos, nao em
- * milissegundos, e o que a outra pessoa precisa e nao estar olhando para um
- * quadro de dez minutos atras. Mais curto so acrescentaria consulta; mais
- * longo deixaria de ser "ao vivo" para quem esta vendo a mesma coluna.
- *
- * shortcut: e recarga por tempo, nao conexao aberta — quem move um lote nao
- * avisa ninguem, e os outros descobrem no proximo ciclo. Trocar por SSE
- * quando houver HTTPS e mais de um turno na mesma coluna ao mesmo tempo: sem
- * HTTP/2 cada aba presa gasta uma das seis conexoes que o navegador abre por
- * endereco, e em HTTP/1.1 isso trava a propria navegacao da pessoa.
+ * O aviso chega na hora pela conexao aberta, mas pode chegar com o card
+ * aberto ou com um cartao na mao do mouse — e ai ele espera. Esta janela e
+ * quem percebe que a espera acabou. Nao custa rede: so olha o DOM.
  */
-export const INTERVALO_AO_VIVO = 15_000;
+export const INTERVALO_FOLGA = 2_000;
+
+/**
+ * De quanto em quanto tempo a aba recarrega quando a conexao aberta caiu de
+ * vez — e so entao.
+ *
+ * `EventSource` reconecta sozinho quando a queda e passageira. Quando o
+ * servidor responde o que ele nao aceita (sessao vencida, rota fora do ar),
+ * ele fecha e nao tenta mais: sem esta reserva o quadro ficaria velho para
+ * sempre, sem nada na tela dizendo isso.
+ *
+ * Quinze segundos: o chao de fabrica move lote em minutos, e quem caiu para a
+ * reserva nao pode ficar olhando um quadro de dez minutos atras.
+ */
+export const INTERVALO_RESERVA = 15_000;
 
 /**
  * Se o quadro pode se recarregar agora.

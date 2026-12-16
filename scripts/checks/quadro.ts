@@ -11,8 +11,10 @@ import {
 } from "@/lib/ordens";
 import {
   FILTRO_VAZIO,
-  INTERVALO_AO_VIVO,
+  INTERVALO_FOLGA,
+  INTERVALO_RESERVA,
   ORDENACOES,
+  ROTA_AO_VIVO,
   combinaBusca,
   filtrarOrdens,
   ordenarOrdens,
@@ -423,29 +425,78 @@ if (!/autoComplete="new-password"/.test(seletor)) {
     falhas.push("o quadro recarrega no meio do arraste: redesenha o cartao que esta na mao do mouse");
   }
 
-  // Teto e piso do relogio: mais curto vira consulta a toa, mais longo deixa
-  // de ser "ao vivo" para quem esta vendo a mesma coluna.
-  if (INTERVALO_AO_VIVO < 5_000 || INTERVALO_AO_VIVO > 60_000) {
-    falhas.push(`o relogio do quadro ficou em ${INTERVALO_AO_VIVO}ms, fora da faixa de 5s a 60s`);
+  // Teto e piso dos dois relogios. A folga e a janela que solta a recarga
+  // presa: mais longa e espera a toa depois de fechar o card. A reserva so
+  // roda com a conexao caida de vez, e longa demais deixa de ser "ao vivo".
+  if (INTERVALO_FOLGA < 500 || INTERVALO_FOLGA > 5_000) {
+    falhas.push(`a folga do quadro ficou em ${INTERVALO_FOLGA}ms, fora da faixa de 0,5s a 5s`);
+  }
+  if (INTERVALO_RESERVA < 5_000 || INTERVALO_RESERVA > 60_000) {
+    falhas.push(`a reserva do quadro ficou em ${INTERVALO_RESERVA}ms, fora da faixa de 5s a 60s`);
   }
 
   // A tela tem de usar as duas coisas, e nao ter a sua propria copia da
   // regra: `podeAtualizar` provado aqui nao protege um `if` escrito a mao la.
   const quadroNaTela = ler("src/components/ordens/quadro-ordens.tsx");
-  if (!/podeAtualizar\(/.test(quadroNaTela) || !/INTERVALO_AO_VIVO/.test(quadroNaTela)) {
-    falhas.push("o quadro na tela nao usa podeAtualizar e INTERVALO_AO_VIVO: a regra provada aqui nao e a que roda");
+  if (!/podeAtualizar\(/.test(quadroNaTela) || !/ROTA_AO_VIVO/.test(quadroNaTela)) {
+    falhas.push("o quadro na tela nao usa podeAtualizar e ROTA_AO_VIVO: a regra provada aqui nao e a que roda");
   }
-  if (!/router\.refresh\(\)/.test(quadroNaTela) || !/setInterval\(/.test(quadroNaTela)) {
-    falhas.push("o quadro deixou de se recarregar sozinho");
+  if (!/new EventSource\(/.test(quadroNaTela) || !/router\.refresh\(\)/.test(quadroNaTela)) {
+    falhas.push("o quadro deixou de abrir a conexao ao vivo");
   }
-  // Voltar para a aba recarrega na hora: sem isto, quem passou meia hora
-  // noutra aba olharia ate quinze segundos para um quadro velho.
+  // O aviso que chega com o card aberto nao pode ser perdido: e justamente o
+  // que a outra pessoa acabou de mudar.
+  if (!/pendente = true/.test(quadroNaTela) || !/INTERVALO_FOLGA/.test(quadroNaTela)) {
+    falhas.push("o quadro joga fora o aviso que chega enquanto a recarga esta presa");
+  }
+  // Conexao caida de vez sem reserva e quadro parado sem ninguem saber.
+  if (!/EventSource\.CLOSED/.test(quadroNaTela) || !/INTERVALO_RESERVA/.test(quadroNaTela)) {
+    falhas.push("o quadro nao tem reserva para a conexao que cai de vez");
+  }
+  // Voltar para a aba recarrega na hora: a conexao pode ter morrido com a
+  // maquina dormindo, e ai o aviso que faltou nunca chegou.
   if (!/visibilitychange/.test(quadroNaTela)) {
     falhas.push("o quadro nao recarrega ao voltar para a aba");
   }
-  if (!/removeEventListener\("visibilitychange"/.test(quadroNaTela) || !/clearInterval\(/.test(quadroNaTela)) {
-    falhas.push("o quadro deixa relogio ou ouvinte para tras ao sair da tela");
+  if (
+    !/removeEventListener\("visibilitychange"/.test(quadroNaTela) ||
+    !/clearInterval\(/.test(quadroNaTela) ||
+    !/fonte\.close\(\)/.test(quadroNaTela)
+  ) {
+    falhas.push("o quadro deixa relogio, ouvinte ou conexao para tras ao sair da tela");
   }
+
+  // A rota. Conexao aberta sem porta e aviso de movimentacao da casa para
+  // quem tiver o endereco; sem batimento, proxy corta a conexao parada e a
+  // aba reconecta sem parar; e sem desligar no abort, cada aba fechada deixa
+  // um ouvinte e um relogio na memoria do servidor para sempre.
+  const rota = ler(`src/app${ROTA_AO_VIVO}/route.ts`);
+  if (!/sessaoAtual\(\)/.test(rota) || !/ferramentas\.includes\("\/ordens"\)/.test(rota)) {
+    falhas.push("a rota ao vivo nao confere a sessao: avisa a movimentacao da casa a quem tiver o endereco");
+  }
+  if (!/text\/event-stream/.test(rota)) falhas.push("a rota ao vivo nao responde como event-stream");
+  if (!/X-Accel-Buffering/.test(rota)) {
+    falhas.push("a rota ao vivo nao desliga o buffer do proxy: nenhum aviso chegaria antes de a conexao fechar");
+  }
+  if (!/setInterval\(/.test(rota) || !/": batimento/.test(rota)) {
+    falhas.push("a rota ao vivo nao manda batimento: proxy corta conexao parada e a aba reconecta sem parar");
+  }
+  if (!/req\.signal\.addEventListener\("abort"/.test(rota) || !/clearInterval\(/.test(rota)) {
+    falhas.push("a rota ao vivo nao desliga no abort: cada aba fechada deixa ouvinte e relogio no servidor");
+  }
+
+  // Quem grava tem de avisar. Uma acao que revalida e nao avisa deixa a outra
+  // pessoa olhando o quadro de antes — e a falha aparece so na tela dela.
+  const acoes = ler("src/lib/acoes-ordens.ts");
+  const semAviso = acoes
+    .split("\n")
+    .filter((l) => /revalidatePath\(/.test(l) && !/^function quadroMudou|^\s*(\/\/|\*)/.test(l));
+  if (semAviso.length !== 2) {
+    falhas.push(
+      `${semAviso.length} linha(s) chamam revalidatePath fora de quadroMudou: gravacao que nao avisa ninguem`,
+    );
+  }
+  if (!/avisarQuadro\(\)/.test(acoes)) falhas.push("as acoes do quadro nao avisam as abas abertas");
 }
 
 const acoesDoQuadro = ler("src/lib/acoes-ordens.ts");
@@ -459,6 +510,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo de ${INTERVALO_AO_VIVO / 1000}s, que para com a aba escondida, com o card aberto e no meio do arraste, recarrega ao voltar para a aba e recolhe relogio e ouvinte ao sair.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao avisando num lugar so), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
 );
 process.exit(0);

@@ -17,7 +17,9 @@ import {
 } from "@/lib/ordens";
 import {
   FILTRO_VAZIO,
-  INTERVALO_AO_VIVO,
+  INTERVALO_FOLGA,
+  INTERVALO_RESERVA,
+  ROTA_AO_VIVO,
   filtrarOrdens,
   ordenarOrdens,
   podeAtualizar,
@@ -68,8 +70,9 @@ export function QuadroOrdens({
   // navegador em milissegundos diferentes dariam numeros diferentes.
   const momento = new Date(agora);
 
-  // Atualizacao ao vivo: o quadro se recarrega sozinho, para que o lote que a
-  // outra pessoa moveu apareça aqui sem ninguem apertar F5.
+  // Atualizacao ao vivo: uma conexao aberta com o servidor (`/ordens/eventos`)
+  // avisa esta aba quando alguem grava, e ela recarrega — o lote que a outra
+  // pessoa moveu aparece aqui sem ninguem apertar F5.
   //
   // Por ref e nao pela lista de dependencias: `arrastando` muda a cada cartao
   // que o mouse pega, e com ele nas dependencias o relogio reiniciaria a cada
@@ -88,17 +91,48 @@ export function QuadroOrdens({
         cardAberto: document.querySelector("dialog[open]") !== null,
         arrastando: arrastandoRef.current,
       });
-    const relogio = setInterval(() => {
-      if (liberado()) router.refresh();
-    }, INTERVALO_AO_VIVO);
-    // Voltar para a aba recarrega na hora: quem passou meia hora noutra aba
-    // nao pode olhar quinze segundos para um quadro velho.
+
+    // O aviso chega na hora; a recarga espera a vez. Guardado num sinalizador
+    // e nao recarregado na hora: o aviso que chega com o card aberto nao pode
+    // ser perdido — e justamente o que a outra pessoa acabou de mudar.
+    let pendente = false;
+    const tentar = () => {
+      if (!pendente || !liberado()) return;
+      pendente = false;
+      router.refresh();
+    };
+
+    const fonte = new EventSource(ROTA_AO_VIVO);
+    fonte.addEventListener("mudou", () => {
+      pendente = true;
+      tentar();
+    });
+    const folga = setInterval(tentar, INTERVALO_FOLGA);
+
+    // Queda passageira o proprio EventSource reconecta. CLOSED e a queda que
+    // nao volta — ai o quadro cai para a recarga por tempo, que e velha mas
+    // nao e um quadro parado sem ninguem saber.
+    let reserva: ReturnType<typeof setInterval> | null = null;
+    fonte.onerror = () => {
+      if (fonte.readyState !== EventSource.CLOSED || reserva !== null) return;
+      reserva = setInterval(() => {
+        pendente = true;
+        tentar();
+      }, INTERVALO_RESERVA);
+    };
+
+    // Voltar para a aba recarrega mesmo sem aviso pendente: a conexao pode ter
+    // morrido com a maquina dormindo, e ai o aviso que faltou nunca chegou.
     const aoVoltar = () => {
-      if (liberado()) router.refresh();
+      pendente = true;
+      tentar();
     };
     document.addEventListener("visibilitychange", aoVoltar);
+
     return () => {
-      clearInterval(relogio);
+      fonte.close();
+      clearInterval(folga);
+      if (reserva !== null) clearInterval(reserva);
       document.removeEventListener("visibilitychange", aoVoltar);
     };
   }, [router]);
