@@ -30,6 +30,14 @@ for (const k of claro.keys()) if (!noturno.has(k)) falhas.push(`--${k} existe no
 for (const k of noturno.keys()) if (!claro.has(k)) falhas.push(`--${k} existe no noturno e falta no claro`);
 
 // Fonte normativa: DESIGN.md (claro) e o sidecar (noturno).
+// A barra de rolagem e a unica peca que o navegador pinta sozinho: sem isto
+// ela volta ao trilho branco, que no tema escuro atravessa a tela acesa. Cor
+// de token e nao valor cru, como todo o resto — e o trilho transparente, para
+// a barra servir qualquer superficie.
+if (!/scrollbar-color:\s*hsl\(var\(--[\w-]+\)\)\s+transparent/.test(css)) {
+  falhas.push("a barra de rolagem perdeu a cor do tema: volta a ser o trilho branco do navegador");
+}
+
 const design = ler("DESIGN.md");
 const fm = design.slice(0, design.indexOf("\ntypography:"));
 const normClaro = new Map<string, string>();
