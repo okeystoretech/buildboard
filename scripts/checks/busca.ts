@@ -3,7 +3,15 @@
 // checagem fecha as duas, e guarda os dois limites que o usuario pediu: cinco
 // cards por linha, quinze por pagina, e a barra da topbar ligada de verdade.
 import { ler } from "../ler";
-import { CARDS_POR_PAGINA, filtrarPastas, filtrarFichas, normalizar, paginar, totalDePaginas } from "@/lib/busca";
+import {
+  CARDS_POR_PAGINA,
+  LINHAS_POR_PAGINA,
+  filtrarPastas,
+  filtrarFichas,
+  normalizar,
+  paginar,
+  totalDePaginas,
+} from "@/lib/busca";
 
 const falhas: string[] = [];
 const igual = (achado: unknown, esperado: unknown, o_que: string) => {
@@ -34,6 +42,12 @@ igual(refs("vestido longo"), [], "termo que nao casa devolve lista vazia");
 
 // --- paginas: o limite pedido e a conta de quantas ---
 igual(CARDS_POR_PAGINA, 15, "o pedido era 15 cards por pagina");
+igual(LINHAS_POR_PAGINA, 6, "o pedido era 6 linhas por pagina na tabela");
+// A tabela pagina com outro limite que a grade: passado por fora, a setima
+// linha ficaria invisivel sem nada acusar.
+igual(totalDePaginas(6, LINHAS_POR_PAGINA), 1, "6 linhas cabem numa pagina");
+igual(totalDePaginas(7, LINHAS_POR_PAGINA), 2, "a 7a linha abre a segunda pagina");
+igual(paginar([1, 2, 3, 4, 5, 6, 7], 2, LINHAS_POR_PAGINA), [7], "a segunda pagina da tabela leva o resto");
 igual(totalDePaginas(0), 1, "lista vazia ainda e uma pagina");
 igual(totalDePaginas(15), 1, "15 cabem numa pagina");
 igual(totalDePaginas(16), 2, "o 16o abre a segunda pagina");
@@ -90,5 +104,5 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} por pagina, paginas sem perder card, barra ligada.`);
+console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} cards e ${LINHAS_POR_PAGINA} linhas por pagina, paginas sem perder card, barra ligada.`);
 process.exit(0);

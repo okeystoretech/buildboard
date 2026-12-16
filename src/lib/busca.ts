@@ -3,6 +3,10 @@
 
 export const CARDS_POR_PAGINA = 15;
 
+// A tabela cabe menos que a grade de cards: 6 linhas e o que se le sem rolar
+// a pagina, e rolar uma tabela esconde o cabecalho junto.
+export const LINHAS_POR_PAGINA = 6;
+
 // Quem procura "flacon" tem de achar "Vestido Flacon", e quem digita "colecao"
 // tem de achar "Coleção": sem tirar o acento a busca falha justamente no
 // portugues. NFD separa a letra do acento, e a faixa combinante some.

@@ -82,13 +82,8 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
     // chama o fornecedor no outro sistema.
     { chave: "codigo", titulo: "Código", mono: true, celula: (f) => textoOuTraco(f.codigo) },
     { chave: "nome", titulo: "Fornecedor", celula: (f) => f.nome },
-    // Os dois numeros numa coluna so: o segundo quase sempre esta vazio, e uma
-    // coluna de tracos nao paga a largura que custa.
-    {
-      chave: "telefones",
-      titulo: "Telefones",
-      celula: (f) => textoOuTraco([f.telefone1, f.telefone2].filter((t) => t !== "").join(" · ")),
-    },
+    { chave: "telefone1", titulo: "Telefone 1", celula: (f) => textoOuTraco(f.telefone1) },
+    { chave: "telefone2", titulo: "Telefone 2", celula: (f) => textoOuTraco(f.telefone2) },
     {
       chave: "pedidos",
       titulo: "Pedidos",

@@ -591,8 +591,31 @@ for (const chamada of ["criarFornecedor({", "editarFornecedor(fornecedor.id, {"]
 if (!cadastro.includes("importarFornecedores(")) {
   falhas.push("a tela do cadastro nao chama importarFornecedores: o botao de planilha nao gravaria nada");
 }
-if (!cadastro.includes("f.telefone2")) {
-  falhas.push("a lista de fornecedores nao mostra o telefone 2: quem o cadastrou nao o veria de volta");
+// Cada telefone na sua coluna: juntos numa so, o numero do segundo parecia
+// continuacao do primeiro para quem copia o telefone da tela.
+for (const campo of ["telefone1", "telefone2"]) {
+  if (!new RegExp(`chave: "${campo}"`).test(cadastro)) {
+    falhas.push(`a lista de fornecedores nao tem a coluna do ${campo}: quem o cadastrou nao o veria de volta`);
+  }
+}
+
+// A tabela do registro de compras pagina: as duas abas passam por este
+// componente, e sem corte a lista de um ano inteiro desceria numa pagina so.
+const tabela = ler("src/components/ui/data-table.tsx");
+if (!tabela.includes("paginar(")) {
+  falhas.push("a tabela do registro de compras nao pagina: a lista inteira desceria de uma vez");
+}
+if (!tabela.includes("LINHAS_POR_PAGINA")) {
+  falhas.push("a tabela do registro de compras conta as linhas por pagina por conta propria");
+}
+// Lista nova volta para a primeira pagina: sem isso, buscar estando na
+// pagina 2 mostrava "pagina 2 de 2" e escondia o comeco do que foi achado.
+if (!tabela.includes("setPagina(1)")) {
+  falhas.push("a tabela nao volta para a primeira pagina quando a lista muda: a busca cairia no meio");
+}
+// E o contorno, que e o que separa a tabela do cartao e uma coluna da outra.
+if (!tabela.includes("border border-outline-variant")) {
+  falhas.push("a tabela do registro de compras perdeu o contorno: a ultima linha se dissolve no cartao");
 }
 
 async function main() {
