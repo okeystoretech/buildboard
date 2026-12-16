@@ -37,6 +37,24 @@ export type OrdemNoQuadro = {
 /** A rota que segura a conexao aberta e avisa quando o quadro muda. */
 export const ROTA_AO_VIVO = "/ordens/eventos";
 
+/** O aviso que alcanca toda aba, seja qual for o quadro que ela esteja vendo. */
+export const TODO_QUADRO = "*";
+
+/**
+ * Se este aviso e para quem esta vendo este quadro.
+ *
+ * O aviso traz qual quadro mudou, e a peneira e da aba: a rota teria de saber
+ * que quadro cada conexao esta vendo, e a aba troca de quadro sem reabrir
+ * conexao nenhuma.
+ *
+ * `TODO_QUADRO` e para todas — tag e quadro mudam o que toda aba desenha, e
+ * um lote que nao da para localizar tambem vem assim, porque aba a mais
+ * recarregando custa uma consulta e aba a menos fica com o quadro velho.
+ */
+export function avisoEhMeu(aviso: string, quadroAtual: string): boolean {
+  return aviso === TODO_QUADRO || aviso === quadroAtual;
+}
+
 /**
  * De quanto em quanto tempo a aba tenta soltar uma recarga que ficou presa.
  *

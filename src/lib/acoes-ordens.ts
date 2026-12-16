@@ -22,6 +22,8 @@ import {
   conteudoDaOrdem,
   gravarAnexo,
   gravarComentario,
+  quadroDaEtapa,
+  quadroDaOrdem,
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
   editarEtapa as gravarColuna,
@@ -38,11 +40,11 @@ import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
  * Separadas, bastava esquecer uma num lugar para a falha aparecer so na tela
  * de outra pessoa, que e onde ninguem esta olhando.
  */
-function quadroMudou(escopo?: "layout") {
+function quadroMudou(quadro: string | null, escopo?: "layout") {
   if (escopo === undefined) revalidatePath("/ordens");
   // layout: o quadro sai do seletor de toda a pagina, nao so da lista.
   else revalidatePath("/ordens", escopo);
-  avisarQuadro();
+  avisarQuadro(quadro);
 }
 
 // Fronteira fina, como acoes-pasta: a validacao e a gravacao vivem em
@@ -50,7 +52,7 @@ function quadroMudou(escopo?: "layout") {
 export async function criarOrdem(entrada: unknown) {
   const s = await exigirEdicao("/ordens");
   const r = await gravarOrdem(entrada, s.usuario.id);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(await quadroDaOrdem(r.numero));
   return r;
 }
 
@@ -67,15 +69,22 @@ export async function colunasDoQuadro(quadroId: unknown) {
 
 export async function moverOrdem(numero: unknown, destino: unknown) {
   const s = await exigirEdicao("/ordens");
+  // De onde ele sai, antes de sair: atravessando quadro, o lote some de um e
+  // aparece no outro, e as abas dos dois precisam saber.
+  const origem = typeof numero === "string" ? await quadroDaOrdem(numero) : null;
   const r = await gravarMovimento(numero, destino, s.usuario.id);
-  if (r.ok) quadroMudou();
+  if (r.ok) {
+    const chegada = typeof destino === "string" ? await quadroDaEtapa(destino) : null;
+    quadroMudou(chegada);
+    if (origem !== null && origem !== chegada) avisarQuadro(origem);
+  }
   return r;
 }
 
 export async function editarOrdem(numero: unknown, entrada: unknown) {
   const s = await exigirEdicao("/ordens");
   const r = await gravarEdicao(numero, entrada, s.usuario.id);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(typeof numero === "string" ? await quadroDaOrdem(numero) : null);
   return r;
 }
 
@@ -122,7 +131,7 @@ export async function lerComentarios(numero: unknown) {
 export async function comentar(numero: unknown, texto: unknown) {
   const s = await exigirEdicao("/ordens");
   const r = await gravarComentario(numero, texto, s.usuario.id);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(typeof numero === "string" ? await quadroDaOrdem(numero) : null);
   return r;
 }
 
@@ -207,7 +216,7 @@ export async function anexar(
     return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível ler a imagem."] };
   }
   const r = await gravarAnexo(numero, url, s.usuario.id);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(typeof numero === "string" ? await quadroDaOrdem(numero) : null);
   return r;
 }
 
@@ -220,7 +229,7 @@ export async function anexar(
 export async function tirarAnexo(id: unknown) {
   await exigirEdicao("/ordens");
   const r = await apagarAnexo(id);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(await quadroDaOrdem(r.numero));
   return r;
 }
 
@@ -230,7 +239,7 @@ export async function tirarAnexo(id: unknown) {
 export async function criarEtapa(quadroId: unknown, entrada: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarEtapa(quadroId, entrada);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(typeof quadroId === "string" ? quadroId : null);
   return r;
 }
 
@@ -243,15 +252,16 @@ export async function criarEtapa(quadroId: unknown, entrada: unknown) {
  */
 export async function criarQuadro(nome: unknown) {
   await exigirEdicao("/ordens");
+  // null: o seletor de quadros desenha em toda aba, esteja ela em qual for.
   const r = await gravarQuadro(nome);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(null);
   return r;
 }
 
 export async function renomearQuadro(id: unknown, nome: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarNomeDoQuadro(id, nome);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(null);
   return r;
 }
 
@@ -273,21 +283,22 @@ export async function apagarQuadro(id: unknown, senha: unknown) {
   }
 
   const r = await apagarPainel(id);
-  if (r.ok) quadroMudou("layout");
+  if (r.ok) quadroMudou(null, "layout");
   return r;
 }
 
 export async function editarEtapa(id: unknown, entrada: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarColuna(id, entrada);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(typeof id === "string" ? await quadroDaEtapa(id) : null);
   return r;
 }
 
 export async function apagarEtapa(id: unknown, destino: unknown) {
   const s = await exigirExclusao("/ordens");
   const r = await apagarColuna(id, destino, s.usuario.id);
-  if (r.ok) quadroMudou();
+  // Pelo destino e nao pela coluna apagada: essa ja nao esta no banco.
+  if (r.ok) quadroMudou(typeof destino === "string" ? await quadroDaEtapa(destino) : null);
   return r;
 }
 
@@ -296,8 +307,9 @@ export async function apagarEtapa(id: unknown, destino: unknown) {
 // apaga-la tira a etiqueta de todos eles de uma vez.
 export async function criarTag(entrada: unknown) {
   await exigirEdicao("/ordens");
+  // null: a etiqueta vai para a lista do card e do filtro de todo quadro.
   const r = await gravarTag(entrada);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(null);
   return r;
 }
 
@@ -305,13 +317,13 @@ export async function criarTag(entrada: unknown) {
 export async function renomearTag(id: unknown, nome: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarNomeDaTag(id, nome);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(null);
   return r;
 }
 
 export async function apagarTag(id: unknown) {
   const s = await exigirExclusao("/ordens");
   const r = await apagarEtiqueta(id, s.usuario.id);
-  if (r.ok) quadroMudou();
+  if (r.ok) quadroMudou(null);
   return r;
 }

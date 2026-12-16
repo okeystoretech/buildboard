@@ -18,25 +18,38 @@
  * buscar o quadro inteiro de novo. Mandar o que mudou seria uma segunda copia
  * da leitura do quadro, com a chance propria de divergir dela.
  *
- * Sem o quadro que mudou, tambem: a acao que grava conhece o lote ou a coluna,
- * nao o quadro, e descobri-lo custaria uma consulta a cada gravacao. A aba de
- * outro quadro recarrega a toa — uma consulta — e isso e mais barato do que
- * uma consulta por gravacao.
+ * Com o quadro que mudou: a aba que esta vendo outro quadro nao recarrega a
+ * toa. `null` e "todos" — e o que vai no aviso de tag e de quadro, que mudam
+ * o que toda aba desenha, e no de lote ou coluna que ja nao da para localizar.
  */
 
 // Em dev o Next recarrega o modulo a cada edicao. Sem guardar no global, as
 // conexoes abertas antes da recarga ficariam ouvindo uma lista que ninguem
 // mais avisa: a aba parece conectada e nunca recebe nada.
-const g = globalThis as unknown as { ouvintesDoQuadro?: Set<() => void> };
-const ouvintes = (g.ouvintesDoQuadro ??= new Set<() => void>());
+type Ouvinte = (quadro: string | null) => void;
 
-/** Avisa toda aba aberta que o quadro mudou. */
-export function avisarQuadro(): void {
+const g = globalThis as unknown as { ouvintesDoQuadro?: Set<Ouvinte> };
+const ouvintes = (g.ouvintesDoQuadro ??= new Set<Ouvinte>());
+
+// O id vai por dentro do protocolo do SSE, onde a linha em branco separa um
+// aviso do outro: um id com quebra de linha quebraria o fluxo para todas as
+// abas. Os nossos sao uuid, mas a conferencia mora aqui, na fronteira, e nao
+// na confianca de que todo chamador futuro passe um id do banco.
+const ID = /^[\w-]{1,64}$/;
+
+/**
+ * Avisa as abas que o quadro mudou.
+ *
+ * `null` avisa todas. Id fora do formato tambem: perder o aviso seria deixar
+ * alguem com o quadro velho, e avisar demais custa uma consulta.
+ */
+export function avisarQuadro(quadro: string | null): void {
+  const qual = quadro !== null && ID.test(quadro) ? quadro : null;
   // Copia antes de percorrer: um ouvinte que se descadastra no meio (aba
   // fechada entre dois avisos) mudaria o Set durante a volta.
   for (const avisar of [...ouvintes]) {
     try {
-      avisar();
+      avisar(qual);
     } catch {
       // Aba que ja foi embora nao derruba o aviso das outras.
     }
@@ -44,7 +57,7 @@ export function avisarQuadro(): void {
 }
 
 /** Registra uma aba. Devolve como tira-la da lista. */
-export function ouvirQuadro(avisar: () => void): () => void {
+export function ouvirQuadro(avisar: Ouvinte): () => void {
   ouvintes.add(avisar);
   return () => {
     ouvintes.delete(avisar);

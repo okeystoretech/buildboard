@@ -20,6 +20,7 @@ import {
   INTERVALO_FOLGA,
   INTERVALO_RESERVA,
   ROTA_AO_VIVO,
+  avisoEhMeu,
   filtrarOrdens,
   ordenarOrdens,
   podeAtualizar,
@@ -103,7 +104,11 @@ export function QuadroOrdens({
     };
 
     const fonte = new EventSource(ROTA_AO_VIVO);
-    fonte.addEventListener("mudou", () => {
+    fonte.addEventListener("mudou", (e) => {
+      // O aviso diz qual quadro mudou. Quem esta vendo outro nao recarrega:
+      // a peneira custa uma comparacao de texto, e a recarga custa uma
+      // consulta do quadro inteiro.
+      if (!avisoEhMeu((e as MessageEvent<string>).data, quadroAtual.id)) return;
       pendente = true;
       tentar();
     });
@@ -135,7 +140,9 @@ export function QuadroOrdens({
       if (reserva !== null) clearInterval(reserva);
       document.removeEventListener("visibilitychange", aoVoltar);
     };
-  }, [router]);
+    // quadroAtual.id nas dependencias: trocar de quadro e a mesma tela com
+    // outro id, e sem isto a aba continuaria peneirando pelo quadro antigo.
+  }, [router, quadroAtual.id]);
   // A busca mora na topbar e o resto do filtro aqui: as duas entram na mesma
   // peneira, senao uma esconderia o que a outra mostrou.
   const comBusca = { ...filtro, termo };

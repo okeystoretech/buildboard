@@ -15,6 +15,8 @@ import {
   INTERVALO_RESERVA,
   ORDENACOES,
   ROTA_AO_VIVO,
+  TODO_QUADRO,
+  avisoEhMeu,
   combinaBusca,
   filtrarOrdens,
   ordenarOrdens,
@@ -435,11 +437,22 @@ if (!/autoComplete="new-password"/.test(seletor)) {
     falhas.push(`a reserva do quadro ficou em ${INTERVALO_RESERVA}ms, fora da faixa de 5s a 60s`);
   }
 
+  // A peneira do aviso: cada aba recarrega so pelo quadro que esta vendo.
+  if (!avisoEhMeu(TODO_QUADRO, "um-quadro")) falhas.push("o aviso para todos nao alcancou uma aba qualquer");
+  if (!avisoEhMeu("um-quadro", "um-quadro")) falhas.push("a aba ignorou o aviso do proprio quadro: fica com o quadro velho");
+  if (avisoEhMeu("outro-quadro", "um-quadro")) {
+    falhas.push("a aba recarrega por aviso de outro quadro: consulta do quadro inteiro a toa");
+  }
+
   // A tela tem de usar as duas coisas, e nao ter a sua propria copia da
   // regra: `podeAtualizar` provado aqui nao protege um `if` escrito a mao la.
   const quadroNaTela = ler("src/components/ordens/quadro-ordens.tsx");
-  if (!/podeAtualizar\(/.test(quadroNaTela) || !/ROTA_AO_VIVO/.test(quadroNaTela)) {
-    falhas.push("o quadro na tela nao usa podeAtualizar e ROTA_AO_VIVO: a regra provada aqui nao e a que roda");
+  if (
+    !/podeAtualizar\(/.test(quadroNaTela) ||
+    !/ROTA_AO_VIVO/.test(quadroNaTela) ||
+    !/avisoEhMeu\(/.test(quadroNaTela)
+  ) {
+    falhas.push("o quadro na tela nao usa podeAtualizar, ROTA_AO_VIVO e avisoEhMeu: a regra provada aqui nao e a que roda");
   }
   if (!/new EventSource\(/.test(quadroNaTela) || !/router\.refresh\(\)/.test(quadroNaTela)) {
     falhas.push("o quadro deixou de abrir a conexao ao vivo");
@@ -496,7 +509,16 @@ if (!/autoComplete="new-password"/.test(seletor)) {
       `${semAviso.length} linha(s) chamam revalidatePath fora de quadroMudou: gravacao que nao avisa ninguem`,
     );
   }
-  if (!/avisarQuadro\(\)/.test(acoes)) falhas.push("as acoes do quadro nao avisam as abas abertas");
+  if (!/avisarQuadro\(quadro\)/.test(acoes)) falhas.push("as acoes do quadro nao avisam as abas abertas");
+  // Aviso sem quadro nenhum e aviso para todo mundo: a peneira da aba so
+  // serve se quem grava disser qual quadro mudou.
+  if (/quadroMudou\(\)/.test(acoes)) {
+    falhas.push("alguma acao chama quadroMudou sem dizer o quadro: toda aba recarregaria a toa");
+  }
+  // Mover pode atravessar quadro: o lote some de um e aparece no outro.
+  if (!/if \(origem !== null && origem !== chegada\) avisarQuadro\(origem\);/.test(acoes)) {
+    falhas.push("mover entre quadros nao avisa o quadro de origem: o lote ficaria la ate alguem recarregar");
+  }
 }
 
 const acoesDoQuadro = ler("src/lib/acoes-ordens.ts");
@@ -510,6 +532,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao avisando num lugar so), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes com Alta em cima, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de dificuldade/tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com o que esconde card atras de um botao so (e o numero de criterios nele), as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
 );
 process.exit(0);

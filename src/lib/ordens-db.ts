@@ -253,8 +253,13 @@ export async function apagarQuadro(id: unknown): Promise<{ ok: true } | { ok: fa
  * As tres funcoes que mexem em coluna ja recebem o id dela, e o quadro sai
  * dai: pedir o quadro junto seria um segundo parametro que o cliente poderia
  * mandar discordando do primeiro.
+ *
+ * Exportada tambem para o aviso ao vivo: quem grava avisa so as abas que
+ * estao vendo o quadro que mudou. `null` quando a coluna ja nao existe — e
+ * ai quem chama avisa todo mundo, que e o lado seguro: aba a mais recarrega
+ * e custa uma consulta, aba a menos fica com o quadro velho sem saber.
  */
-async function quadroDaEtapa(id: string): Promise<string | null> {
+export async function quadroDaEtapa(id: string): Promise<string | null> {
   const e = await prisma.etapaProducao.findUnique({ where: { id }, select: { quadroId: true } });
   return e?.quadroId ?? null;
 }
@@ -811,6 +816,20 @@ export async function editarOrdem(
   return { ok: true, mudancas: mudancas.length + etiquetas.length };
 }
 
+/**
+ * De que quadro e este lote.
+ *
+ * Duas consultas: a OP guarda o id da coluna em texto, sem relacao declarada,
+ * entao nao ha join. So na gravacao, nunca na leitura do quadro.
+ *
+ * `null` quando o lote nao existe ou aponta para coluna apagada — mesmo lado
+ * seguro de `quadroDaEtapa`.
+ */
+export async function quadroDaOrdem(numero: string): Promise<string | null> {
+  const o = await prisma.ordemProducao.findUnique({ where: { numero }, select: { etapa: true } });
+  return o === null ? null : quadroDaEtapa(o.etapa);
+}
+
 /** Os recados de uma OP, do mais velho para o mais novo: conversa se le na ordem. */
 export async function comentariosDaOrdem(numero: string): Promise<ComentarioNaTela[]> {
   const linhas = await prisma.comentarioOrdem.findMany({
@@ -909,10 +928,17 @@ export async function gravarAnexo(
  * linha sai; o arquivo fica no cofre, porque o nome dele e o sha256 do
  * conteudo e outro lote pode estar apontando para a mesma foto.
  */
-export async function apagarAnexo(id: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+export async function apagarAnexo(
+  id: unknown,
+): Promise<{ ok: true; numero: string } | { ok: false; erros: string[] }> {
   if (typeof id !== "string" || id === "") return { ok: false, erros: ["Anexo não informado."] };
-  const r = await prisma.anexoOrdem.deleteMany({ where: { id } });
-  return r.count === 0 ? { ok: false, erros: ["Anexo não encontrado."] } : { ok: true };
+  // Le antes de apagar: o lote volta na resposta porque quem chama precisa
+  // dele para avisar as abas que estao vendo aquele quadro, e depois do
+  // delete nao ha mais onde perguntar.
+  const anexo = await prisma.anexoOrdem.findUnique({ where: { id }, select: { numero: true } });
+  if (anexo === null) return { ok: false, erros: ["Anexo não encontrado."] };
+  await prisma.anexoOrdem.delete({ where: { id } });
+  return { ok: true, numero: anexo.numero };
 }
 
 /** O historico de uma OP, do mais novo para o mais velho. */

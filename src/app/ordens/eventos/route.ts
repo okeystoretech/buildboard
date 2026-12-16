@@ -20,9 +20,13 @@ const BATIMENTO = 20_000;
  * avisa, a aba busca o quadro pela rota normal. WebSocket traria aperto de
  * mao proprio, enquadramento e reconexao escrita a mao para o mesmo efeito.
  *
- * O que vai no fio e so a palavra "mudou". Quem le o quadro continua sendo a
- * pagina, com a sessao da pessoa: mandar os lotes por aqui seria uma segunda
- * porta para os dados, com permissao propria a conferir.
+ * O que vai no fio e so qual quadro mudou — `*` quando a mudanca alcanca
+ * todos. Quem le o quadro continua sendo a pagina, com a sessao da pessoa:
+ * mandar os lotes por aqui seria uma segunda porta para os dados, com
+ * permissao propria a conferir.
+ *
+ * A peneira e da aba e nao da rota: a rota teria de saber que quadro cada
+ * conexao esta vendo, e a aba troca de quadro sem reabrir conexao nenhuma.
  */
 export async function GET(req: Request) {
   // Mesma porta das Server Actions do quadro: quem nao alcanca /ordens nao
@@ -50,7 +54,7 @@ export async function GET(req: Request) {
       // Comentario SSE (linha iniciada por dois-pontos): o navegador ignora,
       // e o que estiver no caminho ve a conexao viva.
       const relogio = setInterval(() => mandar(": batimento\n\n"), BATIMENTO);
-      const parar = ouvirQuadro(() => mandar("event: mudou\ndata: 1\n\n"));
+      const parar = ouvirQuadro((quadro) => mandar(`event: mudou\ndata: ${quadro ?? "*"}\n\n`));
 
       function desligar() {
         if (!vivo) return;
