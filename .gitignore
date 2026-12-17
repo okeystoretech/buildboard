@@ -48,3 +48,21 @@ uploads
 
 # cliente gerado pelo prisma
 /src/generated
+
+# Anotacoes de trabalho do usuario. Ficam no disco, nunca no GitHub.
+#
+# Listadas uma a uma e nao por "*.md": README.md, DESIGN.md, PRODUCT.md e
+# AGENTS.md sao lidos pelo codigo e pelos portoes (tokens le as cores do
+# DESIGN.md; marca le o PRODUCT.md; readme le o README.md), e um curinga os
+# levaria junto.
+/CONTINUAR.md
+/FECHAMENTO-15-12-2026.md
+/FOFOCA.md
+/HANDOFF.md
+/RESUMO-SIMPLES.md
+/RESUMO.md
+/SESSAO-14-12-2026.md
+/SESSAO-15-12-2026.md
+/SESSAO-*.md
+/FECHAMENTO-*.md
+/docs/
