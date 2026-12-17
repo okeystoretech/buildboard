@@ -1,7 +1,7 @@
 // As OPs no banco. Mesma fronteira de pasta-db: a validacao e a gravacao
 // moram aqui, onde o portao consegue chamar direto, sem passar pelo Next.
 import type { Prisma } from "@/generated/prisma/client";
-import { limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
+import { conteudoComCroqui, limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { prisma } from "@/lib/db";
 import {
@@ -609,9 +609,17 @@ export async function criarOrdem(
   const r = OrdemSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
 
+  // O croqui da ficha, para a descricao nascer mostrando a peca. Mesma regra
+  // do lote que nasce da ficha, e por isso o mesmo conteudoComCroqui: lote
+  // com ficha abre o card com o desenho dentro, tenha nascido por onde tiver.
+  let croqui: { url: string | null; alt: string | null } = { url: null, alt: null };
   if (r.data.referencia !== null) {
-    const ficha = await prisma.ficha.findUnique({ where: { referencia: r.data.referencia } });
+    const ficha = await prisma.ficha.findUnique({
+      where: { referencia: r.data.referencia },
+      select: { croquiUrl: true, croquiAlt: true },
+    });
     if (ficha === null) return { ok: false, erros: [`A referência ${r.data.referencia} não existe.`] };
+    croqui = { url: ficha.croquiUrl, alt: ficha.croquiAlt };
   }
 
   // A coluna existe? O zod so conferiu a forma do id. Server Action e
@@ -633,7 +641,9 @@ export async function criarOrdem(
     // A ordem e o primeiro evento nascem juntos: historico que comeca no
     // segundo movimento nao diz de onde o lote veio.
     const [o] = await prisma.$transaction([
-      prisma.ordemProducao.create({ data: { ...r.data, conteudo: comoJson(r.data.conteudo), numero } }),
+      prisma.ordemProducao.create({
+        data: { ...r.data, conteudo: comoJson(conteudoComCroqui(r.data.conteudo, croqui.url, croqui.alt)), numero },
+      }),
       prisma.eventoOrdem.create({
         data: { numero, usuarioId, tipo: "criou", campo: "etapa", para: nomeDaEtapa(etapas, r.data.etapa) },
       }),

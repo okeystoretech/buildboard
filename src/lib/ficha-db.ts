@@ -13,7 +13,7 @@ import {
 } from "@/lib/ficha";
 import { prisma } from "@/lib/db";
 import { ordemParaFichaNova } from "@/lib/ordens-db";
-import { CONTEUDO_VAZIO, limparConteudo } from "@/lib/conteudo";
+import { CONTEUDO_VAZIO, conteudoComCroqui, limparConteudo } from "@/lib/conteudo";
 import type { Prisma } from "@/generated/prisma/client";
 
 // A ficha em zod e a linha no banco nao tem a mesma forma: o croqui e um par
@@ -412,7 +412,13 @@ export async function gravarFicha(
                   referencia: campos.referencia,
                   etapa: lote.etapa,
                   pecas: 0,
-                  conteudo: CONTEUDO_VAZIO as unknown as Prisma.InputJsonObject,
+                  // O lote ja nasce mostrando a peca: o croqui da ficha entra
+                  // na descricao, e quem abre o card ve o desenho primeiro.
+                  conteudo: conteudoComCroqui(
+                    CONTEUDO_VAZIO,
+                    campos.croquiUrl ?? null,
+                    campos.croquiAlt ?? null,
+                  ) as unknown as Prisma.InputJsonObject,
                 },
               }),
               prisma.eventoOrdem.create({

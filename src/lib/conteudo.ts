@@ -24,6 +24,21 @@ export type Conteudo = { type: "doc"; content: NoConteudo[] };
 export const CONTEUDO_VAZIO: Conteudo = { type: "doc", content: [] };
 
 /**
+ * A descricao com o croqui da ficha dentro.
+ *
+ * O lote nasce mostrando a peca: quem abre o card ve o desenho antes de ler
+ * qualquer coisa. So em documento vazio — descricao ja escrita nao se mexe —
+ * e so com arquivo do cofre, o mesmo endereco que limparConteudo aceita num
+ * src. Depois de nascer e documento comum: quem apagar a imagem apagou, e ela
+ * nao volta no proximo Salvar.
+ */
+export function conteudoComCroqui(conteudo: Conteudo, url: string | null, alt: string | null): Conteudo {
+  if (url === null || !CAMINHO_CROQUI.test(url)) return conteudo;
+  if (conteudo.content.length > 0) return conteudo;
+  return { type: "doc", content: [{ type: "image", attrs: { src: url, alt: alt ?? "" } }] };
+}
+
+/**
  * A paleta de cor do texto, fechada.
  *
  * Fechada por duas razoes, e a segunda e a que importa: a cor vai para um

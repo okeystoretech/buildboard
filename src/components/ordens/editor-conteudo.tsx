@@ -59,7 +59,11 @@ const CORPO = [
   "[&_pre]:bg-surface-container [&_pre]:rounded-sm [&_pre]:p-gutter-sm [&_pre]:font-mono [&_pre]:text-mono-sm",
   "[&_code]:font-mono [&_code]:text-mono-sm",
   "[&_a]:text-primary [&_a]:underline",
-  "[&_img]:max-w-full [&_img]:rounded-sm",
+  // Teto de altura junto com o de largura: sem ele uma foto em pe — e croqui
+  // de ficha agora entra aqui sozinho — enche o painel inteiro e empurra o
+  // resto da descricao para fora da vista de quem abre o card. w-auto para a
+  // proporcao acompanhar o corte da altura.
+  "[&_img]:max-w-full [&_img]:max-h-[18rem] [&_img]:w-auto [&_img]:rounded-sm",
   // A dica cinza do paragrafo vazio, no padrao "Ex.:" da casa.
   "[&_p.is-editor-empty:first-child::before]:text-on-surface-variant/70 [&_p.is-editor-empty:first-child::before]:float-left",
   "[&_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_p.is-editor-empty:first-child::before]:pointer-events-none",

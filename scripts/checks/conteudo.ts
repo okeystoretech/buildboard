@@ -7,6 +7,7 @@
 // numa cor sao as tres portas, e as tres se fecham em limparConteudo.
 import {
   CONTEUDO_VAZIO,
+  conteudoComCroqui,
   CORES_REALCE,
   CORES_TEXTO,
   MAXIMO_NOS,
@@ -195,6 +196,46 @@ for (const lixo of [null, undefined, 42, "texto", [], { type: "paragraph" }, { t
   mesmaCoisa(null, "nem documento e");
 }
 
+// 8c. O croqui que o lote ganha ao nascer.
+//
+// Quatro regras, e a quarta e a que importa: o documento que sai daqui tem de
+// atravessar limparConteudo inteiro. Se o no sair com a forma errada, a
+// semente funciona na tela e some no primeiro Salvar — defeito que so
+// aparece dias depois.
+{
+  const semeado = conteudoComCroqui(CONTEUDO_VAZIO, ARQUIVO, "O desenho");
+  const img = semeado.content[0];
+  if (img?.type !== "image" || img.attrs?.src !== ARQUIVO) {
+    falhas.push("conteudoComCroqui nao poe o croqui no documento vazio");
+  }
+  if (JSON.stringify(limparConteudo(semeado)) !== JSON.stringify(semeado)) {
+    falhas.push("o croqui semeado nao sobrevive a limparConteudo: sumiria no primeiro Salvar");
+  }
+  // Descricao ja escrita nao se mexe: a semente e para o lote que nasce.
+  const escrito = limparConteudo(doc(paragrafo(texto("Escrito pela casa"))));
+  if (JSON.stringify(conteudoComCroqui(escrito, ARQUIVO, "")) !== JSON.stringify(escrito)) {
+    falhas.push("conteudoComCroqui mexeu numa descricao ja escrita");
+  }
+  // Ficha sem croqui, e endereco de fora do cofre, nao semeiam nada.
+  if (conteudoComCroqui(CONTEUDO_VAZIO, null, null).content.length !== 0) {
+    falhas.push("conteudoComCroqui inventou imagem para ficha sem croqui");
+  }
+  if (conteudoComCroqui(CONTEUDO_VAZIO, "https://exemplo.com/a.png", "").content.length !== 0) {
+    falhas.push("conteudoComCroqui aceitou endereco de fora do cofre");
+  }
+}
+
+// 8d. A semente so vale ligada. A funcao pode estar perfeita e nenhum lote
+// nascer com o croqui: as duas portas que criam lote tem de chamar.
+for (const [quem, caminho] of [
+  ["a ficha", "src/lib/ficha-db.ts"],
+  ["o + da coluna", "src/lib/ordens-db.ts"],
+] as const) {
+  if (!/conteudoComCroqui\(/.test(ler(caminho))) {
+    falhas.push(`${quem} abre lote sem passar por conteudoComCroqui: o card nasceria sem o croqui`);
+  }
+}
+
 // 9. Um documento cheio e legitimo atravessa inteiro. Limpeza que come o que
 // a casa escreveu e pior do que limpeza nenhuma: ninguem confia de novo.
 {
@@ -221,6 +262,12 @@ for (const lixo of [null, undefined, 42, "texto", [], { type: "paragraph" }, { t
 // a cor que a tela oferece tem de ser a mesma que o servidor aceita, senao o
 // botao pinta e o Salvar desfaz sem dizer por que.
 const editor = ler("src/components/ordens/editor-conteudo.tsx");
+// Teto de altura na imagem do editor. Desde que o croqui entra sozinho na
+// descricao, foto em pe sem teto enche o painel e empurra os campos do lote
+// para fora da vista de quem abre o card.
+if (!/\[&_img\]:max-h-/.test(editor)) {
+  falhas.push("a imagem do editor perdeu o teto de altura: o croqui sozinho enche o card");
+}
 if (!editor.includes("CORES_TEXTO") || !editor.includes("CORES_REALCE")) {
   falhas.push("a barra do editor nao usa as paletas de conteudo.ts: a tela ofereceria cor que o servidor recusa");
 }
@@ -270,6 +317,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `conteudo: so os nos e marcas da lista entram, link so http(s), imagem so do cofre do sistema, cor so das paletas de ${CORES_TEXTO.length} e ${CORES_REALCE.length} tons, titulo e alinhamento presos a escala, tetos de ${MAXIMO_NOS} nos / ${MAXIMO_PROFUNDIDADE} niveis / ${MAXIMO_TEXTO} caracteres, documento legitimo atravessa inteiro e o texto puro sai derivado.`,
+  `conteudo: so os nos e marcas da lista entram, link so http(s), imagem so do cofre do sistema, cor so das paletas de ${CORES_TEXTO.length} e ${CORES_REALCE.length} tons, titulo e alinhamento presos a escala, tetos de ${MAXIMO_NOS} nos / ${MAXIMO_PROFUNDIDADE} niveis / ${MAXIMO_TEXTO} caracteres, documento legitimo atravessa inteiro, o texto puro sai derivado e o lote nasce com o croqui da ficha na descricao (so em documento vazio, so do cofre, e sobrevivendo a limpeza).`,
 );
 process.exit(0);
