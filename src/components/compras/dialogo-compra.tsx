@@ -63,6 +63,7 @@ function doPedido(c: CompraNaTela | undefined, proximoNumero: number) {
     numero: String(c?.numero ?? proximoNumero),
     tipo: c?.tipo ?? "tecido",
     artigo: c?.artigo ?? "",
+    codigoSistema: c?.codigoSistema ?? "",
     colecao: c?.colecao ?? "",
     fornecedor: c?.fornecedor ?? "",
     valor: numero(c?.valor ?? null),
@@ -414,6 +415,11 @@ export function DialogoCompra({
               <Field label={rotulo("artigo")} obrigatorio>
                 {(props) => (
                   <Input {...props} value={campos.artigo} onChange={(e) => mudar("artigo", e.target.value)} />
+                )}
+              </Field>
+              <Field label={rotulo("codigoSistema")}>
+                {(props) => (
+                  <Input {...props} value={campos.codigoSistema} onChange={(e) => mudar("codigoSistema", e.target.value)} />
                 )}
               </Field>
               <Field label={rotulo("colecao")}>

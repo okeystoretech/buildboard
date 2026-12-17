@@ -72,7 +72,10 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                   key={c.chave}
                   scope="col"
                   className={cn(
-                    "bg-surface-container text-on-surface-variant px-gutter-md py-gutter-sm",
+                    // font-semibold a dedo: o <th> do navegador vem 700 e o
+                    // resto da tabela e 600 — sem isto o cabecalho fica um
+                    // degrau acima por acidente, nao por escolha.
+                    "bg-surface-container text-on-surface-variant font-semibold px-gutter-md py-gutter-sm",
                     c.numerica ? "text-right" : "text-left",
                     i > 0 && "border-l border-outline-variant",
                   )}

@@ -44,6 +44,7 @@ function daBase(l: LinhaCompra): CompraNaTela {
     // que e o que a casa comprava antes de ela existir.
     tipo: ehTipoDeCompra(l.tipo) ? l.tipo : "tecido",
     artigo: l.artigo,
+    codigoSistema: l.codigoSistema,
     colecao: l.colecao,
     // O nome e nao o id: a tela e o formulario falam de fornecedor pelo nome,
     // e quem o resolve para cadastro e este arquivo.
@@ -81,6 +82,7 @@ function paraBanco(d: DadosCompra, fornecedorId: string) {
     numero: d.numero,
     tipo: d.tipo,
     artigo: d.artigo,
+    codigoSistema: d.codigoSistema,
     colecao: d.colecao,
     fornecedorId,
     valor: d.valor,

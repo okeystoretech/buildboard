@@ -67,6 +67,7 @@ const limpar = async () => {
 const PEDIDO = {
   numero: "1",
   artigo: "Tricoline (portao)",
+  codigoSistema: "",
   colecao: "",
   fornecedor: FORNECEDOR,
   valor: "10",
@@ -280,9 +281,12 @@ for (const campo of CAMPOS) {
     if (rotuloDoCampo(campo.chave, t.id).trim() === "") falhas.push(`o campo ${campo.chave} ficou sem rotulo`);
   }
 }
-// O rotulo que depende da unidade muda com ela nos dois lugares de uma vez.
-if (rotuloDoCampo("valor", "tecido") === rotuloDoCampo("valor", "aviamento")) {
-  falhas.push("o rotulo do valor nao muda com a unidade: tecido se compra por metro e aviamento por peca");
+/// O rotulo que depende da unidade muda com ela nos dois lugares de uma vez.
+// Era o valor ("Valor por m" / "Valor por pç"), que a casa mandou chamar so
+// de "Valor". Sobrou a quantidade, e nela a unidade e o que distingue 120
+// metros de 120 pecas — sem ela o numero no visor nao diz o que foi comprado.
+if (rotuloDoCampo("quantidade", "tecido") === rotuloDoCampo("quantidade", "aviamento")) {
+  falhas.push("o rotulo da quantidade nao muda com a unidade: tecido se compra por metro e aviamento por peca");
 }
 if (!rotuloDoCampo("quantidade", "aviamento").includes("pç")) {
   falhas.push(`a quantidade do aviamento pede "${rotuloDoCampo("quantidade", "aviamento")}", e nao a peca`);
@@ -682,6 +686,7 @@ async function main() {
     composicoes: ["67% poliester", "", "33% viscose"],
     gramaturas: ["180 g/m2"],
     valor: "18,90",
+    codigoSistema: "TEC-4411",
     freteModo: "FOB",
     freteValor: "100",
     pedidoAlpha: "AL-9",
@@ -712,6 +717,12 @@ async function main() {
       }
       if (lida.freteModo !== "FOB") falhas.push("o frete nao voltou do banco");
       if (lida.pedidoAlpha !== "AL-9") falhas.push("o numero do pedido no Alpha nao voltou");
+      // Coluna nova: ela nasceu com default no banco, entao uma gravacao que a
+      // esquecesse voltaria "" — verde pelo caminho errado se so conferissemos
+      // que a leitura nao quebra.
+      if (lida.codigoSistema !== "TEC-4411") {
+        falhas.push(`o codigo do artigo no sistema voltou "${lida.codigoSistema}", e entrou "TEC-4411"`);
+      }
       if (lida.cores.length !== 2) falhas.push(`voltaram ${lida.cores.length} cores, e entraram 2`);
       // A posicao e a ordem da folha: trocada, a amostra 1 passa a descrever
       // a cor 2 e a conferencia na chegada aponta para o rolo errado.

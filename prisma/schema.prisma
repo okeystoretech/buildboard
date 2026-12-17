@@ -677,6 +677,12 @@ model Compra {
   // aviamento se compra por peca e nao tem composicao nenhuma.
   tipo       String   @default("tecido")
   artigo     String
+  // O codigo do artigo no sistema de onde a casa veio — o mesmo sistema de
+  // corAlpha e pedidoAlpha, que a tela agora chama so de "o sistema". Texto e
+  // nao numero: o codigo de la tem letra. Default "" e nao nulo, como
+  // pedidoAlpha: pedido sem codigo e pedido com o campo em branco, e os nove
+  // pedidos ja gravados nasceram sem ele.
+  codigoSistema String   @default("")
   colecao    String
   // O fornecedor e cadastro, nao texto do pedido: em texto, "Dohler",
   // "DOHLER" e "Dohler " viram tres fornecedores na hora de somar o que a

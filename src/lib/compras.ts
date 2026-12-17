@@ -172,6 +172,7 @@ export const CompraSchema = z.object({
     .refine(ehTipoDeCompra, "O artigo é tecido ou aviamento.")
     .transform((t) => t as TipoDeCompra),
   artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(120),
+  codigoSistema: LINHA,
   colecao: LINHA,
   fornecedor: z.string().trim().min(1, "O fornecedor não pode ficar em branco.").max(120),
   valor: dinheiro,
@@ -234,8 +235,9 @@ export type CompraNaTela = Omit<DadosCompra, "cores"> & {
  */
 export type CampoDoPedido = {
   chave: string;
-  // Funcao onde o rotulo muda com a unidade: "Valor por m" e "Valor por pç"
-  // sao o mesmo campo, e a folha e o visor tem de dizer o mesmo.
+  // Funcao onde o rotulo muda com a unidade: "Quantidade (m)" e
+  // "Quantidade (pç)" sao o mesmo campo, e a folha e o visor tem de dizer o
+  // mesmo.
   rotulo: string | ((tipo: TipoDeCompra) => string);
   ler: (compra: CompraNaTela) => string;
   /** Campo que so existe no tecido: aviamento nao tem fio para descrever. */
@@ -258,9 +260,13 @@ export function textoDoFornecedor(c: Pick<CompraNaTela, "fornecedor" | "forneced
 export const CAMPOS_DO_ARTIGO = [
   { chave: "tipo", rotulo: "O que é", ler: (c) => TIPOS.find((t) => t.id === c.tipo)?.nome ?? c.tipo },
   { chave: "artigo", rotulo: "Artigo", ler: (c) => textoOuTraco(c.artigo) },
+  // Sem soTecido: o rotulo diz "tecido" porque e o que a casa compra quase
+  // sempre, mas aviamento tambem tem codigo la, e escondido o campo nao
+  // haveria onde guardar o dele.
+  { chave: "codigoSistema", rotulo: "Código do tecido no sistema", ler: (c) => textoOuTraco(c.codigoSistema) },
   { chave: "colecao", rotulo: "Coleção", ler: (c) => textoOuTraco(c.colecao) },
   { chave: "fornecedor", rotulo: "Fornecedor", ler: (c) => textoDoFornecedor(c) },
-  { chave: "valor", rotulo: (t) => `Valor por ${unidadeDoTipo(t)}`, ler: (c) => formatarReais(c.valor) },
+  { chave: "valor", rotulo: "Valor", ler: (c) => formatarReais(c.valor) },
   {
     chave: "composicoes",
     rotulo: "Composições",
@@ -286,7 +292,9 @@ export const CAMPOS_DA_NEGOCIACAO = [
     largo: true,
     ler: (c) => textoOuTraco(c.condicoesPagamento),
   },
-  { chave: "chegadaEm", rotulo: "Data de chegada", ler: (c) => formatarData(c.chegadaEm) },
+  // "Data de chegada" dizia o dia em que chegou; o campo e preenchido na
+  // negociacao, antes de sair da fabrica do fornecedor. E previsao.
+  { chave: "chegadaEm", rotulo: "Previsão de chegada", ler: (c) => formatarData(c.chegadaEm) },
   { chave: "pedidoAlpha", rotulo: "Nº do pedido no Alpha", ler: (c) => textoOuTraco(c.pedidoAlpha) },
   { chave: "notaFiscal", rotulo: "Nota fiscal", ler: (c) => textoOuTraco(c.notaFiscal) },
 ] as const satisfies readonly CampoDoPedido[];
@@ -300,7 +308,7 @@ export const CAMPOS_DA_NEGOCIACAO = [
  */
 export const CAMPOS_DA_COR = [
   { chave: "corFornecedor", rotulo: "Cor do fornecedor", ler: (c) => textoOuTraco(c.corFornecedor) },
-  { chave: "corAlpha", rotulo: "Cor no Alpha", ler: (c) => textoOuTraco(c.corAlpha) },
+  { chave: "corAlpha", rotulo: "Cor no sistema", ler: (c) => textoOuTraco(c.corAlpha) },
   {
     chave: "quantidade",
     rotulo: (t) => `Quantidade (${unidadeDoTipo(t)})`,
