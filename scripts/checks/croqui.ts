@@ -127,6 +127,37 @@ async function main() {
   if (/<svg|<Croqui/.test(card)) {
     falhas.push("o card monta camada sobre a imagem: so a foto da peca sai ali");
   }
+  // A referencia manda no card, acima do nome da peca: e por ela que a casa
+  // procura — e o que esta escrito na ficha, na OP e no que se fala. Posicao e
+  // corpo juntos na regra, porque so trocar o lugar sem o destaque, ou so o
+  // destaque sem o lugar, ja desfaz o que a casa pediu.
+  const ondeRef = card.indexOf("textoOuTraco(ficha.referencia)");
+  const ondeNome = card.indexOf("textoOuTraco(ficha.descricao)");
+  if (ondeRef === -1 || ondeNome === -1) {
+    falhas.push("o card perdeu a referencia ou o nome da peca");
+  } else if (ondeRef > ondeNome) {
+    falhas.push("o nome da peca voltou para cima da referencia no card: a casa procura peca pela referencia");
+  } else if (!/<CardTitle className="font-mono text-title-md[\s\S]{0,80}textoOuTraco\(ficha\.referencia\)/.test(card)) {
+    falhas.push("a referencia perdeu o destaque no card: ela nao esta no corpo maior da escala");
+  }
+
+  // A caixa do card tem a proporcao em que o croqui e desenhado. As duas sao
+  // lidas dos arquivos e comparadas em vez de a regra cravar um numero: no dia
+  // em que a moldura mudar, o card muda junto ou o portao avisa. Numa caixa em
+  // pe o desenho, que e deitado, ficava entre duas faixas vazias que
+  // respondiam por metade da altura do card.
+  const moldura = ler("src/app/globals.css").match(/\.croqui-caixa \{\s*\n\s*aspect-ratio: (\d+) \/ (\d+);/);
+  if (moldura === null) {
+    falhas.push("globals.css: .croqui-caixa sem aspect-ratio — nao da para conferir a caixa do card");
+  } else {
+    const caixas = [...card.matchAll(/aspect-\[(\d+)\/(\d+)\]/g)].map((m) => `${m[1]}/${m[2]}`);
+    const esperada = `${moldura[1]}/${moldura[2]}`;
+    if (caixas.length === 0) {
+      falhas.push("o card perdeu a proporcao da caixa do croqui: a imagem manda na altura e os cards saem desencontrados");
+    } else if (caixas.some((c) => c !== esperada)) {
+      falhas.push(`a caixa do card (${caixas.join(", ")}) nao tem a proporcao em que o croqui e desenhado (${esperada}): sobra faixa vazia em cima e embaixo do desenho`);
+    }
+  }
 
 
   if (falhas.length) {

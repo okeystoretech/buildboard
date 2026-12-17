@@ -72,28 +72,43 @@ export function CartoesFicha({
                 className="flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <Card className="h-full p-0 overflow-hidden flex flex-col hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
-                  {/* object-contain, nao cover: croqui e desenho, cortar a peca
-                      pela metade tira justamente o que se quer reconhecer. */}
+                  {/* A caixa tem a proporcao em que o croqui e desenhado — a
+                      mesma de .croqui-caixa, 209/135. Numa caixa em pe (3/4)
+                      o desenho, que e deitado, ficava no meio de duas faixas
+                      vazias que respondiam por metade da altura do card.
+                      object-contain, nao cover: croqui e desenho, cortar a
+                      peca pela metade tira justamente o que se quer
+                      reconhecer. */}
                   {ficha.croquiUrl !== null ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={ficha.croquiUrl}
                       alt={ficha.croquiAlt ?? "Croqui anexado"}
-                      className="aspect-[3/4] w-full object-contain bg-surface-container-low"
+                      className="aspect-[209/135] w-full object-contain bg-surface-container-low"
                     />
                   ) : (
                     <span
                       aria-hidden
-                      className="aspect-[3/4] w-full grid place-items-center bg-surface-container-low text-on-surface-variant"
+                      className="aspect-[209/135] w-full grid place-items-center bg-surface-container-low text-on-surface-variant"
                     >
                       <Shirt className="size-7" />
                     </span>
                   )}
 
+                  {/* A referencia em cima e com o corpo maior: e por ela que a
+                      casa procura peca — e o que esta escrito na ficha, na OP e
+                      no que se fala —, enquanto o nome serve para reconhecer a
+                      peca depois de achada. Em mono, porque e numero de serie e
+                      se le digito a digito; o corpo sai de text-title-md, que
+                      e o degrau da escala da casa com 16px e peso 600 — nao ha
+                      mono acima de 12px nela, e familia e corpo sao classes
+                      separadas. */}
                   <span className="flex flex-col gap-gutter-xs p-gutter-sm">
-                    <CardTitle className="text-label-lg text-balance">{textoOuTraco(ficha.descricao)}</CardTitle>
-                    <span className="font-mono text-mono-sm text-on-surface-variant">
+                    <CardTitle className="font-mono text-title-md text-on-surface">
                       {textoOuTraco(ficha.referencia)}
+                    </CardTitle>
+                    <span className="font-body text-body-md text-balance text-on-surface-variant">
+                      {textoOuTraco(ficha.descricao)}
                     </span>
                   </span>
                 </Card>
