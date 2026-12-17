@@ -1,263 +1,233 @@
-# Handoff — Registro de Compras
+# Handoff — Quadro de Ordens: card, tela cheia e escala de fonte
 
-Sessão de 16/12/2026. Branch `master`, árvore limpa, tudo comitado.
-Último commit: `47301f9`.
+Sessao de 16–17/12/2026. Ultimo commit desta sessao: `8e13e82`.
+Documento escrito para a proxima sessao (quem for continuar o trabalho), nao
+para o usuario.
+
+A sessao anterior (Registro de Compras, ultimo commit `47301f9`) esta descrita
+na versao anterior deste arquivo — `git show 47301f9:HANDOFF.md`. Os pendentes
+dela que continuam abertos foram trazidos para a lista de baixo.
 
 ---
 
 ## O que foi pedido e o que foi feito
 
-### 1. Código do fornecedor no pedido ✅
+### 1. Tags juntas no topo do card, independente do tipo
+Dificuldade e tags passaram a sair na mesma fila, no topo do cartao.
+**Feito** — `677f384`.
 
-Pedido: *"Exibir o código do fornecedor também no pedido."*
+### 2. Miniatura do croqui no card
+Cada cartao mostra a foto do croqui da referencia. Depois, a pedido: foi para a
+direita e a coluna alargou (`84a1b89`), parou de acender no tema escuro
+(`ce49c2b`), e por fim foi para a **esquerda**, maior, com a referencia em
+destaque e em negrito (`fc01bb7`).
+**Feito.** Sem caixa de proporcao fixa de proposito: numa caixa 3:4 uma foto
+deitada virava um fiapo entre duas faixas brancas.
 
-O pedido mostra `F-102 · Döhler` no lugar do nome sozinho — é pelo código
-que a casa acha o fornecedor no outro sistema. A função `textoDoFornecedor()`
-em `src/lib/compras.ts` é a única dona desse formato: a lista e o visor leem
-dela, e o portão acusa se algum dos dois voltar a escrever à mão.
+### 3. Botao "+" circular em cada coluna
+Cria um lote ja naquela etapa. **Feito** — `3c04375`.
 
-### 2. Importar fornecedores de planilha ✅
+### 4. Barra de rolagem vestindo o tema
+A barra do quadro perdeu o trilho branco. **Feito** — `c2370a1`.
 
-Pedido: *"Implementar um botão ou ferramenta para importar dados de
-fornecedores a partir de uma planilha, contemplando os campos: código, nome,
-telefone 1 e telefone 2."* Formato escolhido pelo usuário: **CSV exportado do
-Excel**.
+### 5. Popular o sistema com as imagens do usuario
+17 imagens de `Downloads/drive-download-20261216T235515Z-1-001` viraram fichas,
+**cada foto uma referencia diferente**, como pedido. O croqui da ficha passou a
+entrar sozinho na descricao do lote (`7f719c0`).
+**Feito.**
 
-Botão **Importar planilha** na aba Fornecedores. O leitor
-(`src/lib/fornecedores-csv.ts`, puro) trata:
+### 6. Tags para a esquerda, acima do relogio
+A fila de etiquetas entrou na coluna de texto do card, alinhada com a
+referencia e acima da data. **Feito** — `c05602c`.
 
-- separador `;` ou `,`, decidido pela maioria na primeira linha;
-- campo entre aspas com separador dentro;
-- BOM do "CSV UTF-8" do Excel;
-- acento em **windows-1252** (o que o Excel do Windows grava) com volta para
-  UTF-8;
-- cabeçalho por sinônimos (`codigo`/`cod`, `nome`/`fornecedor`/`razao social`,
-  `telefone 1`/`tel1`/`fone 1`/`tel`, `telefone 2`/`tel2`/`fone 2`),
-  comparados sem acento e sem caixa;
-- linha sem nome é ignorada e contada (linha de total, linha em branco do fim);
-- teto de **2000 linhas** e **1 MB**;
-- cada célula cortada em 120 caracteres, para a linha passar no
-  `FornecedorSchema` que a tela usa.
+### 7. Tela cheia nas Ordens de Producao + rolagem por coluna
+Botao "Tela cheia" na barra de acoes, com `requestFullscreen`/`exitFullscreen`
+e escuta de `fullscreenchange` (o botao volta a "Tela cheia" se o usuario sair
+pelo Esc). A rolagem ficou **por coluna**, nao na pagina. **Feito** —
+`f546274`, afinado em `2dc66ad`, `920617d` e `df4d4b3`:
+- folga entre o card e a barra de rolagem, e fim do espaco vazio nas colunas;
+- a **pagina nao rola mais** — so a lista de cards de cada coluna;
+- a coluna desce para dentro da folga do pe da pagina.
 
-A gravação (`importarFornecedores` em `src/lib/compras-db.ts`) casa pelo nome
-**sem caixa**, numa transação só. Fornecedor que já existe é atualizado e
-**mantém o nome do cadastro** (a planilha pode escrever "DOHLER" e quem
-corrigiu para "Döhler" na tela fez de propósito). Nome repetido dentro do
-próprio arquivo é recusado antes de gravar qualquer coisa.
+O teto deixou de ser "5 cards" em pixels: a lista mostra **o que couber** na
+altura da tela. Ver a armadilha do `flex-1` embaixo.
 
-Na tela: *"Planilha lida: 3 cadastrados, 0 atualizados, 2 sem nome,
-ignoradas."*
+### 8. Modal da ordem maior, e titulo no lugar do dropdown
+O dialogo passou a `h-[92vh] w-[94vw]` (enche a tela, era ~73% da altura), e o
+"+" da coluna agora pede um **campo de titulo** em vez de um dropdown de
+referencias. O titulo vira a primeira linha da descricao e e o nome do card e
+do cabecalho do dialogo. **Feito** — `ea10762`.
+O titulo **nao** virou coluna no banco: o card ja nomeia um lote sem ficha pela
+primeira linha do conteudo, e uma coluna exigiria tambem um campo de edicao.
+`referenciasParaOrdem()` ficou morta e foi apagada.
 
-**O usuário já importou os dados reais: 1472 fornecedores no cadastro.**
+### 9. Card da ficha menor, sem faixa em cima e embaixo da imagem
+A caixa da imagem passou de `aspect-[3/4]` para `aspect-[209/135]` — a
+proporcao do `.croqui-caixa` do `globals.css`. Card de ~515px para 304px, faixa
+de 0px. Junto, a pedido: a **referencia trocou de lugar com o nome da peca** e
+ganhou destaque. **Feito** — `9c86df1`.
 
-### 3. Telefone 2 ✅
-
-Pedido: *"Incluir o campo telefone 2 como opcional no formulário de
-cadastro."* Decisão do usuário: o antigo campo `contato` **vira Telefone 1**.
-
-Migração `20261216170000_telefones_do_fornecedor` faz `RENAME COLUMN contato
-TO telefone1` (não DROP+ADD: o que a casa já tinha anotado continua lá) e
-acrescenta `telefone2`. A busca do cadastro procura nos dois.
-
-### 4. Modelo de planilha ✅
-
-Pedido: *"Faça o modelo da planilha para eu colocar os dados nela."*
-
-Em `C:\Users\Marcos Lucas\Downloads\modelo-fornecedores.csv`: UTF-8 com BOM,
-separador `;`, duas linhas de exemplo e uma linha de aviso cujo **Nome está
-vazio de propósito** — se não for apagada, é ignorada em vez de virar
-fornecedor.
-
-### 5. Paginação, contorno e telefones separados ✅
-
-Pedidos: *"Implemente paginação nos fornecedores e pedidos, sendo o limite de
-7 por página"* → depois corrigido para **6**; *"adicione um contorno nas
-tabelas"*; *"Separe os dois telefones, prefiro que cada um fique numa coluna
-diferente"*.
-
-A paginação ficou dentro do `DataTable` (`src/components/ui/data-table.tsx`),
-então as duas abas ganharam de uma vez. Limite em `LINHAS_POR_PAGINA = 6`
-(`src/lib/busca.ts`), reusando `paginar`/`totalDePaginas`, que já existiam
-para os cards da ficha.
-
-**Defeito encontrado e corrigido no caminho:** com o cadastro na página 2,
-buscar mostrava *"Página 2 de 2"* com 1 dos 8 achados — parecia que a busca
-não tinha encontrado o resto. Agora lista nova volta para a página 1; editar
-uma linha não mexe na página.
-
-### 6. Pedidos de exemplo ✅
-
-Pedido: *"Crie alguns pedidos para que eu tenha uma melhor visualização geral
-da ferramenta."*
-
-**9 pedidos, números 0001 a 0009**, usando fornecedores que já estavam no
-cadastro — nenhum fornecedor novo foi inventado. Cobrem tecido e aviamento
-(metro × peça), CIF e FOB, pedido sem negociação, chegada parcial e completa,
-condição de pagamento longa e três coleções.
-
-### 7. Croquis de amostra ✅
-
-Pedido: *"Adicione alguns croquis de amostra nas cores."*
-
-18 cores com amostra, 17 imagens geradas e gravadas pelo `salvarCroqui` — a
-mesma porta do upload da tela. Tecidos com trama no tom de cada cor; três com
-desenho: Xadrez Vichy, Listrado Fino e Estampa Folhagem.
-
-### 8. Contorno no visor ✅
-
-Pedido: *"Adicione contornos nas informações do pedido ao abrir para
-visualizar as informações."*
-
-Cada dado do visor tem moldura, e as faixas Artigo e Negociação ficaram
-fechadas como a linha da cor já era. O problema: "Valor por m" ficava colado
-no número da linha de baixo e os dois se liam como o mesmo campo.
-
-### 9. Três sugestões de fornecedor ✅
-
-Pedido: *"limite as sugestões de fornecedor e outras coisas para 3 de acordo
-com o que o usuário digita."*
-
-O datalist do fornecedor oferecia os 1472 nomes. Agora no máximo 3, e só
-depois de digitar. O algoritmo não é novo: era o `sugerir` do catálogo, que a
-Ficha Operacional e a Técnica já usavam com o mesmo limite 3 — virou
-`sugestoes()` em `src/lib/busca.ts`, e `sugerir` passou a delegar. **Um limite
-só, num lugar só.** As sugestões de operação, aviamento e código de medida
-continuam funcionando como antes.
-
-### 10. Campo "Ir para" — feito e removido ❌
-
-Pedido: *"Adicione um campo para ir direto para uma página"*. Foi feito
-(`bd82a1b`) e **removido a pedido do usuário** no commit seguinte: *"não saiu
-como esperado"*.
-
-Era um campo ao lado de anterior/próxima, visível só com mais de 2 páginas,
-que saltava no Enter ou ao sair do campo e ignorava número fora do intervalo.
-Funcionava, mas não agradou visualmente.
-
-**A paginação hoje é só anterior / "Página X de Y" / próxima.** Se o assunto
-voltar, o problema original continua de pé: com 246 páginas de fornecedores,
-chegar ao fim são 245 cliques — e a resposta de hoje é a busca, não a
-navegação. Vale desenhar antes de implementar de novo.
+### 10. `mono-md` na escala
+O token nao existia: `text-mono-md` estava em 4 lugares **sem gerar CSS
+nenhum** (classe inerte — o texto herdava o tamanho em volta e `build`, `tsc` e
+`lint` passavam). Entrou na escala do `tailwind.config.ts` e em
+`TAMANHOS_DE_FONTE`. O portao `tokens` so conferia **cores**; agora cobra a
+escala inteira, e com isso apareceram mais 3 classes inertes
+(`text-label-md`, dois `text-title-sm`), todas corrigidas. **Feito** —
+`8e13e82`.
 
 ---
 
-## Commits desta sessão
+## Commits desta sessao
 
-| Commit | O que |
-|---|---|
-| `787c9d5` | o codigo do fornecedor no cadastro |
-| `274433f` | a planilha de fornecedores, os dois telefones e o codigo no pedido |
-| `5c04116` | 6 linhas por pagina, contorno na tabela e um telefone por coluna |
-| `02bba1f` | cada dado do visor no seu contorno |
-| `bd82a1b` | ir direto para a pagina, e no maximo 3 sugestoes de fornecedor |
-| `4c2ca39` | docs: handoff da sessao |
-| `47301f9` | tira o campo de ir direto para a pagina |
+```
+677f384 feat(ordens): dificuldade e tags juntas no topo do card, e a miniatura do croqui
+3c04375 feat(ordens): o + de cada coluna cria o lote nela mesma
+84a1b89 feat(ordens): a miniatura do croqui a direita, e a coluna mais larga
+ce49c2b fix(ordens): a miniatura do croqui deixa de acender no tema escuro
+c2370a1 fix(ui): a barra de rolagem veste o tema, sem o trilho branco
+7f719c0 feat(ordens): o lote nasce com o croqui da ficha na descricao
+fc01bb7 feat(ordens): a miniatura a esquerda, maior, e a referencia em destaque
+c05602c fix(ordens): a fila de etiquetas entra na coluna de texto do card
+f546274 feat(ordens): tela cheia no quadro e teto de cinco cards por coluna
+2dc66ad fix(ordens): folga para a barra de rolagem e fim do vazio nas colunas
+920617d fix(ordens): a pagina nao rola mais, so a coluna
+df4d4b3 fix(ordens): a coluna desce para dentro da folga do pe da pagina
+ea10762 feat(ordens): o + cria lote com titulo digitado, e o dialogo enche a tela
+9c86df1 feat(ficha): o card encolhe para o croqui, e a referencia manda nele
+8e13e82 fix(tokens): mono-md entra na escala, e o portao passa a cobrar a escala
+```
 
 ## Arquivos que importam
 
-| Arquivo | Papel |
-|---|---|
-| `src/lib/fornecedores-csv.ts` | leitor de CSV, puro (codificação, separador, aspas, sinônimos) |
-| `src/lib/compras-db.ts` | `importarFornecedores`, leitura/gravação de pedidos |
-| `src/lib/compras.ts` | schemas, `textoDoFornecedor`, campos compartilhados folha/visor |
-| `src/lib/busca.ts` | `LINHAS_POR_PAGINA`, `SUGESTOES`, `sugestoes()`, `filtrarFornecedores` |
-| `src/components/ui/data-table.tsx` | paginação e contorno da tabela |
-| `src/components/compras/lista-fornecedores.tsx` | aba de fornecedores, botão de importar |
-| `src/components/compras/visor-compra.tsx` | visor só-leitura, contornos |
-| `scripts/checks/compras.ts` | o portão do Registro de Compras |
-| `prisma/migrations/20261216170000_telefones_do_fornecedor/` | rename do contato + telefone2 |
-
----
+| Arquivo | O que mudou |
+| --- | --- |
+| `src/components/ordens/cartao-ordem.tsx` | miniatura a esquerda, tags na coluna de texto, referencia em `text-title-md` negrito |
+| `src/components/ordens/quadro-ordens.tsx` | tela cheia (`involucro`, `cheia`), os dois `return` fundidos em um `corpo`, altura e rolagem por coluna |
+| `src/components/ordens/barra-filtros.tsx` | botao de tela cheia (5a acao), props `cheia` / `aoAlternarCheia` |
+| `src/components/ordens/botao-nova-ordem.tsx` | campo de titulo no lugar do `<Select>` de referencia |
+| `src/components/ordens/dialogo-ordem.tsx` | `h-[92vh] w-[94vw]`, cabecalho caindo para a primeira linha |
+| `src/lib/conteudo.ts` | `conteudoComTitulo()` |
+| `src/lib/ordens-db.ts` | `referenciasParaOrdem()` apagada |
+| `src/app/(app)/ordens/page.tsx` | prop `referencias` removida |
+| `src/components/ficha/cartoes-ficha.tsx` | caixa `aspect-[209/135]`, referencia acima do nome |
+| `tailwind.config.ts` / `src/lib/utils.ts` | token `mono-md` |
+| `scripts/checks/quadro.ts` | regras de tela cheia, altura, rolagem e do "+" com titulo |
+| `scripts/checks/conteudo.ts` | secao 8e, comportamento do `conteudoComTitulo` |
+| `scripts/checks/croqui.ts` | ordem/destaque da referencia e proporcao da caixa lida do CSS |
+| `scripts/checks/tokens.ts` | regra nova: toda classe `text-*` existe na escala ou nas cores |
 
 ## Como foi testado
 
-- `npx tsc --noEmit` e `npx eslint .` limpos antes de cada commit.
-- `npm run check` → **26 checagens passaram** antes de cada commit.
-- **34 mutações vistas falhando** nesta sessão (regra da casa: toda regra nova
-  é vista falhando antes de passar). Entre elas: código fora de ordem,
-  planilha sem cabeçalho, aspas partidas, acento perdido nos dois sentidos,
-  importação duplicando cadastro, tela mandando `telefone2: ""`, tabela sem
-  paginar, sugestão sem limite.
-- Na tela (Chrome, claro e escuro): importação em duas rodadas (3 criados,
-  depois 3 atualizados, sem duplicar), busca por telefone, pedido mostrando
-  `F-102 · Döhler` na lista e no visor, paginação com os 1472 reais, salto
-  datalist com 3 nomes para "tex", **0** para campo vazio, e "pajucara" sem
-  acento achando "PAJUÇARA FERRAMENTAS". Depois da remoção do campo "Ir para",
-  a paginação foi vista de novo: anterior / "Página 2 de 246" / próxima.
+- `npx tsc --noEmit`, `npx eslint .` e `npm run check` (**26 checagens**) limpos
+  a cada commit.
+- **Toda regra nova de portao foi vista falhando** antes de passar: mutacao no
+  codigo, portao acusa a coisa certa, codigo restaurado. Foram ~30 mutacoes
+  (tela cheia, altura, coluna, "+" com titulo, dialogo, card da ficha, escala).
+- Medidas no navegador (1920x873): pagina nao rola (`873`), so o `UL` da
+  coluna; dialogo `1760x803` = 92% x 92%; card da ficha `358x304` com
+  `faixaCimaEBaixo=0px`; `text-mono-md => 14px/20px/500`.
+- Arrastei a ordem 0012026 entre colunas **dentro da tela cheia** e de volta, e
+  para a coluna vazia e de volta — o quadro voltou a 6/0 nas duas vezes.
+- Criei a ordem "Amostra avulsa de teste" pelo "+" (o titulo virou o nome do
+  card e o cabecalho do dialogo) e apaguei depois (`apagados: 1`).
+- Tema alternado para o escuro nas conferencias e **devolvido ao claro**.
+
+### Duas regras que foram escritas e apagadas
+- "o titulo tem os espacos aparados": intestavel — `textoDoConteudo` ja
+  normaliza espaco em branco, a mutacao nunca falhava.
+- Qualquer regra de portao medida por **distancia em caracteres** quebra quando
+  um comentario cresce. A regra de "a tela cheia envolve a barra" virou
+  "entre `ref={involucro}` e `{barra}` nao existe tag aberta", com os
+  comentarios retirados antes de olhar.
 
 ---
 
-## Pendente / a conferir numa próxima sessão
+## Pendente / a conferir numa proxima sessao
 
-1. **Largura de celular nunca foi verificada.** O `resize_window` do
-   navegador reporta sucesso mas a janela não encolhe abaixo de ~868px. Todas
-   as telas de compras foram vistas só em desktop. Vale abrir no celular ou
-   com outra ferramenta.
+### Travado (precisa do usuario)
+1. **Os commits locais nunca foram enviados.** Sao **35 commits** so neste
+   disco. `git push` e `git fetch` travam no Git Credential Manager e o `gh`
+   esta sem autenticacao. **O usuario precisa rodar `git push origin master`
+   no terminal dele.**
+2. **CI verde depende do push.** O workflow e `on: push` e nunca viu nada
+   disso. As quatro migracoes de 16/12 nunca rodaram contra um banco vazio, e o
+   `npm run db:seed` nunca rodou depois do `RENAME COLUMN contato TO telefone1`.
+3. **Pasta "Okey - 2027" gravada com `ano = 2026`**, e as seis fichas dela
+   sairam numeradas `00X2026`. Perguntado tres vezes, sem resposta: precisa da
+   decisao de renumerar ou deixar.
 
-2. ~~**Tabela de pedidos paginando não foi vista em uso**~~ **Conferida em
-   16/12**: página 1 com 6 pedidos (0009–0004), página 2 com 3 (0003–0001),
-   "Página 2 de 2", a seta de próxima apagada no fim e a anterior trazendo de
-   volta. A aba de pedidos não tem campo de busca, então o defeito da página
-   presa (item 5 de cima) não se aplica a ela.
-
-3. **Importação de 2000 linhas não foi medida.** A importação faz uma busca
-   por nome por linha dentro de uma transação. Com a planilha de 1472 que o
-   usuário importou funcionou, mas não cronometrei. Se ficar lento, o caminho
-   é carregar os nomes existentes num `Map` antes do laço, em vez de um
-   `findFirst` por linha.
-
-4. **Sem XLSX.** Só CSV, como combinado. Se pedirem `.xlsx`, é uma dependência
-   nova (`exceljs` ou `xlsx`) — avaliar antes.
-
-5. **As 17 amostras ficam no disco.** Apagar os pedidos de exemplo tiraria a
-   referência, mas os arquivos continuariam em `uploads/` (foi de 24 para 41
-   arquivos). Sem efeito enquanto os pedidos ficarem — ver item 6.
-
-6. ~~**Os 9 pedidos de exemplo estão no banco de verdade**~~ **Decidido em
-   16/12: ficam.** O usuário quer os dados no banco, para teste e avaliação.
-   Eles ocuparam os números 0001–0009, então **o próximo pedido real da casa
-   nasce como 0010**. O script que apagava só eles ficou na pasta temporária
-   da sessão anterior e **não foi guardado de propósito**: são umas 20 linhas
-   de Prisma apagando pelos números acima, refeitas em um minuto se um dia a
-   decisão mudar.
-
-7. **Navegar entre muitas páginas continua em aberto.** Com 246 páginas, só
-   há anterior e próxima — o campo "Ir para" foi tentado e removido (ver item
-   10 acima). Não há primeira/última nem números de página. Hoje a busca
-   resolve o caso comum; se isso incomodar, desenhar antes de codar.
+### Aberto no codigo
+4. **Tres regras de "varios quadros" nunca foram vistas falhando** (quadro novo
+   nasce com 3 colunas; lote atravessando quadros; engrenagem renomeando e
+   apagando quadro). Escritas em 15/12, nunca mutadas.
+5. **Ficha 2922026 "salvar por cima"** — exige backup antes: o rascunho apaga
+   25 pecas de molde nomeadas. Mais tres ordens antigas da fila de 15/12.
+6. **Largura de celular nunca foi verificada.** O `resize_window` reporta
+   sucesso mas a janela nao encolhe abaixo de ~868px aqui. Tudo foi visto so em
+   desktop — inclusive a tela cheia e a rolagem por coluna novas.
+7. **A tela cheia nao foi testada em outro navegador.** So neste Chrome.
+   Clicar o botao por `ref` de elemento **nao** conta como gesto do usuario e o
+   navegador recusa o `requestFullscreen` — para testar, clique por coordenada.
+   `Escape` sintetico tambem nao chega na camada de tela cheia do navegador; a
+   escuta foi provada chamando `document.exitFullscreen()` pelo JS.
+8. **A altura do quadro e um numero medido, nao calculado.**
+   `h-[calc(100vh-12rem)]`. O `flex-1` nao encolhia porque o shell e
+   `min-h-screen` com altura automatica — sem espaco livre para distribuir e sem
+   overflow para encolher, o quadro crescia e a pagina rolava. Trocar o shell
+   para `h-screen` foi **recusado**: mudaria a rolagem de todas as paginas e
+   quebraria as folhas de impressao da ficha. Se o cabecalho mudar de altura,
+   esse `12rem` precisa ser remedido.
+9. **Importacao de 2000 linhas nao foi medida** (uma busca por nome por linha
+   dentro da transacao). Se ficar lento: carregar os nomes num `Map` antes do
+   laco.
+10. **Sem XLSX.** So CSV, como combinado — seria dependencia nova.
+11. **As 17 amostras e os 9 pedidos de exemplo ficam** (decidido em 16/12).
+    Eles ocuparam 0001–0009, entao **o proximo pedido real nasce 0010**.
+12. **Navegar entre muitas paginas continua em aberto**: so anterior e proxima,
+    sem primeira/ultima nem numeros. Desenhar antes de codar.
 
 ---
 
-## Armadilhas do ambiente (para não tropeçar de novo)
+## Armadilhas do ambiente (para nao tropecar de novo)
 
 - **Prisma 7**: todo comando precisa de `--config prisma7.config.ts`.
-- `prisma migrate dev` é interativo e falha aqui. As migrações são escritas à
-  mão a partir de
+- `prisma migrate dev` e interativo e falha aqui. As migracoes sao escritas a
+  mao a partir de
   `npx prisma migrate diff --config prisma7.config.ts --from-config-datasource --to-schema prisma/schema.prisma --script`
-  (atenção: a flag é `--to-schema`, não `--to-schema-datamodel`), aplicadas com
+  (atencao: a flag e `--to-schema`, nao `--to-schema-datamodel`), aplicadas com
   `migrate deploy` e seguidas de `prisma generate`.
-- **Depois de todo `prisma generate`, reinicie o `next dev`.** O servidor
-  segura o client velho e as gravações falham com mensagem genérica
-  ("Não foi possível gravar este pedido."). Isso mordeu duas vezes.
+- **Depois de todo `prisma generate`, reinicie o `next dev`.** O servidor segura
+  o client velho e as gravacoes falham com mensagem generica.
 - Scripts avulsos: `npx tsx --env-file-if-exists=.env <arquivo>`, sem
   top-level `await` (embrulhe em `async function main()`), e **de dentro da
-  pasta do projeto** — do scratchpad o `sharp` não resolve.
-- O model das cores é `prisma.corDaCompra`, com chave composta
-  `compraId_posicao` (não tem `id`).
-- Dinheiro e quantidade entram no schema **como texto em pt-BR**
-  (`"18,90"`, `""` para nulo), não como number.
-- O `next dev` registra argumentos de Server Action em claro — não cole esse
+  pasta do projeto** — do scratchpad o `@/` e o `sharp` nao resolvem. O modulo
+  do Prisma e `@/lib/db`, nao `@/lib/prisma`.
+- O model das cores e `prisma.corDaCompra`, com chave composta
+  `compraId_posicao` (nao tem `id`).
+- Dinheiro e quantidade entram no schema **como texto em pt-BR** (`"18,90"`,
+  `""` para nulo), nao como number.
+- **Uma classe `text-X` fora da escala nao gera CSS nenhum** e passa em
+  `build`, `tsc` e `lint` calados. O portao `tokens` agora pega isso.
+- **Nunca restaure uma mutacao com `git checkout <arquivo>`** — ele volta ao
+  ultimo commit e leva junto o trabalho ainda nao commitado da propria sessao.
+  Isso aconteceu uma vez. Guarde um `.bak` no scratchpad.
+- Se o `next dev` morrer com `ENOENT` do Tailwind num arquivo que voce estava
+  trocando: `recarregar` e `touch` nao resolvem. Ache o PID com
+  `netstat -ano | grep ":3000.*LISTENING"`, pare, `rm -rf .next`, suba de novo.
+- O `next dev` registra argumentos de Server Action em claro — nao cole esse
   terminal em lugar nenhum.
-- A sessão do app dura 12h; expirou no meio desta sessão e exigiu login do
-  usuário.
+- A sessao do app dura 12h.
 
-## Regras da casa que valem para a próxima sessão
+## Regras da casa que valem para a proxima sessao
 
-- **Toda regra nova de portão é vista falhando antes de passar** (mutação no
-  código, portão roda, regra acusa, código restaurado).
-- Uma regra de portão que lê fonte tem de conferir **a chamada**, não só o
-  nome — senão a linha de `import` faz a regra passar sozinha.
-- Nunca entregar sem teste; faltando ferramenta, pedir liberação.
+- **Toda regra nova de portao e vista falhando antes de passar** (mutacao no
+  codigo, portao roda, regra acusa, codigo restaurado).
+- Uma regra de portao que le fonte tem de conferir **a chamada**, nao so o
+  nome — senao a linha de `import` faz a regra passar sozinha.
+- Uma regra que nao consegue falhar nao fica: apague.
+- Nunca entregar sem teste; faltando ferramenta, pedir liberacao.
 - Entregar com o `next dev` no ar.
-- Mensagens de commit em português; comentários no código sem acento,
-  explicando o **porquê**.
+- Mensagens de commit em portugues; comentarios no codigo sem acento,
+  explicando o **porque**.
+- Limite deliberado ganha comentario `shortcut: <o limite>, <quando subir>`.
