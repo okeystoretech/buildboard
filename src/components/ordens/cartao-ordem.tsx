@@ -68,88 +68,25 @@ export function CartaoOrdem({
         ))}
       </ul>
 
-      <div className="flex items-center gap-gutter-xs">
-        {/* So o numero, e so quando ha: o card nao tem espaco para o texto, e
-            lote sem recado nem anexo nao ganha um zero para ler. */}
-        {o.anexos === 0 ? null : (
-          <span className="ml-auto inline-flex items-center gap-1 font-body text-label-sm tabular-nums text-on-surface-variant">
-            <Paperclip className="size-[14px]" aria-hidden />
-            {o.anexos}
-            <span className="sr-only"> {o.anexos === 1 ? "anexo" : "anexos"}</span>
-          </span>
-        )}
-        {o.recados === 0 ? null : (
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 font-body text-label-sm tabular-nums text-on-surface-variant",
-              o.anexos === 0 && "ml-auto",
-            )}
-          >
-            <MessageSquare className="size-[14px]" aria-hidden />
-            {o.recados}
-            <span className="sr-only"> {o.recados === 1 ? "recado" : "recados"}</span>
-          </span>
-        )}
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 font-body text-label-sm text-on-surface-variant",
-            o.recados === 0 && o.anexos === 0 && "ml-auto",
-          )}
-        >
-          <Clock className="size-[14px]" aria-hidden />
-          {tempoNaEtapa(diasNaEtapa(o.entrouNaEtapaEm, agora))}
-        </span>
-      </div>
-
-      {/* A referencia e o que a casa procura no card, e desde que o lote passou
-          a nascer da ficha ela e a unica chamada dele: o numero da OP continua
-          sendo a chave no banco e no historico, mas saiu da vista. Lote sem
-          ficha — carga antiga ou de teste — diz isso em vez de mostrar o
-          numero, que ninguem usa para procurar peca. */}
-      <p className="font-body text-label-sm tabular-nums text-on-surface">
-        {o.referencia === null ? <span className="text-on-surface-variant">Sem referência</span> : `Ref. ${o.referencia}`}
-      </p>
-
-      {/* A grade logo abaixo da referencia, com a contagem de pecas junto: as
-          duas dizem o tamanho do lote, e a contagem e digitada ao criar a OP —
-          nada a calcula a partir da grade. */}
-      <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
-        {[o.grade.length === 0 ? null : `Grade ${o.grade.join("/")}`, `${o.pecas.toLocaleString("pt-BR")} pç`]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-
-      <h3 className="flex items-start gap-gutter-xs font-headline text-label-lg text-balance text-on-surface">
-        {cor === null ? null : (
-          <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor.faixa }} />
-        )}
-        {/* O gatilho e um botao so, com a sobreposicao cobrindo o cartao
-            inteiro: clicar em qualquer canto abre, e mesmo assim nao ha botao
-            dentro de botao nem um segundo ponto de parada no Tab. */}
-        <button
-          type="button"
-          onClick={() => setAberto(true)}
-          aria-label={`${o.peca ?? "Ordem"} — abrir ${o.numero}`}
-          className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
-        >
-          {o.peca ?? (o.primeiraLinha || "Sem peça")}
-        </button>
-
-        {/* A miniatura do croqui a direita, a pedido da casa: o texto corre da
-            esquerda e o desenho fecha a linha, no mesmo lugar em todo card —
-            no quadro se procura peca pelo desenho antes de ler o texto.
-            ml-auto e o que a prende na direita quando o nome da peca e curto.
+      {/* Corpo do card: a miniatura a esquerda e a informacao a direita, a
+          pedido da casa. items-start para a coluna de texto comecar na altura
+          do topo da imagem, e min-w-0 na coluna porque sem ele o texto longo
+          empurra a largura do flex em vez de quebrar. */}
+      <div className="flex items-start gap-gutter-sm">
+        {/* A miniatura do croqui: no quadro se procura peca pelo desenho antes
+            de ler o texto, e a 56px de antes nao dava para reconhecer foto
+            nenhuma. aspect-[3/4] porque croqui e foto de peca sao em pe.
             object-contain, nao cover, como nos cartoes da pasta: croqui e
             desenho, e cortar a peca pela metade tira justamente o que se quer
             reconhecer. Lote sem ficha ou ficha sem desenho nao ganha moldura
-            vazia — o card so encolhe.
+            vazia — o texto toma a largura toda.
             bg-white cru, e nao um token: o croqui e desenho sobre branco
             opaco (sem alpha), e esse branco e do arquivo, nao do tema. Com
             fundo pareado, o tema escuro punha barras escuras em volta de um
-            retangulo branco aceso; branco em cima de branco faz uma lamina
-            so, e o fio de ring-outline-variant da a borda que o tema claro
-            precisa para ela nao sumir no card.
-            shortcut: o navegador baixa o croqui inteiro para desenhar 56px, e
+            retangulo branco aceso; branco em cima de branco faz uma lamina so,
+            e o fio de ring-outline-variant da a borda que o tema claro precisa
+            para ela nao sumir no card.
+            shortcut: o navegador baixa o croqui inteiro para desenhar 96px, e
             o quadro pede um por card; se quadro cheio ficar lento, gerar uma
             miniatura no upload (o salvarCroqui ja reescreve a imagem). */}
         {o.croquiUrl === null ? null : (
@@ -159,26 +96,93 @@ export function CartaoOrdem({
             alt={o.croquiAlt ?? "Croqui da referência"}
             loading="lazy"
             decoding="async"
-            className="ml-auto size-14 shrink-0 rounded-sm bg-white object-contain ring-1 ring-outline-variant"
+            className="h-auto max-h-36 w-24 shrink-0 rounded-sm bg-white object-contain ring-1 ring-outline-variant"
           />
         )}
-      </h3>
 
-      <p className="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant">
-        {o.oficina === "" ? null : (
-          <>
-            <Layers className="size-[14px] shrink-0" aria-hidden />
-            {o.oficina}
-          </>
-        )}
-        {o.entregaEm === null ? null : (
-          // Atraso e texto, nao so cor vermelha: a pilula leva o rotulo.
-          <span className="ml-auto inline-flex items-center gap-gutter-xs whitespace-nowrap tabular-nums">
-            {atrasou ? <StatusPill etapa="atrasado" /> : null}
-            {diaDaEntrega(o.entregaEm)}
-          </span>
-        )}
-      </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-gutter-xs">
+          {/* A referencia e o que a casa procura no card, e desde que o lote
+              passou a nascer da ficha ela e a unica chamada dele: o numero da
+              OP continua sendo a chave no banco e no historico, mas saiu da
+              vista. Por isso ela leva o maior corpo do card — um degrau acima
+              do nome da peca. Lote sem ficha — carga antiga ou de teste — diz
+              isso em vez de mostrar o numero, que ninguem usa para procurar
+              peca. Os tres medidores dividem a linha com ela, encostados na
+              direita: sao numero pequeno, e linha propria para eles gastaria
+              altura que a miniatura agora pede. */}
+          <div className="flex items-center gap-gutter-xs">
+            <p className="font-headline text-title-md tabular-nums text-on-surface">
+              {o.referencia === null ? (
+                <span className="font-body text-label-sm text-on-surface-variant">Sem referência</span>
+              ) : (
+                `Ref. ${o.referencia}`
+              )}
+            </p>
+            <span className="ml-auto flex shrink-0 items-center gap-gutter-xs font-body text-label-sm text-on-surface-variant">
+            {o.anexos === 0 ? null : (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Paperclip className="size-[14px]" aria-hidden />
+                {o.anexos}
+                <span className="sr-only"> {o.anexos === 1 ? "anexo" : "anexos"}</span>
+              </span>
+            )}
+            {o.recados === 0 ? null : (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <MessageSquare className="size-[14px]" aria-hidden />
+                {o.recados}
+                <span className="sr-only"> {o.recados === 1 ? "recado" : "recados"}</span>
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-[14px]" aria-hidden />
+              {tempoNaEtapa(diasNaEtapa(o.entrouNaEtapaEm, agora))}
+            </span>
+            </span>
+          </div>
+
+          {/* A grade logo abaixo da referencia, com a contagem de pecas junto:
+              as duas dizem o tamanho do lote, e a contagem e digitada ao criar
+              a OP — nada a calcula a partir da grade. */}
+          <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
+            {[o.grade.length === 0 ? null : `Grade ${o.grade.join("/")}`, `${o.pecas.toLocaleString("pt-BR")} pç`]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+
+          <h3 className="flex items-start gap-gutter-xs font-headline text-label-lg text-balance text-on-surface">
+            {cor === null ? null : (
+              <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor.faixa }} />
+            )}
+            {/* O gatilho e um botao so, com a sobreposicao cobrindo o cartao
+                inteiro: clicar em qualquer canto abre, e mesmo assim nao ha
+                botao dentro de botao nem um segundo ponto de parada no Tab. */}
+            <button
+              type="button"
+              onClick={() => setAberto(true)}
+              aria-label={`${o.peca ?? "Ordem"} — abrir ${o.numero}`}
+              className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+            >
+              {o.peca ?? (o.primeiraLinha || "Sem peça")}
+            </button>
+          </h3>
+
+          <p className="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant">
+            {o.oficina === "" ? null : (
+              <>
+                <Layers className="size-[14px] shrink-0" aria-hidden />
+                <span className="truncate">{o.oficina}</span>
+              </>
+            )}
+            {o.entregaEm === null ? null : (
+              // Atraso e texto, nao so cor vermelha: a pilula leva o rotulo.
+              <span className="ml-auto inline-flex items-center gap-gutter-xs whitespace-nowrap tabular-nums">
+                {atrasou ? <StatusPill etapa="atrasado" /> : null}
+                {diaDaEntrega(o.entregaEm)}
+              </span>
+            )}
+          </p>
+        </div>
+      </div>
 
       {/* Montado so quando abre: os campos nascem do que esta gravado, sem
           efeito nenhum para devolve-los ao lugar depois de um Esc. */}

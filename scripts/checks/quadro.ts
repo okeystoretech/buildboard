@@ -290,11 +290,32 @@ if (!topo.includes("o.tags.map") || !topo.includes("dificuldade.pilula")) {
 if (!/o\.croquiUrl === null \? null :/.test(cartao) || !/src=\{o\.croquiUrl\}/.test(cartao)) {
   falhas.push("o card nao desenha a miniatura do croqui guardando o nulo");
 }
-// A direita, a pedido da casa. ml-auto e o mecanismo: sem ele a miniatura
-// encosta no nome da peca quando o nome e curto, e card nenhum fica torto o
-// bastante para alguem reparar.
-if (!/className="ml-auto size-14[^"]*bg-white[^"]*"[\s\S]{0,40}\/>/.test(cartao)) {
-  falhas.push("a miniatura do croqui saiu da direita do card ou perdeu a lamina branca");
+// A esquerda da informacao, a pedido da casa, e grande o bastante para
+// reconhecer a peca — a 56px de antes nao dava. Posicao se confere pela ordem
+// no arquivo: dentro da linha do corpo, a imagem vem antes da referencia.
+// A lamina branca vai junto na regra porque e o que faz foto e croqui caberem
+// na mesma moldura nos dois temas.
+const ondeMiniatura = cartao.indexOf("src={o.croquiUrl}");
+const ondeReferencia = cartao.indexOf("`Ref. ${o.referencia}`");
+if (ondeMiniatura === -1 || ondeReferencia === -1) {
+  falhas.push("o card perdeu a miniatura do croqui ou a referencia");
+} else if (ondeMiniatura > ondeReferencia) {
+  falhas.push("a miniatura do croqui saiu da esquerda: ela vem antes da informacao do lote");
+}
+// A regra de cima le a ordem do arquivo, e no CSS ha dois jeitos de desmentir
+// a ordem do arquivo sem tocar nela: `order-*` e `flex-row-reverse`. Sem esta
+// linha, a miniatura volta para a direita com o portao verde.
+if (/flex-row-reverse|\border-(first|last|none|\d)/.test(cartao)) {
+  falhas.push("o card reordena por CSS: a posicao da miniatura deixa de ser a ordem do arquivo");
+}
+if (!/className="h-auto max-h-36 w-24 shrink-0[^"]*bg-white[^"]*"/.test(cartao)) {
+  falhas.push("a miniatura do croqui encolheu ou perdeu a lamina branca");
+}
+// A referencia e a chamada do card e leva o maior corpo dele: um degrau acima
+// do nome da peca (label-lg). Quem a igualar ao resto nao quebra teste de
+// comportamento nenhum.
+if (!/text-title-md tabular-nums[\s\S]{0,300}Ref\. \$\{o\.referencia\}/.test(cartao)) {
+  falhas.push("a referencia perdeu o destaque: ela e o maior corpo do card");
 }
 // O "+" da coluna. Tres pontas, cada uma quebrando calada sozinha: ele tem de
 // estar dentro da coluna (no topo da tela seria o "Nova ordem" que saiu), tem

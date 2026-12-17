@@ -290,7 +290,7 @@ function Coluna({
         aoSoltar();
       }}
       className={cn(
-        "flex w-[22rem] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
+        "flex w-[26rem] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
         // A coluna inteira veste a cor da etapa em tom claro, e o cartao
         // segue branco por cima: a cor diz a etapa sem disputar com o lote.
         corDaEtapa(etapa.cor).pilula,
