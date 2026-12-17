@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { Paperclip, Pencil, Trash2 } from "lucide-react";
 import { DialogoCompra } from "@/components/compras/dialogo-compra";
+import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
 import { VisorCompra } from "@/components/compras/visor-compra";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
+import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
+import { filtrarCompras } from "@/lib/busca";
 import { excluirCompra } from "@/lib/acoes-compras";
 import {
   chegadaDoPedido,
@@ -22,6 +25,7 @@ import {
   type FornecedorNaTela,
 } from "@/lib/compras";
 import { formatarData, formatarReais } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export function ListaCompras({
   compras,
@@ -42,12 +46,15 @@ export function ListaCompras({
   // edicao fica atras do lapis e do botao "Editar" de dentro do visor.
   const [vendo, setVendo] = useState<CompraNaTela | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
+  const [anexando, setAnexando] = useState<CompraNaTela | null>(null);
   // Apagar pedido nao tem volta e nao pede senha como a pasta, entao pede o
   // segundo clique: o primeiro arma a linha, o segundo apaga. Sem isto, a
   // lixeira fica a um toque de levar um pedido de verdade, e o botao vizinho
   // e o de abrir.
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [termo, setTermo] = useState("");
+  const achados = filtrarCompras(compras, termo);
 
   const apagar = async (c: CompraNaTela) => {
     if (confirmando !== c.id) {
@@ -124,6 +131,17 @@ export function ListaCompras({
           <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
             <Pencil className="size-[16px]" aria-hidden />
           </Button>
+          {/* O clipe diz no rotulo se a nota ja esta anexada: a lista nao tem
+              coluna para a nota, e sem isso o conferente abre pedido por
+              pedido para descobrir qual ainda falta. */}
+          <Button
+            variant="icon"
+            size="icon"
+            onClick={() => setAnexando(c)}
+            aria-label={`Anexar nota fiscal ao pedido ${formatarNumeroCompra(c.numero)}${c.notaFiscalUrl === "" ? "" : " (já anexada)"}`}
+          >
+            <Paperclip className={cn("size-[16px]", c.notaFiscalUrl === "" ? "" : "text-primary")} aria-hidden />
+          </Button>
           {!podeExcluir ? null : confirmando === c.id ? (
             <>
               {/* O aviso vai escrito, nao so na cor do botao: cor sozinha nao
@@ -160,14 +178,27 @@ export function ListaCompras({
   return (
     <>
       <div className="flex items-center justify-between gap-gutter-md flex-wrap">
+        {/* Conta o que esta na tela e nao a lista toda, como na aba de
+            fornecedores: com a busca ligada, "9 pedidos" sobre duas linhas
+            visiveis so confunde. */}
         <p className="font-body text-body-md text-on-surface-variant">
-          {compras.length === 1 ? "1 pedido" : `${compras.length} pedidos`}
+          {achados.length === 1 ? "1 pedido" : `${achados.length} pedidos`}
+          {termo.trim() === "" ? "" : ` de ${compras.length}`}
         </p>
-        <DialogoCompra
-          fornecedores={fornecedores}
-          proximoNumero={proximoNumero}
-          aoGravar={() => router.refresh()}
-        />
+        <div className="flex items-center gap-gutter-sm flex-wrap">
+          <SearchInput
+            rotulo="Buscar pedido"
+            placeholder="Artigo, fornecedor ou nº do pedido"
+            value={termo}
+            onChange={(e) => setTermo(e.target.value)}
+            className="w-full sm:w-64"
+          />
+          <DialogoCompra
+            fornecedores={fornecedores}
+            proximoNumero={proximoNumero}
+            aoGravar={() => router.refresh()}
+          />
+        </div>
       </div>
 
       {erro === null ? null : (
@@ -180,14 +211,34 @@ export function ListaCompras({
         <DataTable
           legenda="Pedidos de compra registrados"
           colunas={colunas}
-          linhas={[...compras]}
+          linhas={[...achados]}
           chaveDe={(c) => c.id}
-          vazio={{
-            titulo: "Nenhum pedido registrado",
-            descricao: "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
-          }}
+          vazio={
+            termo.trim() === ""
+              ? {
+                  titulo: "Nenhum pedido registrado",
+                  descricao: "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
+                }
+              : {
+                  // Busca sem achado nao e cadastro vazio: o convite a criar
+                  // pedido ali faria quem procurou achar que nao ha nenhum.
+                  titulo: "Nenhum pedido encontrado",
+                  descricao: `Nada combina com “${termo.trim()}”. Procure pelo artigo, pelo fornecedor ou pelo número do pedido.`,
+                }
+          }
         />
       </Card>
+
+      {anexando === null ? null : (
+        <DialogoNotaFiscal
+          compra={anexando}
+          aoFechar={() => setAnexando(null)}
+          aoGravar={() => {
+            setAnexando(null);
+            router.refresh();
+          }}
+        />
+      )}
 
       {vendo === null ? null : (
         <VisorCompra

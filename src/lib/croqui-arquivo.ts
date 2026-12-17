@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import sharp from "sharp";
-import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
+import { CAMINHO_CROQUI, CAMINHO_NOTA } from "@/lib/croqui-caminho";
 
 // O croqui vai para disco e o banco guarda so o caminho (stack-base 5 e 7).
 // Em producao UPLOAD_DIR aponta para o volume persistente; sem ele, a pasta
@@ -19,7 +19,9 @@ const FORMATOS = new Set(["jpeg", "png", "webp", "gif", "avif", "tiff"]);
 
 // O nome e o sha256 do conteudo ja processado: a mesma imagem anexada duas
 // vezes e um arquivo so, e renomear a ficha nao move arquivo nenhum.
-const NOME = /^[0-9a-f]{64}\.webp$/;
+// O .pdf entrou com a nota fiscal: continua hex puro mais extensao fechada,
+// entao nenhum nome sai da pasta.
+const NOME = /^[0-9a-f]{64}\.(?:webp|pdf)$/;
 
 // O nome vem da URL. Hex puro mais extensao fixa nao tem como sair da pasta,
 // e qualquer outra coisa — ../, caminho absoluto, nome vazio — e recusada
@@ -58,5 +60,33 @@ export async function salvarCroqui(entrada: Uint8Array): Promise<{ url: string }
   // O que sai daqui tem que passar no mesmo schema que a ficha usa; se os
   // dois formatos divergirem, o upload funciona e a gravacao recusa depois.
   if (!CAMINHO_CROQUI.test(url)) throw new Error("Caminho de croqui fora do formato aceito pela ficha.");
+  return { url };
+}
+
+// "%PDF-" nos cinco primeiros bytes. A extensao e o content-type vem do
+// cliente e nao valem nada aqui: quem decide o que o arquivo e e o conteudo.
+const ASSINATURA_PDF = [0x25, 0x50, 0x44, 0x46, 0x2d];
+
+/**
+ * A nota fiscal, no mesmo cofre do croqui.
+ *
+ * PDF entra como veio; qualquer outra coisa desce pelo caminho do croqui, que
+ * ja sabe recusar o que nao for imagem. O PDF nao passa pelo sharp porque nao
+ * e imagem — e tambem nao se reescreve: nota fiscal e documento, e reprocessar
+ * um documento fiscal mudaria os bytes que a contabilidade confere.
+ */
+export async function salvarNota(entrada: Uint8Array): Promise<{ url: string }> {
+  if (entrada.byteLength === 0) throw new Error("Arquivo vazio.");
+  if (entrada.byteLength > BYTES_MAXIMOS) throw new Error("Arquivo acima de 12 MB.");
+  if (!ASSINATURA_PDF.every((b, i) => entrada[i] === b)) return salvarCroqui(entrada);
+
+  const nome = `${createHash("sha256").update(entrada).digest("hex")}.pdf`;
+  await mkdir(PASTA, { recursive: true });
+  const destino = join(/*turbopackIgnore: true*/ PASTA, nome);
+  // Conteudo igual, arquivo igual: a mesma nota anexada duas vezes e um so.
+  if (!existsSync(destino)) await writeFile(destino, entrada);
+
+  const url = `/croqui/${nome}`;
+  if (!CAMINHO_NOTA.test(url)) throw new Error("Caminho de nota fora do formato aceito pelo pedido.");
   return { url };
 }

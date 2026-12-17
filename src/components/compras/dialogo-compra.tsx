@@ -74,6 +74,10 @@ function doPedido(c: CompraNaTela | undefined, proximoNumero: number) {
     prazo: c?.prazo ?? "",
     chegadaEm: paraInputData(c?.chegadaEm ?? null),
     pedidoAlpha: c?.pedidoAlpha ?? "",
+    // Nao tem campo na folha: entra no estado so para voltar inteiro na
+    // gravacao. Sem ele, o default "" do schema apagaria pelo lapis o anexo
+    // que o modal da nota guardou.
+    notaFiscalUrl: c?.notaFiscalUrl ?? "",
     notaFiscal: c?.notaFiscal ?? "",
   };
 }

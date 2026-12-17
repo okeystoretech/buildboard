@@ -27,7 +27,10 @@ import {
   totalDoPedido,
   type CompraNaTela,
 } from "@/lib/compras";
-import { filtrarFornecedores } from "@/lib/busca";
+import { filtrarCompras, filtrarFornecedores } from "@/lib/busca";
+import { CAMINHO_NOTA } from "@/lib/croqui-caminho";
+import { caminhoDoCroqui, salvarNota } from "@/lib/croqui-arquivo";
+import { unlink } from "node:fs/promises";
 import {
   MAXIMO_BYTES_CSV,
   MAXIMO_LINHAS_CSV,
@@ -36,6 +39,7 @@ import {
 } from "@/lib/fornecedores-csv";
 import {
   acharCompra,
+  anexarNota,
   criarCompra,
   criarFornecedor,
   editarCompra,
@@ -309,6 +313,49 @@ if (valido.success) {
       falhas.push(`o campo ${campo.chave} da cor nao escreve nada no visor`);
     }
   }
+}
+
+/// 5.0 A busca da aba de pedidos acha pelo numero nas duas grafias — e e aqui
+// que se confere, porque filtrarCompras repete o padStart de
+// formatarNumeroCompra (busca.ts e puro e nao importa compras.ts). Os dois
+// discordando, quem digita "0010" nao acha o pedido 10 e a busca parece
+// quebrada sem nenhum erro aparecer.
+{
+  const pedido = { numero: 53, artigo: "x", fornecedor: "y", fornecedorCodigo: "" };
+  if (filtrarCompras([pedido], formatarNumeroCompra(53)).length !== 1) {
+    falhas.push("filtrarCompras nao acha o pedido pelo numero que formatarNumeroCompra escreve: as duas grafias divergiram");
+  }
+}
+
+// 5.0.1 O endereco da nota so do cofre do sistema. Ele vira href de um link na
+// tela: endereco de terceiro, javascript: e data: entram pela mesma porta por
+// onde a amostra ja tentou entrar.
+for (const [nome, valor] of [
+  ["endereco de terceiro", "https://exemplo.com/nota.pdf"],
+  ["javascript:", "javascript:alert(1)"],
+  ["data:", "data:application/pdf;base64,AAAA"],
+  ["caminho fora do cofre", "/croqui/../../etc/passwd"],
+  ["extensao que o cofre nao guarda", `/croqui/${"a".repeat(64)}.exe`],
+] as const) {
+  if (CompraSchema.safeParse({ ...PEDIDO, notaFiscalUrl: valor }).success) {
+    falhas.push(`o schema aceitou ${nome} como arquivo da nota`);
+  }
+}
+if (!CompraSchema.safeParse({ ...PEDIDO, notaFiscalUrl: "" }).success) {
+  falhas.push("o schema recusou pedido sem nota anexada: a maioria dos pedidos nao tem uma");
+}
+if (!CompraSchema.safeParse({ ...PEDIDO, notaFiscalUrl: `/croqui/${"a".repeat(64)}.pdf` }).success) {
+  falhas.push("o schema recusou um PDF vindo do proprio cofre");
+}
+// O cofre entrega o .pdf: sem isto o upload grava e a rota nunca o serve.
+if (caminhoDoCroqui(`${"a".repeat(64)}.pdf`) === null) {
+  falhas.push("o cofre nao reconhece o nome de um PDF: a nota subiria e a rota devolveria 404");
+}
+if (caminhoDoCroqui("../../etc/passwd") !== null || caminhoDoCroqui(`${"a".repeat(64)}.exe`) !== null) {
+  falhas.push("o cofre aceitou nome fora do formato: o .pdf abriu a porta para outra coisa");
+}
+if (!CAMINHO_NOTA.test(`/croqui/${"a".repeat(64)}.webp`)) {
+  falhas.push("CAMINHO_NOTA recusa a foto do papel: a nota tambem chega fotografada");
 }
 
 // 5.1 O numero escrito, com os quatro digitos: e por ele que a casa e o
@@ -609,6 +656,38 @@ for (const campo of ["telefone1", "telefone2"]) {
   }
 }
 
+/// O modal da nota fiscal: ele grava sozinho e aceita os dois formatos em que
+// a nota chega — PDF do fornecedor e foto do papel que veio na caixa.
+const nota = ler("src/components/compras/dialogo-nota-fiscal.tsx");
+for (const [chamada, porque] of [
+  ["anexarNotaFiscal\\(", "nao grava o que foi digitado"],
+  ["enviarNota\\(", "nao manda o arquivo para o cofre"],
+] as const) {
+  if (!new RegExp(chamada).test(nota)) falhas.push(`o modal da nota ${porque}`);
+}
+const aceita = /accept="([^"]*)"/.exec(nota)?.[1] ?? "";
+if (aceita === "") falhas.push("o portao nao achou o accept do modal da nota: as duas regras abaixo passariam sozinhas");
+if (!aceita.includes("application/pdf")) {
+  falhas.push("o modal da nota nao oferece PDF, que e como o fornecedor manda a nota");
+}
+if (!aceita.includes("image/")) {
+  falhas.push("o modal da nota nao oferece imagem: a nota que veio no papel entra fotografada");
+}
+// A folha nao pergunta a nota, mas carrega o anexo de ida e volta. Sem isto o
+// default "" do schema apaga pelo lapis o arquivo que o modal guardou — e
+// nada na tela diria que o papel sumiu.
+if (!/notaFiscalUrl: c\?\.notaFiscalUrl/.test(dialogo)) {
+  falhas.push("a folha nao carrega o arquivo da nota: salvar o pedido pelo lapis apagaria o anexo");
+}
+// E a rota entrega o PDF como PDF, e para baixar.
+const rotaDoCofre = ler("src/app/croqui/[arquivo]/route.ts");
+if (!rotaDoCofre.includes("application/pdf")) {
+  falhas.push("a rota do cofre nao entrega PDF: a nota sobe e volta como imagem quebrada");
+}
+if (!rotaDoCofre.includes("Content-Disposition")) {
+  falhas.push("a rota abre o PDF na aba em vez de baixar: PDF de terceiro aberto inline roda o que tem dentro");
+}
+
 // A tabela do registro de compras pagina: as duas abas passam por este
 // componente, e sem corte a lista de um ano inteiro desceria numa pagina so.
 const tabela = ler("src/components/ui/data-table.tsx");
@@ -738,6 +817,53 @@ async function main() {
       if (total === null || Math.abs(total - 3889.45) > 0.001) {
         falhas.push(`o total do pedido lido do banco deu ${String(total)}, e devia dar 3889.45`);
       }
+    }
+
+    // 5.2 O cofre e a nota. PDF entra como veio; o que nao e PDF desce pelo
+    // caminho da imagem, que recusa o que nao for foto — senao bastaria
+    // renomear qualquer coisa para .pdf para guardar um binario no cofre.
+    {
+      const pdf = new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n%%EOF\n");
+      const guardado = await salvarNota(pdf);
+      if (!CAMINHO_NOTA.test(guardado.url) || !guardado.url.endsWith(".pdf")) {
+        falhas.push(`salvarNota guardou o PDF como "${guardado.url}"`);
+      }
+      // O nome e o sha256: a mesma nota anexada duas vezes e um arquivo so.
+      if ((await salvarNota(pdf)).url !== guardado.url) {
+        falhas.push("a mesma nota anexada duas vezes gerou dois arquivos no cofre");
+      }
+      const caminho = caminhoDoCroqui(guardado.url.replace("/croqui/", ""));
+      if (caminho === null) falhas.push("a rota do cofre nao acha o PDF que acabou de ser guardado");
+      else await unlink(caminho).catch(() => {});
+
+      let recusou = false;
+      await salvarNota(new TextEncoder().encode("isto nao e PDF nem imagem")).catch(() => {
+        recusou = true;
+      });
+      if (!recusou) falhas.push("salvarNota aceitou arquivo que nao e PDF nem imagem");
+    }
+
+    // 5.3 Anexar a nota nao toca no resto do pedido. editarCompra apaga e
+    // recria as cores em transacao; se a nota passasse por ele, grampear um
+    // papel apagaria a conferencia de quem ja marcou os rolos que chegaram.
+    const ARQUIVO = `/croqui/${"b".repeat(64)}.pdf`;
+    const anexada = await anexarNota(criada.id, { notaFiscal: "NF-123", notaFiscalUrl: ARQUIVO });
+    if (!anexada.ok) falhas.push(`anexarNota recusou uma nota valida: ${anexada.erros.join("; ")}`);
+    const comNota = (await listarCompras()).find((c) => c.id === criada.id);
+    if (comNota === undefined) falhas.push("o pedido sumiu depois de anexar a nota");
+    else {
+      if (comNota.notaFiscal !== "NF-123") falhas.push(`o numero da nota voltou "${comNota.notaFiscal}"`);
+      if (comNota.notaFiscalUrl !== ARQUIVO) falhas.push(`o arquivo da nota voltou "${comNota.notaFiscalUrl}"`);
+      if (comNota.cores.length !== 2) falhas.push(`anexar a nota deixou ${comNota.cores.length} cores, e eram 2`);
+      if (comNota.cores[1]?.chegou !== true) falhas.push("anexar a nota desfez a conferencia da chegada");
+      if (comNota.artigo !== PEDIDO.artigo) falhas.push("anexar a nota mexeu no artigo do pedido");
+    }
+    // A fronteira vale aqui tambem: o endereco vira href na tela.
+    if ((await anexarNota(criada.id, { notaFiscal: "", notaFiscalUrl: "https://exemplo.com/nota.pdf" })).ok) {
+      falhas.push("anexarNota aceitou arquivo fora do cofre");
+    }
+    if ((await anexarNota("00000000-0000-0000-0000-000000000000", { notaFiscal: "x", notaFiscalUrl: "" })).ok) {
+      falhas.push("anexarNota disse ok para pedido que nao existe");
     }
 
     // Editar troca as cores inteiras: a posicao e o indice na lista, entao

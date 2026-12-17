@@ -709,6 +709,11 @@ model Compra {
   chegadaEm          DateTime?
   pedidoAlpha        String    @default("")
   notaFiscal         String    @default("")
+  // O arquivo da nota no cofre do sistema (/croqui/<sha256>.webp ou .pdf).
+  // Texto vazio e "sem anexo", como notaFiscal e "sem numero": os dois sao
+  // a mesma nota, e nulo so num deles faria a tela tratar diferente o que
+  // para quem le e a mesma ausencia.
+  notaFiscalUrl      String    @default("")
 
   cores CorDaCompra[]
 }

@@ -25,9 +25,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ arquivo
 
   try {
     const bytes = await readFile(caminho);
+    // A nota fiscal tambem entra como PDF; o resto do cofre e sempre webp.
+    const pdf = arquivo.endsWith(".pdf");
     return new Response(new Uint8Array(bytes), {
       headers: {
-        "Content-Type": "image/webp",
+        "Content-Type": pdf ? "application/pdf" : "image/webp",
+        // O PDF baixa em vez de abrir na aba. Ele vem de quem usa o sistema,
+        // e PDF aberto inline executa o que tiver dentro; a CSP abaixo ja
+        // fecha a porta, e o attachment e a segunda tranca de graca.
+        ...(pdf ? { "Content-Disposition": `attachment; filename="${arquivo}"` } : {}),
         // Endereco derivado do conteudo: o arquivo daquele nome nunca muda.
         // private porque o croqui e da peca do cliente, nao de cache publico.
         "Cache-Control": "private, max-age=31536000, immutable",

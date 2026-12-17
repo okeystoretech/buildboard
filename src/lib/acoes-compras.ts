@@ -10,8 +10,9 @@ import {
   excluirFornecedor as apagarFornecedor,
   importarFornecedores as gravarPlanilha,
   listarCompras as lerCompras,
+  anexarNota as gravarNota,
 } from "@/lib/compras-db";
-import { salvarCroqui } from "@/lib/croqui-arquivo";
+import { salvarCroqui, salvarNota } from "@/lib/croqui-arquivo";
 import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
 
 // Fronteira fina, como acoes-ordens: a validacao e a gravacao vivem em
@@ -64,6 +65,32 @@ export async function enviarAmostra(dados: FormData): Promise<{ ok: true; url: s
     // A mensagem do sharp para arquivo corrompido nao ajuda quem esta na tela.
     return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível ler a imagem." };
   }
+}
+
+/**
+ * O arquivo da nota fiscal, no mesmo cofre e com a mesma guarda da amostra.
+ *
+ * A guarda fica FORA do try pelo mesmo motivo que la: dentro dele, o envio
+ * que da certo nunca chega ao catch e grava no cofre sem permissao nenhuma.
+ */
+export async function enviarNota(dados: FormData): Promise<{ ok: true; url: string } | { ok: false; erro: string }> {
+  await exigirEdicao(ROTA);
+  const arquivo = dados.get("nota");
+  if (!(arquivo instanceof File)) return { ok: false, erro: "Nenhum arquivo recebido." };
+  try {
+    const { url } = await salvarNota(new Uint8Array(await arquivo.arrayBuffer()));
+    return { ok: true, url };
+  } catch (e) {
+    return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível ler o arquivo." };
+  }
+}
+
+/** O numero e o arquivo da nota, sem passar pelo resto do pedido. */
+export async function anexarNotaFiscal(id: unknown, entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarNota(id, entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
 }
 
 /**

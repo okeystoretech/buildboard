@@ -6,7 +6,7 @@
 // dele. Quem fala com o banco e compras-db.ts; quem fala com o Next e
 // acoes-compras.ts. A divisao e a mesma de ordens/ordens-db/acoes-ordens.
 import { z } from "zod";
-import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
+import { CAMINHO_CROQUI, CAMINHO_NOTA } from "@/lib/croqui-caminho";
 import { numeroDoTexto } from "@/lib/catalogo";
 import { formatarData, formatarMetros, formatarQuantidade, formatarReais, textoOuTraco } from "@/lib/format";
 
@@ -97,6 +97,12 @@ const numeroOuNulo = z
   .transform((t) => (t === "" ? null : numeroDoTexto(t)));
 
 const dinheiro = numeroOuNulo.refine((n) => n === null || (n >= 0 && n <= 99_999_999), "Valor fora da faixa.");
+
+const ARQUIVO_DA_NOTA = z
+  .string()
+  .trim()
+  .refine((t) => t === "" || CAMINHO_NOTA.test(t), "Este arquivo não veio do cofre do sistema.")
+  .default("");
 
 export const CorSchema = z.object({
   // A cor do fornecedor e o unico campo que nao pode faltar: sem ela a linha
@@ -196,6 +202,11 @@ export const CompraSchema = z.object({
   chegadaEm: z.date().nullable().default(null),
   pedidoAlpha: LINHA,
   notaFiscal: LINHA,
+  // Vazio e "sem anexo"; o resto so do cofre do sistema. Mesmo cuidado do
+  // amostraUrl: o valor vem do cliente e vira o href de um link na tela.
+  // Com default: a folha de edicao nao pergunta a nota, e sem ele cada
+  // gravacao pelo lapis apagaria o anexo que o modal da nota guardou.
+  notaFiscalUrl: ARQUIVO_DA_NOTA,
 
   cores: z
     .array(CorSchema)
@@ -256,6 +267,18 @@ export function textoDoFornecedor(c: Pick<CompraNaTela, "fornecedor" | "forneced
   return c.fornecedorCodigo === "" ? textoOuTraco(c.fornecedor) : `${c.fornecedorCodigo} · ${c.fornecedor}`;
 }
 
+/**
+ * O que o modal da nota fiscal grava: o numero e o arquivo, nada mais.
+ *
+ * Fatia propria do CompraSchema e nao o schema inteiro: o modal nao pergunta
+ * artigo nem cor, e mandar o pedido inteiro de volta so para anexar um papel
+ * poria tudo em risco de uma gravacao parcial.
+ */
+export const NotaFiscalSchema = z.object({
+  notaFiscal: LINHA,
+  notaFiscalUrl: ARQUIVO_DA_NOTA,
+});
+
 /** Os campos de cima da folha, na ordem em que ela os pergunta. */
 export const CAMPOS_DO_ARTIGO = [
   { chave: "tipo", rotulo: "O que é", ler: (c) => TIPOS.find((t) => t.id === c.tipo)?.nome ?? c.tipo },
@@ -295,8 +318,11 @@ export const CAMPOS_DA_NEGOCIACAO = [
   // "Data de chegada" dizia o dia em que chegou; o campo e preenchido na
   // negociacao, antes de sair da fabrica do fornecedor. E previsao.
   { chave: "chegadaEm", rotulo: "Previsão de chegada", ler: (c) => formatarData(c.chegadaEm) },
-  { chave: "pedidoAlpha", rotulo: "Nº do pedido no Alpha", ler: (c) => textoOuTraco(c.pedidoAlpha) },
+  { chave: "pedidoAlpha", rotulo: "Nº do pedido no sistema", ler: (c) => textoOuTraco(c.pedidoAlpha) },
   { chave: "notaFiscal", rotulo: "Nota fiscal", ler: (c) => textoOuTraco(c.notaFiscal) },
+  // O arquivo e o numero sao a mesma nota: lidos juntos, quem confere ve num
+  // lugar so se ela ja veio e com que numero.
+  { chave: "notaFiscalUrl", rotulo: "Arquivo da nota", ler: (c) => textoOuTraco(c.notaFiscalUrl === "" ? "" : "Anexado") },
 ] as const satisfies readonly CampoDoPedido[];
 
 /**

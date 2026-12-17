@@ -10,6 +10,7 @@ import {
   sugestoes,
   filtrarPastas,
   filtrarFichas,
+  filtrarCompras,
   normalizar,
   paginar,
   totalDePaginas,
@@ -123,10 +124,38 @@ const lugares = [...shell.matchAll(/barraBusca\("([^"]*)"\)/g)].map((m) => m[1])
 if (lugares.length === 0) falhas.push("app-shell: a barra nao e mais montada por barraBusca(); ajuste esta checagem");
 if (!lugares.some((c) => !c.includes("hidden"))) falhas.push("app-shell: a busca so aparece a partir de md — no celular nao ha como procurar");
 
+// --- filtrar pedidos: artigo, fornecedor e numero, nas duas grafias ---
+//
+// O numero e o caso que so se ve aqui: a tabela escreve "0010" e quem fala do
+// pedido na fabrica diz "dez". Quem digita qualquer um dos dois tem de achar,
+// e e por isso que filtrarCompras compara as duas formas.
+const PEDIDOS = [
+  { numero: 10, artigo: "Linho Misto", fornecedor: "J. ARY TECIDOS LTDA", fornecedorCodigo: "001047" },
+  { numero: 7, artigo: "Viscose Rayon", fornecedor: "PURA FIBRA TECIDOS", fornecedorCodigo: "000458" },
+];
+const achadosDe = (termo: string) => filtrarCompras(PEDIDOS, termo).map((c) => c.numero);
+igual(achadosDe("linho"), [10], "filtrarCompras acha pelo artigo");
+igual(achadosDe("LINHO"), [10], "filtrarCompras ignora a caixa");
+igual(achadosDe("rayon"), [7], "filtrarCompras acha pelo artigo da outra linha");
+igual(achadosDe("pura fibra"), [7], "filtrarCompras acha pelo nome do fornecedor");
+igual(achadosDe("001047"), [10], "filtrarCompras acha pelo codigo do fornecedor, que a tabela mostra");
+igual(achadosDe("10"), [10], "filtrarCompras acha pelo numero como se fala");
+igual(achadosDe("0010"), [10], "filtrarCompras acha pelo numero como a tabela escreve");
+igual(achadosDe("0007"), [7], "filtrarCompras acha o numero curto na grafia de quatro digitos");
+igual(achadosDe(""), [10, 7], "termo vazio nao filtra pedido nenhum");
+igual(achadosDe("   "), [10, 7], "so espaco nao filtra pedido nenhum");
+igual(achadosDe("jacquard"), [], "filtrarCompras nao inventa achado");
+// Acento nos dois sentidos, como na busca de ficha: "colecao" acha "Coleção".
+igual(
+  filtrarCompras([{ numero: 1, artigo: "Algodão Cardado", fornecedor: "x", fornecedorCodigo: "" }], "algodao").length,
+  1,
+  "filtrarCompras acha o artigo acentuado sem o acento",
+);
+
 if (falhas.length) {
   console.error(`busca: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} cards e ${LINHAS_POR_PAGINA} linhas por pagina, paginas sem perder card, ${SUGESTOES} sugestoes so depois de digitar e sem repetir, barra ligada.`);
+console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} cards e ${LINHAS_POR_PAGINA} linhas por pagina, paginas sem perder card, ${SUGESTOES} sugestoes so depois de digitar e sem repetir, barra ligada, e o pedido achado pelo artigo, pelo fornecedor e pelo numero nas duas grafias.`);
 process.exit(0);

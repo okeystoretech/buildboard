@@ -103,6 +103,34 @@ export function filtrarFornecedores<
   );
 }
 
+/**
+ * Pedidos cujo artigo, fornecedor ou numero contem o termo.
+ *
+ * O numero entra nas duas formas: quem le "0010" na tela digita "0010", e
+ * quem fala do pedido ao telefone diz "dez". O padStart repete o que
+ * formatarNumeroCompra faz — este arquivo e puro e nao importa compras.ts —
+ * e o portao confere que os dois continuam de acordo.
+ *
+ * O codigo do fornecedor entra junto do nome porque a tabela mostra os dois
+ * na mesma celula: quem digita o que esta vendo tem de achar.
+ */
+export function filtrarCompras<
+  T extends {
+    readonly numero: number;
+    readonly artigo: string;
+    readonly fornecedor: string;
+    readonly fornecedorCodigo: string;
+  },
+>(compras: readonly T[], termo: string): readonly T[] {
+  const alvo = normalizar(termo);
+  if (alvo === "") return compras;
+  return compras.filter((c) =>
+    [c.artigo, c.fornecedor, c.fornecedorCodigo, String(c.numero), String(c.numero).padStart(4, "0")].some((campo) =>
+      normalizar(campo).includes(alvo),
+    ),
+  );
+}
+
 /** Quantas paginas os itens ocupam. Lista vazia continua sendo uma pagina. */
 export function totalDePaginas(total: number, porPagina = CARDS_POR_PAGINA): number {
   return Math.max(1, Math.ceil(total / porPagina));

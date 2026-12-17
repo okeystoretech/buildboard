@@ -3,6 +3,7 @@
 import {
   CompraSchema,
   FornecedorSchema,
+  NotaFiscalSchema,
   ehFrete,
   ehTipoDeCompra,
   formatarNumeroCompra,
@@ -64,6 +65,7 @@ function daBase(l: LinhaCompra): CompraNaTela {
     chegadaEm: l.chegadaEm,
     pedidoAlpha: l.pedidoAlpha,
     notaFiscal: l.notaFiscal,
+    notaFiscalUrl: l.notaFiscalUrl,
     cores: l.cores.map((c) => ({
       posicao: c.posicao,
       corFornecedor: c.corFornecedor,
@@ -96,6 +98,7 @@ function paraBanco(d: DadosCompra, fornecedorId: string) {
     chegadaEm: d.chegadaEm,
     pedidoAlpha: d.pedidoAlpha,
     notaFiscal: d.notaFiscal,
+    notaFiscalUrl: d.notaFiscalUrl,
   };
 }
 
@@ -216,6 +219,26 @@ export async function editarCompra(id: unknown, entrada: unknown): Promise<Resul
     return { ok: false, erros: recusaDeGravacao(erro, r.data.numero) };
   }
   return { ok: true, id };
+}
+
+/**
+ * O numero e o arquivo da nota, e so eles.
+ *
+ * Funcao propria em vez de passar pelo editarCompra: aquele apaga e recria as
+ * cores do pedido em transacao, e anexar uma nota nao tem por que tocar na
+ * conferencia da chegada. Quem so quer grampear o papel nao deve arriscar o
+ * resto do pedido.
+ */
+export async function anexarNota(id: unknown, entrada: unknown): Promise<Resultado> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Este pedido não existe mais."] };
+  const r = NotaFiscalSchema.safeParse(entrada);
+  if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
+  try {
+    const c = await prisma.compra.update({ where: { id }, data: r.data });
+    return { ok: true, id: c.id };
+  } catch {
+    return { ok: false, erros: ["Não foi possível anexar: o pedido não existe mais."] };
+  }
 }
 
 /** Apaga o pedido; as cores saem por cascade. */

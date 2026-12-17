@@ -13,3 +13,15 @@
  * escrito por salvarCroqui.
  */
 export const CAMINHO_CROQUI = /^\/croqui\/[0-9a-f]{64}\.webp$/;
+
+/**
+ * O formato do endereco de uma nota fiscal, no mesmo cofre.
+ *
+ * Mesma rota e mesma guarda de sessao do croqui; o que muda e a extensao,
+ * porque a nota chega como PDF tantas vezes quanto como foto do papel.
+ *
+ * Separado de CAMINHO_CROQUI de proposito, e nao uma ampliacao dele: o croqui
+ * vai direto para o src de uma <img>, e um .pdf ali nao desenha nada — a
+ * ficha continua aceitando so o que ela sabe desenhar.
+ */
+export const CAMINHO_NOTA = /^\/croqui\/[0-9a-f]{64}\.(?:webp|pdf)$/;
