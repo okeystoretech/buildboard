@@ -158,9 +158,14 @@ ea10762 feat(ordens): o + cria lote com titulo digitado, e o dialogo enche a tel
    decisao de renumerar ou deixar.
 
 ### Aberto no codigo
-4. **Tres regras de "varios quadros" nunca foram vistas falhando** (quadro novo
-   nasce com 3 colunas; lote atravessando quadros; engrenagem renomeando e
-   apagando quadro). Escritas em 15/12, nunca mutadas.
+4. ~~Tres regras de "varios quadros" nunca foram vistas falhando.~~ **Feito em
+   17/12** (`e63ef25`): 13 mutacoes, 12 acusaram a regra certa. Sobrou um
+   buraco que **nao da para fechar**: a recusa do **ultimo quadro**
+   (`count() <= 1` no `apagarQuadro`) so dispara com um quadro no banco, e o
+   portao roda contra o banco da casa, que tem 19 — cobri-la exigiria o portao
+   tentar apagar o quadro da casa. O resumo parou de prometer essa conferencia
+   e o comentario no lugar diz por que. **Se um dia houver portao contra banco
+   proprio, essa e a primeira regra a escrever.**
 5. **Ficha 2922026 "salvar por cima"** — exige backup antes: o rascunho apaga
    25 pecas de molde nomeadas. Mais tres ordens antigas da fila de 15/12.
 6. **Largura de celular nunca foi verificada.** O `resize_window` reporta
