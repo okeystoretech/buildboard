@@ -64,6 +64,8 @@ export function QuadroOrdens({
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [cheia, setCheia] = useState(false);
+  const involucro = useRef<HTMLDivElement>(null);
   // O filtro e da tela, nao da URL: o quadro ja desce inteiro, e guardar isso
   // no endereco faria cada clique numa pilula ser uma navegacao.
   const [filtro, setFiltro] = useState<FiltroOrdens>(FILTRO_VAZIO);
@@ -169,8 +171,34 @@ export function QuadroOrdens({
     router.refresh();
   };
 
+  // Tela cheia pelo proprio navegador, nao por um z-index que finge: assim o
+  // Esc devolve a tela sem que a pagina trate tecla, e o quadro ganha a altura
+  // da barra do navegador junto. O elemento que entra em cheia e o involucro
+  // inteiro — com a barra de acoes dentro, senao quem esta em cheia nao
+  // filtra, nao troca de quadro e nao cria coluna.
+  useEffect(() => {
+    // O Esc e o F11 saem de cheia sem passar pelo botao: so o evento sabe.
+    const aoTrocar = () => setCheia(document.fullscreenElement !== null);
+    document.addEventListener("fullscreenchange", aoTrocar);
+    return () => document.removeEventListener("fullscreenchange", aoTrocar);
+  }, []);
+
+  const alternarCheia = () => {
+    if (document.fullscreenElement !== null) {
+      void document.exitFullscreen();
+      return;
+    }
+    const el = involucro.current;
+    if (el === null) return;
+    // requestFullscreen recusa fora de gesto do usuario e em iframe sem
+    // permissao: sem o catch a recusa vira promessa solta no console.
+    void el.requestFullscreen().catch(() => setErro("O navegador não permitiu abrir em tela cheia."));
+  };
+
   const barra = (
     <BarraFiltros
+      cheia={cheia}
+      aoAlternarCheia={alternarCheia}
       filtro={comBusca}
       aoFiltrar={(f) => setFiltro(f)}
       quadros={quadros}
@@ -182,41 +210,27 @@ export function QuadroOrdens({
     />
   );
 
-  // Vazio por filtro nao e vazio: a barra fica na tela, senao quem escondeu
-  // tudo perde o caminho de voltar.
-  if (encontradas.length === 0 && temFiltro(comBusca)) {
-    return (
-      <div className="flex flex-col gap-gutter-md">
-        {barra}
-        <Card>
-          <EmptyState
-            titulo="Nenhuma ordem encontrada"
-            descricao={
-              termo.trim() === ""
-                ? "Nenhum lote passa pelos filtros marcados. Limpe-os para ver o quadro inteiro."
-                : `Nada corresponde a "${termo}". A busca procura pelo número da OP, pela peça, pela oficina e pela referência.`
-            }
-          />
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-gutter-md">
-      {barra}
-
-      {erro === null ? null : (
-        <p
-          role="alert"
-          className="rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
-        >
-          {erro}
-        </p>
-      )}
-
-      {/* Rolagem horizontal: as colunas nao cabem num telefone, e espremer
-          card ate caber e o que faz quadro virar lista ilegivel. */}
+  // Um involucro so para os dois estados do quadro — com lote e vazio por
+  // filtro. Antes eram dois return com a barra repetida; agora e um, porque a
+  // tela cheia prende o navegador a este elemento: trocar de arvore no meio
+  // (filtrar ate zerar) derrubaria a cheia.
+  const corpo =
+    encontradas.length === 0 && temFiltro(comBusca) ? (
+      // Vazio por filtro nao e vazio: a barra fica na tela, senao quem
+      // escondeu tudo perde o caminho de voltar.
+      <Card>
+        <EmptyState
+          titulo="Nenhuma ordem encontrada"
+          descricao={
+            termo.trim() === ""
+              ? "Nenhum lote passa pelos filtros marcados. Limpe-os para ver o quadro inteiro."
+              : `Nada corresponde a "${termo}". A busca procura pelo número da OP, pela peça, pela oficina e pela referência.`
+          }
+        />
+      </Card>
+    ) : (
+      /* Rolagem horizontal: as colunas nao cabem num telefone, e espremer
+         card ate caber e o que faz quadro virar lista ilegivel. */
       <div className="flex gap-gutter-md overflow-x-auto pb-gutter-sm">
         {etapas.map((etapa) => (
           <Coluna
@@ -240,6 +254,32 @@ export function QuadroOrdens({
           />
         ))}
       </div>
+    );
+
+  return (
+    <div
+      ref={involucro}
+      className={cn(
+        "flex flex-col gap-gutter-md",
+        // Em cheia o elemento vira a tela inteira, e o fundo da pagina fica
+        // atras dele: sem pintar o fundo aqui, o navegador desenha o preto
+        // dele por baixo do quadro. A rolagem tambem passa a ser deste
+        // elemento — nao ha mais pagina rolando atras.
+        cheia && "overflow-auto bg-surface p-gutter-md",
+      )}
+    >
+      {barra}
+
+      {erro === null ? null : (
+        <p
+          role="alert"
+          className="rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
+        >
+          {erro}
+        </p>
+      )}
+
+      {corpo}
     </div>
   );
 }
@@ -316,7 +356,15 @@ function Coluna({
           Nenhuma ordem nesta etapa.
         </p>
       ) : (
-        <ul className="flex flex-col gap-gutter-sm">
+        /* Teto de cinco cards, e o resto rola dentro da coluna. Sem ele a
+           coluna cheia estica a pagina e o cabecalho das outras sai da tela:
+           com 30 lotes numa etapa, o quadro deixa de ser quadro. A barra de
+           rolagem ja veste o tema pelo scrollbar-color do html.
+           shortcut: o corte e por altura, nao por contagem — 5 cards da altura
+           comum (160px) mais os vaos. Card sem croqui e mais baixo, entao
+           cabem 6 ou 7; se a casa quiser os cinco exatos, medir o sexto li com
+           ResizeObserver, que as imagens carregam depois e mudam a altura. */
+        <ul className="flex max-h-[52rem] flex-col gap-gutter-sm overflow-y-auto">
           {ordens.map((o) => (
             <li
               key={o.numero}

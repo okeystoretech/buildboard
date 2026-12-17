@@ -393,16 +393,18 @@ if (abrePainel === -1 || fechaPainel === -1) {
     falhas.push("a contagem de lotes entrou no painel: aviso que so aparece depois de abrir nao avisa");
   }
 }
-// As quatro acoes do quadro vivem na barra, nesta ordem. Tres delas moravam no
+// As cinco acoes do quadro vivem na barra, nesta ordem. Tres delas moravam no
 // cabecalho da pagina e o Filtrar aqui: a pessoa procurava em duas alturas da
 // tela o mesmo painel de controle. A ordem e a pedida — Quadro, Filtrar, Tags,
-// Nova coluna — e so a leitura do arquivo a guarda, porque trocar dois JSX de
-// lugar nao quebra teste de comportamento nenhum.
+// Nova coluna, Tela cheia — e so a leitura do arquivo a guarda, porque trocar
+// dois JSX de lugar nao quebra teste de comportamento nenhum. A tela cheia
+// fecha a fileira: e a unica que nao muda o quadro nem o que se ve dele.
 const acoes = [
   ["o seletor de quadro", "<SeletorQuadro"],
   ["o botao Filtrar", "<SlidersHorizontal"],
   ["o botao de tags", "<BotaoTags"],
   ["o botao de nova coluna", "<BotaoColunas"],
+  ["o botao de tela cheia", "onClick={aoAlternarCheia}"],
 ] as const;
 let anterior = -1;
 for (const [nome, ancora] of acoes) {
@@ -412,7 +414,7 @@ for (const [nome, ancora] of acoes) {
     break;
   }
   if (onde < anterior) {
-    falhas.push(`${nome} saiu de ordem na barra: a fileira e Quadro, Filtrar, Tags e Nova coluna`);
+    falhas.push(`${nome} saiu de ordem na barra: a fileira e Quadro, Filtrar, Tags, Nova coluna e Tela cheia`);
     break;
   }
   anterior = onde;
@@ -446,6 +448,35 @@ for (const [nome, chamada] of [
     falhas.push(`a pagina nao busca ${nome} do quadro escolhido: ${chamada} saiu do arquivo`);
   }
 }
+// Tela cheia pelo navegador, nao por um z-index que finge: so a cheia de
+// verdade devolve a tela no Esc sem a pagina tratar tecla, e so ela ganha a
+// altura da barra do navegador. Quatro pontas, porque cada uma passa sozinha:
+// pedir, sair, ouvir quem saiu por fora, e pintar o fundo.
+if (!/\.requestFullscreen\(\)/.test(quadro) || !/document\.exitFullscreen\(\)/.test(quadro)) {
+  falhas.push("a tela cheia do quadro deixou de usar a do navegador: sem requestFullscreen/exitFullscreen ela vira um z-index que o Esc nao fecha");
+}
+if (!/addEventListener\("fullscreenchange"/.test(quadro) || !/removeEventListener\("fullscreenchange"/.test(quadro)) {
+  falhas.push("o quadro nao ouve (ou nao solta) o fullscreenchange: saindo pelo Esc ou F11 o botao continuaria dizendo 'Sair da tela cheia'");
+}
+// O que entra em cheia e o involucro inteiro, com a barra dentro. Mandar so a
+// faixa de colunas deixaria quem esta em cheia sem filtrar, sem trocar de
+// quadro e sem criar coluna. Ordem no arquivo aqui nao serve de prova — o
+// corpo do quadro e declarado acima do return —, entao a regra pede o
+// aninhamento pelo unico jeito que a leitura alcanca: a barra e a primeira
+// coisa dentro do elemento que leva o ref.
+if (!/ref=\{involucro\}[\s\S]{0,600}\{barra\}/.test(quadro)) {
+  falhas.push("a tela cheia deixou de envolver a barra de acoes: em cheia o quadro ficaria sem filtro, sem troca de quadro e sem nova coluna");
+}
+if (!/cheia && "[^"]*bg-surface/.test(quadro)) {
+  falhas.push("o involucro em cheia perdeu o fundo: o navegador desenha o preto dele por baixo do quadro");
+}
+// Teto na coluna. Sem ele a coluna cheia estica a pagina e tira o cabecalho
+// das outras da tela — com 30 lotes numa etapa o quadro deixa de ser quadro.
+const listaCards = quadro.slice(quadro.indexOf("ordens.map((o) =>") - 600, quadro.indexOf("ordens.map((o) =>"));
+if (!/max-h-\[[^\]]+\][^>]*overflow-y-auto|overflow-y-auto[^>]*max-h-\[/.test(listaCards)) {
+  falhas.push("a lista de cards da coluna perdeu o teto ou a rolagem: coluna cheia volta a esticar a pagina");
+}
+
 // O quadro vazio tambem desenha. A barra de acoes mora dentro do quadro desde
 // que as quatro acoes se juntaram, e 18 dos 19 quadros da casa ainda nao
 // receberam lote: uma tela de "nenhuma ordem" no lugar do quadro deixaria

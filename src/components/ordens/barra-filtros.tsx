@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
 import { BotaoColunas } from "@/components/ordens/botao-colunas";
 import { BotaoTags } from "@/components/ordens/botao-tags";
 import { SeletorQuadro } from "@/components/ordens/seletor-quadro";
@@ -43,6 +43,8 @@ export function BarraFiltros({
   quadroAtual,
   etapas,
   tags,
+  cheia,
+  aoAlternarCheia,
   mostrando,
   total,
 }: {
@@ -53,6 +55,11 @@ export function BarraFiltros({
   // As colunas do quadro atual, para o botao que as cria e renomeia.
   etapas: readonly EtapaOrdem[];
   tags: readonly TagNaTela[];
+  // Se o quadro esta em tela cheia agora. O estado mora no quadro, nao aqui:
+  // o Esc e o F11 tiram a cheia sem passar por este botao, e quem escuta o
+  // evento do navegador e o dono do elemento.
+  cheia: boolean;
+  aoAlternarCheia: () => void;
   mostrando: number;
   total: number;
 }) {
@@ -178,6 +185,18 @@ export function BarraFiltros({
 
       <BotaoTags tags={tags} />
       <BotaoColunas quadroId={quadroAtual.id} etapas={etapas} />
+
+      {/* Tela cheia fecha a fileira: e a unica acao que nao muda o quadro nem
+          o que se ve dele, so o tamanho da janela em que ele cabe. O rotulo
+          troca junto com o icone — icone sozinho nao diz se liga ou desliga. */}
+      <Button variant="secondary" aria-pressed={cheia} onClick={aoAlternarCheia}>
+        {cheia ? (
+          <Minimize2 className="size-[18px]" aria-hidden />
+        ) : (
+          <Maximize2 className="size-[18px]" aria-hidden />
+        )}
+        {cheia ? "Sair da tela cheia" : "Tela cheia"}
+      </Button>
 
       {/* A contagem e o que impede o filtro de esconder card em silencio:
           sem ela, "sumiu um lote" e indistinguivel de "esta filtrado". Ela
