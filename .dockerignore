@@ -1,0 +1,27 @@
+# O que nao entra na imagem.
+#
+# .env em primeiro lugar: o arquivo tem a senha do banco, e `COPY . .` o
+# levaria para dentro de uma imagem que vai para o registry. As variaveis de
+# producao vivem no painel do Easypanel, em lugar nenhum mais.
+.env
+.env*
+
+# node_modules da maquina: binario compilado para Windows nao roda no Debian
+# da imagem. O `npm ci` do Dockerfile reinstala para a plataforma certa.
+node_modules
+
+# Saidas de build: a imagem faz a sua.
+.next
+.next-build
+
+# O cofre de croquis e notas. Mora no volume do Easypanel, nunca na imagem —
+# o next.config ja o tira do rastreador do standalone pelo mesmo motivo.
+uploads
+
+# Cliente do Prisma gerado nesta maquina. A imagem gera o seu a partir do
+# schema; codigo gerado carregado de fora envelhece em relacao ao schema sem
+# avisar (e por isso que ele esta no .gitignore tambem).
+src/generated
+
+.git
+.gitignore

@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# O entrypoint entra no container: com CRLF o kernel nao acha "/bin/sh\r".
+docker-entrypoint.sh text eol=lf

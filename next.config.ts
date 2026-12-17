@@ -11,7 +11,6 @@ const configPorFase = (fase: string): NextConfig => ({
   distDir: fase === PHASE_DEVELOPMENT_SERVER ? ".next" : ".next-build",
   cacheComponents: true,
   partialPrefetching: true,
-  output: "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {
@@ -19,9 +18,6 @@ const configPorFase = (fase: string): NextConfig => ({
     // celular passa disso com folga e seria recusada no meio do caminho.
     serverActions: { bodySizeLimit: "12mb" },
   },
-  // Sem isto o rastreador do standalone copia os croquis para dentro da
-  // imagem do container no build.
-  outputFileTracingExcludes: { "**/*": ["./uploads/**"] },
   // sharp e binario nativo: empacota-lo quebra: o Node o resolve em runtime.
   serverExternalPackages: ["sharp"],
   async headers() {
