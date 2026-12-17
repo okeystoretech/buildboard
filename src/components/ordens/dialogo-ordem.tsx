@@ -214,12 +214,16 @@ export function DialogoOrdem({
       // Largura em vw com teto: o lote abre quase na tela inteira, como a
       // referencia aprovada, mas um monitor ultralargo nao estica a linha de
       // texto do editor ate ficar ilegivel.
-      className="m-auto max-h-[92vh] w-[94vw] max-w-[110rem] cursor-auto flex-col overflow-hidden rounded-lg bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/40 open:flex"
+      // Altura mandada, nao max-h: com teto o dialogo encolhia ate o tamanho
+      // do que tinha escrito, e um lote de duas linhas abria uma janelinha no
+      // meio da tela com o editor espremido. Agora o editor fica com o que
+      // sobra em qualquer lote.
+      className="m-auto h-[92vh] w-[94vw] max-w-[110rem] cursor-auto flex-col overflow-hidden rounded-lg bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/40 open:flex"
     >
       <header className="flex items-start gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
         <div className="flex flex-1 flex-col gap-gutter-xs">
           <h2 id={`dialogo-${o.numero}`} className="font-headline text-headline-md text-balance">
-            {o.peca ?? "Ordem sem peça"}
+            {o.peca ?? (o.primeiraLinha || "Ordem sem peça")}
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
             {[

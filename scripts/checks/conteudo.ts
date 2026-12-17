@@ -8,6 +8,7 @@
 import {
   CONTEUDO_VAZIO,
   conteudoComCroqui,
+  conteudoComTitulo,
   CORES_REALCE,
   CORES_TEXTO,
   MAXIMO_NOS,
@@ -225,6 +226,24 @@ for (const lixo of [null, undefined, 42, "texto", [], { type: "paragraph" }, { t
   }
 }
 
+// 8e. O titulo do lote avulso, que o "+" da coluna digita. Ele nao e coluna
+// no banco: vira a primeira linha da descricao, que e por onde o card ja
+// chamava o lote sem ficha. Entao as duas pontas tem de casar — o que o
+// ajudante escreve e o que primeiraLinhaDoConteudo le de volta, e ainda
+// depois da limpeza, que e por onde o documento passa antes de ser gravado.
+{
+  const titulado = conteudoComTitulo("Amostra do vestido poá");
+  if (primeiraLinhaDoConteudo(titulado) !== "Amostra do vestido poá") {
+    falhas.push("o titulo do lote nao volta como primeira linha: o card nasceria sem nome");
+  }
+  if (primeiraLinhaDoConteudo(limparConteudo(titulado)) !== "Amostra do vestido poá") {
+    falhas.push("a limpeza come o titulo do lote: ele se perde entre o formulario e o banco");
+  }
+  if (conteudoComTitulo("   ").content.length !== 0) {
+    falhas.push("conteudoComTitulo escreveu paragrafo para titulo em branco: o lote nasceria com linha vazia");
+  }
+}
+
 // 8d. A semente so vale ligada. A funcao pode estar perfeita e nenhum lote
 // nascer com o croqui: as duas portas que criam lote tem de chamar.
 for (const [quem, caminho] of [
@@ -317,6 +336,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `conteudo: so os nos e marcas da lista entram, link so http(s), imagem so do cofre do sistema, cor so das paletas de ${CORES_TEXTO.length} e ${CORES_REALCE.length} tons, titulo e alinhamento presos a escala, tetos de ${MAXIMO_NOS} nos / ${MAXIMO_PROFUNDIDADE} niveis / ${MAXIMO_TEXTO} caracteres, documento legitimo atravessa inteiro, o texto puro sai derivado e o lote nasce com o croqui da ficha na descricao (so em documento vazio, so do cofre, e sobrevivendo a limpeza).`,
+  `conteudo: so os nos e marcas da lista entram, link so http(s), imagem so do cofre do sistema, cor so das paletas de ${CORES_TEXTO.length} e ${CORES_REALCE.length} tons, titulo e alinhamento presos a escala, tetos de ${MAXIMO_NOS} nos / ${MAXIMO_PROFUNDIDADE} niveis / ${MAXIMO_TEXTO} caracteres, documento legitimo atravessa inteiro, o texto puro sai derivado e o lote nasce com o croqui da ficha na descricao (so em documento vazio, so do cofre, e sobrevivendo a limpeza) e o lote avulso com o titulo digitado na primeira linha.`,
 );
 process.exit(0);

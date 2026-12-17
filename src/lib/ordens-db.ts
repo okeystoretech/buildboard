@@ -562,16 +562,6 @@ export async function apagarTag(
   });
   return { ok: true, lotes: coladas.length };
 }
-
-/** As referencias que podem virar OP, para o campo de escolha. */
-export async function referenciasParaOrdem(): Promise<{ referencia: string; descricao: string; marca: string }[]> {
-  const fichas = await prisma.ficha.findMany({
-    orderBy: { referencia: "asc" },
-    select: { referencia: true, descricao: true, pasta: { select: { marca: true } } },
-  });
-  return fichas.map((f) => ({ referencia: f.referencia, descricao: f.descricao, marca: f.pasta.marca }));
-}
-
 export async function proximoNumero(): Promise<string> {
   const usados = await prisma.ordemProducao.findMany({ select: { numero: true } });
   return formatarNumero(proximaSequencia(usados.map((o) => o.numero)));

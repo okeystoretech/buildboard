@@ -32,6 +32,22 @@ export const CONTEUDO_VAZIO: Conteudo = { type: "doc", content: [] };
  * src. Depois de nascer e documento comum: quem apagar a imagem apagou, e ela
  * nao volta no proximo Salvar.
  */
+/**
+ * A descricao de um lote que nasce sem ficha, com o titulo digitado na
+ * primeira linha.
+ *
+ * O titulo nao vira coluna no banco de proposito: o card de um lote sem ficha
+ * ja se chama pela primeira linha da descricao (primeiraLinhaDoConteudo), e
+ * uma coluna nova so para isso precisaria tambem de um campo para corrigi-la
+ * depois. Escrito na descricao, o titulo ja nasce editavel no mesmo editor
+ * onde o resto do lote e escrito.
+ */
+export function conteudoComTitulo(titulo: string): Conteudo {
+  const limpo = titulo.trim();
+  if (limpo === "") return CONTEUDO_VAZIO;
+  return { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: limpo }] }] };
+}
+
 export function conteudoComCroqui(conteudo: Conteudo, url: string | null, alt: string | null): Conteudo {
   if (url === null || !CAMINHO_CROQUI.test(url)) return conteudo;
   if (conteudo.content.length > 0) return conteudo;

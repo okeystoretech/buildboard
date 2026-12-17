@@ -10,7 +10,6 @@ import {
   listarQuadros,
   listarTags,
   quadroPadrao,
-  referenciasParaOrdem,
 } from "@/lib/ordens-db";
 import type { QuadroNaTela } from "@/lib/ordens";
 
@@ -42,13 +41,10 @@ async function Quadro({ busca }: { busca: Busca }) {
     );
   }
 
-  const [ordens, etapas, tags, referencias] = await Promise.all([
+  const [ordens, etapas, tags] = await Promise.all([
     listarOrdens(atual.id),
     listarEtapas(atual.id),
     listarTags(),
-    // As fichas que o "+" de cada coluna oferece: uma leitura para o quadro
-    // todo, nao uma por coluna.
-    referenciasParaOrdem(),
   ]);
 
   // Quadro vazio tambem desenha: a barra de acoes mora dentro do quadro, e sem
@@ -63,7 +59,6 @@ async function Quadro({ busca }: { busca: Busca }) {
       quadroAtual={atual}
       etapas={etapas}
       tags={tags}
-      referencias={referencias}
       agora={new Date().toISOString()}
     />
   );

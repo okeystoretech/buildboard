@@ -6,10 +6,9 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { criarOrdem } from "@/lib/acoes-ordens";
-import { CONTEUDO_VAZIO } from "@/lib/conteudo";
+import { conteudoComTitulo } from "@/lib/conteudo";
 import { DIFICULDADES, type Dificuldade } from "@/lib/ordens";
 
-type Referencia = { referencia: string; descricao: string; marca: string };
 
 /**
  * O "+" da coluna: cria um lote ali mesmo.
@@ -19,23 +18,23 @@ type Referencia = { referencia: string; descricao: string; marca: string };
  * pediu o botao na coluna, e com a coluna sabida nao ha o que escolher — por
  * isso o campo "Etapa" nao voltou junto.
  *
- * A referencia continua opcional. Com ela o card nasce completo (peca, marca,
- * grade e a miniatura do croqui vem da ficha); sem ela nasce o lote solto,
- * que o card ja sabia desenhar ("Sem referência").
+ * O lote nasce com um titulo digitado, nao com uma referencia escolhida: aqui
+ * se cria o lote avulso — a amostra, o retrabalho, o teste —, enquanto o lote
+ * de uma peca da casa nasce da propria ficha, com marca, grade e croqui. O
+ * titulo e escrito na primeira linha da descricao, que e por onde o card ja
+ * chamava o lote sem ficha, e assim continua editavel depois.
  */
 export function BotaoNovaOrdem({
-  referencias,
   etapa,
   rotulo,
 }: {
-  referencias: readonly Referencia[];
   etapa: string;
   rotulo: string;
 }) {
   const router = useRouter();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [aberto, setAberto] = useState(false);
-  const [referencia, setReferencia] = useState("");
+  const [titulo, setTitulo] = useState("");
   const [dificuldade, setDificuldade] = useState<Dificuldade>("indefinida");
   const [pecas, setPecas] = useState("");
   const [oficina, setOficina] = useState("");
@@ -53,7 +52,7 @@ export function BotaoNovaOrdem({
   }, [aberto]);
 
   const abrir = () => {
-    setReferencia("");
+    setTitulo("");
     setDificuldade("indefinida");
     setPecas("");
     setOficina("");
@@ -65,12 +64,12 @@ export function BotaoNovaOrdem({
   const confirmar = async () => {
     setOcupado(true);
     const r = await criarOrdem({
-      referencia: referencia === "" ? null : referencia,
+      referencia: null,
       etapa,
       dificuldade,
       pecas: Number(pecas),
       oficina,
-      conteudo: CONTEUDO_VAZIO,
+      conteudo: conteudoComTitulo(titulo),
       // Data sem hora, lida como UTC: a OP marca um dia de calendario, e
       // new Date("2026-12-18") no fuso local viraria 17/12 em meio mundo.
       entregaEm: entrega === "" ? null : new Date(`${entrega}T00:00:00Z`),
@@ -108,18 +107,17 @@ export function BotaoNovaOrdem({
           </p>
 
           <Field
-            label="Referência"
-            ajuda="A peça da ficha técnica. De lá vêm a marca, a descrição, a grade e o croqui do card."
+            label="Título"
+            obrigatorio
+            ajuda="Como o lote se chama no quadro. Vai na primeira linha da descrição, e de lá se corrige."
           >
             {(props) => (
-              <Select {...props} value={referencia} onChange={(e) => setReferencia(e.target.value)}>
-                <option value="">Sem referência</option>
-                {referencias.map((r) => (
-                  <option key={r.referencia} value={r.referencia}>
-                    {r.referencia} · {r.descricao}
-                  </option>
-                ))}
-              </Select>
+              <Input
+                {...props}
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+                placeholder="Ex.: Amostra do vestido poá"
+              />
             )}
           </Field>
 
@@ -174,7 +172,7 @@ export function BotaoNovaOrdem({
             <Button variant="secondary" onClick={() => setAberto(false)} disabled={ocupado}>
               Cancelar
             </Button>
-            <Button onClick={confirmar} disabled={pecas === "" || ocupado} carregando={ocupado}>
+            <Button onClick={confirmar} disabled={titulo.trim() === "" || pecas === "" || ocupado} carregando={ocupado}>
               Criar ordem
             </Button>
           </div>

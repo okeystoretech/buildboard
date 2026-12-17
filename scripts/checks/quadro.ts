@@ -247,6 +247,18 @@ if (/\.toLowerCase\(\)\s*\.includes\(/.test(quadro) || /function combina\b/.test
 // 6. O desenho do card, e o cursor que ele herda.
 const cartao = ler("src/components/ordens/cartao-ordem.tsx");
 const dialogo = ler("src/components/ordens/dialogo-ordem.tsx");
+// Altura mandada, nao teto. Com max-h o dialogo encolhia ate o tamanho do que
+// estava escrito: um lote de duas linhas abria uma janelinha no meio da tela
+// com o editor espremido, justamente onde se escreve o lote.
+if (!/className="m-auto h-\[\d+vh\] w-\[\d+vw\]/.test(dialogo)) {
+  falhas.push("o dialogo do lote voltou a ter altura por teto: em lote curto ele encolhe e espreme o editor");
+}
+// O titulo do lote avulso mora na primeira linha da descricao, e o cabecalho
+// do dialogo tem de cair nela como o card ja cai: senao o lote que a pessoa
+// acabou de nomear abre chamado "Ordem sem peca".
+if (!/\{o\.peca \?\? \(o\.primeiraLinha \|\| "Ordem sem pe/.test(dialogo)) {
+  falhas.push("o cabecalho do dialogo ignora a primeira linha: lote avulso abre como 'Ordem sem peca' mesmo tendo titulo");
+}
 
 // A referencia e o que a casa procura; o numero da OP e a chave do lote. Sao
 // coisas diferentes e o card as separou. Sem o rotulo "Ref." a linha vira um
@@ -361,11 +373,26 @@ if (/cursor-grab/.test(quadro) && !/cursor-auto/.test(dialogo)) {
 // barra. Com as 6 da casa a barra ja ia inteira, e a lista nao tem teto: a
 // vigesima tag quebra a barra em tres linhas. Nenhum teste de comportamento
 // pega isso — a regra le o arquivo.
-// A lista de fichas do "+" sai da pagina, numa leitura so para o quadro
-// inteiro: sem ela o seletor de referencia ficaria vazio para sempre, e o
-// card nasceria sem peca, marca, grade nem croqui.
-if (!/referenciasParaOrdem\(\)/.test(ler("src/app/(app)/ordens/page.tsx"))) {
-  falhas.push("a pagina do quadro nao le as fichas: o seletor de referencia do + nasceria vazio");
+// O "+" cria lote avulso, com titulo digitado. Escolher referencia ali nao
+// cria lote de peca da casa: esse nasce da propria ficha, com marca, grade e
+// croqui — o seletor so dava um segundo caminho, pior, para a mesma coisa.
+if (/referenciasParaOrdem\(\)/.test(ler("src/app/(app)/ordens/page.tsx"))) {
+  falhas.push("a pagina do quadro voltou a ler as fichas para o +: o lote de peca da casa nasce da ficha, nao de um seletor no quadro");
+}
+if (!/label="T[^"]*tulo"[\s\S]{0,200}obrigatorio/.test(novaOrdem)) {
+  falhas.push("o + perdeu o campo de titulo obrigatorio: o lote avulso nasceria sem nome no quadro");
+}
+if (/<Select[\s\S]{0,200}referencia/.test(novaOrdem)) {
+  falhas.push("o seletor de referencia voltou ao +: o lote de peca da casa nasce da ficha");
+}
+// O titulo vira a primeira linha da descricao, que e por onde o card ja
+// chamava o lote sem ficha — e de la continua editavel. Coluna nova no banco
+// precisaria tambem de um campo para corrigi-la depois.
+if (!/conteudo: conteudoComTitulo\(titulo\)/.test(novaOrdem)) {
+  falhas.push("o titulo do + deixou de virar a descricao do lote: o card nasceria sem nome");
+}
+if (!/disabled=\{titulo\.trim\(\) === ""/.test(novaOrdem)) {
+  falhas.push("o + aceita criar lote sem titulo: o card nasceria chamado 'Sem peca'");
 }
 
 const barra = ler("src/components/ordens/barra-filtros.tsx");
