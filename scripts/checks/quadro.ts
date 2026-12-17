@@ -282,6 +282,11 @@ if (!topo.includes("o.tags.map") || !topo.includes("dificuldade.pilula")) {
   falhas.push("a dificuldade e as tags nao estao na mesma lista do topo do card");
 } else if (fechaTopo > cartao.indexOf("o.referencia === null")) {
   falhas.push("a linha de dificuldade e tags desceu do topo do card: ela vem antes da referencia");
+} else if (abreTopo < cartao.indexOf("src={o.croquiUrl}")) {
+  // A fila comeca na coluna de texto, nao na borda do card: no arquivo isso e
+  // vir depois da miniatura e antes da referencia. Posta antes da imagem ela
+  // volta a atravessar o card inteiro e a flutuar sobre o croqui.
+  falhas.push("a fila de dificuldade e tags voltou para a borda do card, fora da coluna de texto");
 }
 // A miniatura do croqui. Duas pontas, porque cada uma passa sozinha sem a
 // outra: o card tem de desenhar o caminho guardando o nulo (lote sem ficha

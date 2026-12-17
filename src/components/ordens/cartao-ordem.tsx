@@ -47,27 +47,6 @@ export function CartaoOrdem({
 
   return (
     <Card className="relative flex flex-col gap-gutter-xs p-gutter-sm">
-      {/* Topo do card: a dificuldade e as tags na mesma linha, a pedido da
-          casa — tudo que classifica o lote se le de uma vez, seja qual for o
-          tipo de etiqueta. Em texto e cor, nunca so cor: duas etiquetas de
-          tons parecidos nao se distinguiriam. A dificuldade vem primeiro
-          porque sempre existe: ancorada na esquerda, ela nao danca conforme o
-          numero de tags, que e lista de tamanho livre e quebra para a linha
-          de baixo quando nao cabe. */}
-      <ul className="flex flex-wrap items-center gap-1">
-        <li className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
-          {dificuldade.nome}
-        </li>
-        {o.tags.map((t) => (
-          <li
-            key={t.id}
-            className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
-          >
-            {t.nome}
-          </li>
-        ))}
-      </ul>
-
       {/* Corpo do card: a miniatura a esquerda e a informacao a direita, a
           pedido da casa. items-start para a coluna de texto comecar na altura
           do topo da imagem, e min-w-0 na coluna porque sem ele o texto longo
@@ -75,10 +54,12 @@ export function CartaoOrdem({
       <div className="flex items-start gap-gutter-sm">
         {/* A miniatura do croqui: no quadro se procura peca pelo desenho antes
             de ler o texto, e a 56px de antes nao dava para reconhecer foto
-            nenhuma. aspect-[3/4] porque croqui e foto de peca sao em pe.
-            object-contain, nao cover, como nos cartoes da pasta: croqui e
-            desenho, e cortar a peca pela metade tira justamente o que se quer
-            reconhecer. Lote sem ficha ou ficha sem desenho nao ganha moldura
+            nenhuma. Sem caixa de proporcao fixa: a
+            miniatura toma a proporcao da propria imagem, so com largura
+            mandada e um teto de altura. Caixa fixa obrigava a escolher entre
+            barra e corte — foto deitada numa caixa em pe virava um fiapo entre
+            duas faixas brancas, e cortar a peca pela metade tira justamente o
+            que se quer reconhecer. Lote sem ficha ou ficha sem desenho nao ganha moldura
             vazia — o texto toma a largura toda.
             bg-white cru, e nao um token: o croqui e desenho sobre branco
             opaco (sem alpha), e esse branco e do arquivo, nao do tema. Com
@@ -101,6 +82,30 @@ export function CartaoOrdem({
         )}
 
         <div className="flex min-w-0 flex-1 flex-col gap-gutter-xs">
+          {/* A dificuldade e as tags na mesma linha, a pedido da casa — tudo
+              que classifica o lote se le de uma vez, seja qual for o tipo de
+              etiqueta. Em texto e cor, nunca so cor: duas etiquetas de tons
+              parecidos nao se distinguiriam. A dificuldade vem primeiro porque
+              sempre existe: ancorada na esquerda, ela nao danca conforme o
+              numero de tags, que e lista de tamanho livre e quebra para a
+              linha de baixo quando nao cabe. A fila comeca na coluna de texto,
+              nao na borda do card: alinhada com a referencia e logo acima do
+              relogio, ela fica presa a informacao em vez de flutuar sobre a
+              miniatura. */}
+          <ul className="flex flex-wrap items-center gap-1">
+            <li className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
+              {dificuldade.nome}
+            </li>
+            {o.tags.map((t) => (
+              <li
+                key={t.id}
+                className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
+              >
+                {t.nome}
+              </li>
+            ))}
+          </ul>
+
           {/* A referencia e o que a casa procura no card, e desde que o lote
               passou a nascer da ficha ela e a unica chamada dele: o numero da
               OP continua sendo a chave no banco e no historico, mas saiu da
