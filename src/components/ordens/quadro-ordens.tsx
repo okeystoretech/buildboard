@@ -230,8 +230,12 @@ export function QuadroOrdens({
       </Card>
     ) : (
       /* Rolagem horizontal: as colunas nao cabem num telefone, e espremer
-         card ate caber e o que faz quadro virar lista ilegivel. */
-      <div className="flex gap-gutter-md overflow-x-auto pb-gutter-sm">
+         card ate caber e o que faz quadro virar lista ilegivel.
+         items-start para a coluna ter a altura do que tem dentro. Esticadas
+         todas ate a mais cheia, as etapas vazias viravam caixas de cor com
+         uma frase no topo e meia tela de vazio embaixo. A etapa vazia continua
+         recebendo arraste: o alvo e a secao inteira, cabecalho junto. */
+      <div className="flex items-start gap-gutter-md overflow-x-auto pb-gutter-sm">
         {etapas.map((etapa) => (
           <Coluna
             key={etapa.id}
@@ -241,6 +245,7 @@ export function QuadroOrdens({
             etapas={etapas}
             tags={tags}
             referencias={referencias}
+            cheia={cheia}
             ordens={encontradas.filter((o) => o.etapa === etapa.id)}
             agora={momento}
             alvo={sobre === etapa.id && arrastando !== null}
@@ -286,6 +291,7 @@ export function QuadroOrdens({
 
 function Coluna({
   etapa,
+  cheia,
   quadros,
   quadroAtual,
   etapas,
@@ -301,6 +307,9 @@ function Coluna({
   aoMover,
 }: {
   etapa: EtapaOrdem;
+  // Em cheia a coluna tem a tela inteira para crescer, e o teto de cinco
+  // cards deixaria faixa vazia embaixo justamente onde ha mais espaco.
+  cheia: boolean;
   quadros: readonly QuadroNaTela[];
   quadroAtual: QuadroNaTela;
   etapas: readonly EtapaOrdem[];
@@ -356,15 +365,26 @@ function Coluna({
           Nenhuma ordem nesta etapa.
         </p>
       ) : (
-        /* Teto de cinco cards, e o resto rola dentro da coluna. Sem ele a
-           coluna cheia estica a pagina e o cabecalho das outras sai da tela:
-           com 30 lotes numa etapa, o quadro deixa de ser quadro. A barra de
-           rolagem ja veste o tema pelo scrollbar-color do html.
+        /* Teto na coluna, e o resto rola dentro dela. Sem teto a coluna cheia
+           estica a pagina e o cabecalho das outras sai da tela: com 30 lotes
+           numa etapa, o quadro deixa de ser quadro.
+           O teto muda com o estado porque o espaco muda: na pagina sao cinco
+           cards, e em cheia e o que a tela der — 52rem ali deixariam faixa
+           vazia embaixo justamente onde ha mais espaco. O desconto de 10rem
+           cobre a barra de acoes, o cabecalho da coluna e as folgas em volta.
+           pr abre a distancia entre o card e a barra de rolagem, que encostada
+           nele parece parte do cartao. A barra ja veste o tema pelo
+           scrollbar-color do html.
            shortcut: o corte e por altura, nao por contagem — 5 cards da altura
            comum (160px) mais os vaos. Card sem croqui e mais baixo, entao
            cabem 6 ou 7; se a casa quiser os cinco exatos, medir o sexto li com
            ResizeObserver, que as imagens carregam depois e mudam a altura. */
-        <ul className="flex max-h-[52rem] flex-col gap-gutter-sm overflow-y-auto">
+        <ul
+          className={cn(
+            "flex flex-col gap-gutter-sm overflow-y-auto pr-gutter-sm",
+            cheia ? "max-h-[calc(100vh-10rem)]" : "max-h-[52rem]",
+          )}
+        >
           {ordens.map((o) => (
             <li
               key={o.numero}

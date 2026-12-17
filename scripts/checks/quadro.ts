@@ -476,6 +476,23 @@ const listaCards = quadro.slice(quadro.indexOf("ordens.map((o) =>") - 600, quadr
 if (!/max-h-\[[^\]]+\][^>]*overflow-y-auto|overflow-y-auto[^>]*max-h-\[/.test(listaCards)) {
   falhas.push("a lista de cards da coluna perdeu o teto ou a rolagem: coluna cheia volta a esticar a pagina");
 }
+// A coluna tem a altura do que tem dentro. Esticadas ate a mais cheia, as
+// etapas vazias viram caixas de cor com uma frase no topo e meia tela de
+// vazio embaixo — e 18 dos 19 quadros da casa tem etapa vazia.
+if (!/flex items-start gap-gutter-md overflow-x-auto/.test(quadro)) {
+  falhas.push("as colunas voltaram a esticar ate a mais cheia: etapa vazia vira caixa de cor com meia tela de vazio");
+}
+// O teto muda com o estado. Teto fixo em cheia deixa faixa vazia embaixo
+// justamente onde ha mais espaco: a tela cheia existe para caber mais lote,
+// e um corte em 52rem ali mostraria menos card do que a tela comporta.
+if (!/cheia \? "max-h-\[calc\(100vh/.test(listaCards)) {
+  falhas.push("o teto da coluna voltou a ser fixo em tela cheia: sobra faixa vazia embaixo onde cabia mais card");
+}
+// Folga entre o card e a barra de rolagem. Encostada nele a barra parece
+// parte do cartao, e o dedo que quer rolar pega a borda do card.
+if (!/overflow-y-auto[^>]*pr-/.test(listaCards)) {
+  falhas.push("a barra de rolagem da coluna voltou a encostar no card: falta a folga a direita da lista");
+}
 
 // O quadro vazio tambem desenha. A barra de acoes mora dentro do quadro desde
 // que as quatro acoes se juntaram, e 18 dos 19 quadros da casa ainda nao
