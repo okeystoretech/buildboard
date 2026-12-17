@@ -377,6 +377,16 @@ if (!lista.includes("podeExcluir")) {
 if (!lista.includes("confirmando !== ")) {
   falhas.push("a lixeira do pedido apaga no primeiro clique: exclusao sem volta precisa de confirmacao");
 }
+// A coluna de data mostra `chegadaEm`, que a negociacao combina antes de o
+// tecido sair do fornecedor: e previsao, nao chegada. O titulo da coluna
+// repete a letra do rotulo do campo, e nada no codigo liga os dois — se um
+// mudar sozinho, a tabela e a folha passam a chamar o mesmo dado de duas
+// coisas.
+const rotuloDaChegada = rotuloDoCampo("chegadaEm", "tecido");
+if (!lista.includes(`titulo: "${rotuloDaChegada}"`)) {
+  falhas.push(`a coluna de data da lista nao se chama "${rotuloDaChegada}", como o campo na folha`);
+}
+
 // window.alert trava a aba inteira ate alguem clicar, e numa lista a recusa
 // tem de caber na propria tela.
 if (lista.includes("window.alert")) {
@@ -1124,7 +1134,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `compras: a folha e o visor tiram os ${CAMPOS.length} campos do pedido da mesma lista, com rotulo em toda unidade e nenhuma celula em branco; o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado, codigo e os dois telefones, com o codigo indo e voltando do banco, aparecendo na frente do nome no pedido, e o fornecedor nascido de um pedido entrando sem ele; a planilha do Excel e lida em ponto e virgula ou virgula, com aspas, acento de windows-1252, cabecalho exigido, linha sem nome contada e teto de ${MAXIMO_LINHAS_CSV}, e gravada sem duplicar quem ja estava no cadastro nem aceitar nome repetido no arquivo; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
+    `compras: a folha e o visor tiram os ${CAMPOS.length} campos do pedido da mesma lista, com rotulo em toda unidade e nenhuma celula em branco; o artigo e tecido ou aviamento — tipo fora dos dois recusado, aviamento gravado sem fio nem gramatura e lido do banco com a quantidade em peca, e a busca do cadastro achando nome acentuado, codigo e os dois telefones, com o codigo indo e voltando do banco, aparecendo na frente do nome no pedido, e o fornecedor nascido de um pedido entrando sem ele; a planilha do Excel e lida em ponto e virgula ou virgula, com aspas, acento de windows-1252, cabecalho exigido, linha sem nome contada e teto de ${MAXIMO_LINHAS_CSV}, e gravada sem duplicar quem ja estava no cadastro nem aceitar nome repetido no arquivo; o numero do pedido e unico e se edita, proposto como o maior mais um, com o repetido recusado em frase e sem deixar o fornecedor da gravacao recusada no cadastro; o fornecedor nasce do pedido e a caixa nao o duplica, e quem responde por pedido nao se apaga; o schema recusa ${recusadas} entradas invalidas (sem artigo, sem fornecedor, sem cor, acima do teto de ${MAXIMO_CORES}, frete fora de CIF/FOB e tres amostras fora do cofre), virgula lida como decimal e nao como milhar, o frete somando so no FOB e o total nulo sem preco, a chegada contada por cor, a coluna de data da lista chamada como o campo na folha, e o pedido indo e voltando do banco com as cores em ordem, a edicao trocando as cores inteiras e o apagar levando-as junto — conferido contra o banco, sem residuo.`,
   );
   process.exit(0);
 }

@@ -122,7 +122,11 @@ export function ListaCompras({
       numerica: true,
       celula: (c) => formatarReais(totalDoPedido(c)),
     },
-    { chave: "chegada", titulo: "Chegada", celula: (c) => formatarData(c.chegadaEm) },
+    // O titulo repete a letra do rotulo de `chegadaEm` no catalogo de campos:
+    // a coluna mostra a data combinada na negociacao, nao a chegada de fato,
+    // e "Chegada" fazia a tabela prometer o que a casa ainda nao sabe. O
+    // portao confere que as duas letras continuam iguais.
+    { chave: "chegada", titulo: "Previsão de chegada", celula: (c) => formatarData(c.chegadaEm) },
     {
       chave: "acoes",
       titulo: "Ações",
