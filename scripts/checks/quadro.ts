@@ -463,8 +463,16 @@ if (!/addEventListener\("fullscreenchange"/.test(quadro) || !/removeEventListene
 // quadro e sem criar coluna. Ordem no arquivo aqui nao serve de prova — o
 // corpo do quadro e declarado acima do return —, entao a regra pede o
 // aninhamento pelo unico jeito que a leitura alcanca: a barra e a primeira
-// coisa dentro do elemento que leva o ref.
-if (!/ref=\{involucro\}[\s\S]{0,1400}\{barra\}/.test(quadro)) {
+// coisa dentro do elemento que leva o ref, sem nenhuma outra tag entre os
+// dois. Distancia em caracteres nao serve de medida: comentario escrito ali
+// empurra um do outro sem mudar o aninhamento, e a regra reprovaria o certo.
+const ondeRef = quadro.indexOf("ref={involucro}");
+const ondeBarra = quadro.indexOf("{barra}");
+const entreRefEBarra =
+  ondeRef === -1 || ondeBarra === -1 || ondeBarra < ondeRef
+    ? null
+    : quadro.slice(ondeRef, ondeBarra).replace(/\/\/[^\n]*/g, "");
+if (entreRefEBarra === null || /<[a-zA-Z]/.test(entreRefEBarra)) {
   falhas.push("a tela cheia deixou de envolver a barra de acoes: em cheia o quadro ficaria sem filtro, sem troca de quadro e sem nova coluna");
 }
 if (!/cheia \?[^:]*bg-surface/.test(quadro)) {
@@ -474,7 +482,7 @@ if (!/cheia \?[^:]*bg-surface/.test(quadro)) {
 // da tela nos dois estados — a conta com 100vh na pagina, a tela inteira em
 // cheia. Sem altura mandada ele cresce com o conteudo, a pagina volta a rolar
 // e a barra de acoes e o cabecalho das colunas saem da tela.
-if (!/cheia \? "h-screen[^"]*" : "h-\[calc\(100vh-/.test(quadro)) {
+if (!/cheia \? "h-screen[^"]*" : "-mb-[a-z-]+ h-\[calc\(100vh-/.test(quadro)) {
   falhas.push("o involucro perdeu a altura da tela: a pagina volta a rolar em vez de so a coluna");
 }
 // A faixa de colunas fica com o que sobra depois da barra, e por isso tem de

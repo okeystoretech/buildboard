@@ -270,9 +270,14 @@ export function QuadroOrdens({
         // sobra — barra em cima, faixa de colunas no resto. Sem isso a coluna
         // mais cheia estica a pagina e leva a barra de acoes e o cabecalho
         // das outras para fora da tela.
-        // 13rem e o que a tela gasta fora do quadro, medido na tela: 174px
-        // acima dele (topbar, folga do main e cabecalho da pagina) e 32px de
-        // folga embaixo. flex-1 nao serve aqui — o shell e min-h-screen, de
+        // 12rem e o que a tela gasta fora do quadro, medido na tela: 174px
+        // acima dele (topbar, folga do main e cabecalho da pagina) e o que
+        // sobra embaixo. A margem negativa de 16px entra na folga de 32px que
+        // o main reserva no pe da pagina: sem ela, baixar o quadro ate aqui
+        // somaria essa folga e a pagina voltaria a rolar. O que fica embaixo
+        // da coluna sao 26px, contra os 32px de folga nas laterais — cheio o
+        // bastante para nao parecer faixa esquecida, e ainda assim folga.
+        // flex-1 nao serve aqui — o shell e min-h-screen, de
         // altura automatica, e num pai assim nao ha espaco livre para
         // distribuir nem sobra para encolher: o quadro cresceria e a pagina
         // voltaria a rolar. Trocar o shell para h-screen consertaria a conta,
@@ -280,7 +285,7 @@ export function QuadroOrdens({
         // shortcut: a conta e fixa — se o cabecalho da pagina quebrar em duas
         // linhas numa janela estreita, a pagina volta a rolar uns 20px; medir
         // o topo do involucro com ResizeObserver resolve quando incomodar.
-        cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "h-[calc(100vh-13rem)]",
+        cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "-mb-gutter-md h-[calc(100vh-12rem)]",
       )}
     >
       {barra}
