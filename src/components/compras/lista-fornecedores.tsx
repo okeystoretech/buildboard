@@ -80,7 +80,7 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
   const colunas: Coluna<FornecedorNaTela>[] = [
     // Primeiro, como o numero do pedido na outra aba: e por ele que a casa
     // chama o fornecedor no outro sistema.
-    { chave: "codigo", titulo: "Código", mono: true, celula: (f) => textoOuTraco(f.codigo) },
+    { chave: "codigo", titulo: "Código", celula: (f) => textoOuTraco(f.codigo) },
     { chave: "nome", titulo: "Fornecedor", celula: (f) => f.nome },
     { chave: "telefone1", titulo: "Telefone 1", celula: (f) => textoOuTraco(f.telefone1) },
     { chave: "telefone2", titulo: "Telefone 2", celula: (f) => textoOuTraco(f.telefone2) },

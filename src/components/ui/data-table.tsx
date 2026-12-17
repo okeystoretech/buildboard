@@ -11,7 +11,6 @@ export type Coluna<T> = {
   chave: string;
   titulo: string;
   numerica?: boolean;
-  mono?: boolean;
   celula: (linha: T) => ReactNode;
 };
 
@@ -60,7 +59,11 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
       {/* O contorno fecha a tabela: sem ele a ultima linha se dissolvia no
           fundo do cartao, e a primeira coluna encostava na borda do cartao. */}
       <div className="overflow-x-auto rounded-md border border-outline-variant">
-        <table className="w-full border-collapse font-body text-body-md text-on-surface">
+        {/* Uma fonte so para a tabela inteira, cabecalho junto: o numero do
+            pedido e o total vinham em mono de 12px ao lado do artigo de 14px,
+            e a lista parecia tres tabelas empilhadas. `tabular` e o que segura
+            os algarismos em coluna sem chamar uma segunda familia para isso. */}
+        <table className="w-full border-collapse font-body text-label-lg tabular text-on-surface">
           <caption className="sr-only">{legenda}</caption>
           <thead>
             <tr>
@@ -69,7 +72,7 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                   key={c.chave}
                   scope="col"
                   className={cn(
-                    "bg-surface-container text-on-surface-variant font-body text-label-sm font-medium px-gutter-md py-gutter-sm",
+                    "bg-surface-container text-on-surface-variant px-gutter-md py-gutter-sm",
                     c.numerica ? "text-right" : "text-left",
                     i > 0 && "border-l border-outline-variant",
                   )}
@@ -91,7 +94,6 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                     className={cn(
                       "px-gutter-md py-3 border-t border-outline-variant align-middle",
                       c.numerica && "text-right",
-                      c.mono && "font-mono text-mono-sm",
                       i > 0 && "border-l",
                     )}
                   >

@@ -69,7 +69,6 @@ export function ListaCompras({
     {
       chave: "numero",
       titulo: "Pedido",
-      mono: true,
       celula: (c) => formatarNumeroCompra(c.numero),
     },
     {
@@ -81,7 +80,7 @@ export function ListaCompras({
           onClick={() => setVendo(c)}
           className="flex flex-col text-left rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <span className="font-body text-label-lg">{c.artigo}</span>
+          <span>{c.artigo}</span>
           <span className="font-body text-label-sm text-on-surface-variant">
             {textoDoFornecedor(c)}
             {c.colecao === "" ? "" : ` · ${c.colecao}`}
@@ -114,7 +113,6 @@ export function ListaCompras({
       chave: "total",
       titulo: "Total do pedido",
       numerica: true,
-      mono: true,
       celula: (c) => formatarReais(totalDoPedido(c)),
     },
     { chave: "chegada", titulo: "Chegada", celula: (c) => formatarData(c.chegadaEm) },

@@ -626,9 +626,44 @@ if (!dialogo.includes("sugestoes(fornecedores, campos.fornecedor")) {
 if (!tabela.includes("setPagina(1)")) {
   falhas.push("a tabela nao volta para a primeira pagina quando a lista muda: a busca cairia no meio");
 }
-// E o contorno, que e o que separa a tabela do cartao e uma coluna da outra.
+/// E o contorno, que e o que separa a tabela do cartao e uma coluna da outra.
 if (!tabela.includes("border border-outline-variant")) {
   falhas.push("a tabela do registro de compras perdeu o contorno: a ultima linha se dissolve no cartao");
+}
+
+// Uma fonte so na tabela. O numero do pedido e o total saiam em mono de 12px
+// ao lado do artigo de 14px e do cabecalho de 12px: tres tamanhos e duas
+// familias na mesma linha, e nada disso da erro em lugar nenhum — por isso a
+// regra mora aqui. O tamanho vive no <table>; cabecalho e celula herdam.
+const classesDaTabela = /<table className="([^"]*)"/.exec(tabela)?.[1] ?? "";
+const DA_TABELA = {
+  "font-body": "as celulas voltam a herdar a familia de fora",
+  "text-label-lg": "as colunas voltam a ler de tamanhos diferentes",
+  tabular: "os algarismos saem de coluna, que era o unico servico do mono",
+};
+for (const [classe, porque] of Object.entries(DA_TABELA)) {
+  if (!classesDaTabela.includes(classe)) {
+    falhas.push(`a tabela do registro de compras perdeu "${classe}": ${porque}`);
+  }
+}
+// Cabecalho e corpo sem tamanho proprio, senao a heranca acima nao vale nada.
+const cabecalho = /<thead>[\s\S]*?<\/thead>/.exec(tabela)?.[0] ?? "";
+const corpo = /<tbody>[\s\S]*?<\/tbody>/.exec(tabela)?.[0] ?? "";
+// Sem isto, um <thead> renomeado deixaria as duas regras abaixo passando
+// sobre string vazia — verdes provando nada, que e o pior dos dois mundos.
+if (cabecalho === "" || corpo === "") {
+  falhas.push("o portao nao achou o thead ou o tbody da tabela: as regras de fonte passariam sozinhas");
+}
+for (const [parte, fonte] of [["cabecalho", cabecalho], ["corpo", corpo]] as const) {
+  if (/text-(?:body|label|title|headline|display|mono)-/.test(fonte)) {
+    falhas.push(`o ${parte} da tabela voltou a ter tamanho proprio: ele deixa de ler igual ao resto`);
+  }
+}
+// E nenhuma das duas abas reabre a excecao por fora, com coluna em mono.
+for (const [aba, fonte] of [["pedidos", lista], ["fornecedores", cadastro]] as const) {
+  if (/mono: true|font-mono|text-mono-/.test(fonte)) {
+    falhas.push(`a aba de ${aba} pediu coluna em mono: a tabela volta a misturar familia na mesma linha`);
+  }
 }
 
 async function main() {
