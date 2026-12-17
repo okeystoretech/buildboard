@@ -359,7 +359,7 @@ export function DialogoCompra({
                   <span
                     aria-hidden
                     className={cn(
-                      "grid place-items-center size-7 shrink-0 rounded-full border font-body text-label-md",
+                      "grid place-items-center size-7 shrink-0 rounded-full border font-body text-label-sm",
                       concluidos[i]
                         ? "bg-primary text-on-primary border-primary"
                         : passo === i

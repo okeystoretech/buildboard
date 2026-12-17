@@ -277,7 +277,7 @@ export function BotaoColunas({ quadroId, etapas }: { quadroId: string; etapas: r
         )}
 
         <div className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
-          <h3 className="font-headline text-title-sm">Nova coluna</h3>
+          <h3 className="font-headline text-label-lg">Nova coluna</h3>
           <div className="flex items-end gap-gutter-sm">
             <Field label="Nome" className="flex-1">
               {(props) => (

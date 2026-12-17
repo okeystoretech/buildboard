@@ -157,6 +157,11 @@ const config: Config = {
         "body-sm": ["13px", { lineHeight: "18px", letterSpacing: "0px", fontWeight: "400" }],
         "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "600" }],
         "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.25px", fontWeight: "500" }],
+        // mono-md tem as medidas de body-md (14/20): assim uma linha de mono
+        // — credencial, referencia, numero de serie — assenta na mesma pauta
+        // do texto ao lado dela, em vez de abrir um degrau so dela. O peso 500
+        // vem de mono-sm: mono fina some, e 600 em mono ja parece grito.
+        "mono-md": ["14px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "500" }],
         "mono-sm": ["12px", { lineHeight: "16px", letterSpacing: "0px", fontWeight: "500" }],
       },
       transitionDuration: {

@@ -15,6 +15,7 @@ export const TAMANHOS_DE_FONTE = [
   "body-sm",
   "label-lg",
   "label-sm",
+  "mono-md",
   "mono-sm",
 ];
 

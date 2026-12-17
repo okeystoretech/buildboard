@@ -79,10 +79,38 @@ for (const arquivo of varrer("src")) {
   }
 }
 
+// A escala de corpo. Nome que nao esta nela nao vira regra nenhuma no CSS: a
+// classe fica no HTML sem efeito, o texto herda o tamanho de quem esta em
+// volta, e nada reclama — build passa, tsc passa, lint passa. Foi o que
+// aconteceu com text-mono-md, escrito em quatro lugares (duas telas de
+// credencial) e inexistente na escala ate 17/12/2026.
+const escala = new Set<string>();
+const blocoEscala = cfg.match(/fontSize: \{([\s\S]*?)\n      \},/);
+if (blocoEscala === null) {
+  falhas.push("tailwind.config.ts: bloco fontSize nao encontrado — nao da para conferir a escala de corpo");
+} else {
+  for (const m of blocoEscala[1].matchAll(/^\s*"([a-z0-9-]+)":/gm)) escala.add(m[1]);
+  if (escala.size === 0) falhas.push("tailwind.config.ts: a escala de corpo saiu vazia");
+}
+// text- tambem nomeia cor e alinhamento: so sobra para a escala o que nao e
+// nem um nem outro. As cores saem do proprio CSS, nao de uma lista a manter.
+const palavrasDoTailwind = new Set([
+  "left", "center", "right", "justify", "start", "end",
+  "balance", "pretty", "wrap", "nowrap", "clip", "ellipsis",
+  "transparent", "current", "inherit",
+]);
+for (const arquivo of varrer("src")) {
+  for (const m of ler(arquivo).matchAll(/(?:^|[\s"'`:])text-([a-z][a-z0-9-]*)/g)) {
+    const nome = m[1].split("/")[0];
+    if (escala.has(nome) || claro.has(nome) || palavrasDoTailwind.has(nome)) continue;
+    falhas.push(`${arquivo}: text-${nome} nao existe na escala nem nas cores — a classe sai sem efeito e o texto herda o tamanho de quem esta em volta`);
+  }
+}
+
 if (falhas.length) {
   console.error(`tokens: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`tokens: ${claro.size} tokens pareados nos dois temas, conferidos contra DESIGN.md e o sidecar.`);
+console.log(`tokens: ${claro.size} tokens pareados nos dois temas, conferidos contra DESIGN.md e o sidecar, e ${escala.size} degraus de corpo com toda classe text- do codigo achando o seu.`);
 process.exit(0);

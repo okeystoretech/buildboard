@@ -182,7 +182,7 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
         )}
 
         <div className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
-          <h3 className="font-headline text-title-sm">Nova tag</h3>
+          <h3 className="font-headline text-label-lg">Nova tag</h3>
           <div className="flex items-end gap-gutter-sm">
             <Field label="Nome" className="flex-1">
               {(props) => (
