@@ -464,33 +464,47 @@ if (!/addEventListener\("fullscreenchange"/.test(quadro) || !/removeEventListene
 // corpo do quadro e declarado acima do return —, entao a regra pede o
 // aninhamento pelo unico jeito que a leitura alcanca: a barra e a primeira
 // coisa dentro do elemento que leva o ref.
-if (!/ref=\{involucro\}[\s\S]{0,600}\{barra\}/.test(quadro)) {
+if (!/ref=\{involucro\}[\s\S]{0,1400}\{barra\}/.test(quadro)) {
   falhas.push("a tela cheia deixou de envolver a barra de acoes: em cheia o quadro ficaria sem filtro, sem troca de quadro e sem nova coluna");
 }
-if (!/cheia && "[^"]*bg-surface/.test(quadro)) {
+if (!/cheia \?[^:]*bg-surface/.test(quadro)) {
   falhas.push("o involucro em cheia perdeu o fundo: o navegador desenha o preto dele por baixo do quadro");
 }
-// Teto na coluna. Sem ele a coluna cheia estica a pagina e tira o cabecalho
-// das outras da tela — com 30 lotes numa etapa o quadro deixa de ser quadro.
+// A pagina nao rola: quem rola e a coluna. Para isso o involucro tem a altura
+// da tela nos dois estados — a conta com 100vh na pagina, a tela inteira em
+// cheia. Sem altura mandada ele cresce com o conteudo, a pagina volta a rolar
+// e a barra de acoes e o cabecalho das colunas saem da tela.
+if (!/cheia \? "h-screen[^"]*" : "h-\[calc\(100vh-/.test(quadro)) {
+  falhas.push("o involucro perdeu a altura da tela: a pagina volta a rolar em vez de so a coluna");
+}
+// A faixa de colunas fica com o que sobra depois da barra, e por isso tem de
+// poder encolher: sem min-h-0 o conteudo segura a altura e estoura a tela.
+// items-start para a coluna ter a altura do que tem dentro — esticadas ate a
+// mais cheia, as etapas vazias viram caixas de cor com uma frase no topo e
+// meia tela de vazio embaixo, e 18 dos 19 quadros da casa tem etapa vazia.
+if (!/flex min-h-0 flex-1 items-start gap-gutter-md overflow-x-auto/.test(quadro)) {
+  falhas.push("a faixa de colunas perdeu o min-h-0/flex-1/items-start: ou estoura a tela, ou a etapa vazia vira caixa de cor com meia tela de vazio");
+}
+// A coluna nao passa da faixa. Sem o teto ela cresce com os cards, empurra a
+// faixa e devolve a rolagem para a pagina.
+if (!/"flex max-h-full w-\[26rem\] shrink-0 flex-col/.test(quadro)) {
+  falhas.push("a coluna perdeu o teto da faixa: com 30 lotes numa etapa ela estoura a tela de novo");
+}
+// A lista de cards: a unica barra de rolagem vertical do quadro. min-h-0 e o
+// par obrigatorio do teto — sem ele o conteudo segura a altura e quem cede e
+// a tela. O cabecalho da coluna nao encolhe junto, senao o nome da etapa
+// some antes dos cards. Quantos cards aparecem nao e numero escrito em lugar
+// nenhum: e o que couber.
 const listaCards = quadro.slice(quadro.indexOf("ordens.map((o) =>") - 600, quadro.indexOf("ordens.map((o) =>"));
-if (!/max-h-\[[^\]]+\][^>]*overflow-y-auto|overflow-y-auto[^>]*max-h-\[/.test(listaCards)) {
-  falhas.push("a lista de cards da coluna perdeu o teto ou a rolagem: coluna cheia volta a esticar a pagina");
+if (!/<ul className="flex min-h-0 flex-col[^"]*overflow-y-auto/.test(listaCards)) {
+  falhas.push("a lista de cards da coluna perdeu o min-h-0 ou a rolagem: a coluna volta a esticar e a pagina a rolar");
 }
-// A coluna tem a altura do que tem dentro. Esticadas ate a mais cheia, as
-// etapas vazias viram caixas de cor com uma frase no topo e meia tela de
-// vazio embaixo — e 18 dos 19 quadros da casa tem etapa vazia.
-if (!/flex items-start gap-gutter-md overflow-x-auto/.test(quadro)) {
-  falhas.push("as colunas voltaram a esticar ate a mais cheia: etapa vazia vira caixa de cor com meia tela de vazio");
-}
-// O teto muda com o estado. Teto fixo em cheia deixa faixa vazia embaixo
-// justamente onde ha mais espaco: a tela cheia existe para caber mais lote,
-// e um corte em 52rem ali mostraria menos card do que a tela comporta.
-if (!/cheia \? "max-h-\[calc\(100vh/.test(listaCards)) {
-  falhas.push("o teto da coluna voltou a ser fixo em tela cheia: sobra faixa vazia embaixo onde cabia mais card");
+if (!/<h2 className="flex shrink-0 items-center/.test(quadro)) {
+  falhas.push("o cabecalho da coluna voltou a encolher junto com os cards: o nome da etapa some antes deles");
 }
 // Folga entre o card e a barra de rolagem. Encostada nele a barra parece
 // parte do cartao, e o dedo que quer rolar pega a borda do card.
-if (!/overflow-y-auto[^>]*pr-/.test(listaCards)) {
+if (!/overflow-y-auto[^"]*pr-/.test(listaCards)) {
   falhas.push("a barra de rolagem da coluna voltou a encostar no card: falta a folga a direita da lista");
 }
 

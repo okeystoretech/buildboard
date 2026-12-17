@@ -235,7 +235,7 @@ export function QuadroOrdens({
          todas ate a mais cheia, as etapas vazias viravam caixas de cor com
          uma frase no topo e meia tela de vazio embaixo. A etapa vazia continua
          recebendo arraste: o alvo e a secao inteira, cabecalho junto. */
-      <div className="flex items-start gap-gutter-md overflow-x-auto pb-gutter-sm">
+      <div className="flex min-h-0 flex-1 items-start gap-gutter-md overflow-x-auto pb-gutter-sm">
         {etapas.map((etapa) => (
           <Coluna
             key={etapa.id}
@@ -245,7 +245,6 @@ export function QuadroOrdens({
             etapas={etapas}
             tags={tags}
             referencias={referencias}
-            cheia={cheia}
             ordens={encontradas.filter((o) => o.etapa === etapa.id)}
             agora={momento}
             alvo={sobre === etapa.id && arrastando !== null}
@@ -265,12 +264,23 @@ export function QuadroOrdens({
     <div
       ref={involucro}
       className={cn(
-        "flex flex-col gap-gutter-md",
-        // Em cheia o elemento vira a tela inteira, e o fundo da pagina fica
-        // atras dele: sem pintar o fundo aqui, o navegador desenha o preto
-        // dele por baixo do quadro. A rolagem tambem passa a ser deste
-        // elemento — nao ha mais pagina rolando atras.
-        cheia && "overflow-auto bg-surface p-gutter-md",
+        "flex min-h-0 flex-col gap-gutter-md",
+        // Quem rola e a coluna, nunca a pagina: o quadro cabe na tela e cada
+        // coluna rola os cards dela. Para isso o involucro distribui o que
+        // sobra — barra em cima, faixa de colunas no resto. Sem isso a coluna
+        // mais cheia estica a pagina e leva a barra de acoes e o cabecalho
+        // das outras para fora da tela.
+        // 13rem e o que a tela gasta fora do quadro, medido na tela: 174px
+        // acima dele (topbar, folga do main e cabecalho da pagina) e 32px de
+        // folga embaixo. flex-1 nao serve aqui — o shell e min-h-screen, de
+        // altura automatica, e num pai assim nao ha espaco livre para
+        // distribuir nem sobra para encolher: o quadro cresceria e a pagina
+        // voltaria a rolar. Trocar o shell para h-screen consertaria a conta,
+        // mas mudaria a rolagem de todas as paginas e a impressao da ficha.
+        // shortcut: a conta e fixa — se o cabecalho da pagina quebrar em duas
+        // linhas numa janela estreita, a pagina volta a rolar uns 20px; medir
+        // o topo do involucro com ResizeObserver resolve quando incomodar.
+        cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "h-[calc(100vh-13rem)]",
       )}
     >
       {barra}
@@ -291,7 +301,6 @@ export function QuadroOrdens({
 
 function Coluna({
   etapa,
-  cheia,
   quadros,
   quadroAtual,
   etapas,
@@ -307,9 +316,6 @@ function Coluna({
   aoMover,
 }: {
   etapa: EtapaOrdem;
-  // Em cheia a coluna tem a tela inteira para crescer, e o teto de cinco
-  // cards deixaria faixa vazia embaixo justamente onde ha mais espaco.
-  cheia: boolean;
   quadros: readonly QuadroNaTela[];
   quadroAtual: QuadroNaTela;
   etapas: readonly EtapaOrdem[];
@@ -339,7 +345,7 @@ function Coluna({
         aoSoltar();
       }}
       className={cn(
-        "flex w-[26rem] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
+        "flex max-h-full w-[26rem] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
         // A coluna inteira veste a cor da etapa em tom claro, e o cartao
         // segue branco por cima: a cor diz a etapa sem disputar com o lote.
         corDaEtapa(etapa.cor).pilula,
@@ -347,7 +353,7 @@ function Coluna({
         alvo && "outline-2 -outline-offset-2 outline-dashed outline-primary",
       )}
     >
-      <h2 className="flex items-center gap-gutter-sm px-gutter-xs font-headline text-title-md">
+      <h2 className="flex shrink-0 items-center gap-gutter-sm px-gutter-xs font-headline text-title-md">
         {/* O pingo saturado e o unico lugar onde a cor aparece em cheio: o
             fundo da coluna e so o tom claro dela. O rotulo em texto vem junto,
             porque cor nunca carrega o significado sozinha. A classe sai de
@@ -365,26 +371,16 @@ function Coluna({
           Nenhuma ordem nesta etapa.
         </p>
       ) : (
-        /* Teto na coluna, e o resto rola dentro dela. Sem teto a coluna cheia
-           estica a pagina e o cabecalho das outras sai da tela: com 30 lotes
-           numa etapa, o quadro deixa de ser quadro.
-           O teto muda com o estado porque o espaco muda: na pagina sao cinco
-           cards, e em cheia e o que a tela der — 52rem ali deixariam faixa
-           vazia embaixo justamente onde ha mais espaco. O desconto de 10rem
-           cobre a barra de acoes, o cabecalho da coluna e as folgas em volta.
-           pr abre a distancia entre o card e a barra de rolagem, que encostada
-           nele parece parte do cartao. A barra ja veste o tema pelo
-           scrollbar-color do html.
-           shortcut: o corte e por altura, nao por contagem — 5 cards da altura
-           comum (160px) mais os vaos. Card sem croqui e mais baixo, entao
-           cabem 6 ou 7; se a casa quiser os cinco exatos, medir o sexto li com
-           ResizeObserver, que as imagens carregam depois e mudam a altura. */
-        <ul
-          className={cn(
-            "flex flex-col gap-gutter-sm overflow-y-auto pr-gutter-sm",
-            cheia ? "max-h-[calc(100vh-10rem)]" : "max-h-[52rem]",
-          )}
-        >
+        /* A unica barra de rolagem vertical do quadro. min-h-0 e o que deixa
+           a lista encolher dentro da coluna: sem ele o conteudo segura a
+           altura, a coluna passa da faixa e volta a esticar a pagina.
+           Quantos cards aparecem nao e numero escrito em lugar nenhum — e o
+           que couber na tela, que e o que a casa pediu ao querer o quadro sem
+           rolagem de pagina. Tela maior mostra mais lote.
+           pr abre a distancia entre o card e a barra, que encostada nele
+           parece parte do cartao. A barra ja veste o tema pelo
+           scrollbar-color do html. */
+        <ul className="flex min-h-0 flex-col gap-gutter-sm overflow-y-auto pr-gutter-sm">
           {ordens.map((o) => (
             <li
               key={o.numero}
