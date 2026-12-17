@@ -932,6 +932,13 @@ async function main() {
       await prisma.etapaProducao.update({ where: { id: criados.porta }, data: { recebeFicha: true } });
     }
 
+    // A quarta recusa de apagarQuadro — "este e o unico quadro do sistema" —
+    // nao e conferida aqui, e o resumo abaixo nao a promete: ela so dispara
+    // com um quadro no banco, e o portao roda contra o banco da casa, que tem
+    // dezenove. Cobri-la exigiria o portao tentar apagar o quadro da casa.
+    // Mutada (count() <= 1 -> <= 0), o portao passa verde: a guarda esta sem
+    // rede, e e no primeiro dia de uma instalacao nova que ela importa.
+    //
     // Vazio, ele se apaga — e leva as colunas junto, senao o Restrict do
     // banco mataria a tela em vez de avisar.
     if (!(await apagarQuadro(outro.id)).ok) falhas.push("apagarQuadro recusou um quadro vazio");
@@ -958,7 +965,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, recado com autor que entra na ordem em que foi dito, conta no card, nao vira evento, nao mexe na ultima atualizacao do lote e sai junto com o lote, anexo so do cofre do sistema (endereco de terceiro, data: e nome fora do sha256 recusados), sem repetir a mesma foto no lote, com teto, autor, contagem no card, tambem sem evento e sem mexer na atualizacao, e tirar saindo so da lista, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao e o ultimo nem tem a coluna de entrada — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, recado com autor que entra na ordem em que foi dito, conta no card, nao vira evento, nao mexe na ultima atualizacao do lote e sai junto com o lote, anexo so do cofre do sistema (endereco de terceiro, data: e nome fora do sha256 recusados), sem repetir a mesma foto no lote, com teto, autor, contagem no card, tambem sem evento e sem mexer na atualizacao, e tirar saindo so da lista, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao tem a coluna de entrada — conferido contra o banco.`,
   );
   process.exit(0);
 }
