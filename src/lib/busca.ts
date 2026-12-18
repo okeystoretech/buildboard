@@ -131,6 +131,40 @@ export function filtrarCompras<
   );
 }
 
+/**
+ * Rolos de tecido cuja identificacao (CPF, NF, fornecedor, artigo, descricao,
+ * cor, lote ou endereco) contem o termo. Termo vazio nao filtra.
+ */
+export function filtrarRolos<
+  T extends {
+    readonly cpf: string;
+    readonly notaFiscal: string;
+    readonly fornecedorNome: string;
+    readonly artigo: string;
+    readonly descricao: string;
+    readonly corFornecedor: string;
+    readonly corAlpha: string;
+    readonly lote: string;
+    readonly endereco: string;
+  },
+>(rolos: readonly T[], termo: string): readonly T[] {
+  const alvo = normalizar(termo);
+  if (alvo === "") return rolos;
+  return rolos.filter((r) =>
+    [
+      r.cpf,
+      r.notaFiscal,
+      r.fornecedorNome,
+      r.artigo,
+      r.descricao,
+      r.corFornecedor,
+      r.corAlpha,
+      r.lote,
+      r.endereco,
+    ].some((campo) => normalizar(campo).includes(alvo)),
+  );
+}
+
 /** Quantas paginas os itens ocupam. Lista vazia continua sendo uma pagina. */
 export function totalDePaginas(total: number, porPagina = CARDS_POR_PAGINA): number {
   return Math.max(1, Math.ceil(total / porPagina));

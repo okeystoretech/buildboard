@@ -1,0 +1,640 @@
+// O banco do estoque de tecidos (P12). Valida pelos schemas de estoque.ts e
+// grava via Prisma; quem fala com o Next e acoes-estoque.ts.
+import {
+  BaixaRoloSchema,
+  ContagemBalancoSchema,
+  DesmembrarRoloSchema,
+  EntradaRolosLoteSchema,
+  RevisaoRoloSchema,
+  StatusRoloSchema,
+  ehDisponibilidade,
+  ehLocalizacao,
+  ehQualidade,
+  ehTipoMovimentacao,
+  estadoDoBalanco,
+  proximoCpfFilho,
+  saldoDoRolo,
+  type ResumoCompraParaEntrada,
+  type ResumoOrdemParaBaixa,
+  type RoloNaTela,
+} from "@/lib/estoque";
+import { prisma } from "@/lib/db";
+import { normalizar } from "@/lib/busca";
+import type { Prisma } from "@/generated/prisma/client";
+
+type Transacao = Prisma.TransactionClient;
+
+export type Resultado = { ok: true; id: string } | { ok: false; erros: string[] };
+export type ResultadoLote = { ok: true; ids: string[]; cpfs: string[] } | { ok: false; erros: string[] };
+
+const ANO_ATUAL = () => new Date().getFullYear();
+
+const INCLUIR_ROLO = {
+  fornecedor: true,
+  compra: { select: { id: true, numero: true } },
+  roloPai: { select: { id: true, cpf: true } },
+  movimentacoes: {
+    orderBy: { criadaEm: "desc" as const },
+    include: { usuario: { select: { nome: true, sobrenome: true } } },
+  },
+  contagens: {
+    orderBy: { referenciaAno: "desc" as const },
+  },
+} as const;
+
+type LinhaRolo = Awaited<
+  ReturnType<typeof prisma.roloTecido.findFirstOrThrow<{ include: typeof INCLUIR_ROLO }>>
+>;
+
+function daBase(l: LinhaRolo, anoBalanco: number): RoloNaTela {
+  const contagem = l.contagens.find((c) => c.referenciaAno === anoBalanco) ?? null;
+  return {
+    id: l.id,
+    cpf: l.cpf,
+    numeroBase: l.numeroBase,
+    roloPaiId: l.roloPaiId,
+    roloPaiCpf: l.roloPai?.cpf ?? null,
+    compraId: l.compraId,
+    compraNumero: l.compra?.numero ?? null,
+    fornecedorId: l.fornecedorId,
+    fornecedorNome: l.fornecedor?.nome ?? "",
+    dataEntrada: l.dataEntrada,
+    notaFiscal: l.notaFiscal,
+    notaFiscalUrl: l.notaFiscalUrl,
+    artigo: l.artigo,
+    descricao: l.descricao,
+    composicao: l.composicao,
+    lote: l.lote,
+    numeroRoloFornecedor: l.numeroRoloFornecedor,
+    corFornecedor: l.corFornecedor,
+    corAlpha: l.corAlpha,
+    codigoTecidoAlpha: l.codigoTecidoAlpha,
+    larguraPadraoM: l.larguraPadraoM?.toNumber() ?? null,
+    larguraRevisaoM: l.larguraRevisaoM?.toNumber() ?? null,
+    metragemFornecedorM: l.metragemFornecedorM.toNumber(),
+    metragemRevisaoM: l.metragemRevisaoM?.toNumber() ?? null,
+    precoUnitario: l.precoUnitario?.toNumber() ?? null,
+    disponibilidade: ehDisponibilidade(l.disponibilidade) ? l.disponibilidade : "disponivel",
+    qualidade: ehQualidade(l.qualidade) ? l.qualidade : "analise",
+    localizacao: ehLocalizacao(l.localizacao) ? l.localizacao : "area_espera",
+    endereco: l.endereco,
+    revisor: l.revisor,
+    codigoAvaria: l.codigoAvaria,
+    descricaoAvaria: l.descricaoAvaria,
+    evidenciaUrl: l.evidenciaUrl,
+    revisadoEm: l.revisadoEm,
+    movimentacoes: l.movimentacoes.map((m) => ({
+      id: m.id,
+      tipo: ehTipoMovimentacao(m.tipo) ? m.tipo : "producao",
+      quantidadeM: m.quantidadeM.toNumber(),
+      ordemNumero: m.ordemNumero,
+      referenciaOc: m.referenciaOc,
+      observacao: m.observacao,
+      autorNome: m.usuario ? `${m.usuario.nome} ${m.usuario.sobrenome}`.trim() : "Sistema",
+      criadaEm: m.criadaEm,
+    })),
+    contagemAtual: contagem
+      ? {
+          id: contagem.id,
+          referenciaAno: contagem.referenciaAno,
+          contagem1M: contagem.contagem1M?.toNumber() ?? null,
+          responsavel1: contagem.responsavel1,
+          contagem2M: contagem.contagem2M?.toNumber() ?? null,
+          responsavel2: contagem.responsavel2,
+          ajustadoEm: contagem.ajustadoEm,
+        }
+      : null,
+  };
+}
+
+function errosDoZod(err: { issues: readonly { message: string }[] }): string[] {
+  return err.issues.map((i) => i.message);
+}
+
+async function resolverFornecedorId(tx: Transacao, nomeBruto: string): Promise<string | null> {
+  const nome = nomeBruto.trim();
+  if (nome === "") return null;
+  const alvo = normalizar(nome);
+  const todos = await tx.fornecedor.findMany({ select: { id: true, nome: true } });
+  const existente = todos.find((f) => normalizar(f.nome) === alvo);
+  if (existente) return existente.id;
+  const criado = await tx.fornecedor.create({ data: { nome }, select: { id: true } });
+  return criado.id;
+}
+
+/** O proximo numero de CPF sugerido (maior numeroBase + 1, ou 1 se o banco estiver vazio). */
+export async function proximoNumeroCpf(tx: Transacao | typeof prisma = prisma): Promise<number> {
+  const agg = await tx.roloTecido.aggregate({ _max: { numeroBase: true } });
+  return (agg._max.numeroBase ?? 0) + 1;
+}
+
+export async function listarRolos(anoBalanco = ANO_ATUAL()): Promise<RoloNaTela[]> {
+  const linhas = await prisma.roloTecido.findMany({
+    include: INCLUIR_ROLO,
+    orderBy: [{ numeroBase: "desc" }, { criadoEm: "desc" }],
+  });
+  return linhas.map((l) => daBase(l, anoBalanco));
+}
+
+export async function acharRolo(id: string, anoBalanco = ANO_ATUAL()): Promise<RoloNaTela | null> {
+  if (typeof id !== "string" || id.trim() === "") return null;
+  const linha = await prisma.roloTecido.findUnique({ where: { id }, include: INCLUIR_ROLO });
+  return linha ? daBase(linha, anoBalanco) : null;
+}
+
+/** Pedidos de tecido de /compras disponiveis para puxar dados na entrada de rolos. */
+export async function listarComprasParaEntrada(): Promise<ResumoCompraParaEntrada[]> {
+  const compras = await prisma.compra.findMany({
+    where: { tipo: "tecido" },
+    include: { fornecedor: true, cores: { orderBy: { posicao: "asc" } } },
+    orderBy: { numero: "desc" },
+    take: 60,
+  });
+  return compras.map((c) => ({
+    id: c.id,
+    numero: c.numero,
+    artigo: c.artigo,
+    codigoSistema: c.codigoSistema,
+    fornecedor: c.fornecedor.nome,
+    composicoes: c.composicoes,
+    valor: c.valor?.toNumber() ?? null,
+    notaFiscal: c.notaFiscal,
+    notaFiscalUrl: c.notaFiscalUrl,
+    cores: c.cores.map((cor) => ({
+      corFornecedor: cor.corFornecedor,
+      corAlpha: cor.corAlpha,
+      quantidade: cor.quantidade?.toNumber() ?? null,
+    })),
+  }));
+}
+
+/** Ordens de producao recentes para autocomplete no dialogo de baixa. */
+export async function listarOrdensParaBaixa(): Promise<ResumoOrdemParaBaixa[]> {
+  const ordens = await prisma.ordemProducao.findMany({
+    include: { ficha: { select: { descricao: true } } },
+    orderBy: { criadaEm: "desc" },
+    take: 80,
+  });
+  return ordens.map((o) => ({
+    numero: o.numero,
+    referencia: o.referencia,
+    descricao: o.ficha?.descricao ?? "",
+  }));
+}
+
+/**
+ * Entrada de rolos em lote: cria N rolos numa unica transacao com CPFs
+ * sequenciais unicos. Quando `compraId` e informado, herda fornecedor,
+ * composicao, NF e preco unitario se nao sobrescritos.
+ */
+export async function criarRolosEmLote(entrada: unknown): Promise<ResultadoLote> {
+  const parsed = EntradaRolosLoteSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const criados = await prisma.$transaction(async (tx) => {
+      let fornecedorId: string | null = null;
+      let artigo = d.artigo;
+      let composicao = d.composicao;
+      let notaFiscal = d.notaFiscal;
+      let notaFiscalUrl = d.notaFiscalUrl;
+      let codigoTecidoAlpha = d.codigoTecidoAlpha;
+      let precoUnitario = d.precoUnitario;
+
+      if (d.compraId) {
+        const compra = await tx.compra.findUnique({
+          where: { id: d.compraId },
+          include: { fornecedor: true },
+        });
+        if (!compra) {
+          throw new Error("Pedido de compra não encontrado.");
+        }
+        fornecedorId = compra.fornecedorId;
+        if (!artigo) artigo = compra.artigo;
+        if (!composicao && compra.composicoes.length > 0) composicao = compra.composicoes.join(" / ");
+        if (!notaFiscal) notaFiscal = compra.notaFiscal;
+        if (!notaFiscalUrl) notaFiscalUrl = compra.notaFiscalUrl;
+        if (!codigoTecidoAlpha) codigoTecidoAlpha = compra.codigoSistema;
+        if (precoUnitario === null && compra.valor !== null) precoUnitario = compra.valor.toNumber();
+      } else if (d.fornecedorNome) {
+        fornecedorId = await resolverFornecedorId(tx, d.fornecedorNome);
+      }
+
+      const inicio = d.primeiroCpf ?? (await proximoNumeroCpf(tx));
+      const ids: string[] = [];
+      const cpfs: string[] = [];
+
+      for (let i = 0; i < d.rolos.length; i += 1) {
+        const item = d.rolos[i];
+        const numeroBase = inicio + i;
+        const cpf = String(numeroBase);
+        const jaExiste = await tx.roloTecido.findUnique({ where: { cpf }, select: { id: true } });
+        if (jaExiste) {
+          throw new Error(`O CPF ${cpf} já está em uso no estoque.`);
+        }
+
+        const criado = await tx.roloTecido.create({
+          data: {
+            cpf,
+            numeroBase,
+            compraId: d.compraId,
+            fornecedorId,
+            dataEntrada: d.dataEntrada ?? new Date(),
+            notaFiscal,
+            notaFiscalUrl,
+            artigo,
+            descricao: d.descricao,
+            composicao,
+            lote: item.lote,
+            numeroRoloFornecedor: item.numeroRoloFornecedor,
+            corFornecedor: item.corFornecedor,
+            corAlpha: item.corAlpha,
+            codigoTecidoAlpha,
+            larguraPadraoM: item.larguraPadraoM,
+            metragemFornecedorM: item.metragemFornecedorM,
+            precoUnitario,
+            endereco: item.endereco,
+            disponibilidade: "disponivel",
+            qualidade: "analise",
+            localizacao: item.endereco ? "almoxarifado" : "area_espera",
+          },
+          select: { id: true, cpf: true },
+        });
+        ids.push(criado.id);
+        cpfs.push(criado.cpf);
+      }
+
+      return { ids, cpfs };
+    });
+
+    return { ok: true, ids: criados.ids, cpfs: criados.cpfs };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível gravar os rolos."] };
+  }
+}
+
+export async function revisarRolo(id: unknown, entrada: unknown): Promise<Resultado> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = RevisaoRoloSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const existe = await prisma.roloTecido.findUnique({ where: { id }, select: { id: true, localizacao: true } });
+    if (!existe) return { ok: false, erros: ["Rolo não encontrado."] };
+
+    const novaDisponibilidade =
+      d.qualidade === "devolvido" ? "devolvido" : undefined;
+
+    await prisma.roloTecido.update({
+      where: { id },
+      data: {
+        metragemRevisaoM: d.metragemRevisaoM,
+        larguraRevisaoM: d.larguraRevisaoM,
+        qualidade: d.qualidade,
+        codigoAvaria: d.codigoAvaria,
+        descricaoAvaria: d.descricaoAvaria,
+        revisor: d.revisor,
+        evidenciaUrl: d.evidenciaUrl,
+        revisadoEm: new Date(),
+        ...(novaDisponibilidade ? { disponibilidade: novaDisponibilidade } : {}),
+        ...(existe.localizacao === "area_espera" && d.qualidade === "aprovado"
+          ? { localizacao: "almoxarifado" }
+          : {}),
+      },
+    });
+    return { ok: true, id };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível salvar a revisão."] };
+  }
+}
+
+export async function atualizarStatusRolo(id: unknown, entrada: unknown): Promise<Resultado> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = StatusRoloSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const existe = await prisma.roloTecido.findUnique({ where: { id }, select: { id: true } });
+    if (!existe) return { ok: false, erros: ["Rolo não encontrado."] };
+
+    await prisma.roloTecido.update({
+      where: { id },
+      data: {
+        disponibilidade: d.disponibilidade,
+        localizacao: d.localizacao,
+        endereco: d.endereco,
+      },
+    });
+    return { ok: true, id };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível atualizar o status."] };
+  }
+}
+
+/**
+ * Registra uma movimentacao no ledger do rolo. Valida saldo disponivel
+ * (recusando baixa maior que o saldo, exceto tipo "ajuste") e finaliza o rolo
+ * automaticamente quando o saldo chega a zero.
+ */
+export async function registrarBaixa(
+  roloId: unknown,
+  entrada: unknown,
+  usuarioId: string | null = null,
+): Promise<Resultado> {
+  if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = BaixaRoloSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const movId = await prisma.$transaction(async (tx) => {
+      const rolo = await tx.roloTecido.findUnique({
+        where: { id: roloId },
+        include: { movimentacoes: { select: { quantidadeM: true } } },
+      });
+      if (!rolo) throw new Error("Rolo não encontrado.");
+
+      const saldoAtual = saldoDoRolo({
+        metragemFornecedorM: rolo.metragemFornecedorM.toNumber(),
+        metragemRevisaoM: rolo.metragemRevisaoM?.toNumber() ?? null,
+        movimentacoes: rolo.movimentacoes.map((m) => ({ quantidadeM: m.quantidadeM.toNumber() })),
+      });
+
+      if (d.tipo !== "ajuste" && d.quantidadeM > saldoAtual + 0.0001) {
+        throw new Error(`Baixa de ${d.quantidadeM} m excede o saldo disponível (${saldoAtual} m).`);
+      }
+
+      let ordemNumero: string | null = null;
+      if (d.ordemNumero) {
+        const op = await tx.ordemProducao.findUnique({
+          where: { numero: d.ordemNumero },
+          select: { numero: true },
+        });
+        if (!op) throw new Error(`Ordem de produção ${d.ordemNumero} não encontrada.`);
+        ordemNumero = op.numero;
+      }
+
+      const mov = await tx.movimentacaoRolo.create({
+        data: {
+          roloId,
+          tipo: d.tipo,
+          quantidadeM: d.quantidadeM,
+          ordemNumero,
+          referenciaOc: d.referenciaOc,
+          observacao: d.observacao,
+          usuarioId,
+        },
+        select: { id: true },
+      });
+
+      const novoSaldo = Math.round((saldoAtual - d.quantidadeM) * 10_000) / 10_000;
+      if (novoSaldo <= 0.0001) {
+        await tx.roloTecido.update({
+          where: { id: roloId },
+          data: {
+            disponibilidade: d.tipo === "devolucao" ? "devolvido" : "finalizado",
+            localizacao: "finalizado",
+          },
+        });
+      }
+
+      return mov.id;
+    });
+
+    return { ok: true, id: movId };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível registrar a baixa."] };
+  }
+}
+
+/**
+ * Desmembra um rolo em um filho vinculado ("<numeroBase>-R", "-R2"...),
+ * debitando a metragem do pai na mesma transacao.
+ */
+export async function desmembrarRolo(
+  roloId: unknown,
+  entrada: unknown,
+  usuarioId: string | null = null,
+): Promise<Resultado> {
+  if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = DesmembrarRoloSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const filhoId = await prisma.$transaction(async (tx) => {
+      const pai = await tx.roloTecido.findUnique({
+        where: { id: roloId },
+        include: { movimentacoes: { select: { quantidadeM: true } } },
+      });
+      if (!pai) throw new Error("Rolo original não encontrado.");
+
+      const saldoAtual = saldoDoRolo({
+        metragemFornecedorM: pai.metragemFornecedorM.toNumber(),
+        metragemRevisaoM: pai.metragemRevisaoM?.toNumber() ?? null,
+        movimentacoes: pai.movimentacoes.map((m) => ({ quantidadeM: m.quantidadeM.toNumber() })),
+      });
+
+      if (d.quantidadeM >= saldoAtual - 0.0001) {
+        throw new Error(`Informe uma metragem menor que o saldo atual (${saldoAtual} m) para desmembrar.`);
+      }
+
+      const mesmaBase = await tx.roloTecido.findMany({
+        where: { numeroBase: pai.numeroBase },
+        select: { cpf: true },
+      });
+      const cpfFilho = proximoCpfFilho(
+        pai.numeroBase,
+        mesmaBase.map((r) => r.cpf),
+      );
+
+      const filho = await tx.roloTecido.create({
+        data: {
+          cpf: cpfFilho,
+          numeroBase: pai.numeroBase,
+          roloPaiId: pai.id,
+          compraId: pai.compraId,
+          fornecedorId: pai.fornecedorId,
+          dataEntrada: pai.dataEntrada,
+          notaFiscal: pai.notaFiscal,
+          notaFiscalUrl: pai.notaFiscalUrl,
+          artigo: pai.artigo,
+          descricao: pai.descricao,
+          composicao: pai.composicao,
+          lote: pai.lote,
+          numeroRoloFornecedor: pai.numeroRoloFornecedor,
+          corFornecedor: pai.corFornecedor,
+          corAlpha: pai.corAlpha,
+          codigoTecidoAlpha: pai.codigoTecidoAlpha,
+          larguraPadraoM: pai.larguraPadraoM,
+          larguraRevisaoM: pai.larguraRevisaoM,
+          metragemFornecedorM: d.quantidadeM,
+          metragemRevisaoM: d.quantidadeM,
+          precoUnitario: pai.precoUnitario,
+          disponibilidade: d.disponibilidade,
+          qualidade: d.qualidade,
+          localizacao: d.localizacao,
+          endereco: d.endereco || pai.endereco,
+          revisor: pai.revisor,
+          codigoAvaria: pai.codigoAvaria,
+          descricaoAvaria: d.observacao || pai.descricaoAvaria,
+          evidenciaUrl: pai.evidenciaUrl,
+          revisadoEm: pai.revisadoEm,
+        },
+        select: { id: true },
+      });
+
+      await tx.movimentacaoRolo.create({
+        data: {
+          roloId: pai.id,
+          tipo: "desmembramento",
+          quantidadeM: d.quantidadeM,
+          referenciaOc: cpfFilho,
+          observacao: d.observacao || `Desmembrado para o rolo ${cpfFilho}`,
+          usuarioId,
+        },
+      });
+
+      return filho.id;
+    });
+
+    return { ok: true, id: filhoId };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível desmembrar o rolo."] };
+  }
+}
+
+export async function registrarContagemBalanco(roloId: unknown, entrada: unknown): Promise<Resultado> {
+  if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = ContagemBalancoSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const existe = await prisma.roloTecido.findUnique({ where: { id: roloId }, select: { id: true } });
+    if (!existe) return { ok: false, erros: ["Rolo não encontrado."] };
+
+    const contagem = await prisma.contagemBalanco.upsert({
+      where: { roloId_referenciaAno: { roloId, referenciaAno: d.referenciaAno } },
+      create: {
+        roloId,
+        referenciaAno: d.referenciaAno,
+        contagem1M: d.contagem1M,
+        responsavel1: d.responsavel1,
+        contagem2M: d.contagem2M,
+        responsavel2: d.responsavel2,
+      },
+      update: {
+        contagem1M: d.contagem1M,
+        responsavel1: d.responsavel1,
+        contagem2M: d.contagem2M,
+        responsavel2: d.responsavel2,
+      },
+      select: { id: true },
+    });
+
+    return { ok: true, id: contagem.id };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível salvar a contagem."] };
+  }
+}
+
+/**
+ * Aplica o ajuste de balanco quando 1a e 2a contagens coincidem mas divergem
+ * do saldo atual, gravando uma movimentacao auditada do tipo "ajuste".
+ */
+export async function aplicarAjusteBalanco(
+  roloId: unknown,
+  referenciaAno: number,
+  usuarioId: string | null = null,
+): Promise<Resultado> {
+  if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+
+  try {
+    const movId = await prisma.$transaction(async (tx) => {
+      const rolo = await tx.roloTecido.findUnique({
+        where: { id: roloId },
+        include: {
+          movimentacoes: { select: { quantidadeM: true } },
+          contagens: { where: { referenciaAno } },
+        },
+      });
+      if (!rolo) throw new Error("Rolo não encontrado.");
+      const contagem = rolo.contagens[0];
+      if (!contagem) throw new Error("Nenhuma contagem encontrada para este ano.");
+
+      const saldoAtual = saldoDoRolo({
+        metragemFornecedorM: rolo.metragemFornecedorM.toNumber(),
+        metragemRevisaoM: rolo.metragemRevisaoM?.toNumber() ?? null,
+        movimentacoes: rolo.movimentacoes.map((m) => ({ quantidadeM: m.quantidadeM.toNumber() })),
+      });
+      const c1 = contagem.contagem1M?.toNumber() ?? null;
+      const c2 = contagem.contagem2M?.toNumber() ?? null;
+      const estado = estadoDoBalanco(saldoAtual, c1, c2);
+
+      if (estado !== "ajustar" || c1 === null) {
+        throw new Error("A contagem precisa estar confirmada (1ª igual à 2ª) e diferente do saldo para ajustar.");
+      }
+
+      // Diferenca positiva baixa estoque; negativa repoe estoque.
+      const diferenca = Math.round((saldoAtual - c1) * 10_000) / 10_000;
+      const mov = await tx.movimentacaoRolo.create({
+        data: {
+          roloId,
+          tipo: "ajuste",
+          quantidadeM: diferenca,
+          referenciaOc: `BALANCO-${referenciaAno}`,
+          observacao: `Ajuste de balanço ${referenciaAno}: saldo ${saldoAtual} m → contado ${c1} m`,
+          usuarioId,
+        },
+        select: { id: true },
+      });
+
+      await tx.contagemBalanco.update({
+        where: { id: contagem.id },
+        data: { ajustadoEm: new Date() },
+      });
+
+      if (c1 <= 0.0001) {
+        await tx.roloTecido.update({
+          where: { id: roloId },
+          data: { disponibilidade: "finalizado", localizacao: "finalizado" },
+        });
+      }
+
+      return mov.id;
+    });
+
+    return { ok: true, id: movId };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível aplicar o ajuste."] };
+  }
+}
+
+/**
+ * Exclui fisicamente apenas rolos sem movimentacoes (erros recem-lancados).
+ * Rolos com historico devem ser desabilitados para preservar rastreabilidade.
+ */
+export async function excluirRolo(id: unknown): Promise<Resultado> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  try {
+    const rolo = await prisma.roloTecido.findUnique({
+      where: { id },
+      include: { _count: { select: { movimentacoes: true, filhos: true } } },
+    });
+    if (!rolo) return { ok: false, erros: ["Rolo não encontrado."] };
+    if (rolo._count.movimentacoes > 0 || rolo._count.filhos > 0) {
+      return {
+        ok: false,
+        erros: ["Este rolo já possui baixas ou desmembramentos. Altere o status para Desabilitado em vez de excluir."],
+      };
+    }
+    await prisma.roloTecido.delete({ where: { id } });
+    return { ok: true, id };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível excluir o rolo."] };
+  }
+}
