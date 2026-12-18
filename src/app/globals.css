@@ -556,6 +556,12 @@
      respiro da tela existem para o dedo e para a leitura em monitor; no papel
      gastariam metade da pagina e jogariam a Base para a segunda folha. */
   .ficha label,
+  /* O rotulo da celula sai como <div> quando nao ha campo dentro dele
+     (CampoLido): <label> apontando para nada e anunciado solto pelo leitor de
+     tela, entao a tag muda e a classe fica. Sem esta linha as 10 celulas do
+     cabecalho da Ficha Tecnica levavam 16px de respiro de tela cada uma para
+     o papel, e a fileira saia com o dobro da altura que o texto precisa. */
+  .ficha .rotulo-celula,
   .ficha input,
   .ficha textarea,
   /* O gemeo impresso do campo de texto (CampoTexto). Sem ele nesta lista o

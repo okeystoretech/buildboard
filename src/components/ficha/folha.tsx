@@ -80,9 +80,14 @@ function Celula({
         className,
       )}
     >
+      {/* `rotulo-celula` porque este elemento nem sempre e um <label>: sem id
+          dentro, ele sai como <div> (CampoLido), e a regra de impressao, que
+          lista `label`, nao o alcancava — cada fileira do cabecalho levava os
+          16px de respiro de tela para o papel. Classe, e nao a tag, porque a
+          tag muda conforme a celula tem campo ou nao. */}
       <Rotulo
         htmlFor={id}
-        className="flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface"
+        className="rotulo-celula flex items-center bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface"
       >
         {rotulo}
       </Rotulo>
@@ -108,7 +113,12 @@ export function CampoLido({
 }) {
   return (
     <Celula rotulo={rotulo} className={className}>
-      <span className={cn(ENTRADA, "whitespace-pre-wrap break-words")}>{valor}</span>
+      {/* `valor-impresso` tambem aqui, e nao so no gemeo do CampoTexto: este
+          span e o valor DE VERDADE, nao um gemeo — o campo so de leitura nao
+          tem <input> para esconder. Sem a classe ele fica de fora da regra de
+          impressao e leva para o papel o alvo de toque de 44px, que e o que
+          inchava o cabecalho da Ficha Tecnica (10 celulas, 3 fileiras). */}
+      <span className={cn(ENTRADA, "valor-impresso whitespace-pre-wrap break-words")}>{valor}</span>
     </Celula>
   );
 }
@@ -248,12 +258,16 @@ export function CampoArea({
   valor,
   aoMudar,
   linhas = 7,
+  maximo,
   className,
 }: {
   rotulo: string;
   valor: string;
   aoMudar: (v: string) => void;
   linhas?: number;
+  // Teto de caracteres. So vale onde o papel corta: o <textarea> impresso nao
+  // rola, entao o que passa das `linhas` some da folha sem aviso nenhum.
+  maximo?: number;
   className?: string;
 }) {
   const id = useId();
@@ -265,6 +279,7 @@ export function CampoArea({
       <textarea
         id={id}
         rows={linhas}
+        maxLength={maximo}
         value={valor}
         onChange={(e) => aoMudar(e.target.value)}
         className={cn(ENTRADA, "resize-y", className)}
