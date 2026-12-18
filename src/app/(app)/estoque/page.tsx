@@ -1,23 +1,56 @@
-import { PageHeader } from "@/components/shell/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Card } from "@/components/ui/card";
 import { Suspense } from "react";
-import { Porta } from "@/components/shell/porta";
+import { PainelEstoque } from "@/components/estoque/painel-estoque";
+import { PageHeader } from "@/components/shell/page-header";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  listarComprasParaEntrada,
+  listarOrdensParaBaixa,
+  listarRolos,
+  proximoNumeroCpf,
+} from "@/lib/estoque-db";
+import { exigirFerramentaNaPagina } from "@/lib/sessao";
+
+async function Conteudo() {
+  // A porta desta ferramenta, dentro do Suspense porque le o cookie da sessao.
+  await exigirFerramentaNaPagina("/estoque");
+  const anoBalanco = new Date().getFullYear();
+
+  const [rolos, compras, ordens, proximoCpf] = await Promise.all([
+    listarRolos(anoBalanco),
+    listarComprasParaEntrada(),
+    listarOrdensParaBaixa(),
+    proximoNumeroCpf(),
+  ]);
+
+  return (
+    <PainelEstoque
+      rolos={rolos}
+      compras={compras}
+      ordens={ordens}
+      proximoCpf={proximoCpf}
+      anoBalanco={anoBalanco}
+    />
+  );
+}
 
 export default function Pagina() {
-  // A porta desta ferramenta, dentro de um <Suspense> porque ela le o cookie
-  // da sessao: fora de uma fronteira, a rota inteira ficaria presa ao pedido.
-  // Quem digita a URL de uma ferramenta que nao alcanca e mandado de volta.
   return (
-    <Suspense fallback={null}>
-      <Porta ferramenta="/estoque">
-        <>
-          <PageHeader titulo="Tecidos e aviamentos" descricao="Rolo, metragem, reserva por OP e alerta de reposição." />
+    <>
+      <PageHeader
+        titulo="Tecidos e aviamentos"
+        descricao="Controle de rolos por CPF, revisão de qualidade, baixas de produção e balanço."
+      />
+
+      <Suspense
+        fallback={
           <Card>
-            <EmptyState titulo="Em construção" descricao="Esta ferramenta ainda não foi construída. O shell, os tokens e os primitivos já estão de pé." />
+            <EmptyState titulo="Carregando estoque…" descricao="Buscando os rolos de tecido no banco." />
           </Card>
-        </>
-      </Porta>
-    </Suspense>
+        }
+      >
+        <Conteudo />
+      </Suspense>
+    </>
   );
 }

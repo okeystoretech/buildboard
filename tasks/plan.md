@@ -45,34 +45,34 @@ Prisma Schema + Migration (Task 1)
 > Detalhamento completo (critérios de aceite, verificação, dependências e arquivos) em [tasks/todo.md](./todo.md).
 
 ### Phase 1: Foundation
-- [ ] Task 1: Adicionar models do P12 ao Prisma schema e gerar migration versionada
-- [ ] Task 2: Implementar regras puras de domínio (`src/lib/estoque.ts`), busca e checks puros
-- [ ] Task 3: Implementar camada de banco (`estoque-db.ts`) e Server Actions (`acoes-estoque.ts`) para listagem e entrada em lote
+- [x] Task 1: Adicionar models do P12 ao Prisma schema e gerar migration versionada
+- [x] Task 2: Implementar regras puras de domínio (`src/lib/estoque.ts`), busca e checks puros
+- [x] Task 3: Implementar camada de banco (`estoque-db.ts`) e Server Actions (`acoes-estoque.ts`) para listagem e entrada em lote
 
 ### Checkpoint 1: Foundation
-- [ ] `npm run check`, `npm run lint` e `npm run build` verdes
-- [ ] Migration aplicada limpa em banco local sem alterar dados existentes
+- [x] `npm run check`, `npm run lint` e `npm run build` verdes
+- [x] Migration aplicada limpa em banco local sem alterar dados existentes
 
 ### Phase 2: Core Vertical Slices
-- [ ] Task 4: Construir página `/estoque`, `PainelEstoque` com abas e `ListaRolos` (filtros + totalizadores)
-- [ ] Task 5: Construir fluxo de Entrada em Lote (`DialogoEntradaRolos`) com integração opcional a `/compras`
-- [ ] Task 6: Construir `VisorRolo` com Revisão de Qualidade, upload de evidência e gestão de penhora/localização
+- [x] Task 4: Construir página `/estoque`, `PainelEstoque` com abas e `ListaRolos` (filtros + totalizadores)
+- [x] Task 5: Construir fluxo de Entrada em Lote (`DialogoEntradaRolos`) com integração opcional a `/compras`
+- [x] Task 6: Construir `VisorRolo` com Revisão de Qualidade, upload de evidência e gestão de penhora/localização
 
 ### Checkpoint 2: Entrada & Revisão
-- [ ] `npm run check`, `npm run lint` e `npm run build` verdes
+- [x] `npm run check`, `npm run lint` e `npm run build` verdes
 - [ ] Fluxo completo Entrada em Lote → Revisão de Qualidade → Foto validado manualmente
 
 ### Phase 3: Movimentações & Desmembramento
-- [ ] Task 7: Implementar Ledger de Baixas ilimitadas (`DialogoBaixa`) com vínculo opcional a `/ordens` e auto-finalização
-- [ ] Task 8: Implementar Desmembramento de Rolo (`DialogoDesmembrar` → `CPF-R` transacional)
+- [x] Task 7: Implementar Ledger de Baixas ilimitadas (`DialogoBaixa`) com vínculo opcional a `/ordens` e auto-finalização
+- [x] Task 8: Implementar Desmembramento de Rolo (`DialogoDesmembrar` → `CPF-R` transacional)
 
 ### Checkpoint 3: Movimentações & Desmembramento
-- [ ] `scripts/checks/estoque.ts` prova >7 baixas no mesmo rolo, auto-finalização e desmembramento sem perda de saldo
-- [ ] `npm run check` e `npm run build` verdes
+- [x] `scripts/checks/estoque.ts` prova >7 baixas no mesmo rolo, auto-finalização e desmembramento sem perda de saldo
+- [x] `npm run check` e `npm run build` verdes
 
 ### Phase 4: Operação de Almoxarifado & Polish
-- [ ] Task 9: Implementar impressão 1-clique de Etiquetas (lote) e Romaneio de Revisão (por NF) em A4
-- [ ] Task 10: Implementar aba Balanço (`PainelBalanco`) com 1ª/2ª contagem e geração de ajuste auditado
+- [x] Task 9: Implementar impressão 1-clique de Etiquetas (lote) e Romaneio de Revisão (por NF) em A4
+- [x] Task 10: Implementar aba Balanço (`PainelBalanco`) com 1ª/2ª contagem e geração de ajuste auditado
 - [ ] Task 11: Revisar permissões por perfil, acessibilidade tablet (44px/teclado) e atualizar `PRODUCT.md`
 
 ### Checkpoint 4: Complete (Pronto para Revisão com o Marcos)

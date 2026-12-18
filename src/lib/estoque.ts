@@ -212,9 +212,11 @@ export function totalBaixas(movimentacoes: readonly Pick<MovimentacaoNaTela, "qu
 }
 
 /** Saldo atual do rolo em metros. Nunca retorna texto como "ZERO". */
-export function saldoDoRolo(
-  rolo: Pick<RoloNaTela, "metragemFornecedorM" | "metragemRevisaoM" | "movimentacoes">,
-): number {
+export function saldoDoRolo(rolo: {
+  readonly metragemFornecedorM: number;
+  readonly metragemRevisaoM: number | null;
+  readonly movimentacoes: readonly Pick<MovimentacaoNaTela, "quantidadeM">[];
+}): number {
   return arredondar4(metragemBase(rolo) - totalBaixas(rolo.movimentacoes));
 }
 
@@ -227,9 +229,12 @@ export function diferencaMetragem(
 }
 
 /** Valor financeiro do saldo restante (sem valor negativo). */
-export function valorDoSaldo(
-  rolo: Pick<RoloNaTela, "metragemFornecedorM" | "metragemRevisaoM" | "movimentacoes" | "precoUnitario">,
-): number | null {
+export function valorDoSaldo(rolo: {
+  readonly metragemFornecedorM: number;
+  readonly metragemRevisaoM: number | null;
+  readonly movimentacoes: readonly Pick<MovimentacaoNaTela, "quantidadeM">[];
+  readonly precoUnitario: number | null;
+}): number | null {
   if (rolo.precoUnitario === null) return null;
   const saldo = Math.max(0, saldoDoRolo(rolo));
   return arredondar4(saldo * rolo.precoUnitario);
