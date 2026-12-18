@@ -512,9 +512,15 @@
      tinha ~24mm de folga medida, o que jogaria a Base para a folha 2. O teto
      corta o crescimento dentro dessa folga. Nao desperdica nada: a moldura de
      dentro ja abraca o desenho, entao caixa mais larga que a figura vira
-     margem lateral, e e a altura que faz o croqui grande. */
+     margem lateral, e e a altura que faz o croqui grande.
+
+     O teto vai na LARGURA e nao na altura: a caixa tem aspect-ratio, e um
+     max-height corta a altura sem encolher a largura — a proporcao deixa de
+     ser 209/135 e a marcacao, que e gravada em % da caixa, passa a cair ao
+     lado do desenho (medido: 32,24% onde a tela diz 36,47%). Pela largura o
+     desenho sai do mesmo tamanho; o que some e so a faixa vazia dos lados. */
   .ficha .croqui-largo .croqui-caixa {
-    max-height: 70mm;
+    max-width: calc(70mm * 209 / 135);
   }
 
   /* O mesmo na folha de prova: sem as tres Alteracoes escritas, o Croqui toma
@@ -525,7 +531,7 @@
      linhas de valor que quebrem no cabecalho. Com a largura, a anotacao cresce
      junto: ela e medida em cqw, e o quadro passa de 209mm para 285mm. */
   .ficha .croqui-prova .croqui-caixa {
-    max-height: 140mm;
+    max-width: calc(140mm * 209 / 135);
   }
 
   .ficha input[type="date"]::-webkit-calendar-picker-indicator {

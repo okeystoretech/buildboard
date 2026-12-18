@@ -532,6 +532,14 @@ export function Croqui({
                 // perto da borda ele desliza para dentro em vez de encolher.
                 const larguraRotulo = Math.min(45, m.texto.length * 0.72 * escala.fonte);
                 const centroRotulo = Math.min(Math.max(tx, larguraRotulo / 2), 100 - larguraRotulo / 2);
+                // A nota tem caixa propria e o rotulo mora dentro dela: a
+                // largura e a do quadrado, menos o traco, e texto comprido
+                // quebra linha em vez de escorrer pelos dois lados. As outras
+                // marcacoes nao tem caixa, e para elas continua valendo a
+                // estimativa acima, que so serve para nao sair do quadro.
+                const maxRotulo =
+                  m.tipo === "quadrado" ? `calc(${m.w}% - ${escala.traco * 2}cqw)` : `${larguraRotulo}%`;
+                const xRotulo = m.tipo === "quadrado" ? tx : centroRotulo;
                 return (
                   <g
                     key={i}
@@ -677,7 +685,7 @@ export function Croqui({
                               // no rotulo pega a marcacao porque o data-i do
                               // <g> esta acima dele na arvore.
                               pointerEvents: "auto",
-                              left: `${centroRotulo}%`,
+                              left: `${xRotulo}%`,
                               top: `${ty}%`,
                               // A nota escreve no meio da propria caixa; a
                               // seta, a linha e o rabisco escrevem acima do
@@ -689,7 +697,7 @@ export function Croqui({
                               // linha mesmo cabendo. O translate que o centra
                               // acontece depois, e nao devolve esse espaco.
                               width: "max-content",
-                              maxWidth: `${larguraRotulo}%`,
+                              maxWidth: maxRotulo,
                               fontSize: `${escala.fonte}cqw`,
                               lineHeight: 1.15,
                               color: hex,

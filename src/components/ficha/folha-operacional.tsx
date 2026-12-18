@@ -17,6 +17,19 @@ const CELULA = "border border-outline-variant p-0 align-top";
 const TITULO =
   "border border-outline-variant bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface text-left";
 
+// Teto dos dois campos de costura. O <textarea> impresso nao rola: o que passa
+// das duas linhas some da folha sem aviso, e por isso o campo tem teto em vez
+// de canto de arrastar. Medido no navegador na largura da folha (A4 deitado,
+// 6mm de margem, os dois campos lado a lado = 538px cada): as duas linhas
+// seguram 149 caracteres em texto corrido, 103 todo em caixa alta e 62 numa
+// fila de "W".
+//
+// 150 e nao 103: a margem padrao da casa tem 129 caracteres (esta em 9 fichas)
+// e e escrita em caixa mista, que cabe. shortcut: texto majoritariamente em
+// maiuscula ainda estoura as duas linhas — subir `linhas` para 3 quando
+// aparecer um que a folha corte.
+const MAXIMO_COSTURA = 150;
+
 export function FolhaOperacional({
   rascunho,
   atualizar,
@@ -96,7 +109,8 @@ export function FolhaOperacional({
             rotulo="Margem de costura"
             valor={f.margemCostura}
             linhas={2}
-            className={cn(VALOR, "border-t border-outline-variant")}
+            maximo={MAXIMO_COSTURA}
+            className={cn(VALOR, "resize-none border-t border-outline-variant")}
             aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, margemCostura: v }))}
           />
         </section>
@@ -106,7 +120,8 @@ export function FolhaOperacional({
             rotulo="Observação da costura"
             valor={f.observacaoCostura}
             linhas={2}
-            className={cn(VALOR, "border-t border-outline-variant")}
+            maximo={MAXIMO_COSTURA}
+            className={cn(VALOR, "resize-none border-t border-outline-variant")}
             aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, observacaoCostura: v }))}
           />
         </section>
