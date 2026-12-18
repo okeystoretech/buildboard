@@ -11,7 +11,6 @@ import { Select } from "@/components/ui/field";
 import {
   DIFICULDADES,
   corDaEtapa,
-  type EtapaOrdem,
   type QuadroNaTela,
   type TagNaTela,
 } from "@/lib/ordens";
@@ -41,7 +40,6 @@ export function BarraFiltros({
   aoFiltrar,
   quadros,
   quadroAtual,
-  etapas,
   tags,
   cheia,
   aoAlternarCheia,
@@ -52,8 +50,6 @@ export function BarraFiltros({
   aoFiltrar: (f: FiltroOrdens) => void;
   quadros: readonly QuadroNaTela[];
   quadroAtual: QuadroNaTela;
-  // As colunas do quadro atual, para o botao que as cria e renomeia.
-  etapas: readonly EtapaOrdem[];
   tags: readonly TagNaTela[];
   // Se o quadro esta em tela cheia agora. O estado mora no quadro, nao aqui:
   // o Esc e o F11 tiram a cheia sem passar por este botao, e quem escuta o
@@ -125,7 +121,7 @@ export function BarraFiltros({
 
         <label
           className={cn(
-            "flex cursor-pointer items-center gap-2 self-start rounded-full border px-3 py-1.5 font-body text-label-sm",
+            "flex cursor-pointer items-center gap-2 self-start rounded-sm border px-3 py-1.5 font-body text-label-sm",
             "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
             filtro.soAtrasadas
               ? "border-transparent bg-error-container text-on-error-container"
@@ -153,8 +149,11 @@ export function BarraFiltros({
                 <label
                   key={t.id}
                   title="Mostra os lotes com qualquer uma das tags marcadas"
+                  // So quando marcada: apagada ela e contorno neutro, e as
+                  // variaveis pintariam um fundo que nao deve aparecer.
+                  style={marcada ? cor.style : undefined}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 font-body text-label-sm",
+                    "flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1 font-body text-label-sm",
                     "ring-offset-surface focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
                     marcada ? cor.pilula : "border border-outline-variant text-on-surface-variant",
                   )}
@@ -184,7 +183,7 @@ export function BarraFiltros({
       </dialog>
 
       <BotaoTags tags={tags} />
-      <BotaoColunas quadroId={quadroAtual.id} etapas={etapas} />
+      <BotaoColunas quadroId={quadroAtual.id} />
 
       {/* Tela cheia fecha a fileira: e a unica acao que nao muda o quadro nem
           o que se ve dele, so o tamanho da janela em que ele cabe. O rotulo

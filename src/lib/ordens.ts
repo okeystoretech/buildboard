@@ -7,8 +7,10 @@
 //
 // `atrasado` nunca foi coluna e continua nao sendo: atraso e entrega vencida,
 // acontece em qualquer etapa, e como coluna esconderia onde o lote parou.
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import { limparConteudo, type Conteudo } from "@/lib/conteudo";
+import { derivarCor, ehHex } from "@/lib/cor-livre";
 import { SEM_VALOR } from "@/lib/format";
 
 /** Um quadro, como o seletor o recebe. */
@@ -30,9 +32,11 @@ export const NomeQuadroSchema = z.string().trim().min(1).max(40);
  * se cria e se renomeia pela tela, como nas outras colunas.
  */
 export const COLUNAS_DO_QUADRO_NOVO = [
-  { rotulo: "A fazer", cor: "azul" },
-  { rotulo: "Em produção", cor: "ambar" },
-  { rotulo: "Concluído", cor: "verde" },
+  { rotulo: "A fazer", cor: "azul", encerra: false },
+  { rotulo: "Em produção", cor: "ambar", encerra: false },
+  // Nasce ja marcada: quadro sem quem encerre faria tudo que saiu da fabrica
+  // voltar a poder atrasar, e ninguem veria por que.
+  { rotulo: "Concluído", cor: "verde", encerra: true },
 ] as const;
 
 /** Uma coluna do quadro, como a tela a recebe. */
@@ -43,6 +47,8 @@ export type EtapaOrdem = {
   readonly posicao: number;
   /** A coluna onde a ficha nova abre o lote. Uma so em todo o sistema. */
   readonly recebeFicha: boolean;
+  /** A coluna que encerra o lote: nela nada atrasa. Uma por quadro. */
+  readonly encerra: boolean;
 };
 
 /**
@@ -77,9 +83,61 @@ export type CorEtapa = (typeof CORES_ETAPA)[number]["id"];
 // de colunas e o fundo da propria coluna no quadro. `ponto` e o pingo
 // saturado do cabecalho — o unico lugar onde a cor aparece em cheio.
 
+/**
+ * Uma cor pronta para desenhar, venha da paleta ou de um hex digitado.
+ *
+ * `style` so vem no hex: a paleta compila as classes no build e nao precisa
+ * de nada inline. Quem desenha aplica os tres sem perguntar de onde a cor
+ * veio — esse "de onde" e o detalhe que este arquivo guarda.
+ *
+ * As variaveis pousam no elemento que veste `pilula`, e o pingo le dali por
+ * heranca: em toda a tela ele e filho da pilula. Um pingo solto, fora dela,
+ * sairia sem cor — se um dia houver um, as variaveis tem de ir nele tambem.
+ */
+export type CorNaTela = {
+  readonly id: string;
+  readonly nome: string;
+  readonly pilula: string;
+  readonly ponto: string;
+  readonly style?: CSSProperties;
+};
+
 /** A cor da coluna, ou a primeira da paleta se o banco trouxer uma que sumiu. */
-export function corDaEtapa(cor: string): (typeof CORES_ETAPA)[number] {
-  return CORES_ETAPA.find((c) => c.id === cor) ?? CORES_ETAPA[0];
+export function corDaEtapa(cor: string): CorNaTela {
+  const daPaleta = CORES_ETAPA.find((c) => c.id === cor);
+  if (daPaleta !== undefined) return daPaleta;
+  if (!ehHex(cor)) return CORES_ETAPA[0];
+  const d = derivarCor(cor);
+  return {
+    id: cor,
+    // Hex nao tem nome, e o proprio codigo e o que mais perto chega: quem usa
+    // leitor de tela ouve "#2E7D32", que ao menos identifica a coluna. Cor
+    // nunca carrega o significado sozinha — o rotulo em texto vem sempre ao
+    // lado, aqui como em toda a tela.
+    nome: cor.toUpperCase(),
+    pilula: "cor-livre",
+    ponto: "cor-livre-ponto",
+    style: {
+      "--cl-fundo": d.claro.fundo,
+      "--cl-texto": d.claro.texto,
+      "--cl-ponto": d.claro.ponto,
+      "--cl-fundo-escuro": d.escuro.fundo,
+      "--cl-texto-escuro": d.escuro.texto,
+      "--cl-ponto-escuro": d.escuro.ponto,
+    } as CSSProperties,
+  };
+}
+
+/**
+ * A cor vale se esta na paleta OU se e um hex de seis digitos.
+ *
+ * A paleta continua sendo o caminho normal: cada tom dela ja esta afinado a
+ * mao e conferido pelo portao de contraste. O hex e a saida para quando a
+ * casa quer a cor da marca, e so passa porque `derivarCor` refaz o par de
+ * temas e confere 4.5:1 antes de desenhar.
+ */
+export function ehCorValida(valor: unknown): valor is string {
+  return ehCorDeEtapa(valor) || ehHex(valor);
 }
 
 export function ehCorDeEtapa(valor: unknown): valor is CorEtapa {
@@ -98,12 +156,20 @@ export function ehEtapa(etapas: readonly EtapaOrdem[], valor: unknown): valor is
 }
 
 /**
- * Quem encerra o lote e a ultima coluna do quadro, e nao uma chave fixa:
- * "Concluido" pode ser renomeado. Coluna nova entra sempre antes da ultima,
- * entao o fim do fluxo continua sendo o fim do fluxo.
+ * Quem encerra o lote e a coluna marcada, e nao a ultima do quadro.
+ *
+ * Era a ultima posicao, e tinha de ser enquanto a ordem das colunas era fixa.
+ * Desde que a casa reordena coluna, derivar o fim da posicao significava que
+ * arrastar uma coluna para o fim mudava em silencio o que conta como
+ * entregue — e nada na tela dizia isso.
+ *
+ * O fluxo de revisao de tecido (src/lib/estoque.ts) continua com o fim na
+ * ultima posicao, e tem a sua propria funcao: la as colunas nao se
+ * reordenam, e "a ultima encerra" ainda e verdade. Sao duas regras porque
+ * sao dois modelos, nao por copia.
  */
-export function ehEtapaFinal(etapas: readonly EtapaOrdem[], id: string): boolean {
-  return etapas.length > 0 && etapas[etapas.length - 1].id === id;
+export function encerraOLote(etapas: readonly EtapaOrdem[], id: string): boolean {
+  return etapas.some((e) => e.id === id && e.encerra);
 }
 
 /** Nome em branco, so espaco ou igual ao de outra coluna nao e nome. */
@@ -111,10 +177,13 @@ export const RotuloEtapaSchema = z.string().trim().min(1).max(40);
 
 export const EtapaSchema = z.object({
   rotulo: RotuloEtapaSchema,
-  cor: z.string().refine(ehCorDeEtapa, "Esta cor não está na paleta."),
+  cor: z.string().refine(ehCorValida, "Escolha uma cor da paleta ou digite um hex como #2E7D32."),
   // Ausente quer dizer "nao recebe": a tela que so muda nome e cor manda os
   // dois campos de sempre, e a coluna nao vira porta de entrada sem querer.
   recebeFicha: z.boolean().default(false),
+  // Mesmo motivo do recebeFicha: ausente quer dizer "nao encerra", para que
+  // quem so mexe no nome nao promova a coluna a fim do fluxo sem querer.
+  encerra: z.boolean().default(false),
 });
 
 /**
@@ -159,7 +228,7 @@ export const NomeTagSchema = z.string().trim().min(1).max(24);
 // so para as tags seria um segundo lugar para errar isso.
 export const TagSchema = z.object({
   nome: NomeTagSchema,
-  cor: z.string().refine(ehCorDeEtapa, "Esta cor não está na paleta."),
+  cor: z.string().refine(ehCorValida, "Escolha uma cor da paleta ou digite um hex como #2E7D32."),
 });
 
 /**

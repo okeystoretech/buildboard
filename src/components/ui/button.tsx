@@ -17,8 +17,8 @@ export const estiloBotao = cva(
       },
       size: {
         sm: "px-gutter-sm py-1.5 rounded-md min-h-touch",
-        md: "px-gutter-md py-2.5 rounded-full min-h-touch",
-        icon: "w-10 h-10 rounded-full",
+        md: "px-gutter-md py-2.5 rounded-md min-h-touch",
+        icon: "w-10 h-10 rounded-md",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

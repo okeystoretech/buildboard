@@ -79,6 +79,19 @@ for (const arquivo of varrer("src")) {
   }
 }
 
+// `current` nao aceita modificador de alfa: `currentColor` nao tem a forma
+// `<h> <s>% <l>%` que o Tailwind precisa para injetar o canal. A classe fica
+// no HTML, o Tailwind nao gera regra para ela, e a cor cai no que vier de
+// fora — foi o que aconteceu com `border-current/30` no card da conferencia
+// em 18/12/2026, que parecia certo na tela porque o `*` do globals.css pinta
+// toda borda de `outline-variant`. Para tinta relativa ao tema com alfa, o
+// token (`border-on-surface/25`) funciona, porque ele e um trio HSL.
+for (const arquivo of varrer("src")) {
+  for (const m of ler(arquivo).matchAll(/\b(?:bg|text|border|ring|fill|stroke|divide|outline|shadow)-current\/\d+/g)) {
+    falhas.push(`${arquivo}: ${m[0]} nao gera regra nenhuma — \`current\` nao aceita alfa. Use o token (ex.: ${m[0].split("-")[0]}-on-surface/25).`);
+  }
+}
+
 // A escala de corpo. Nome que nao esta nela nao vira regra nenhuma no CSS: a
 // classe fica no HTML sem efeito, o texto herda o tamanho de quem esta em
 // volta, e nada reclama — build passa, tsc passa, lint passa. Foi o que

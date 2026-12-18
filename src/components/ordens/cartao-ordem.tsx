@@ -93,13 +93,14 @@ export function CartaoOrdem({
               relogio, ela fica presa a informacao em vez de flutuar sobre a
               miniatura. */}
           <ul className="flex flex-wrap items-center gap-1">
-            <li className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
+            <li className={cn("rounded-sm px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
               {dificuldade.nome}
             </li>
             {o.tags.map((t) => (
               <li
                 key={t.id}
-                className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
+                style={corDaEtapa(t.cor).style}
+                className={cn("rounded-sm px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
               >
                 {t.nome}
               </li>

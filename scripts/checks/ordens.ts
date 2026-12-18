@@ -3,6 +3,7 @@
 // fabrica; etapa que a tela conhece e o banco nao e card que some do quadro
 // sem avisar ninguem.
 import { CONTEUDO_VAZIO, textoDoConteudo } from "@/lib/conteudo";
+import { MINIMO_TEXTO, derivarCor, ehHex, razao } from "@/lib/cor-livre";
 import { prisma } from "@/lib/db";
 import { SEM_VALOR } from "@/lib/format";
 import {
@@ -10,6 +11,7 @@ import {
   DIFICULDADES,
   EtapaSchema,
   OrdemSchema,
+  TagSchema,
   PRIMEIRA_SEQUENCIA_OP,
   SEQUENCIA_MAXIMA_OP,
   EdicaoOrdemSchema,
@@ -21,7 +23,7 @@ import {
   diaDaEntrega,
   diasNaEtapa,
   ehEtapa,
-  ehEtapaFinal,
+  encerraOLote,
   formatarNumero,
   MAXIMO_ANEXOS,
   MAXIMO_COMENTARIO,
@@ -50,6 +52,7 @@ import {
   quadroPadrao,
   moverOrdem,
   editarEtapa,
+  moverEtapa,
 } from "@/lib/ordens-db";
 import { ETAPAS } from "@/components/ui/status-pill";
 import { ler } from "../ler";
@@ -108,12 +111,18 @@ if (corDaEtapa("uma-cor-que-nao-existe") !== CORES_ETAPA[0]) {
 // 1b. O fim do fluxo e a ultima coluna, e nao uma chave fixa: "Concluido" se
 // renomeia. Coluna nova entra antes dela — por isso o fim continua no fim.
 {
+  // A do meio encerra, de proposito: quem encerra e a coluna MARCADA e nao a
+  // ultima da fila, e uma lista onde as duas coincidem passaria igual nas
+  // duas regras — nao distinguiria a nova da antiga.
   const q = [
-    { id: "a", rotulo: "A", cor: "roxo", posicao: 0, recebeFicha: false },
-    { id: "z", rotulo: "Z", cor: "coral", posicao: 1, recebeFicha: false },
+    { id: "a", rotulo: "A", cor: "roxo", posicao: 0, recebeFicha: false, encerra: false },
+    { id: "m", rotulo: "M", cor: "verde", posicao: 1, recebeFicha: false, encerra: true },
+    { id: "z", rotulo: "Z", cor: "coral", posicao: 2, recebeFicha: false, encerra: false },
   ];
-  if (!ehEtapaFinal(q, "z") || ehEtapaFinal(q, "a")) falhas.push("ehEtapaFinal nao achou a ultima coluna");
-  if (ehEtapaFinal([], "z")) falhas.push("quadro sem coluna devolveu etapa final");
+  if (!encerraOLote(q, "m")) falhas.push("encerraOLote nao achou a coluna marcada");
+  if (encerraOLote(q, "z")) falhas.push("a ultima coluna encerrou o lote sem estar marcada");
+  if (encerraOLote(q, "a")) falhas.push("coluna sem marca encerrou o lote");
+  if (encerraOLote([], "z")) falhas.push("quadro sem coluna devolveu etapa final");
   if (!ehEtapa(q, "a") || ehEtapa(q, "atrasado") || ehEtapa(q, "")) {
     falhas.push("ehEtapa deixou passar etapa que nao existe no quadro");
   }
@@ -122,13 +131,110 @@ if (corDaEtapa("uma-cor-que-nao-existe") !== CORES_ETAPA[0]) {
 // 1c. O nome da coluna e fronteira como qualquer outro campo.
 for (const [caso, entrada] of [
   ["em branco", { rotulo: "   ", cor: "roxo" }],
-  ["cor fora da paleta", { rotulo: "Piloto", cor: "#ff0000" }],
   ["cor que nao existe", { rotulo: "Piloto", cor: "arco-iris" }],
+  // O hex vale, mas so na forma exata. Estes nao sao capricho de formato: o
+  // valor termina dentro de uma `style` inline, e o ponto-e-virgula e a
+  // forma de escrever uma segunda regra de CSS ali dentro.
+  ["hex curto", { rotulo: "Piloto", cor: "#ff000" }],
+  ["hex com letra que nao e hex", { rotulo: "Piloto", cor: "#gggggg" }],
+  ["cor por nome do CSS", { rotulo: "Piloto", cor: "red" }],
+  ["hex sem o #", { rotulo: "Piloto", cor: "ff0000" }],
+  ["hex com CSS pendurado", { rotulo: "Piloto", cor: "#ff0000; color: red" }],
+  ["hex com funcao de CSS", { rotulo: "Piloto", cor: "#ff0000) url(http://x" }],
 ] as const) {
   if (EtapaSchema.safeParse(entrada).success) falhas.push(`EtapaSchema aceitou coluna ${caso}`);
 }
 if (!EtapaSchema.safeParse({ rotulo: "Piloto", cor: "indigo" }).success) {
   falhas.push("EtapaSchema recusou uma coluna valida");
+}
+// O hex de seis digitos passa, nas duas caixas: e o caminho que a casa pediu.
+for (const hex of ["#2E7D32", "#2e7d32"]) {
+  if (!EtapaSchema.safeParse({ rotulo: "Piloto", cor: hex }).success) {
+    falhas.push(`EtapaSchema recusou o hex ${hex}, que e valido`);
+  }
+  if (!TagSchema.safeParse({ nome: "Urgente", cor: hex }).success) {
+    falhas.push(`TagSchema recusou o hex ${hex}: a etiqueta usa a mesma paleta da coluna`);
+  }
+}
+
+// 1d. O hex digitado vira um par legivel nos dois temas — a razao de ele
+// poder entrar. Nao e conferido no olho de quem escolheu a cor: se esta
+// derivacao parar de passar em AA, a coluna fica ilegivel e nada avisa.
+for (const hex of ["#2E7D32", "#001133", "#FFFF00", "#FF0000", "#000000", "#FFFFFF", "#7B1FA2", "#808080"]) {
+  const d = derivarCor(hex);
+  const claro = razao(d.claro.fundo, d.claro.texto);
+  const escuro = razao(d.escuro.fundo, d.escuro.texto);
+  if (claro < MINIMO_TEXTO) falhas.push(`${hex} no tema claro saiu com ${claro.toFixed(2)}:1, abaixo de ${MINIMO_TEXTO}`);
+  if (escuro < MINIMO_TEXTO) falhas.push(`${hex} no tema noturno saiu com ${escuro.toFixed(2)}:1, abaixo de ${MINIMO_TEXTO}`);
+  // Os dois temas tem de sair diferentes: um par so, repetido, quer dizer que
+  // a derivacao ignorou o tema — que e exatamente o que a paleta fixa evita.
+  if (d.claro.fundo === d.escuro.fundo) falhas.push(`${hex} saiu com o mesmo fundo nos dois temas`);
+}
+
+// A cor derivada chega a tela por variavel inline; a da paleta, por classe.
+// Trocar isso faz a coluna sair sem cor nenhuma, e sem erro nenhum.
+{
+  const daPaleta = corDaEtapa("indigo");
+  if (daPaleta.style !== undefined) falhas.push("a cor da paleta veio com style inline: ela compila classe no build");
+  if (!daPaleta.pilula.startsWith("bg-")) falhas.push("a cor da paleta parou de trazer a classe compilada");
+  const livre = corDaEtapa("#2E7D32");
+  if (livre.style === undefined) falhas.push("o hex veio sem style: a cor nao chegaria ao CSS");
+  if (livre.pilula !== "cor-livre" || livre.ponto !== "cor-livre-ponto") {
+    falhas.push("o hex parou de usar as classes que leem as variaveis");
+  }
+  // Cor que nao e nem paleta nem hex cai na primeira da paleta, nunca em
+  // style inline: e por aqui que um valor velho do banco passaria.
+  const invalida = corDaEtapa("fucsia-neon");
+  if (invalida.style !== undefined || invalida.id !== CORES_ETAPA[0].id) {
+    falhas.push("cor invalida do banco nao caiu na primeira da paleta");
+  }
+}
+
+// 1e. A migration que trouxe o campo. O backfill e a unica parte deste
+// trabalho que nao tem como ser conferida depois: aplicada sem ele, todo
+// quadro ja existente acorda sem coluna que encerra, e tudo que saiu da
+// fabrica volta a poder marcar atrasado. Em producao isso roda sozinho, no
+// entrypoint, e ninguem esta olhando.
+{
+  const CAMINHO = "prisma/migrations/20261217180000_coluna_que_encerra/migration.sql";
+  const sql = ler(CAMINHO);
+  if (!/ALTER TABLE "EtapaProducao" ADD COLUMN\s+"encerra" BOOLEAN NOT NULL DEFAULT false/.test(sql)) {
+    falhas.push(`${CAMINHO}: o campo encerra nao e criado com default false`);
+  }
+  if (!/UPDATE "EtapaProducao"/.test(sql) || !/SET "encerra" = true/.test(sql)) {
+    falhas.push(`${CAMINHO}: sem o UPDATE, os quadros existentes ficam sem coluna que encerra`);
+  }
+  // Uma por quadro: sem o DISTINCT ON por quadroId, ou o UPDATE marca uma so
+  // coluna no banco inteiro, ou marca varias no mesmo quadro.
+  if (!/DISTINCT ON \("quadroId"\)/.test(sql)) {
+    falhas.push(`${CAMINHO}: o backfill nao e por quadro — DISTINCT ON ("quadroId") sumiu`);
+  }
+  // A de maior posicao, que era exatamente a regra ate esta migration: sem o
+  // DESC o backfill marcaria a PRIMEIRA coluna de cada quadro, e o fluxo de
+  // todo mundo passaria a encerrar no comeco.
+  if (!/ORDER BY "quadroId", "posicao" DESC/.test(sql)) {
+    falhas.push(`${CAMINHO}: o backfill nao pega a coluna de maior posicao`);
+  }
+
+  // E as quatro regras acima conferidas contra SQL errado de proposito. Sem
+  // isto elas seriam quatro regexes que ninguem viu reprovar nada: a
+  // migration ja esta escrita e passa, entao um regex frouxo passaria junto e
+  // pareceria que o backfill esta protegido.
+  const confere = (texto: string) =>
+    /ALTER TABLE "EtapaProducao" ADD COLUMN\s+"encerra" BOOLEAN NOT NULL DEFAULT false/.test(texto) &&
+    /UPDATE "EtapaProducao"/.test(texto) &&
+    /SET "encerra" = true/.test(texto) &&
+    /DISTINCT ON \("quadroId"\)/.test(texto) &&
+    /ORDER BY "quadroId", "posicao" DESC/.test(texto);
+  for (const [caso, estragado] of [
+    ["sem backfill nenhum", sql.replace(/UPDATE "EtapaProducao"[\s\S]*$/, "")],
+    ["sem DISTINCT ON por quadro", sql.replace('DISTINCT ON ("quadroId") ', "")],
+    ["marcando a primeira coluna", sql.replace('"posicao" DESC', '"posicao" ASC')],
+    ["com o campo nascendo true", sql.replace("DEFAULT false", "DEFAULT true")],
+  ] as const) {
+    if (confere(estragado)) falhas.push(`a conferencia da migration passaria com o backfill ${caso}`);
+  }
+  if (!confere(sql)) falhas.push(`${CAMINHO}: a propria migration nao passa na conferencia`);
 }
 
 // 2. O numero. Mesma regra da referencia da ficha: a menor livre, para que OP
@@ -269,16 +375,36 @@ if (/`[^`]*bg-\$\{/.test(quadro)) {
 if (!quadro.includes("etapa.rotulo")) {
   falhas.push("a coluna perdeu o rotulo em texto: sobraria a cor sozinha carregando o significado");
 }
-// A tela de colunas pinta a mesma amostra, e cai no mesmo buraco se montar a
-// classe na hora.
-const telaColunas = ler("src/components/ordens/botao-colunas.tsx").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
-if (/`[^`]*bg-\$\{/.test(telaColunas)) {
-  falhas.push("botao-colunas monta classe de cor em tempo de execucao: a amostra sairia sem cor");
+// As telas de coluna pintam a mesma amostra, e caem no mesmo buraco se
+// montarem a classe na hora. Sao duas desde que criar e editar se separaram:
+// o "Nova coluna" da barra e o lapis no cabecalho de cada coluna.
+const TELAS_DE_COLUNA = [
+  "src/components/ordens/botao-colunas.tsx",
+  "src/components/ordens/botao-editar-coluna.tsx",
+] as const;
+for (const caminho of TELAS_DE_COLUNA) {
+  const tela = ler(caminho).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+  if (/`[^`]*bg-\$\{/.test(tela)) {
+    falhas.push(`${caminho} monta classe de cor em tempo de execucao: a amostra sairia sem cor`);
+  }
 }
 // Quem nao exclui nao pode ver o caminho de apagar coluna: ele move lote dos
-// outros, e termina em recusa do servidor.
-if (!telaColunas.includes("podeExcluir")) {
-  falhas.push("a tela de colunas oferece apagar sem perguntar podeExcluir");
+// outros, e termina em recusa do servidor. A pergunta mora onde o apagar
+// mora — que desde a separacao e a tela do lapis, e nao a de criar.
+const telaEditarColuna = ler("src/components/ordens/botao-editar-coluna.tsx").replace(
+  /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+  "",
+);
+if (!telaEditarColuna.includes("apagarEtapa")) {
+  falhas.push("a tela do lapis nao tem mais o caminho de apagar coluna: a regra do podeExcluir perdeu o alvo");
+}
+if (!telaEditarColuna.includes("podeExcluir")) {
+  falhas.push("a tela de editar coluna oferece apagar sem perguntar podeExcluir");
+}
+// E a de criar nao pode ter ganho um caminho de apagar sem a mesma pergunta.
+const telaCriarColuna = ler("src/components/ordens/botao-colunas.tsx").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+if (telaCriarColuna.includes("apagarEtapa") && !telaCriarColuna.includes("podeExcluir")) {
+  falhas.push("a tela de criar coluna ganhou o apagar sem perguntar podeExcluir");
 }
 // 7b. Arrastar e o caminho do mouse. Quadro que so anda no arraste exclui
 // quem navega por teclado, e o drag-and-drop do HTML nao tem equivalente de
@@ -681,6 +807,24 @@ async function main() {
     falhas.push("duas dificuldades vestem o mesmo par: a escala deixa de se distinguir no card");
   }
 
+  // 8d. O que a migration de fato deixou no banco, e nao o que o SQL diz que
+  // ia deixar: cada quadro com exatamente uma coluna encerrando. Um quadro a
+  // zero nao da erro nenhum — so faz o lote entregue voltar a poder atrasar.
+  {
+    const porQuadro = new Map<string, number>();
+    for (const e of await prisma.etapaProducao.findMany({ select: { quadroId: true, encerra: true } })) {
+      porQuadro.set(e.quadroId, (porQuadro.get(e.quadroId) ?? 0) + (e.encerra ? 1 : 0));
+    }
+    const errados = [...porQuadro.entries()].filter(([, n]) => n !== 1);
+    if (errados.length > 0) {
+      falhas.push(
+        `${errados.length} quadro(s) com numero errado de coluna encerrando (${errados
+          .map(([id, n]) => `${id}: ${n}`)
+          .join(", ")}) — e exatamente 1 por quadro`,
+      );
+    }
+  }
+
   // 9. As colunas, contra o banco. Criar, renomear e apagar sao o que a casa
   // faz na tela, e cada um tem um jeito proprio de estragar o quadro.
   const originais = await listarEtapas(quadro.id);
@@ -691,12 +835,16 @@ async function main() {
   if (!nova.ok) falhas.push(`criarEtapa recusou coluna valida: ${nova.erros.join("; ")}`);
   else {
     const comNova = await listarEtapas(quadro.id);
-    // Entra antes da ultima: depois dela, o lote ja entregue voltaria a poder
-    // atrasar, e o fim do fluxo deixaria de ser o fim.
-    if (comNova[comNova.length - 1]?.id !== fim.id) {
-      falhas.push("a coluna nova foi parar depois da ultima: o fim do fluxo mudou de lugar");
+    // Entra no fim da FILA — isso mudou quando quem encerra virou campo. O que
+    // nao pode mudar e o fim do FLUXO: a coluna nova nasce sem a marca, e
+    // quem encerrava continua encerrando.
+    if (comNova[comNova.length - 1]?.id !== nova.id) falhas.push("a coluna nova nao entrou no fim da fila");
+    if (comNova.find((e) => e.id === nova.id)?.encerra === true) {
+      falhas.push("a coluna nova nasceu encerrando o lote sem ninguem pedir");
     }
-    if (comNova[comNova.length - 2]?.id !== nova.id) falhas.push("a coluna nova nao entrou logo antes da ultima");
+    if (!encerraOLote(comNova, fim.id)) {
+      falhas.push("criar coluna tirou a marca de quem encerrava: o fim do fluxo mudou de lugar sozinho");
+    }
     // Posicao sem buraco e sem empate: duas colunas no mesmo lugar sairiam
     // em ordem que o Postgres escolhe, e o quadro mudaria de forma sozinho.
     if (comNova.some((e, i) => e.posicao !== i)) falhas.push("as posicoes das colunas sairam com buraco ou empate");
@@ -804,6 +952,103 @@ async function main() {
     if (colunasNovas.length < 2) falhas.push("o quadro novo nasceu sem fluxo: precisa de uma coluna de trabalho e a que encerra");
     if (colunasNovas.some((e, i) => e.posicao !== i)) {
       falhas.push("as posicoes do quadro novo sairam com buraco ou empate");
+    }
+
+    // 9b. Quem encerra, e como a marca anda. Tudo neste quadro descartavel:
+    // reordenar e remarcar o quadro de verdade da casa e mexer no chao de
+    // fabrica para provar uma regra.
+    {
+      const comMarca = colunasNovas.filter((e) => e.encerra);
+      if (comMarca.length !== 1) {
+        falhas.push(`o quadro novo nasceu com ${comMarca.length} coluna(s) encerrando, e e exatamente 1`);
+      }
+      if (comMarca[0]?.id !== colunasNovas[colunasNovas.length - 1]?.id) {
+        falhas.push("o quadro novo nao nasceu com a ultima coluna encerrando");
+      }
+
+      const [primeira, meio, ultima] = colunasNovas;
+
+      // Desmarcar a unica que encerra deixaria o quadro sem fim de fluxo, e
+      // tudo que saiu da fabrica voltaria a poder atrasar sem aviso.
+      const desmarcar = await editarEtapa(ultima.id, { rotulo: ultima.rotulo, cor: ultima.cor, encerra: false });
+      if (desmarcar.ok) falhas.push("editarEtapa desligou a unica coluna que encerra o lote");
+      if ((await listarEtapas(outro.id)).filter((e) => e.encerra).length !== 1) {
+        falhas.push("o quadro ficou sem (ou com duas) coluna que encerra depois da recusa");
+      }
+
+      // A marca MUDA DE LUGAR: marcar outra tira a da anterior, e sem passo
+      // nenhum em que o quadro fique sem fim.
+      const remarcar = await editarEtapa(meio.id, { rotulo: meio.rotulo, cor: meio.cor, encerra: true });
+      if (!remarcar.ok) falhas.push(`editarEtapa recusou mudar quem encerra: ${remarcar.erros.join("; ")}`);
+      const depoisDeRemarcar = await listarEtapas(outro.id);
+      if (!encerraOLote(depoisDeRemarcar, meio.id)) falhas.push("marcar outra coluna nao a fez encerrar o lote");
+      if (encerraOLote(depoisDeRemarcar, ultima.id)) falhas.push("duas colunas encerrando o lote no mesmo quadro");
+      // Quem encerra nao e mais a ultima da fila. E essa a diferenca entre a
+      // regra nova e a antiga: numa lista onde as duas coincidem, as duas
+      // regras passariam igual.
+      if (depoisDeRemarcar[depoisDeRemarcar.length - 1]?.id === meio.id) {
+        falhas.push("o teste nao distingue a regra nova da antiga: quem encerra ficou sendo a ultima");
+      }
+
+      // E so deste quadro: a marca dos outros 20 nao se mexe.
+      if ((await listarEtapas(quadro.id)).filter((e) => e.encerra).length !== 1) {
+        falhas.push("remarcar neste quadro mexeu na coluna que encerra do quadro da casa");
+      }
+
+      // Apagar quem encerra continua recusado — agora pela marca, e nao por
+      // ser a ultima. `meio` nao e a ultima, entao so a regra nova a protege.
+      if ((await apagarEtapa(meio.id, primeira.id)).ok) {
+        falhas.push("apagarEtapa apagou a coluna que encerra so porque ela nao era a ultima");
+      }
+
+      // 9c. Reordenar. Nenhum lote muda de coluna: a fila e que muda.
+      const ordemAntes = (await listarEtapas(outro.id)).map((e) => e.rotulo);
+      if (!(await moverEtapa(primeira.id, ultima.id)).ok) falhas.push("moverEtapa recusou levar a coluna para a direita");
+      const paraDireita = await listarEtapas(outro.id);
+      if (paraDireita[paraDireita.length - 1]?.id !== primeira.id) {
+        falhas.push("mover para a direita nao pos a coluna no lugar do destino");
+      }
+      if (paraDireita.some((e, i) => e.posicao !== i)) falhas.push("reordenar deixou posicao com buraco ou empate");
+      if (paraDireita.length !== colunasNovas.length) falhas.push("reordenar perdeu ou duplicou coluna");
+
+      // De volta, pela esquerda: as duas direcoes, porque so uma delas precisa
+      // do ajuste de indice e a outra passaria com a conta errada.
+      if (!(await moverEtapa(primeira.id, paraDireita[0].id)).ok) {
+        falhas.push("moverEtapa recusou levar a coluna para a esquerda");
+      }
+      const paraEsquerda = await listarEtapas(outro.id);
+      if (paraEsquerda[0]?.id !== primeira.id) falhas.push("mover para a esquerda nao pos a coluna no lugar do destino");
+      if (paraEsquerda.map((e) => e.rotulo).join("|") !== ordemAntes.join("|")) {
+        falhas.push("ir e voltar nao devolveu a fila a ordem original");
+      }
+      // Reordenar nao mexe em quem encerra: sao duas coisas separadas desde
+      // que o fim do fluxo deixou de ser derivado da posicao.
+      if (!encerraOLote(paraEsquerda, meio.id)) falhas.push("reordenar mudou quem encerra o lote");
+
+      // Fronteira: coluna inventada, e coluna de outro quadro. A segunda
+      // levaria os lotes dela para fora do quadro sem nada dizer.
+      if ((await moverEtapa(primeira.id, "coluna-que-nao-existe")).ok) falhas.push("moverEtapa aceitou destino inventado");
+      if ((await moverEtapa("coluna-que-nao-existe", primeira.id)).ok) falhas.push("moverEtapa aceitou coluna inventada");
+      if ((await moverEtapa(primeira.id, fim.id)).ok) falhas.push("moverEtapa aceitou destino de outro quadro");
+      if ((await listarEtapas(outro.id)).map((e) => e.rotulo).join("|") !== ordemAntes.join("|")) {
+        falhas.push("uma recusa de moverEtapa mexeu na fila assim mesmo");
+      }
+
+      // 9d. O hex, ida e volta pelo banco. A paleta compila classe; o hex vai
+      // como texto, e tem de voltar como texto — truncado ou normalizado, a
+      // coluna sai sem cor.
+      const HEX = "#2E7D32";
+      const pintada = await editarEtapa(primeira.id, { rotulo: primeira.rotulo, cor: HEX });
+      if (!pintada.ok) falhas.push(`editarEtapa recusou um hex valido: ${pintada.erros.join("; ")}`);
+      const corDoBanco = (await listarEtapas(outro.id)).find((e) => e.id === primeira.id)?.cor ?? "";
+      if (corDoBanco !== HEX) falhas.push(`o hex voltou do banco como "${corDoBanco}", e foi gravado "${HEX}"`);
+      if (!ehHex(corDoBanco)) falhas.push("o que voltou do banco nao passa por ehHex: a tela o desenharia como cor da paleta");
+      if (corDaEtapa(corDoBanco).style === undefined) falhas.push("a cor lida do banco nao gerou style: a coluna sairia sem cor");
+      // E o CSS injetado nao entra nem por aqui, que e o caminho que a tela usa.
+      if ((await editarEtapa(primeira.id, { rotulo: primeira.rotulo, cor: "#2E7D32; color: red" })).ok) {
+        falhas.push("editarEtapa aceitou hex com CSS pendurado");
+      }
+      await editarEtapa(primeira.id, { rotulo: primeira.rotulo, cor: primeira.cor });
     }
 
     // A separacao, nos dois sentidos: nenhuma coluna de um aparece no outro.
@@ -965,7 +1210,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entra antes da que encerra o lote e essa nao se apaga, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, cor fora da paleta recusada, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, recado com autor que entra na ordem em que foi dito, conta no card, nao vira evento, nao mexe na ultima atualizacao do lote e sai junto com o lote, anexo so do cofre do sistema (endereco de terceiro, data: e nome fora do sha256 recusados), sem repetir a mesma foto no lote, com teto, autor, contagem no card, tambem sem evento e sem mexer na atualizacao, e tirar saindo so da lista, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao tem a coluna de entrada — conferido contra o banco.`,
+    `ordens: colunas vindas do banco com ${CORES_ETAPA.length} cores compiladas e atrasado fora delas, coluna nova entrando no fim da fila sem herdar o fim do fluxo, quem encerra o lote sendo a coluna MARCADA e nao a ultima (a marca so muda de lugar, nunca se desliga, nao atravessa quadro, e a coluna que encerra nao se apaga mesmo no meio da fila), reordenar nos dois sentidos sem mexer em lote, em evento nem em quem encerra, e recusando destino inventado ou de outro quadro, a migration marcando uma coluna por quadro pela maior posicao e o banco confirmando que marcou, cor da paleta compilando classe e o hex digitado derivando par claro/noturno conferido em 4.5:1, com hex curto, sem #, por nome do CSS e com CSS pendurado recusados na coluna e na etiqueta, e o hex voltando do banco intacto, mudar nome e cor da coluna nao toca em lote, nao reescreve historico e nao grava evento, apagar move os lotes com evento, numero OP comecando na 2055 com buraco reaproveitado e pool cheio recusado, tempo na coluna derivado da data gravada, atraso so em lote em producao, schema recusa ${recusadas} invalidas e referencia inventada, mover grava etapa/data/evento na mesma transacao, editar o card deixa um evento por campo sem mover o lote nem reiniciar o relogio da coluna, salvar sem mudanca nao grava nada e o historico nao se apaga, recado com autor que entra na ordem em que foi dito, conta no card, nao vira evento, nao mexe na ultima atualizacao do lote e sai junto com o lote, anexo so do cofre do sistema (endereco de terceiro, data: e nome fora do sha256 recusados), sem repetir a mesma foto no lote, com teto, autor, contagem no card, tambem sem evento e sem mexer na atualizacao, e tirar saindo so da lista, quadro novo nascendo com ${COLUNAS_DO_QUADRO_NOVO.length} colunas proprias, lote atravessando quadro pelo card com os dois quadros no evento e o nome do quadro fora do evento de dentro do mesmo quadro, e a engrenagem do quadro renomeando (sem tocar nas colunas) e apagando so o quadro vazio que nao tem a coluna de entrada — conferido contra o banco.`,
   );
   process.exit(0);
 }

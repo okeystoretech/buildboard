@@ -41,22 +41,31 @@ const limpar = async () => {
 };
 
 async function main() {
-  // 1. O schema do nome e da cor. Nome em branco nao e nome, e cor fora da
-  // paleta sai sem cor nenhuma na tela — o Tailwind compila as classes no
-  // build, entao um hex digitado aqui nao existe no CSS.
+  // 1. O schema do nome e da cor. Nome em branco nao e nome. A cor sai da
+  // paleta ou e um hex de seis digitos: a paleta compila classe no build, e o
+  // hex vira um par claro/noturno derivado em src/lib/cor-livre.ts. O que nao
+  // passa e qualquer outra forma — o valor termina numa `style` inline.
   const invalidas: [string, unknown][] = [
     ["nome vazio", { nome: "", cor: "coral" }],
     ["nome so com espaco", { nome: "   ", cor: "coral" }],
     ["nome longo demais", { nome: "u".repeat(25), cor: "coral" }],
-    ["cor fora da paleta", { nome: "urgente", cor: "#ff0000" }],
     ["cor inventada", { nome: "urgente", cor: "arco-iris" }],
     ["sem cor", { nome: "urgente" }],
+    ["hex curto", { nome: "urgente", cor: "#ff000" }],
+    ["hex sem o #", { nome: "urgente", cor: "ff0000" }],
+    ["cor por nome do CSS", { nome: "urgente", cor: "red" }],
+    ["hex com CSS pendurado", { nome: "urgente", cor: "#ff0000; color: red" }],
   ];
   for (const [porque, valor] of invalidas) {
     if (TagSchema.safeParse(valor).success) falhas.push(`TagSchema aceitou ${porque}`);
   }
   if (!TagSchema.safeParse({ nome: "  urgente  ", cor: CORES_ETAPA[0].id }).success) {
     falhas.push("TagSchema recusou uma tag valida");
+  }
+  // A etiqueta usa a mesma paleta da coluna, e ganhou o hex pelo mesmo
+  // caminho: o seletor de cor e um componente so.
+  if (!TagSchema.safeParse({ nome: "urgente", cor: "#2E7D32" }).success) {
+    falhas.push("TagSchema recusou um hex valido: a etiqueta usa a mesma paleta da coluna");
   }
   // O nome sai aparado: " urgente " e "urgente" sao a mesma etiqueta, e o
   // espaco invisivel faria o teste de repetido passar por fora.
@@ -252,7 +261,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `tags: nome vazio, longo e repetido recusados (a caixa e o espaco nao criam etiqueta nova), cor so da paleta de ${CORES_ETAPA.length} tons, teto de ${MAXIMO_TAGS_NA_ORDEM} por lote, aplicar e tirar deixam um evento cada sem mover o lote, editar sem o campo nao descola nada, e apagar a tag tira a etiqueta de todos os lotes com rastro no historico — sem levar nenhuma ordem junto. Conferido contra o banco.`,
+    `tags: nome vazio, longo e repetido recusados (a caixa e o espaco nao criam etiqueta nova), cor saindo da paleta de ${CORES_ETAPA.length} tons ou de um hex de seis digitos (curto, sem #, por nome do CSS e com CSS pendurado recusados), teto de ${MAXIMO_TAGS_NA_ORDEM} por lote, aplicar e tirar deixam um evento cada sem mover o lote, editar sem o campo nao descola nada, e apagar a tag tira a etiqueta de todos os lotes com rastro no historico — sem levar nenhuma ordem junto. Conferido contra o banco.`,
   );
   process.exit(0);
 }

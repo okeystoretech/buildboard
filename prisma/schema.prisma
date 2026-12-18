@@ -475,9 +475,13 @@ model Quadro {
 // As colunas do quadro. Eram constante no codigo e viraram dado no dia em que
 // a casa passou a criar e renomear coluna.
 //
-// O que nao vira dado e a cor: o Tailwind compila as classes no build, entao
-// `cor` guarda a chave de uma paleta fechada (CORES_ETAPA) e nunca um hex —
-// uma cor inventada na tela nao existiria no CSS e a coluna sairia sem cor.
+// `cor` guarda a chave de uma paleta fechada (CORES_ETAPA) ou um hex
+// #RRGGBB digitado na tela. A paleta existe porque o Tailwind compila as
+// classes no build: uma classe montada em runtime nao sairia no CSS. O hex
+// nao passa por classe nenhuma — `corDaEtapa` deriva dele o par claro/noturno
+// e manda por variavel na style, com o contraste do texto conferido em
+// 4.5:1. So estes dois formatos entram: o resto a validacao recusa, porque o
+// valor acaba dentro de uma style inline.
 model EtapaProducao {
   // Estavel e opaco: a OP guarda isto. As cinco primeiras nasceram com as
   // chaves da constante antiga ("modelagem", "em-corte"...) e as novas nascem
@@ -490,15 +494,24 @@ model EtapaProducao {
   quadro   Quadro @relation(fields: [quadroId], references: [id], onDelete: Restrict)
   rotulo   String
   cor      String
-  // A posicao no fluxo, renumerada de uma vez a cada insercao. A ultima
-  // coluna e a que encerra o lote (nela nada atrasa), e coluna nova entra
-  // sempre antes dela.
+  // A posicao no fluxo, renumerada de uma vez a cada insercao e a cada
+  // reordenacao. Coluna nova entra no fim da fila. Quem encerra o lote e a
+  // coluna marcada em `encerra`, nao a ultima: a ordem da fila e o fim do
+  // fluxo sao coisas separadas desde que a casa passou a arrastar coluna.
   posicao  Int
   // A porta de entrada da casa: ficha nova abre o lote nesta coluna. Uma so
   // em todo o sistema — duas, e a ficha nasceria em dois quadros ao mesmo
   // tempo. A regra mora em `editarEtapa`, que apaga a marca das outras antes
   // de pousar esta; indice unico parcial nao cabe no schema do Prisma.
   recebeFicha Boolean @default(false)
+  // Quem encerra o lote: nela nada aparece como atrasado, porque ja saiu da
+  // fabrica. Era a ultima posicao e virou campo proprio quando a casa passou
+  // a reordenar coluna — com o fim derivado da posicao, arrastar uma coluna
+  // para o fim mudava em silencio o que conta como entregue. Uma por quadro
+  // (e nao uma no sistema, como recebeFicha): cada quadro e um fluxo e
+  // termina no seu proprio lugar. A regra mora em `criarEtapa`/`editarEtapa`,
+  // que apagam a marca das outras do mesmo quadro antes de pousar esta.
+  encerra  Boolean @default(false)
 
   // Dois nomes iguais no mesmo quadro seriam duas colunas que ninguem
   // distingue ao mover um lote. Em quadros diferentes sao outro fluxo: todo

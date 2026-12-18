@@ -71,6 +71,7 @@ const config: Config = {
         "on-atrasado": "hsl(var(--on-atrasado) / <alpha-value>)",
         "atrasado-container": "hsl(var(--atrasado-container) / <alpha-value>)",
         "on-atrasado-container": "hsl(var(--on-atrasado-container) / <alpha-value>)",
+        "marcador": "hsl(var(--marcador) / <alpha-value>)",
         "coral": "hsl(var(--coral) / <alpha-value>)",
         "on-coral": "hsl(var(--on-coral) / <alpha-value>)",
         "coral-container": "hsl(var(--coral-container) / <alpha-value>)",
@@ -112,12 +113,15 @@ const config: Config = {
         "rosa-container": "hsl(var(--rosa-container) / <alpha-value>)",
         "on-rosa-container": "hsl(var(--on-rosa-container) / <alpha-value>)",
       },
+      // Papel cortado, nao plastico moldado: o raio marca presenca sem virar
+      // forma. `full` fica reservado ao que e circulo de verdade — pingo de
+      // etapa, avatar, amostra de cor —, nunca a uma etiqueta de texto.
       borderRadius: {
-        sm: "6px",
-        DEFAULT: "10px",
-        md: "12px",
-        lg: "16px",
-        xl: "20px",
+        sm: "2px",
+        DEFAULT: "3px",
+        md: "4px",
+        lg: "6px",
+        xl: "10px",
         full: "9999px",
       },
       spacing: {

@@ -6,182 +6,133 @@
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "Índigo Profundo",
-        "canonical": "#1A3A5C",
+        "displayName": "Ferrugem",
+        "canonical": "#AB4D17",
         "tonalRamp": [
-          "#0E151B",
-          "#0D2338",
-          "#1A3A5C",
-          "#3C5365",
-          "#5C7285",
-          "#689CD4",
-          "#C9D4DC",
-          "#E8EFF4"
+          "#1C1917",
+          "#AB4D17",
+          "#C3BBAC",
+          "#F4EFE6"
         ]
       },
       "secondary": {
         "role": "secondary",
-        "displayName": "Aço Sóbrio",
-        "canonical": "#3D6B85",
+        "displayName": "Índigo de Brim",
+        "canonical": "#465C7C",
         "tonalRamp": [
-          "#0E151B",
-          "#0D2634",
-          "#2E3C48",
-          "#3C5365",
-          "#45758F",
-          "#7AA8C2",
-          "#C9D4DC",
-          "#E8EFF4"
+          "#283548",
+          "#465C7C",
+          "#E3E7EE",
+          "#F4EFE6"
         ]
       },
       "tertiary": {
         "role": "tertiary",
         "displayName": "Folha de Eucalipto",
-        "canonical": "#2D4A3E",
+        "canonical": "#3C7255",
         "tonalRamp": [
-          "#0C1310",
-          "#16261E",
-          "#2D4A3E",
-          "#3C6252",
-          "#518570",
-          "#86B6A2",
-          "#C6DCD3",
-          "#E9F2EE"
+          "#274938",
+          "#3C7255",
+          "#E3EEE8",
+          "#F4EFE6"
         ]
       },
       "error": {
         "role": "error",
-        "displayName": "Vermelho de Bloqueio",
-        "canonical": "#B4271F",
+        "displayName": "Vermelho de Caneta",
+        "canonical": "#A7241B",
         "tonalRamp": [
-          "#1A0604",
-          "#390C0A",
-          "#690003",
-          "#910809",
-          "#B4271F",
-          "#E3615A",
-          "#FFB4AA",
-          "#FFDAD5"
+          "#502421",
+          "#A7241B",
+          "#F0E1E0",
+          "#F4EFE6"
         ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Giz Claro",
-        "canonical": "#F5F8FA",
+        "displayName": "Papel de Mesa",
+        "canonical": "#F4EFE6",
         "tonalRamp": [
-          "#0E151B",
-          "#0D2634",
-          "#2E3C48",
-          "#3C5365",
-          "#45758F",
-          "#7EA5BE",
-          "#C9D4DC",
-          "#E8EFF4"
+          "#1C1917",
+          "#59544A",
+          "#DBD2C2",
+          "#E8E1D4",
+          "#F0EAE0",
+          "#F4EFE6",
+          "#FAF8F4",
+          "#FFFFFF"
         ]
       },
       "on-surface": {
         "role": "neutral",
-        "displayName": "Tinta Profunda",
-        "canonical": "#0F212F",
+        "displayName": "Tinta",
+        "canonical": "#1C1917",
         "tonalRamp": [
-          "#0E151B",
-          "#0F212F",
-          "#2E3C48",
-          "#3C5365",
-          "#5C7285",
-          "#6CA4D0",
-          "#C9D4DC",
-          "#E8EFF4"
+          "#1C1917",
+          "#59544A"
         ]
       },
       "outline-variant": {
         "role": "neutral",
-        "displayName": "Borda Fantasma",
-        "canonical": "#C9D4DC",
+        "displayName": "Lápis",
+        "canonical": "#BEB29D",
         "tonalRamp": [
-          "#0E151B",
-          "#0F212F",
-          "#2E3C48",
-          "#3C5365",
-          "#45758F",
-          "#89A1B3",
-          "#C9D4DC",
-          "#E8EFF4"
+          "#BEB29D"
         ]
       },
       "em-corte": {
         "role": "secondary",
-        "displayName": "Aço de Enfesto",
-        "canonical": "#45758F",
+        "displayName": "Corte",
+        "canonical": "#3E6A84",
         "tonalRamp": [
-          "#0E151B",
-          "#0D2634",
-          "#2E3C48",
-          "#3C5365",
-          "#45758F",
-          "#7CA8C0",
-          "#C9D4DC",
-          "#E8EFF4"
+          "#243D4C",
+          "#3E6A84",
+          "#E3EAEE",
+          "#F4EFE6"
         ]
       },
       "em-costura": {
         "role": "primary",
-        "displayName": "Índigo de Linha",
-        "canonical": "#1A3A5C",
+        "displayName": "Costura",
+        "canonical": "#405B82",
         "tonalRamp": [
-          "#0E151B",
-          "#0D2338",
-          "#1A3A5C",
-          "#3C5365",
-          "#5C7285",
-          "#689CD4",
-          "#C9D4DC",
-          "#E8EFF4"
+          "#25354B",
+          "#405B82",
+          "#E3E7EE",
+          "#F4EFE6"
         ]
       },
       "acabamento": {
         "role": "tertiary",
-        "displayName": "Verdete de Passadoria",
-        "canonical": "#1F5B5E",
+        "displayName": "Acabamento",
+        "canonical": "#327172",
         "tonalRamp": [
-          "#081617",
-          "#0E2C2E",
-          "#23494B",
-          "#277377",
-          "#359CA1",
-          "#6DCACF",
-          "#BAE6E8",
-          "#E4F5F6"
+          "#234B4D",
+          "#327172",
+          "#E3EDEE",
+          "#F4EFE6"
         ]
       },
       "concluido": {
         "role": "tertiary",
-        "displayName": "Folha de Liberação",
-        "canonical": "#2D4A3E",
+        "displayName": "Concluído",
+        "canonical": "#3A7455",
         "tonalRamp": [
-          "#0C1310",
-          "#16261E",
-          "#2D4A3E",
-          "#3C6252",
-          "#518570",
-          "#86B6A2",
-          "#C6DCD3",
-          "#E9F2EE"
+          "#264A38",
+          "#3A7455",
+          "#E3EEE8",
+          "#F4EFE6"
         ]
       },
       "atrasado": {
         "role": "tertiary",
-        "displayName": "Terracota de Alerta",
-        "canonical": "#8B4513",
+        "displayName": "Âmbar do Atraso",
+        "canonical": "#C9710D",
         "tonalRamp": [
-          "#1B0D04",
-          "#331F0E",
-          "#63310D",
-          "#8B4513",
-          "#BC5E1A",
-          "#E89255",
-          "#F4CBAE",
-          "#F5EAE2"
+          "#211A12",
+          "#392A18",
+          "#C9710D",
+          "#F09A38"
         ]
       }
     },
@@ -225,105 +176,117 @@
     },
     "themes": {
       "dark": {
-        "primary": "#5A8FAA",
-        "on-primary": "#052033",
-        "primary-container": "#1A3A5C",
-        "on-primary-container": "#CFE0EC",
-        "on-primary-container-variant": "#9BB3C7",
-        "secondary": "#9DBACB",
-        "on-secondary": "#10293A",
-        "secondary-container": "#2A4660",
-        "on-secondary-container": "#D5E4EF",
-        "tertiary": "#8FB89F",
-        "on-tertiary": "#0E2419",
-        "tertiary-container": "#2D4A3E",
-        "on-tertiary-container": "#D9EAE0",
-        "error": "#FFB4AA",
-        "on-error": "#690003",
-        "error-container": "#910809",
-        "on-error-container": "#FFDAD5",
-        "surface": "#121A21",
-        "on-surface": "#EAF1F6",
-        "on-surface-variant": "#B4C3CE",
-        "surface-dim": "#0E151B",
-        "surface-bright": "#28333C",
-        "surface-container-lowest": "#161F27",
-        "surface-container-low": "#1A242D",
-        "surface-container": "#1F2B35",
-        "surface-container-high": "#26333E",
-        "surface-container-highest": "#2E3C48",
-        "outline": "#7E8F9C",
-        "outline-variant": "#33414D",
-        "preenchido": "#FF8A80",
-        "inverse-surface": "#EAF1F6",
-        "inverse-on-surface": "#121A21",
-        "modelagem": "#B6ADC8",
-        "on-modelagem": "#211B2B",
-        "modelagem-container": "#3C3650",
-        "on-modelagem-container": "#E4DEEE",
-        "em-corte": "#8FB6CC",
-        "on-em-corte": "#0D2634",
-        "em-corte-container": "#2C4A5E",
-        "on-em-corte-container": "#DBE8F1",
-        "em-costura": "#8FB2D4",
-        "on-em-costura": "#0D2338",
-        "em-costura-container": "#1A3A5C",
-        "on-em-costura-container": "#D7E2EC",
-        "acabamento": "#88C0C2",
-        "on-acabamento": "#07292B",
-        "acabamento-container": "#23494B",
-        "on-acabamento-container": "#D8EBEB",
-        "concluido": "#8FB89F",
-        "on-concluido": "#0E2419",
-        "concluido-container": "#2D4A3E",
-        "on-concluido-container": "#D9EAE0",
-        "atrasado": "#E0B999",
-        "on-atrasado": "#331F0E",
-        "atrasado-container": "#664022",
-        "on-atrasado-container": "#F5EAE2",
-        "coral": "#E48B8E",
-        "on-coral": "#361213",
-        "coral-container": "#5E2628",
-        "on-coral-container": "#F1DADB",
-        "laranja": "#E4AE8B",
-        "on-laranja": "#362012",
-        "laranja-container": "#5E3C26",
-        "on-laranja-container": "#F1E3DA",
-        "ambar": "#E4CC8B",
-        "on-ambar": "#362C12",
-        "ambar-container": "#5E4F26",
-        "on-ambar-container": "#F1EBDA",
-        "limao": "#C2E48B",
-        "on-limao": "#283612",
-        "limao-container": "#495E26",
-        "on-limao-container": "#E8F1DA",
-        "verde": "#8EE1A5",
-        "on-verde": "#12361C",
-        "verde-container": "#265E36",
-        "on-verde-container": "#DAF1E0",
-        "turquesa": "#8BE4DB",
-        "on-turquesa": "#123632",
-        "turquesa-container": "#265E58",
-        "on-turquesa-container": "#DAF1EF",
-        "azul": "#8BC2E4",
-        "on-azul": "#122836",
-        "azul-container": "#26495E",
-        "on-azul-container": "#DAE8F1",
-        "indigo": "#95A0DA",
-        "on-indigo": "#121835",
-        "indigo-container": "#262F5E",
-        "on-indigo-container": "#DADEF1",
-        "roxo": "#B4A1CE",
-        "on-roxo": "#22182F",
-        "roxo-container": "#3F2D57",
-        "on-roxo-container": "#E4DDEE",
-        "rosa": "#E48BAA",
-        "on-rosa": "#36121E",
-        "rosa-container": "#5E263A",
-        "on-rosa-container": "#F1DAE2"
+        "primary": "#FFB68E",
+        "on-primary": "#532200",
+        "primary-container": "#E3DFDA",
+        "on-primary-container": "#1A1A1F",
+        "on-primary-container-variant": "#585862",
+        "secondary": "#9DAFC8",
+        "on-secondary": "#121821",
+        "secondary-container": "#2D3643",
+        "on-secondary-container": "#D8DFE9",
+        "tertiary": "#9CC9B3",
+        "on-tertiary": "#12211A",
+        "tertiary-container": "#2D4338",
+        "on-tertiary-container": "#D7EAE0",
+        "error": "#EA837B",
+        "on-error": "#211312",
+        "error-container": "#4A2826",
+        "on-error-container": "#EDD5D4",
+        "surface": "#141417",
+        "on-surface": "#F4F4F5",
+        "on-surface-variant": "#B2B2BC",
+        "surface-dim": "#0F0F12",
+        "surface-bright": "#3D3D47",
+        "surface-container-lowest": "#18181C",
+        "surface-container-low": "#1C1C21",
+        "surface-container": "#212128",
+        "surface-container-high": "#292930",
+        "surface-container-highest": "#33333B",
+        "outline": "#71717A",
+        "outline-variant": "#30303A",
+        "preenchido": "#F19089",
+        "inverse-surface": "#33333B",
+        "inverse-on-surface": "#141417",
+        "modelagem": "#B0A2C3",
+        "on-modelagem": "#19141F",
+        "modelagem-container": "#41394B",
+        "on-modelagem-container": "#E4E0EB",
+        "em-corte": "#97BACE",
+        "on-em-corte": "#121C21",
+        "em-corte-container": "#334651",
+        "on-em-corte-container": "#DCE8EF",
+        "em-costura": "#98AECD",
+        "on-em-costura": "#121821",
+        "em-costura-container": "#344050",
+        "on-em-costura-container": "#DDE4EE",
+        "acabamento": "#95CDD0",
+        "on-acabamento": "#122021",
+        "acabamento-container": "#325252",
+        "on-acabamento-container": "#DCEFEF",
+        "concluido": "#9ACBB3",
+        "on-concluido": "#12211A",
+        "concluido-container": "#355041",
+        "on-concluido-container": "#DDEEE5",
+        "atrasado": "#EEA34F",
+        "on-atrasado": "#211A12",
+        "atrasado-container": "#D38022",
+        "marcador": "#8A4F06",
+        "on-atrasado-container": "#1D150C",
+        "coral": "#EA7B7F",
+        "on-coral": "#211212",
+        "coral-container": "#602527",
+        "on-coral-container": "#F8D3D4",
+        "laranja": "#F4A571",
+        "on-laranja": "#211812",
+        "laranja-container": "#653B1F",
+        "on-laranja-container": "#FBE1D0",
+        "ambar": "#F6D06F",
+        "on-ambar": "#211D12",
+        "ambar-container": "#655220",
+        "on-ambar-container": "#FBEFD0",
+        "limao": "#BFE283",
+        "on-limao": "#1C2112",
+        "limao-container": "#495C29",
+        "on-limao-container": "#E9F5D6",
+        "verde": "#86DFA4",
+        "on-verde": "#122117",
+        "verde-container": "#2B5A3A",
+        "on-verde-container": "#D7F4E1",
+        "turquesa": "#78EDE1",
+        "on-turquesa": "#122120",
+        "turquesa-container": "#216360",
+        "on-turquesa-container": "#D1FAF8",
+        "azul": "#7BC1EA",
+        "on-azul": "#121C21",
+        "azul-container": "#244A60",
+        "on-azul-container": "#D3EAF8",
+        "indigo": "#8C99D9",
+        "on-indigo": "#121421",
+        "indigo-container": "#2E3557",
+        "on-indigo-container": "#D9DDF2",
+        "roxo": "#B19ACB",
+        "on-roxo": "#191221",
+        "roxo-container": "#41354F",
+        "on-roxo-container": "#E5DDEE",
+        "rosa": "#E283A9",
+        "on-rosa": "#211218",
+        "rosa-container": "#5C293D",
+        "on-rosa-container": "#F5D6E2"
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "carimbo",
+        "value": "3px 3px 0 0 var(--on-surface)  /* var(--surface-dim) sob .dark */",
+        "usage": "O carimbo em tinta (surface-dim sob .dark): deslocamento duro, sem desfoque nem alfa. Fica com a marca, a única dos três objetos que não muda de estado."
+      },
+      {
+        "name": "carimbo-ativo",
+        "value": "3px 3px 0 0 var(--primary)",
+        "usage": "A variante de ferrugem, igual nos dois temas: o módulo ativo da navegação e o painel que ele abre, que são um objeto só e vestem a mesma coisa. O bloco dos dois é papel gasto, a 1,3:1 da barra: a massa quase não existe, então quem marca o estado é o deslocamento de cor."
+      }
+    ],
     "motion": [
       {
         "name": "state-change",
@@ -361,7 +324,9 @@
     ],
     "notes": [
       "Os nomes de token não carregam prefixo de tema: o valor claro vive no frontmatter de DESIGN.md e o noturno em extensions.themes.dark. No código, as duas declarações ficam em :root e .dark de src/app/globals.css.",
-      "Sem sombra em todo o sistema: profundidade é camada tonal em dois degraus (surface -> surface-container-lowest), sem borda no cartão. Borda de 1px fica para divisor de tabela, topbar e contorno de campo. Exceção única: o menu da topbar, que usa fundo opaco surface-container-lowest + borda para se separar do conteúdo rolando atrás.",
+      "Profundidade é camada tonal (surface -> surface-container-lowest) e fio, nunca volume. O único box-shadow do sistema é o carimbo: 3px 3px 0, sem desfoque nem alfa, em três objetos — a marca, o módulo ativo e o painel de menu aberto. De ferrugem (.carimbo-ativo) só no módulo ativo.",
+      "As classes utilitárias do mundo vivem em globals.css: .costura e .costura-topo (pesponto), .borda-folha (o fio de 2px que fecha a folha) e .carimbo. As três trocam de cor sob .dark.",
+      "surface-container-lowest é branco puro no tema claro por causa da impressão da ficha, que usa print-color-adjust: exact. O creme fica em surface.",
       "Sem fonte ou ícone de terceiro em runtime: next/font/local a partir de public/fonts, ícones de lucide-react."
     ]
   },
@@ -372,7 +337,7 @@
       "refersTo": "button-primary",
       "description": "Ação principal no cabeçalho de página e no rodapé de formulário.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Nova ordem</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: var(--on-primary); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; padding: 10px 16px; border: 0; border-radius: 9999px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-icon { width: 18px; height: 18px; } .ds-btn-primary:hover { background: var(--primary-container); } .ds-btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .ds-btn-primary:active { background: var(--primary-container); } .ds-btn-primary:disabled { background: var(--surface-container-high); color: var(--on-surface-variant); cursor: not-allowed; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: var(--on-primary); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; padding: 10px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-icon { width: 18px; height: 18px; } .ds-btn-primary:hover { background: var(--primary-container); } .ds-btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .ds-btn-primary:active { background: var(--primary-container); } .ds-btn-primary:disabled { background: var(--surface-container-high); color: var(--on-surface-variant); cursor: not-allowed; }"
     },
     {
       "name": "Botão secundário",
@@ -380,7 +345,7 @@
       "refersTo": "button-secondary",
       "description": "Ação de apoio ao lado da principal: exportar, cancelar, filtrar.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Exportar lote</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; padding: 10px 16px; border-radius: 9999px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-secondary:hover { background: var(--surface-container-low); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; padding: 10px 16px; border-radius: 4px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-secondary:hover { background: var(--surface-container-low); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }"
     },
     {
       "name": "Pílula de etapa",
@@ -388,7 +353,7 @@
       "refersTo": "status-pill",
       "description": "Etapa da produção em tabela e Kanban. Ponto colorido mais rótulo em texto; o texto é obrigatório.",
       "html": "<span class=\"ds-pill ds-pill-costura\"><span class=\"ds-pill-dot\" aria-hidden=\"true\"></span>Em costura</span>",
-      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; padding: 2px 8px; border-radius: 9999px; white-space: nowrap; } .ds-pill-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.85; } .ds-pill-costura { background: var(--em-costura-container); color: var(--on-em-costura-container); } .ds-pill-corte { background: var(--em-corte-container); color: var(--on-em-corte-container); } .ds-pill-acabamento { background: var(--acabamento-container); color: var(--on-acabamento-container); } .ds-pill-concluido { background: var(--concluido-container); color: var(--on-concluido-container); } .ds-pill-atrasado { background: var(--atrasado-container); color: var(--on-atrasado-container); }"
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; padding: 2px 8px; border-radius: 2px; white-space: nowrap; } .ds-pill-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.85; } .ds-pill-costura { background: var(--em-costura-container); color: var(--on-em-costura-container); } .ds-pill-corte { background: var(--em-corte-container); color: var(--on-em-corte-container); } .ds-pill-acabamento { background: var(--acabamento-container); color: var(--on-acabamento-container); } .ds-pill-concluido { background: var(--concluido-container); color: var(--on-concluido-container); } .ds-pill-atrasado { background: var(--atrasado-container); color: var(--on-atrasado-container); }"
     },
     {
       "name": "Cartão",
@@ -396,7 +361,7 @@
       "refersTo": "card",
       "description": "Contêiner de KPI, de tabela e de bloco de formulário. Sem sombra e sem borda: só camada tonal.",
       "html": "<div class=\"ds-card\"><p class=\"ds-card-label\">Peças em costura</p><p class=\"ds-card-value\">1.240 pçs</p></div>",
-      "css": ".ds-card { background: var(--surface-container-lowest); color: var(--on-surface); border-radius: 16px; padding: 24px; } .ds-card-label { margin: 0 0 4px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-card-value { margin: 0; font-family: Mulish, system-ui, sans-serif; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }"
+      "css": ".ds-card { background: var(--surface-container-lowest); color: var(--on-surface); border-radius: 4px; padding: 24px; } .ds-card-label { margin: 0 0 4px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-card-value { margin: 0; font-family: Mulish, system-ui, sans-serif; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Campo de formulário",
@@ -404,15 +369,15 @@
       "refersTo": "input-field",
       "description": "Campo da Ficha Técnica. Rótulo acima, nunca placeholder como rótulo; erro com mensagem em texto.",
       "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-ref\">Referência da peça</label><input class=\"ds-input\" id=\"ds-ref\" type=\"text\" value=\"REF-VEST-014\"></div>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; } .ds-field-label { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-input { background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 6px; padding: 8px 12px; min-height: 44px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; line-height: 20px; transition: border-color 120ms ease-out; } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; } .ds-input:disabled { background: var(--surface-container); color: var(--on-surface-variant); } .ds-input[aria-invalid='true'] { border-color: var(--error); }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; } .ds-field-label { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-input { background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 4px; padding: 8px 12px; min-height: 44px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; line-height: 20px; transition: border-color 120ms ease-out; } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; } .ds-input:disabled { background: var(--surface-container); color: var(--on-surface-variant); } .ds-input[aria-invalid='true'] { border-color: var(--error); }"
     },
     {
       "name": "Módulo da topbar",
       "kind": "nav",
       "refersTo": "nav-item",
-      "description": "Módulo em repouso e ativo na topbar. O ativo leva aria-current='page'; o que abre menu leva aria-haspopup e aria-expanded.",
+      "description": "Módulo da topbar sobre a folha branca; o ativo é o carimbo de papel gasto com sombra de ferrugem.",
       "html": "<nav class=\"ds-nav\" aria-label=\"Navegação principal\"><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\" aria-current=\"page\">Painel geral</a><button class=\"ds-nav-item\" type=\"button\" aria-haspopup=\"true\" aria-expanded=\"false\">Produção</button><button class=\"ds-nav-item\" type=\"button\" aria-haspopup=\"true\" aria-expanded=\"false\">Planejamento e insumos</button><button class=\"ds-nav-item\" type=\"button\" aria-haspopup=\"true\" aria-expanded=\"false\">Sistema</button></nav>",
-      "css": ".ds-nav { display: flex; align-items: center; gap: 4px; background: var(--primary-container); padding: 8px 16px; } .ds-nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 44px; border-radius: 9999px; color: var(--on-primary-container-variant); text-decoration: none; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; white-space: nowrap; transition: background-color 120ms ease-out, color 120ms ease-out; } .ds-nav-item:hover { color: var(--on-primary-container); background: color-mix(in srgb, var(--on-primary-container) 10%, transparent); } .ds-nav-item-active { background: var(--on-primary-container); color: var(--primary-container); }"
+      "css": ".ds-nav { display: flex; align-items: center; gap: 4px; background: var(--surface-container-lowest); padding: 8px 16px; border-bottom: 2px solid var(--on-surface); } .ds-nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 44px; border-radius: 4px; color: var(--on-surface-variant); text-decoration: none; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; white-space: nowrap; transition: background-color 120ms ease-out, color 120ms ease-out; } .ds-nav-item:hover { color: var(--on-surface); background: var(--surface-container); } .ds-nav-item-active { background: var(--primary-container); color: var(--on-primary-container); box-shadow: 3px 3px 0 0 var(--primary); }"
     },
     {
       "name": "Cabeçalho de tabela",
@@ -424,90 +389,145 @@
     }
   ],
   "narrative": {
-    "northStar": "A Mesa de Corte Bem Iluminada",
-    "overview": "Build.Board se parece com a mesa de corte de um ateliê sério: superfície clara de algodão cru sob luz do norte, ferramentas no lugar, nada brilhando sem motivo. A referência material é a oficina — linho lavado, giz de alfaiate, índigo de brim e folha de eucalipto — traduzida em neutros frios e um azul profundo que só aparece onde há decisão a tomar. É um sistema Operate: a pessoa está executando uma tarefa, e a interface ganha quando desaparece dentro dela.",
+    "northStar": "A Mesa de Corte Vista de Cima",
+    "overview": "Build.Board se parece com a mesa de corte de um ateliê sério, olhada de cima: papel kraft forrando a mesa, a folha de molde branca por cima, tinta preta, e um único sinal âmbar quando alguma coisa atrasou. A referência material é a papelaria da oficina — papel, carimbo, pesponto — e não o painel corporativo: sem faixa de cor cheia no topo, sem cartão flutuando em sombra difusa, sem numeração decorativa, sem mono vestido de técnico. É um sistema Operate: a pessoa está executando uma tarefa, e a interface ganha quando desaparece dentro dela.",
     "keyCharacteristics": [
-      "Superfície clara em neutro frio (#F5F8FA) com cartões brancos; noturno em ardósia azulada (#121A21), nunca preto",
-      "Índigo profundo (#1A3A5C) reservado a ação principal e item ativo; verde (#2D4A3E) só para o que foi concluído",
+      "Papel creme (#F4EFE6) como mesa, folha branca (#FFFFFF) como cartão, tabela, coluna e topbar; noturno em carvão quente (#171512), nunca azulado",
+      "Nenhuma massa escura sobre a folha: o bloco do carimbo é papel gasto (#E8E1D4) nos dois temas, e quem marca o módulo ativo é a sombra de ferrugem e o ponto",
+      "Ferrugem (#AB4D17) na ação principal; âmbar (#F09A38) exclusivo do atraso, em nenhum outro lugar",
+      "Dez tons de coluna sempre em lavado; o âmbar do atraso se separa deles por saturação, não por matiz",
       "Navegação em topbar, não em sidebar: a largura inteira fica para o Kanban por etapa",
-      "Cinco pares de cor funcional, um por etapa de produção, idênticos em significado nos dois temas",
-      "Profundidade por camada tonal, em dois degraus; zero sombra e zero borda no cartão",
-      "Mulish nos títulos e métricas, Instrument Sans na interface, Source Code Pro nos códigos",
+      "Topo é a própria folha, fechado por um fio de 2px cuja cor é relativa ao tema",
+      "Cantos quase retos (2/3/4/6/10px); rounded-full só em círculo de verdade",
+      "Dois gestos de assinatura e só dois: pesponto (fio tracejado de 1px) e carimbo (sombra dura 3px 3px 0, sem desfoque; de ferrugem só no módulo ativo)",
+      "Todo item de menu leva uma linha de descrição no vocabulário da confecção",
+      "Mulish nos títulos e métricas, Instrument Sans na interface, Source Code Pro nos códigos — todas auto-hospedadas",
       "tabular-nums em todo número que entra em coluna",
       "Transições de 120ms em estado, 220ms em superfície; nada além disso"
     ],
     "rules": [
       {
+        "name": "A Regra do Âmbar Reservado",
+        "section": "colors",
+        "body": "atrasado pertence ao atraso e a mais nada — não é destaque, não é seleção, não é tom de coluna. A diferença entre o âmbar do atraso e uma coluna vestida de ambar não é o matiz, é a saturação: tom de coluna é sempre lavado, atrasado-container é cheio. A separação mínima de 1,45:1 entre os dois é verificada mecanicamente. Não há exceção: o ponto do módulo ativo chegou a ser âmbar e deixou de ser quando o bloco clareou."
+      },
+      {
         "name": "A Regra da Cor Funcional",
-        "body": "Cor saturada pertence às cinco etapas de produção, à ação principal e ao erro. Qualquer outro uso de cor é defeito. Teste: tire as pílulas de etapa da tela; se ainda houver mancha de cor, apague-a.",
-        "section": "colors"
+        "section": "colors",
+        "body": "Cor saturada pertence à etapa da produção, ao atraso, à ação principal e ao erro. O tom lavado veste o fundo da coluna, o saturado aparece só no pingo do cabeçalho, e o cartão de lote segue branco por cima. Teste: tire as colunas da tela; se ainda houver mancha de cor, apague-a."
+      },
+      {
+        "name": "A Regra da Folha Branca",
+        "section": "colors",
+        "body": "surface-container-lowest é #FFFFFF puro no tema claro, mesmo com a mesa em creme. A ficha técnica imprime com print-color-adjust: exact, então um creme ali inundaria toda folha A4 que sai para a facção. O creme fica na mesa; a folha é branca."
       },
       {
         "name": "A Regra do Par on-",
-        "body": "Nenhum texto ou ícone recebe cor que não seja o on-* da superfície em que está. bg-tertiary-container exige text-on-tertiary-container.",
-        "section": "colors"
+        "section": "colors",
+        "body": "Nenhum texto ou ícone recebe cor que não seja o on-* da superfície em que está. bg-tertiary-container exige text-on-tertiary-container."
       },
       {
         "name": "A Regra dos Dois Temas",
-        "body": "Token novo nasce declarado em :root e em .dark, no mesmo commit. Um token declarado só no claro compila, passa no build e sai sem cor na tela noturna.",
-        "section": "colors"
+        "section": "colors",
+        "body": "Token novo nasce declarado em :root e em .dark, no mesmo commit. Um token só no claro compila, passa no build e sai sem cor na tela noturna. Verificado por scripts/checks/tokens.ts."
+      },
+      {
+        "name": "A Regra da Tinta Relativa",
+        "section": "elevation",
+        "body": "Tinta e papel são relativos ao tema, não valores fixos: o fio de 2px da folha é tinta de dia e surface-dim de noite, porque 2px de tinta pura atravessando o alto de uma tela escura vira uma faixa branca que cansa em oito horas. O bloco do carimbo saiu dessa conta ao virar papel nos dois temas; a sombra do carimbo é tinta de dia e surface-dim de noite, e só a do módulo ativo é de ferrugem nos dois."
+      },
+      {
+        "name": "A Regra dos Dois Gestos",
+        "section": "elevation",
+        "body": "O sistema tem dois gestos de assinatura e só dois: pesponto (fio tracejado de 1px em outline, na base ou no topo de um elemento, nunca como moldura fechada) e carimbo (box-shadow 3px 3px 0 em ferrugem, sem desfoque nem alfa; a sombra é de ferrugem nos dois temas e é ela quem marca o carimbo no claro). O carimbo pertence a exatamente três objetos — a marca, o módulo ativo e o painel de menu aberto. Um quarto uso dilui o gesto até ele virar enfeite. Um dos três leva sombra de ferrugem em vez de tinta — o módulo ativo, cujo bloco de papel gasto fica a 1,3:1 da barra e precisa que a cor marque o estado."
+      },
+      {
+        "name": "A Regra Sem Sombra Macia",
+        "section": "elevation",
+        "body": "box-shadow com desfoque, difusão ou alfa não entra em lugar nenhum: nem em hover, nem em dropdown, nem em modal. Profundidade é camada tonal — a mesa sustenta a folha — e fio. A única sombra do sistema é o carimbo."
+      },
+      {
+        "name": "A Regra do Raio full",
+        "section": "shapes",
+        "body": "9999px pertence a círculos de verdade e a mais nada: o pingo de cor no cabeçalho da coluna, o avatar, a bolinha do contador, o botão + circular da paleta. Toda etiqueta de texto — etapa, tag, prioridade, marca — usa rounded-sm. Pílula de texto é a assinatura do dashboard genérico, e foi exatamente o que este mundo substituiu."
+      },
+      {
+        "name": "A Regra do Menu que Explica",
+        "section": "layout",
+        "body": "Todo item de menu leva, além do rótulo, uma linha de descrição em body-sm no vocabulário da confecção. Ferramenta ainda não construída leva a etiqueta \"em breve\", e o rótulo quebra em duas linhas em vez de truncar. O painel abre colado ao seu próprio gatilho, nunca num deslocamento fixo da esquerda."
+      },
+      {
+        "name": "A Regra dos Dois Gatilhos",
+        "section": "layout",
+        "body": "O menu de um módulo abre no hover e no clique, e fecha no Esc, no toque fora e ao sair com o mouse. Módulo com uma única ferramenta vira link direto, não menu."
       },
       {
         "name": "A Regra da Escala Fixa",
-        "body": "Os tamanhos são rem/px fixos, nunca clamp() fluido. A responsividade aqui é estrutural, não tipográfica.",
-        "section": "typography"
+        "section": "typography",
+        "body": "Os tamanhos são rem/px fixos, nunca clamp() fluido. A responsividade aqui é estrutural (colapsar coluna, recolher a navegação em gaveta), não tipográfica."
       },
       {
         "name": "A Regra do Número Alinhado",
-        "body": "Todo número em coluna, contador, data ou percentual recebe tabular-nums, e alinhamento à direita quando é quantidade.",
-        "section": "typography"
+        "section": "typography",
+        "body": "Todo número que aparece em coluna, contador, data ou percentual recebe tabular-nums e alinhamento à direita quando é quantidade."
       },
       {
         "name": "A Regra do Mono Escasso",
-        "body": "Source Code Pro só em identificador técnico. Mono em rótulo, botão ou prosa é ruído.",
-        "section": "typography"
+        "section": "typography",
+        "body": "Source Code Pro só em identificador técnico. Mono em rótulo, botão, título de seção ou prosa é fantasia de técnico — o mundo já é oficina sem precisar fingir terminal."
       },
       {
-        "name": "A Regra Sem Sombra",
-        "body": "box-shadow não entra no sistema, nem em hover, nem em dropdown, nem em modal. Camada acima = superfície mais clara + borda.",
-        "section": "elevation"
+        "name": "A Regra das Superfícies do Navegador",
+        "section": "components",
+        "body": "Seleção de texto em secondary-container (índigo, nunca o âmbar do atraso); caret-color e accent-color em primary; scrollbar-color em token com trilho transparente. Deixá-las no default do navegador é o azul de outra pessoa dentro da nossa tela."
       },
       {
-        "name": "A Regra da Pílula Reservada",
-        "body": "Raio full pertence à pílula de status e ao campo de busca; botão em pílula só na ação de topo de página.",
-        "section": "shapes"
+        "name": "A Regra da Marca em Dois Eixos",
+        "section": "components",
+        "body": "Build.Board se escreve sem espaço, em headline-md, com a distância entre as metades feita por tom E por peso: Build. em on-surface-variant e font-normal, Board em on-surface e font-bold. O tom separa de longe, o peso separa de perto; só um dos dois não basta. Os dois tons saem sempre da mesma superfície. Verificado por nome em scripts/checks/marca.ts."
       },
       {
-        "name": "A Regra da Densidade Honesta",
-        "body": "Tabela com muitas linhas e painel com muitos rótulos são bem-vindos. O que não se admite é espaçamento inconsistente entre blocos equivalentes.",
-        "section": "layout"
+        "name": "A Regra da Massa Escura",
+        "section": "colors",
+        "body": "Nenhum bloco de interface usa a tinta chapada como fundo sobre a folha. Tinta sobre branco dá 17,5:1 — o contraste máximo de uma tela — e numa página inteira de creme e branco a única mancha escura lê como grito, não como marca. O bloco do carimbo é papel gasto (#E8E1D4) com texto em tinta: a 1,3:1 da barra ele quase não é um bloco, e quem marca o módulo ativo passa a ser a sombra de ferrugem e o ponto. A tinta continua sendo texto, fio e borda, onde o contraste alto é o que se quer."
+      },
+      {
+        "name": "A Regra do Par de Dentro",
+        "section": "components",
+        "body": "Dentro de um bloco de primary-container tudo sai do par do bloco: rótulo em on-primary-container, texto secundário e etiquetas em on-primary-container-variant, pesponto em .costura-topo-carimbo, realce e hover em on-primary-container com alfa. Usar ali o par da folha (on-surface, on-surface-variant, outline) é defeito que não aparece no tema claro: no noturno on-surface é quase branco e o bloco é de papel, então o texto some. O portão de contraste confere pares de token declarados, não a combinação real de um fundo com um texto de outra família — esta é regra de leitura, não de máquina."
       }
     ],
     "dos": [
-      "Do nomear o token sem prefixo de tema (bg-surface, text-on-surface) e declarar o par em :root e .dark no mesmo commit.",
-      "Do parear cada superfície com seu on-* correspondente.",
-      "Do aplicar tabular-nums em todo número de coluna, contador, data e percentual.",
-      "Do formatar em pt-BR: 09/12/2026, 1.240 pçs, 94,2%.",
-      "Do usar o vocabulário da confecção nos rótulos: enfesto, facção, aviamento, grade, lote.",
-      "Do entregar os sete estados de todo controle interativo: default, hover, focus-visible, active, disabled, loading, error.",
-      "Do usar skeleton para carregamento de conteúdo, não spinner centralizado.",
-      "Do escrever estado vazio que ensina o próximo passo, com a ação principal dentro dele.",
-      "Do manter a transição em 120ms para estado e 220ms para entrada de superfície, só em colors, opacity e transform.",
-      "Do transformar módulo de uma única ferramenta em link direto, nunca em menu de uma linha."
+      "Nomear o token sem prefixo de tema (bg-surface, text-on-surface) e declarar o par em :root e .dark no mesmo commit.",
+      "Tratar tinta e papel como relativos ao tema: todo gesto que usa on-surface como traço precisa do seu correspondente em .dark.",
+      "Parear cada superfície com seu on-* correspondente.",
+      "Aplicar tabular-nums em todo número de coluna, contador, data e percentual.",
+      "Formatar em pt-BR: 09/12/2026, 1.240 pçs, 94,2%.",
+      "Usar o vocabulário da confecção nos rótulos e nas descrições de menu: enfesto, facção, aviamento, grade, lote, rolo, avaria.",
+      "Entregar os sete estados de todo controle interativo: default, hover, focus-visible, active, disabled, loading, error.",
+      "Usar skeleton para carregamento de conteúdo, não spinner centralizado.",
+      "Escrever estado vazio que ensina o próximo passo, com a ação principal dentro dele.",
+      "Manter a transição em 120ms para estado e 220ms para entrada de superfície, só em colors, opacity e transform."
     ],
     "donts": [
-      "Don't usar box-shadow em lugar nenhum — camada tonal faz o trabalho.",
-      "Don't usar preto absoluto (#000) nem branco puro como fundo de página em tema noturno.",
-      "Don't usar clamp() em tipografia de interface.",
-      "Don't usar cor saturada fora das cinco etapas, da ação principal e do erro.",
-      "Don't usar Mulish em rótulo, botão ou célula de tabela — ali é Instrument Sans.",
-      "Don't usar Source Code Pro em prosa ou rótulo.",
-      "Don't carregar fonte ou ícone de terceiro em runtime: fonte é next/font/local, ícone é lucide-react.",
-      "Don't tratar tertiary (couro, #8b4513) como erro; erro é error (#B4271F).",
-      "Don't depender só de cor para comunicar etapa ou estado — sempre com rótulo em texto.",
-      "Don't abrir modal como primeira opção; esgote inline e progressivo antes.",
-      "Don't animar em loop, nem orquestrar entrada de página.",
-      "Don't abrir menu de módulo só no hover: tablet é aparelho confirmado e lá o hover não existe. Hover e clique, sempre os dois."
+      "Usar box-shadow com desfoque, difusão ou alfa em lugar nenhum — a única sombra é o carimbo.",
+      "Pôr o carimbo num quarto objeto: um gesto repetido em tudo deixa de ser assinatura.",
+      "Usar âmbar fora do atraso — nem em seleção, nem em destaque, nem em aviso. Não há exceção.",
+      "Usar tinta chapada como fundo de bloco sobre a folha: 17,5:1 é grito, não ênfase.",
+      "Usar rounded-full em nada que não seja um círculo de verdade.",
+      "Usar preto absoluto (#000) nem branco puro como fundo de página no tema noturno.",
+      "Usar clamp() em tipografia de interface.",
+      "Usar cor saturada fora da etapa, do atraso, da ação principal e do erro.",
+      "Usar Mulish em rótulo, botão ou célula de tabela — ali é Instrument Sans.",
+      "Usar Source Code Pro em prosa, rótulo ou título.",
+      "Carregar fonte ou ícone de terceiro em runtime: fonte é next/font/local, ícone é lucide-react.",
+      "Numerar seção com 01/02/03 nem abrir bloco com kicker ou eyebrow.",
+      "Tratar atrasado como erro; erro é error (#A7241B).",
+      "Vestir a coluna com o tom saturado nem o pingo com o tom lavado.",
+      "Depender só de cor para comunicar etapa ou estado — sempre com rótulo em texto.",
+      "Truncar rótulo de navegação: deixe quebrar em duas linhas.",
+      "Abrir modal como primeira opção; esgote inline e progressivo antes.",
+      "Animar em loop, nem orquestrar entrada de página."
     ]
   }
 }

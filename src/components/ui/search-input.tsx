@@ -2,29 +2,28 @@ import { Search } from "lucide-react";
 import type { InputHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-// "escuro" e para a topbar: as cores do campo claro somem sobre primary-container.
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   rotulo: string;
-  tom?: "claro" | "escuro";
   className?: string;
 };
 
-export function SearchInput({ rotulo, tom = "claro", className, ...props }: Props) {
-  const escuro = tom === "escuro";
+export function SearchInput({ rotulo, className, ...props }: Props) {
   return (
     <div
       className={cn(
-        "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full border border-transparent transition-colors duration-state-change ease-state-change",
-        escuro
-          ? "bg-on-primary-container/10 focus-within:border-on-primary-container"
-          : "bg-surface-container-low focus-within:border-primary",
+        // Caixa com fio, nao caixa tingida. O tingimento precisava de um tom
+        // por fundo — um para a barra, outro para a pagina — e a barra deixou
+        // de ser banda escura, entao os dois viraram o mesmo quase-branco
+        // sobre branco. O fio se le em qualquer um dos dois papeis.
+        // min-h-touch: a mesma altura do <Button>, para a busca e o botao ao
+        // lado dela assentarem na mesma linha. Medido antes: a caixa dava 39px
+        // contra os 44px do botao, e os dois sentavam desencontrados.
+        "flex items-center gap-gutter-sm px-gutter-md py-2 min-h-touch rounded-md border border-outline bg-surface-container-lowest transition-colors duration-state-change ease-state-change",
+        "focus-within:border-primary focus-within:ring-1 focus-within:ring-primary",
         className,
       )}
     >
-      <Search
-        className={cn("size-5 shrink-0", escuro ? "text-on-primary-container-variant" : "text-on-surface-variant")}
-        aria-hidden
-      />
+      <Search className="size-5 shrink-0 text-on-surface-variant" aria-hidden />
       <input
         type="search"
         // Sem isto o Chrome enche a busca com o usuario salvo assim que
@@ -35,9 +34,7 @@ export function SearchInput({ rotulo, tom = "claro", className, ...props }: Prop
         {...props}
         className={cn(
           "w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md focus:outline-none",
-          escuro
-            ? "text-on-primary-container placeholder:text-on-primary-container-variant"
-            : "text-on-surface placeholder:text-on-surface-variant",
+          "text-on-surface placeholder:text-on-surface-variant",
         )}
       />
     </div>

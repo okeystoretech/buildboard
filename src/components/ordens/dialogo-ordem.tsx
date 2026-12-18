@@ -34,11 +34,12 @@ import {
   DIFICULDADES,
   atrasada,
   corDaEtapa,
+  type CorNaTela,
   deInputEntrega,
   descreverEvento,
   diasNaEtapa,
   dificuldadeDe,
-  ehEtapaFinal,
+  encerraOLote,
   nomeDaEtapa,
   paraInputEntrega,
   MAXIMO_ANEXOS,
@@ -195,7 +196,7 @@ export function DialogoOrdem({
 
   const etapa = corDaEtapa(etapas.find((e) => e.id === o.etapa)?.cor ?? "");
   const dias = diasNaEtapa(o.entrouNaEtapaEm, agora);
-  const atrasou = atrasada(o.entregaEm, ehEtapaFinal(etapas, o.etapa), agora);
+  const atrasou = atrasada(o.entregaEm, encerraOLote(etapas, o.etapa), agora);
   // Quem criou sai do proprio historico: e o evento "criou" que guarda a
   // pessoa. Uma coluna "criadaPor" na OP seria a mesma informacao em dois
   // lugares, livres para discordar.
@@ -360,7 +361,7 @@ export function DialogoOrdem({
               quadros={quadros}
               quadroAtual={quadroAtual}
               etapas={etapas}
-              cor={etapa.pilula}
+              cor={etapa}
               // Mover fecha o card. Ele nasce dos valores de quando abriu, e
               // depois do movimento esses valores mentem: a coluna, o relogio
               // dela e, atravessando quadro, o proprio quadro a que o lote
@@ -431,8 +432,9 @@ export function DialogoOrdem({
                   return (
                     <label
                       key={t.id}
+                      style={marcada ? cor.style : undefined}
                       className={cn(
-                        "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 font-body text-label-sm",
+                        "flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1 font-body text-label-sm",
                         "ring-offset-surface-container-low focus-within:ring-2 focus-within:ring-on-surface focus-within:ring-offset-2",
                         marcada ? cor.pilula : "border border-outline-variant text-on-surface-variant",
                       )}
@@ -725,7 +727,7 @@ function MoverLote({
   quadros: readonly QuadroNaTela[];
   quadroAtual: QuadroNaTela;
   etapas: readonly EtapaOrdem[];
-  cor: string;
+  cor: CorNaTela;
   aoMover: (destino: string) => void;
 }) {
   const idQuadro = useId();
@@ -751,7 +753,7 @@ function MoverLote({
 
   return (
     <div className="flex flex-col gap-gutter-xs">
-      <span className={cn("inline-flex w-fit rounded-full px-2 py-0.5 font-body text-label-sm", cor)}>
+      <span style={cor.style} className={cn("inline-flex w-fit rounded-sm px-2 py-0.5 font-body text-label-sm", cor.pilula)}>
         {nomeDaEtapa(etapas, o.etapa)}
       </span>
       <label htmlFor={idQuadro} className="sr-only">

@@ -27,6 +27,7 @@ import {
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
   editarEtapa as gravarColuna,
+  moverEtapa as moverColuna,
   renomearTag as gravarNomeDaTag,
 } from "@/lib/ordens-db";
 import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
@@ -290,6 +291,17 @@ export async function apagarQuadro(id: unknown, senha: unknown) {
 export async function editarEtapa(id: unknown, entrada: unknown) {
   await exigirEdicao("/ordens");
   const r = await gravarColuna(id, entrada);
+  if (r.ok) quadroMudou(typeof id === "string" ? await quadroDaEtapa(id) : null);
+  return r;
+}
+
+/**
+ * Reordenar e edicao e nao exclusao: nenhum lote muda de coluna, e nada do
+ * que ja existe se perde — a fila so muda de ordem.
+ */
+export async function moverEtapa(id: unknown, destino: unknown) {
+  await exigirEdicao("/ordens");
+  const r = await moverColuna(id, destino);
   if (r.ok) quadroMudou(typeof id === "string" ? await quadroDaEtapa(id) : null);
   return r;
 }

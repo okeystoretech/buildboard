@@ -13,7 +13,7 @@
 // alcanca, e "a ordenacao por dificuldade poe Alta em cima" e exatamente o
 // tipo de regra que se quebra sem ninguem notar.
 import { normalizar } from "@/lib/busca";
-import { DIFICULDADES, atrasada, dificuldadeDe, ehEtapaFinal, type EtapaOrdem } from "@/lib/ordens";
+import { DIFICULDADES, atrasada, dificuldadeDe, encerraOLote, type EtapaOrdem } from "@/lib/ordens";
 
 /**
  * O que estas funcoes precisam saber de uma OP.
@@ -200,7 +200,7 @@ export function filtrarOrdens<T extends OrdemNoQuadro>(
     // Qualquer uma das marcadas, nao todas: marcar a segunda tag amplia o que
     // se ve, que e o que a casa espera de uma lista de etiquetas.
     if (filtro.tags.length > 0 && !o.tags.some((t) => filtro.tags.includes(t.id))) return false;
-    if (filtro.soAtrasadas && !atrasada(o.entregaEm, ehEtapaFinal(etapas, o.etapa), agora)) return false;
+    if (filtro.soAtrasadas && !atrasada(o.entregaEm, encerraOLote(etapas, o.etapa), agora)) return false;
     return true;
   });
 }

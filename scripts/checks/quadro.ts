@@ -31,9 +31,9 @@ import { ler } from "../ler";
 const falhas: string[] = [];
 
 const ETAPAS: EtapaOrdem[] = [
-  { id: "corte", rotulo: "Corte", cor: "coral", posicao: 0, recebeFicha: false },
-  { id: "costura", rotulo: "Costura", cor: "azul", posicao: 1, recebeFicha: false },
-  { id: "fim", rotulo: "Concluído", cor: "verde", posicao: 2, recebeFicha: false },
+  { id: "corte", rotulo: "Corte", cor: "coral", posicao: 0, recebeFicha: false, encerra: false },
+  { id: "costura", rotulo: "Costura", cor: "azul", posicao: 1, recebeFicha: false, encerra: false },
+  { id: "fim", rotulo: "Concluído", cor: "verde", posicao: 2, recebeFicha: false, encerra: true },
 ];
 
 const AGORA = new Date("2027-01-20T12:00:00.000Z");
@@ -534,7 +534,11 @@ const listaCards = quadro.slice(quadro.indexOf("ordens.map((o) =>") - 600, quadr
 if (!/<ul className="flex min-h-0 flex-col[^"]*overflow-y-auto/.test(listaCards)) {
   falhas.push("a lista de cards da coluna perdeu o min-h-0 ou a rolagem: a coluna volta a esticar e a pagina a rolar");
 }
-if (!/<h2 className="flex shrink-0 items-center/.test(quadro)) {
+// Pelo conteudo da className e nao pelo `<h2 className="...` literal: o
+// cabecalho virou a alca de arrastar a coluna e ganhou atributos antes da
+// classe, que agora sai de um cn(). O que a regra protege continua sendo o
+// mesmo: o shrink-0 do cabecalho.
+if (!/<h2\b[\s\S]{0,600}?"flex shrink-0 [^"]*items-center/.test(quadro)) {
   falhas.push("o cabecalho da coluna voltou a encolher junto com os cards: o nome da etapa some antes deles");
 }
 // Folga entre o card e a barra de rolagem. Encostada nele a barra parece

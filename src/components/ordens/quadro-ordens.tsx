@@ -4,15 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { BarraFiltros } from "@/components/ordens/barra-filtros";
+import { BotaoEditarColuna } from "@/components/ordens/botao-editar-coluna";
 import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
 import { CartaoOrdem } from "@/components/ordens/cartao-ordem";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
-import { moverOrdem } from "@/lib/acoes-ordens";
+import { moverEtapa, moverOrdem } from "@/lib/acoes-ordens";
 import {
   corDaEtapa,
-  ehEtapaFinal,
+  encerraOLote,
   type EtapaOrdem,
   type TagNaTela,
 } from "@/lib/ordens";
@@ -57,6 +58,10 @@ export function QuadroOrdens({
   const { termo } = useBusca();
   const router = useRouter();
   const [arrastando, setArrastando] = useState<string | null>(null);
+  // Separado do lote de proposito: a coluna ja e alvo de drop do card, e um
+  // estado so nao distinguiria "soltei um lote aqui" de "soltei uma coluna
+  // aqui" — arrastar coluna acabaria movendo lote.
+  const [colunaArrastada, setColunaArrastada] = useState<string | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [cheia, setCheia] = useState(false);
@@ -166,6 +171,22 @@ export function QuadroOrdens({
     router.refresh();
   };
 
+  // Reordenar a coluna nao move lote nenhum: o lote continua onde estava, e e
+  // a fila que muda de ordem. Por isso nao passa por `mover` nem escreve
+  // evento no historico.
+  const reordenar = async (id: string, destino: string) => {
+    setColunaArrastada(null);
+    setSobre(null);
+    if (id === destino) return;
+    const r = await moverEtapa(id, destino);
+    if (!r.ok) {
+      setErro(r.erros.join(" "));
+      return;
+    }
+    setErro(null);
+    router.refresh();
+  };
+
   // Tela cheia pelo proprio navegador, nao por um z-index que finge: assim o
   // Esc devolve a tela sem que a pagina trate tecla, e o quadro ganha a altura
   // da barra do navegador junto. O elemento que entra em cheia e o involucro
@@ -198,7 +219,6 @@ export function QuadroOrdens({
       aoFiltrar={(f) => setFiltro(f)}
       quadros={quadros}
       quadroAtual={quadroAtual}
-      etapas={etapas}
       tags={tags}
       mostrando={encontradas.length}
       total={ordens.length}
@@ -241,13 +261,21 @@ export function QuadroOrdens({
             tags={tags}
             ordens={encontradas.filter((o) => o.etapa === etapa.id)}
             agora={momento}
-            alvo={sobre === etapa.id && arrastando !== null}
+            alvo={
+              sobre === etapa.id &&
+              (arrastando !== null || (colunaArrastada !== null && colunaArrastada !== etapa.id))
+            }
+            arrastada={colunaArrastada === etapa.id}
             aoEntrar={() => setSobre(etapa.id)}
             aoSair={() => setSobre((s) => (s === etapa.id ? null : s))}
             aoSoltar={() => {
+              // O lote tem precedencia: so um dos dois esta em curso, e com os
+              // dois nulos nao ha o que soltar.
               if (arrastando !== null) void mover(arrastando, etapa.id);
+              else if (colunaArrastada !== null) void reordenar(colunaArrastada, etapa.id);
             }}
             aoArrastar={setArrastando}
+            aoArrastarColuna={setColunaArrastada}
             aoMover={mover}
           />
         ))}
@@ -307,10 +335,12 @@ function Coluna({
   ordens,
   agora,
   alvo,
+  arrastada,
   aoEntrar,
   aoSair,
   aoSoltar,
   aoArrastar,
+  aoArrastarColuna,
   aoMover,
 }: {
   etapa: EtapaOrdem;
@@ -321,10 +351,12 @@ function Coluna({
   ordens: readonly ResumoOrdem[];
   agora: Date;
   alvo: boolean;
+  arrastada: boolean;
   aoEntrar: () => void;
   aoSair: () => void;
   aoSoltar: () => void;
   aoArrastar: (numero: string | null) => void;
+  aoArrastarColuna: (id: string | null) => void;
   aoMover: (numero: string, destino: string) => void;
 }) {
   return (
@@ -341,6 +373,9 @@ function Coluna({
         e.preventDefault();
         aoSoltar();
       }}
+      // A cor digitada em hex chega por variavel na style; a da paleta nao
+      // usa nenhuma. O pingo la dentro herda daqui.
+      style={corDaEtapa(etapa.cor).style}
       className={cn(
         "flex max-h-full w-[26rem] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
         // A coluna inteira veste a cor da etapa em tom claro, e o cartao
@@ -350,7 +385,28 @@ function Coluna({
         alvo && "outline-2 -outline-offset-2 outline-dashed outline-primary",
       )}
     >
-      <h2 className="flex shrink-0 items-center gap-gutter-sm px-gutter-xs font-headline text-title-md">
+      {/* O cabecalho e a alca: arrastar a coluna inteira pegaria tambem o
+          card de dentro, que ja tem o seu proprio arraste. Quem usa teclado
+          reordena pelas setas no lapis do cabecalho — arraste nunca e o
+          unico caminho. */}
+      <h2
+        draggable
+        title="Arraste para reordenar a coluna"
+        onDragStart={(e) => {
+          e.dataTransfer.effectAllowed = "move";
+          // O rotulo vai no dataTransfer alem do estado: sem isso o Firefox
+          // nao inicia o arraste. Mesma razao do card.
+          e.dataTransfer.setData("text/plain", etapa.rotulo);
+          aoArrastarColuna(etapa.id);
+        }}
+        onDragEnd={() => aoArrastarColuna(null)}
+        className={cn(
+          "flex shrink-0 cursor-grab items-center gap-gutter-sm px-gutter-xs font-headline text-title-md active:cursor-grabbing",
+          // A coluna em viagem desbota: sem isso nada diz qual delas esta
+          // presa ao cursor.
+          arrastada && "opacity-50",
+        )}
+      >
         {/* O pingo saturado e o unico lugar onde a cor aparece em cheio: o
             fundo da coluna e so o tom claro dela. O rotulo em texto vem junto,
             porque cor nunca carrega o significado sozinha. A classe sai de
@@ -358,8 +414,12 @@ function Coluna({
         <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", corDaEtapa(etapa.cor).ponto)} />
         {etapa.rotulo}
         <span className="ml-auto font-body text-label-lg tabular-nums">{ordens.length}</span>
-        {/* O "+" fecha o cabecalho, depois da conta: a coluna se le da
-            esquerda para a direita e a acao fica no fim, longe do nome. */}
+        {/* As duas acoes fecham o cabecalho, depois da conta: a coluna se le
+            da esquerda para a direita e as acoes ficam no fim, longe do nome.
+            O lapis vem antes do "+" porque mexer na coluna e raro e abrir
+            ordem e o dia a dia: a acao frequente fica na ponta, que e onde a
+            mao ja vai. */}
+        <BotaoEditarColuna etapa={etapa} etapas={etapas} />
         <BotaoNovaOrdem etapa={etapa.id} rotulo={etapa.rotulo} />
       </h2>
 
@@ -398,7 +458,7 @@ function Coluna({
                 quadroAtual={quadroAtual}
                 etapas={etapas}
                 tags={tags}
-                ehFinal={ehEtapaFinal(etapas, o.etapa)}
+                ehFinal={encerraOLote(etapas, o.etapa)}
                 agora={agora}
                 aoMover={(destino) => aoMover(o.numero, destino)}
               />

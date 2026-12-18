@@ -37,14 +37,18 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
       {navegacaoPara(ferramentas).map((grupo) => {
         const ativo = ativoNoGrupo(grupo, pathname);
         const contador = somaContadores(grupo);
+        // O modulo aberto e um CARIMBO: bloco de tinta pousado na folha, com
+        // a sombra dura de ferrugem, a mesma do painel que ele abre. Em repouso nao ha forma nenhuma, so
+        // tinta media: numa barra de papel, a caixa em repouso seria sujeira.
+        // O ponto e o furo de alfinete do carimbo: so no ativo, e a unica
+        // coisa que o distingue a dois metros da tela, quando o bloco inteiro
+        // ja virou uma mancha. Cor propria (`marcador`), porque o bloco
+        // inverte entre os temas e levaria junto qualquer tom tirado dele.
         const gatilho = cn(
-          "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full min-h-touch font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change",
-          // Sublinhado e nao pilula cheia: na barra, a pilula do ativo
-          // competia com os botoes redondos da direita, e duas formas fortes
-          // na mesma linha brigam.
+          "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-sm min-h-touch font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change",
           ativo
-            ? "text-on-primary-container underline decoration-2 underline-offset-[0.6rem]"
-            : "text-on-primary-container-variant hover:text-on-primary-container hover:bg-on-primary-container/10",
+            ? "carimbo-ativo bg-primary-container text-on-primary-container"
+            : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container",
         );
 
         // Modulo de uma ferramenta so vira link direto: menu de uma linha e
@@ -60,6 +64,7 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
               onPointerEnter={(e) => e.pointerType === "mouse" && setAberto(null)}
               className={gatilho}
             >
+              {ativo ? <span className="size-1.5 shrink-0 rounded-full bg-marcador" aria-hidden /> : null}
               {item.rotulo}
             </Link>
           );
@@ -77,7 +82,7 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
             <button
               type="button"
               // O gatilho nao e o link da pagina: ele CONTEM o item atual.
-              // Sem isto o ativo do grupo seria so o sublinhado e a cor.
+              // Sem isto o ativo do grupo seria so a cor.
               aria-current={ativo ? "true" : undefined}
               aria-haspopup="true"
               aria-expanded={estaAberto}
@@ -88,15 +93,21 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
               onFocus={() => setAberto((g) => (g === grupo.grupo ? g : null))}
               className={gatilho}
             >
+              {ativo ? <span className="size-1.5 shrink-0 rounded-full bg-marcador" aria-hidden /> : null}
               {grupo.grupo}
               {contador === undefined ? null : (
                 <BadgeNumeric
                   valor={contador}
-                  className={ativo ? "bg-primary-container text-on-primary-container" : "bg-on-primary-container text-primary-container"}
+                  className={ativo ? "bg-on-primary-container text-primary-container" : undefined}
                 />
               )}
               <ChevronDown
-                className={cn("size-4 shrink-0 transition-transform duration-state-change", estaAberto && "rotate-180")}
+                className={cn(
+                  "size-4 shrink-0 transition-transform duration-state-change",
+                  // Secundaria ao rotulo: no carimbo ela anda um tom atras.
+                  ativo && "text-on-primary-container-variant",
+                  estaAberto && "rotate-180",
+                )}
                 aria-hidden
               />
             </button>
@@ -108,13 +119,24 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
               // nao e o botao nem o menu, o grupo recebe pointerleave e o menu
               // fecha na cara de quem ia clicar. Com padding, o caminho inteiro
               // do botao ate o primeiro item fica dentro do grupo.
+              //
+              // left-0: o menu nasce ancorado NO PROPRIO gatilho. O conceito
+              // que originou este desenho ancorava os quatro menus num recuo
+              // fixo da esquerda, e o painel do ultimo modulo abria a 600px do
+              // botao que o abriu.
               <div className="absolute top-full left-0 z-20 pt-gutter-xs">
-                {/* Overlay opaco + borda, nunca sombra (DESIGN.md -> Regra Sem Sombra). */}
+                {/* O painel veste as MESMAS cores do botao que o abriu —
+                    papel gasto, tinta e a sombra de ferrugem. Aberto, o
+                    gatilho e o menu leem como um objeto so, que e o que eles
+                    sao. A borda de 2px e a unica coisa que o botao nao tem:
+                    ele assenta na barra lisa, o painel cobre conteudo que
+                    rola e precisa do proprio fio. Opaco sempre — nunca
+                    transparencia por cima do quadro. */}
                 <div
                   id={idMenu}
-                  className="min-w-64 flex flex-col p-gutter-xs rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant"
+                  className="carimbo-ativo w-[23rem] max-w-[calc(100vw-3rem)] flex flex-col rounded-lg border-2 border-on-surface bg-primary-container text-on-primary-container overflow-hidden"
                 >
-                  {grupo.itens.map((item) => {
+                  {grupo.itens.map((item, i) => {
                     const itemAtivo = pathname === item.href || pathname.startsWith(`${item.href}/`);
                     const Icone = item.icone;
                     return (
@@ -124,17 +146,37 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
                         aria-current={itemAtivo ? "page" : undefined}
                         onClick={() => setAberto(null)}
                         className={cn(
-                          "flex items-center gap-gutter-sm px-gutter-sm py-2 rounded-sm min-h-touch font-body text-body-md transition-colors duration-state-change ease-state-change",
-                          itemAtivo
-                            ? "bg-secondary-container text-on-secondary-container"
-                            : "text-on-surface hover:bg-surface-container",
+                          "flex items-start gap-gutter-sm px-gutter-md py-gutter-sm font-body transition-colors duration-state-change ease-state-change",
+                          // O pesponto costura um item ao seguinte. No
+                          // primeiro nao ha costura: ali e a borda da folha.
+                          i > 0 && "costura-topo-carimbo",
+                          // Dentro do carimbo tudo sai do par do BLOCO, nao do
+                          // par da folha: `on-surface` e quase branco no
+                          // noturno e sumiria sobre o papel gasto do painel.
+                          "text-on-primary-container",
+                          itemAtivo ? "bg-on-primary-container/15" : "hover:bg-on-primary-container/10",
                         )}
                       >
-                        <Icone className="size-5 shrink-0" aria-hidden />
-                        <span className="truncate">{item.rotulo}</span>
-                        {item.contador === undefined ? null : (
-                          <BadgeNumeric valor={item.contador} className="ml-auto" />
-                        )}
+                        <Icone className="size-5 shrink-0 mt-0.5" aria-hidden />
+                        <span className="flex flex-col min-w-0 gap-0.5">
+                          <span className="flex items-center gap-gutter-sm">
+                            <span className="text-label-lg truncate">{item.rotulo}</span>
+                            {item.emBreve ? (
+                              // A pagina abre, mas ainda e placeholder. Dizer
+                              // isto antes do clique custa uma etiqueta e
+                              // poupa a viagem de quem procurava a ferramenta.
+                              <span className="shrink-0 rounded-sm border border-on-primary-container-variant px-1.5 py-px text-label-sm text-on-primary-container-variant">
+                                em breve
+                              </span>
+                            ) : null}
+                            {item.contador === undefined ? null : (
+                              <BadgeNumeric valor={item.contador} className="ml-auto shrink-0" />
+                            )}
+                          </span>
+                          <span className="text-body-sm text-pretty text-on-primary-container-variant">
+                            {item.descricao}
+                          </span>
+                        </span>
                       </Link>
                     );
                   })}
@@ -172,7 +214,7 @@ function NavConteudo({ pathname, onNavegar }: { pathname: string; onNavegar?: ()
     <nav aria-label="Navegação principal" className="flex flex-col gap-gutter-lg">
       {navegacaoPara(ferramentas).map((grupo) => (
         <div key={grupo.grupo} className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm text-on-primary-container-variant px-gutter-sm uppercase tracking-wider">
+          <span className="font-body text-label-sm text-on-surface-variant px-gutter-sm uppercase tracking-wider">
             {grupo.grupo}
           </span>
           {grupo.itens.map((item) => {
@@ -185,15 +227,29 @@ function NavConteudo({ pathname, onNavegar }: { pathname: string; onNavegar?: ()
                 onClick={onNavegar}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-md min-h-touch font-body transition-colors duration-state-change ease-state-change",
+                  "flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-sm min-h-touch font-body transition-colors duration-state-change ease-state-change",
                   ativo
-                    ? "bg-on-primary-container text-primary-container text-label-lg"
-                    : "text-on-primary-container-variant text-body-md hover:bg-on-primary-container/10",
+                    ? "carimbo-ativo bg-primary-container text-on-primary-container text-label-lg"
+                    : "text-on-surface-variant text-body-md hover:bg-surface-container",
                 )}
               >
                 <Icone className="size-5 shrink-0" aria-hidden />
-                <span className="truncate">{item.rotulo}</span>
-                {item.contador === undefined ? null : <BadgeNumeric valor={item.contador} className="ml-auto" />}
+                {/* Na gaveta o rotulo vai sozinho: a descricao do menu e para
+                    o ponteiro, que tem tempo e largura. No celular ela empurra
+                    a lista para fora da tela e o dedo perde o alvo.
+                    E o rotulo QUEBRA em vez de truncar: com `truncate`, a
+                    etiqueta "em breve" tomava a largura e sobrava "Ficha
+                    tecnica e modelag..." — o nome da ferramenta perdia para o
+                    aviso sobre ela. */}
+                <span className="flex flex-wrap items-center gap-x-gutter-sm gap-y-0.5 min-w-0">
+                  <span>{item.rotulo}</span>
+                  {item.emBreve ? (
+                    <span className="shrink-0 rounded-sm border border-current px-1.5 py-px text-label-sm opacity-80">
+                      em breve
+                    </span>
+                  ) : null}
+                </span>
+                {item.contador === undefined ? null : <BadgeNumeric valor={item.contador} className="ml-auto shrink-0" />}
               </Link>
             );
           })}
