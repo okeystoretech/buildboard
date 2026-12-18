@@ -670,6 +670,36 @@ model EventoOrdem {
 // "Alpha" e o outro sistema da casa. As duas colunas que o citam sao
 // referencia cruzada em texto, nao chave: o dia em que o Alpha mudar de
 // numeracao, uma chave de verdade aqui viraria mentira em silencio.
+// As colunas do fluxo de revisao de tecido: o caminho que o rolo faz entre
+// chegar na doca e ter saldo liberado no estoque. Dado e nao constante, pelo
+// mesmo motivo das colunas do quadro de producao — a casa cria e renomeia
+// coluna pela tela.
+//
+// Tabela propria e nao EtapaProducao: aquela e coluna de quadro de LOTE, e os
+// cards de la sao OrdemProducao (chaveada por numero de OP, pendurada na ficha,
+// com pecas, oficina e dificuldade). Um pedido de compra entrando la apareceria
+// no quadro do chao de fabrica, nos filtros e no aviso ao vivo das ordens.
+//
+// O que nao e dado e o setor: SETORES e lista fechada em src/lib/estoque.ts,
+// e e dele que sai a cor da coluna. Em texto livre "Criação" e "Criacao"
+// seriam dois setores e nenhum dos dois somaria.
+model EtapaRevisao {
+  id      String @id @default(uuid())
+  // Unico no fluxo: duas colunas de mesmo nome sao duas colunas que ninguem
+  // distingue na hora de mover o pedido. Nao e por quadro como a EtapaProducao
+  // porque a revisao de tecido e um fluxo so na casa.
+  rotulo  String @unique
+  // A chave de um SETORES, nao o nome escrito: o rotulo do setor muda na tela
+  // sem migracao, e a cor da coluna sai da mesma lista.
+  setor   String
+  // A posicao no fluxo, renumerada a cada insercao. A ultima coluna encerra a
+  // revisao — a mesma regra do quadro de producao —, e coluna nova entra
+  // sempre antes dela.
+  posicao Int
+
+  @@index([posicao])
+}
+
 model Compra {
   id       String   @id @default(uuid())
   // O numero do pedido, como a casa o chama em voz alta. Sequencia do banco e
@@ -728,6 +758,23 @@ model Compra {
   // para quem le e a mesma ausencia.
   notaFiscalUrl      String    @default("")
 
+  // O id da EtapaRevisao em que o pedido esta, e "" enquanto o almoxarifado
+  // nao registrou a entrada dele — que e justamente o que a primeira coluna
+  // pede. Chave e nao rotulo, como a etapa da OP: renomear a coluna na tela
+  // nao pode mexer em pedido nenhum.
+  //
+  // Sem relacao declarada, pelo mesmo motivo de OrdemProducao.etapa: apagar
+  // uma coluna move os pedidos dela numa transacao propria, e um onDelete aqui
+  // ou levaria o pedido de compra junto (Cascade) ou devolveria erro do banco
+  // (Restrict) no lugar da frase que o almoxarifado precisa ler.
+  etapaRevisao String @default("")
+  // Quando o pedido foi cancelado; nulo e "ativo". Data e nao booleano porque
+  // ocupa a mesma coluna e responde junto "quando" — pedido de compra e papel
+  // que a casa confere meses depois. Os outros tres estados (a caminho,
+  // recebido, atrasado) nao moram aqui: saem das cores e da previsao de
+  // chegada, e guardados seriam um segundo lugar para discordar.
+  canceladaEm DateTime?
+
   cores CorDaCompra[]
 }
 
@@ -749,6 +796,15 @@ model CorDaCompra {
   corAlpha      String   @default("")
   quantidade    Decimal? @db.Decimal(12, 4)
   chegou        Boolean  @default(false)
+
+  // A reprovacao e por cor: um rolo com defeito nao condena os outros do mesmo
+  // pedido, e so com todas as cores reprovadas o pedido inteiro cai. A linha
+  // fica — "removida do pedido" e o que a tela faz, e apagar perderia quanto
+  // foi reprovado e em que etapa, que e o que a aba de devolucao vai ler.
+  reprovadaEm      DateTime?
+  // A coluna da revisao em que o rolo caiu. Texto e nao chave estrangeira pelo
+  // mesmo motivo de Compra.etapaRevisao: a etapa se apaga, o rastro nao.
+  reprovadaNaEtapa String   @default("")
 
   // A amostra do tecido, no mesmo cofre do croqui e do anexo do lote.
   amostraUrl String?

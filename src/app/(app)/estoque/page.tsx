@@ -1,23 +1,44 @@
-import { PageHeader } from "@/components/shell/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Card } from "@/components/ui/card";
 import { Suspense } from "react";
-import { Porta } from "@/components/shell/porta";
+import { PainelEstoque } from "@/components/estoque/painel-estoque";
+import { PageHeader } from "@/components/shell/page-header";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { listarCompras } from "@/lib/compras-db";
+import { listarEtapasRevisao } from "@/lib/estoque-db";
+import { exigirFerramentaNaPagina } from "@/lib/sessao";
+
+async function Lista() {
+  // A porta desta ferramenta, aqui dentro porque le o cookie da sessao e
+  // precisa de uma fronteira de Suspense acima. Vale para quem digita a URL.
+  await exigirFerramentaNaPagina("/estoque");
+  // Tudo numa ida so: as duas leituras nao dependem uma da outra, e em serie a
+  // tela esperaria duas vezes pelo mesmo banco.
+  const [compras, etapas] = await Promise.all([listarCompras(), listarEtapasRevisao()]);
+  // O "agora" sai daqui e desce como texto: o estado do pedido depende de que
+  // dia e hoje, e calculado no navegador daria um resultado no servidor e
+  // outro na hidratacao.
+  return <PainelEstoque compras={compras} etapas={etapas} agora={new Date().toISOString()} />;
+}
 
 export default function Pagina() {
-  // A porta desta ferramenta, dentro de um <Suspense> porque ela le o cookie
-  // da sessao: fora de uma fronteira, a rota inteira ficaria presa ao pedido.
-  // Quem digita a URL de uma ferramenta que nao alcanca e mandado de volta.
   return (
-    <Suspense fallback={null}>
-      <Porta ferramenta="/estoque">
-        <>
-          <PageHeader titulo="Tecidos e aviamentos" descricao="Rolo, metragem, reserva por OP e alerta de reposição." />
+    <>
+      <PageHeader
+        titulo="Controle de Entrada e Avarias"
+        descricao="Em que pé está cada pedido depois da compra, e por onde o rolo passa até ter saldo liberado."
+      />
+
+      {/* A lista vem do Postgres, que com cacheComponents e dinamico por
+          padrao: a casca da pagina sai prerenderizada e isto entra depois. */}
+      <Suspense
+        fallback={
           <Card>
-            <EmptyState titulo="Em construção" descricao="Esta ferramenta ainda não foi construída. O shell, os tokens e os primitivos já estão de pé." />
+            <EmptyState titulo="Carregando pedidos…" descricao="Buscando as compras e o fluxo de revisão no banco." />
           </Card>
-        </>
-      </Porta>
-    </Suspense>
+        }
+      >
+        <Lista />
+      </Suspense>
+    </>
   );
 }

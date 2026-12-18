@@ -104,7 +104,9 @@ export function filtrarFornecedores<
 }
 
 /**
- * Pedidos cujo artigo, fornecedor ou numero contem o termo.
+ * Pedidos que contem o termo em qualquer informacao pela qual a casa os
+ * procura: artigo, fornecedor (nome ou codigo), numero, colecao, os dois
+ * codigos do outro sistema, a nota fiscal e o nome das cores.
  *
  * O numero entra nas duas formas: quem le "0010" na tela digita "0010", e
  * quem fala do pedido ao telefone diz "dez". O padStart repete o que
@@ -113,6 +115,11 @@ export function filtrarFornecedores<
  *
  * O codigo do fornecedor entra junto do nome porque a tabela mostra os dois
  * na mesma celula: quem digita o que esta vendo tem de achar.
+ *
+ * As cores entram porque e por elas que o almoxarifado fala do rolo na doca
+ * ("chegou o cru?"), e a nota porque quem confere pagamento procura pelo
+ * numero dela. Uma peneira so para as duas telas — Registro de compras e
+ * Estoque: duas buscas quase iguais acabam discordando sobre o que acham.
  */
 export function filtrarCompras<
   T extends {
@@ -120,14 +127,28 @@ export function filtrarCompras<
     readonly artigo: string;
     readonly fornecedor: string;
     readonly fornecedorCodigo: string;
+    readonly colecao: string;
+    readonly codigoSistema: string;
+    readonly pedidoAlpha: string;
+    readonly notaFiscal: string;
+    readonly cores: readonly { readonly corFornecedor: string; readonly corAlpha: string }[];
   },
 >(compras: readonly T[], termo: string): readonly T[] {
   const alvo = normalizar(termo);
   if (alvo === "") return compras;
   return compras.filter((c) =>
-    [c.artigo, c.fornecedor, c.fornecedorCodigo, String(c.numero), String(c.numero).padStart(4, "0")].some((campo) =>
-      normalizar(campo).includes(alvo),
-    ),
+    [
+      c.artigo,
+      c.fornecedor,
+      c.fornecedorCodigo,
+      c.colecao,
+      c.codigoSistema,
+      c.pedidoAlpha,
+      c.notaFiscal,
+      String(c.numero),
+      String(c.numero).padStart(4, "0"),
+      ...c.cores.flatMap((cor) => [cor.corFornecedor, cor.corAlpha]),
+    ].some((campo) => normalizar(campo).includes(alvo)),
   );
 }
 

@@ -1,0 +1,636 @@
+// O estoque e a revisao de tecido. O risco aqui e silencioso de dois jeitos:
+// um estado derivado errado pinta de vermelho pedido que o caminhao traz hoje
+// (ou de verde o que ainda falta conferir), e um setor fora da paleta sai da
+// tela sem cor nenhuma, passando em build, tsc e lint calados.
+//
+// A regra mais cara deste arquivo e a ultima: os dois campos do estoque nao
+// podem entrar no CompraSchema. Dentro dele, toda gravacao pelo lapis da folha
+// de compra devolveria a revisao ao comeco e ressuscitaria pedido cancelado —
+// o mesmo defeito que o notaFiscalUrl teve de contornar carregando o valor no
+// estado da folha (mutacao H6 de 17/12).
+import {
+  EtapaRevisaoSchema,
+  SETORES,
+  STATUS,
+  contarPorStatus,
+  corDoSetor,
+  detalheDoStatus,
+  diasDeAtraso,
+  ehEtapaFinalDaRevisao,
+  ehSetor,
+  ehStatus,
+  etapaDoPedido,
+  filtrarPorStatus,
+  pedidosEmAberto,
+  semNotaFiscal,
+  setorDe,
+  statusDe,
+  statusDoPedido,
+  type EtapaRevisaoNaTela,
+  type PedidoComEstado,
+} from "@/lib/estoque";
+import { CORES_ETAPA } from "@/lib/ordens";
+import { CompraSchema, chegadaDoPedido } from "@/lib/compras";
+import { prisma } from "@/lib/db";
+import { acharCompra, criarCompra, editarCompra } from "@/lib/compras-db";
+import {
+  cancelarPedido,
+  criarEtapaRevisao,
+  definirEtapaFinal,
+  listarEtapasRevisao,
+  moverPedido,
+  reprovarCores,
+} from "@/lib/estoque-db";
+import { ler } from "../ler";
+
+const falhas: string[] = [];
+const igual = (achado: unknown, esperado: unknown, o_que: string) => {
+  const a = JSON.stringify(achado);
+  const e = JSON.stringify(esperado);
+  if (a !== e) falhas.push(`${o_que}: esperava ${e}, veio ${a}`);
+};
+
+// Uma data a N dias de HOJE, no fuso de quem le. Nao e `new Date(hoje - n*dia)`
+// porque horario de verao faz esse calculo cair na vespera: o que se quer aqui
+// e o mesmo horario noutro dia do calendario.
+const HOJE = new Date(2026, 11, 17, 14, 30);
+const dia = (n: number) => new Date(2026, 11, 17 + n, 9, 0);
+
+const pedido = (p: Partial<PedidoComEstado> = {}): PedidoComEstado => ({
+  canceladaEm: null,
+  chegadaEm: null,
+  cores: [{ chegou: false, reprovadaEm: null }, { chegou: false, reprovadaEm: null }],
+  ...p,
+});
+
+// --- o estado do pedido, e a precedencia entre os quatro ---
+
+igual(statusDoPedido(pedido(), HOJE), "a-caminho", "pedido novo sem previsao esta a caminho");
+igual(
+  statusDoPedido(pedido({ cores: [{ chegou: true, reprovadaEm: null }, { chegou: true, reprovadaEm: null }] }), HOJE),
+  "recebido",
+  "pedido com todas as cores conferidas esta recebido",
+);
+igual(
+  statusDoPedido(pedido({ cores: [{ chegou: true, reprovadaEm: null }, { chegou: false, reprovadaEm: null }] }), HOJE),
+  "a-caminho",
+  "pedido com uma cor faltando nao esta recebido",
+);
+igual(statusDoPedido(pedido({ chegadaEm: dia(-1) }), HOJE), "atrasado", "previsao de ontem atrasa o pedido");
+
+// O caso que so se ve aqui: a previsao e um DIA combinado com o fornecedor, e
+// pedido previsto para hoje ainda chega hoje. Pela comparacao de instante do
+// quadro de producao ele nasceria atrasado a 00:00:01, e o almoxarifado veria
+// vermelho em pedido que o caminhao traz a tarde.
+igual(
+  statusDoPedido(pedido({ chegadaEm: dia(0) }), HOJE),
+  "a-caminho",
+  "pedido previsto para hoje ainda nao atrasou",
+);
+igual(
+  statusDoPedido(pedido({ chegadaEm: new Date(2026, 11, 17, 23, 59) }), HOJE),
+  "a-caminho",
+  "previsao de hoje a noite nao atrasa num pedido lido de tarde",
+);
+igual(statusDoPedido(pedido({ chegadaEm: dia(1) }), HOJE), "a-caminho", "previsao de amanha nao atrasa");
+
+// Cancelado ganha de tudo: ninguem espera o pedido, e cobra-lo do fornecedor e
+// o erro que a cor vermelha convida a cometer.
+igual(
+  statusDoPedido(pedido({ canceladaEm: dia(-5), chegadaEm: dia(-1) }), HOJE),
+  "cancelado",
+  "pedido cancelado com previsao vencida nao e atrasado",
+);
+igual(
+  statusDoPedido(pedido({ canceladaEm: dia(-5), cores: [{ chegou: true, reprovadaEm: null }, { chegou: true, reprovadaEm: null }] }), HOJE),
+  "cancelado",
+  "pedido cancelado com tudo conferido nao e recebido",
+);
+// Chegou inteiro, ainda que tarde: o que a casa precisa conferir agora e outro.
+igual(
+  statusDoPedido(pedido({ chegadaEm: dia(-9), cores: [{ chegou: true, reprovadaEm: null }, { chegou: true, reprovadaEm: null }] }), HOJE),
+  "recebido",
+  "pedido que chegou inteiro depois da previsao e recebido, nao atrasado",
+);
+// Pedido sem cor nenhuma o schema recusa, mas a lista le do banco, que pode ser
+// mais velho que o schema. Zero de zero conferidas nao e "recebido".
+igual(
+  statusDoPedido(pedido({ cores: [], chegadaEm: dia(-1) }), HOJE),
+  "atrasado",
+  "pedido sem cor nenhuma nao se declara recebido",
+);
+
+// --- os indicadores ---
+
+const CARTEIRA: PedidoComEstado[] = [
+  pedido(),
+  pedido({ chegadaEm: dia(-2) }),
+  pedido({ chegadaEm: dia(-3) }),
+  pedido({ cores: [{ chegou: true, reprovadaEm: null }] }),
+  pedido({ canceladaEm: dia(-1) }),
+];
+igual(
+  contarPorStatus(CARTEIRA, HOJE),
+  { "a-caminho": 1, recebido: 1, atrasado: 2, reprovado: 0, cancelado: 1 },
+  "contarPorStatus soma cada estado uma vez",
+);
+// Todo estado aparece mesmo zerado: "Atrasados" ausente se le como "ninguem
+// sabe", nao como "nenhum", e o indicador trocaria de forma no dia tranquilo.
+igual(
+  Object.keys(contarPorStatus([], HOJE)).sort(),
+  STATUS.map((s) => s.id).sort(),
+  "contarPorStatus devolve os quatro estados numa carteira vazia",
+);
+igual(
+  Object.values(contarPorStatus([], HOJE)),
+  [0, 0, 0, 0, 0],
+  "carteira vazia conta zero em todo estado",
+);
+
+// Reprovado: a casa decidiu em 18/12/2026 que se reprova COR, e o pedido so
+// cai quando nao sobra nenhuma de pe. Vem antes de "recebido" na precedencia —
+// `chegadaDoPedido` ja tira as reprovadas da conta, entao um pedido todo
+// reprovado tem zero cores ativas e nunca seria recebido; sem este estado ele
+// voltaria a "a-caminho" e a casa ficaria esperando o que nao vem.
+const caida = new Date(2026, 11, 18, 10, 0);
+igual(
+  statusDoPedido(pedido({ cores: [{ chegou: false, reprovadaEm: caida }] }), HOJE),
+  "reprovado",
+  "pedido com todas as cores reprovadas esta reprovado",
+);
+igual(
+  statusDoPedido(pedido({ cores: [{ chegou: true, reprovadaEm: null }, { chegou: false, reprovadaEm: caida }] }), HOJE),
+  "recebido",
+  "a cor reprovada sai da conta: com a outra conferida o pedido esta recebido",
+);
+igual(
+  statusDoPedido(pedido({ canceladaEm: dia(-1), cores: [{ chegou: false, reprovadaEm: caida }] }), HOJE),
+  "cancelado",
+  "cancelado ganha de reprovado: ninguem espera o pedido cancelado",
+);
+igual(
+  statusDoPedido(
+    pedido({ chegadaEm: dia(-1), cores: [{ chegou: false, reprovadaEm: caida }] }),
+    HOJE,
+  ),
+  "reprovado",
+  "pedido reprovado com previsao vencida nao e atrasado: nao ha o que cobrar",
+);
+
+igual(filtrarPorStatus(CARTEIRA, null, HOJE).length, 5, "estado nulo nao filtra pedido nenhum");
+igual(filtrarPorStatus(CARTEIRA, "atrasado", HOJE).length, 2, "o filtro por estado devolve so os daquele estado");
+igual(filtrarPorStatus(CARTEIRA, "cancelado", HOJE).length, 1, "o filtro acha o pedido cancelado");
+
+// Em aberto e o que ainda se espera. Somar cancelado no "a receber" faria a
+// casa planejar compra que nao vem.
+igual(pedidosEmAberto(CARTEIRA, HOJE).length, 3, "em aberto exclui recebido e cancelado");
+
+const COM_NOTA = CARTEIRA.map((p, i) => ({ ...p, notaFiscalUrl: i === 0 ? "/croqui/a.pdf" : "" }));
+igual(semNotaFiscal(COM_NOTA, HOJE), 3, "sem nota ignora o cancelado e o que ja tem arquivo");
+
+// --- o detalhe que a coluna de status escreve embaixo da pilula ---
+//
+// "Atrasado" sozinho nao diz se venceu ontem ou ha tres semanas, e e essa
+// diferenca que decide quem o comprador liga para cobrar primeiro.
+
+igual(diasDeAtraso(null, HOJE), 0, "pedido sem previsao nao acumula dia de atraso");
+igual(diasDeAtraso(dia(0), HOJE), 0, "previsao de hoje nao acumula dia de atraso");
+igual(diasDeAtraso(dia(1), HOJE), 0, "previsao futura nao acumula dia de atraso negativo");
+igual(diasDeAtraso(dia(-1), HOJE), 1, "previsao de ontem venceu ha um dia");
+igual(diasDeAtraso(dia(-14), HOJE), 14, "duas semanas de atraso sao 14 dias");
+// A previsao e as 9h e a leitura as 14h30: contado pelos instantes crus, o
+// atraso de um dia viraria zero pelo Math.floor de 0,77 dia.
+igual(
+  diasDeAtraso(new Date(2026, 11, 16, 9, 0), new Date(2026, 11, 17, 14, 30)),
+  1,
+  "o atraso conta dias de calendario, nao blocos de 24 horas",
+);
+
+igual(detalheDoStatus(pedido({ chegadaEm: dia(-1) }), HOJE), "Venceu há 1 dia", "um dia de atraso vai no singular");
+igual(detalheDoStatus(pedido({ chegadaEm: dia(-3) }), HOJE), "Venceu há 3 dias", "tres dias de atraso vao no plural");
+igual(
+  detalheDoStatus(pedido({ cores: [{ chegou: true, reprovadaEm: null }] }), HOJE),
+  "Todas as cores conferidas",
+  "o pedido recebido diz por que esta recebido",
+);
+igual(
+  detalheDoStatus(pedido({ canceladaEm: new Date(2026, 11, 12) }), HOJE),
+  "12/12/2026",
+  "o pedido cancelado diz o dia em que foi cancelado",
+);
+// Sem previsao nao e "chega a qualquer momento": e pedido que ninguem combinou
+// quando chega, e isso tem de aparecer em vez de um traco mudo.
+igual(
+  detalheDoStatus(pedido(), HOJE),
+  "Sem previsão de chegada",
+  "pedido sem previsao diz que ninguem combinou a chegada",
+);
+if (detalheDoStatus(pedido({ chegadaEm: dia(5) }), HOJE) === "") {
+  falhas.push("pedido a caminho ficou sem detalhe nenhum na coluna de status");
+}
+// O detalhe acrescenta, nao repete: a pilula ao lado ja escreve o nome do
+// estado, e repeti-lo gasta a unica linha que explica o porque.
+for (const s of STATUS) {
+  const exemplos: PedidoComEstado[] = [
+    pedido(),
+    pedido({ chegadaEm: dia(-2) }),
+    pedido({ cores: [{ chegou: true, reprovadaEm: null }] }),
+    pedido({ canceladaEm: dia(-1) }),
+  ];
+  for (const ex of exemplos) {
+    if (statusDoPedido(ex, HOJE) === s.id && detalheDoStatus(ex, HOJE).includes(s.nome)) {
+      falhas.push(`o detalhe do estado ${s.id} repete "${s.nome}", que a pilula ao lado ja diz`);
+    }
+  }
+}
+
+// --- os setores: a cor da coluna sai daqui ---
+
+for (const s of SETORES) {
+  // Uma chave fora da paleta sai da tela sem cor nenhuma e passa calada em
+  // build, tsc e lint — a mesma classe de defeito que o portao tokens pega.
+  if (!CORES_ETAPA.some((c) => c.id === s.cor)) {
+    falhas.push(`o setor ${s.id} veste a cor "${s.cor}", que nao esta em CORES_ETAPA`);
+  }
+  if (corDoSetor(s.id).pilula.trim() === "") falhas.push(`o setor ${s.id} nao tem classe de pilula`);
+  if (corDoSetor(s.id).ponto.trim() === "") falhas.push(`o setor ${s.id} nao tem classe de ponto`);
+  if (s.nome.trim() === "") falhas.push(`o setor ${s.id} esta sem nome na tela`);
+}
+igual(new Set(SETORES.map((s) => s.id)).size, SETORES.length, "nao ha dois setores com a mesma chave");
+igual(new Set(SETORES.map((s) => s.nome)).size, SETORES.length, "nao ha dois setores com o mesmo nome na tela");
+// Dois setores de mesma cor nao se distinguem no quadro, que e justamente o
+// destaque que a casa pediu.
+igual(new Set(SETORES.map((s) => s.cor)).size, SETORES.length, "nao ha dois setores da mesma cor");
+
+igual(ehSetor("criacao"), true, "ehSetor aceita a chave da Criação");
+igual(ehSetor("Criação"), false, "ehSetor nao aceita o nome na tela no lugar da chave");
+igual(ehSetor("tinturaria"), false, "ehSetor nao aceita setor que a casa nao tem");
+igual(setorDe("tinturaria").id, SETORES[0].id, "setor desconhecido cai no primeiro em vez de estourar");
+
+// --- os estados na tela ---
+
+for (const s of STATUS) {
+  if (s.nome.trim() === "") falhas.push(`o estado ${s.id} esta sem nome na tela`);
+  if (s.descricao.trim() === "") falhas.push(`o estado ${s.id} esta sem descricao no indicador`);
+  // Cor nunca carrega o significado sozinha: o par pilula/ponto acompanha o
+  // rotulo escrito, como no StatusPill e nas colunas do quadro.
+  if (!s.pilula.includes("text-")) falhas.push(`o estado ${s.id} tem fundo sem cor de texto pareada`);
+}
+igual(new Set(STATUS.map((s) => s.pilula)).size, STATUS.length, "nao ha dois estados com a mesma pilula");
+igual(ehStatus("atrasado"), true, "ehStatus aceita um estado da lista");
+igual(ehStatus("Atrasado"), false, "ehStatus nao aceita o nome na tela no lugar da chave");
+igual(statusDe("inventado").id, STATUS[0].id, "estado desconhecido cai no primeiro em vez de estourar");
+// Os quatro que a casa pediu, com estes nomes: a tabela, o filtro e os
+// indicadores leem esta lista, e um renomeado aqui muda os tres de uma vez.
+igual(
+  STATUS.map((s) => s.id),
+  ["a-caminho", "recebido", "atrasado", "reprovado", "cancelado"],
+  "os cinco estados pedidos estao na lista, nesta ordem",
+);
+
+// --- as colunas do fluxo ---
+
+const COLUNAS: EtapaRevisaoNaTela[] = [
+  { id: "a", rotulo: "Registrar entrada", setor: "almoxarifado", posicao: 0 },
+  { id: "b", rotulo: "Revisar tecido", setor: "almoxarifado", posicao: 1 },
+  { id: "c", rotulo: "Liberar saldo", setor: "almoxarifado", posicao: 2 },
+];
+igual(ehEtapaFinalDaRevisao(COLUNAS, "c"), true, "a ultima coluna encerra a revisao");
+igual(ehEtapaFinalDaRevisao(COLUNAS, "a"), false, "a primeira coluna nao encerra a revisao");
+igual(ehEtapaFinalDaRevisao([], "a"), false, "fluxo sem coluna nenhuma nao tem etapa final");
+
+igual(etapaDoPedido(COLUNAS, { etapaRevisao: "b" })?.rotulo, "Revisar tecido", "o pedido acha a coluna em que esta");
+// "" e "ainda nao entrou no fluxo", que e o que a primeira coluna existe para
+// resolver: pousar o pedido la sozinho faria o sistema afirmar um trabalho que
+// ninguem fez.
+igual(etapaDoPedido(COLUNAS, { etapaRevisao: "" }), null, "pedido fora do fluxo nao esta na primeira coluna");
+igual(etapaDoPedido(COLUNAS, { etapaRevisao: "sumiu" }), null, "coluna apagada nao deixa o pedido numa inexistente");
+
+const semSetor = EtapaRevisaoSchema.safeParse({ rotulo: "Tingir", setor: "tinturaria" });
+igual(semSetor.success, false, "coluna com setor fora da lista e recusada");
+igual(EtapaRevisaoSchema.safeParse({ rotulo: "   ", setor: "corte" }).success, false, "coluna sem rotulo e recusada");
+igual(EtapaRevisaoSchema.safeParse({ rotulo: "Tingir", setor: "corte" }).success, true, "coluna valida passa");
+
+// --- as nove colunas padrao nascem na migracao, nao no seed ---
+//
+// Producao aplica `migrate deploy` sozinha no entrypoint da imagem, mas o
+// db:seed so roda a mao pelo console: pelo seed, producao subiria com o kanban
+// vazio. Esta regra confere o SQL, e nao o banco da casa — a casa cria e
+// renomeia coluna pela tela, e comparar com o banco faria o portao acusar o
+// uso normal do sistema.
+const SQL = "prisma/migrations/20261217150000_revisao_de_tecido/migration.sql";
+const sql = ler(SQL);
+const linhas = [...sql.matchAll(/\(gen_random_uuid\(\), '([^']+)',\s*'([^']+)',\s*(\d+)\)/g)];
+igual(linhas.length, 9, `${SQL}: as nove colunas do fluxo`);
+igual(
+  linhas.map((m) => Number(m[3])),
+  [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  `${SQL}: a posicao e 0-based e sem buraco — buraco deixa duas colunas disputando o mesmo lugar`,
+);
+for (const m of linhas) {
+  if (!ehSetor(m[2])) falhas.push(`${SQL}: a coluna "${m[1]}" nasce no setor "${m[2]}", que nao esta em SETORES`);
+  if (m[1].trim() === "") falhas.push(`${SQL}: ha coluna nascendo sem rotulo`);
+}
+igual(new Set(linhas.map((m) => m[1])).size, linhas.length, `${SQL}: nao ha duas colunas de mesmo rotulo`);
+// A ultima encerra a revisao, e e ela que a casa nomeou por ultimo.
+igual(linhas[linhas.length - 1]?.[1], "Liberar saldo no estoque", `${SQL}: a revisao termina liberando o saldo`);
+if (!sql.includes('ON CONFLICT ("rotulo") DO NOTHING')) {
+  falhas.push(`${SQL}: sem ON CONFLICT, um banco que ja tenha a coluna derruba o deploy inteiro no entrypoint`);
+}
+
+// --- a regra cara: o estoque nao entra no CompraSchema ---
+
+// Os campos de texto vao todos presentes e vazios, como a folha os envia: o
+// CompraSchema nao poe default neles, e faltando um a recusa viria do campo
+// que falta e nao da regra que este bloco quer provar.
+const COMPRA_VALIDA = {
+  numero: "41",
+  artigo: "Linho Misto",
+  codigoSistema: "",
+  colecao: "",
+  fornecedor: "Fornecedor do portao",
+  valor: "10",
+  composicoes: [],
+  gramaturas: [],
+  freteModo: "",
+  freteValor: "",
+  formaPagamento: "",
+  condicoesPagamento: "",
+  prazo: "",
+  chegadaEm: null,
+  pedidoAlpha: "",
+  notaFiscal: "",
+  cores: [{ corFornecedor: "Cru", corAlpha: "", quantidade: "2", chegou: false, amostraUrl: null, amostraAlt: "" }],
+};
+const analisada = CompraSchema.safeParse(COMPRA_VALIDA);
+if (!analisada.success) {
+  falhas.push(`o pedido de referencia deste portao parou de ser valido: ${analisada.error.issues[0]?.message}`);
+} else {
+  for (const campo of ["etapaRevisao", "canceladaEm"]) {
+    if (campo in analisada.data) {
+      falhas.push(
+        `${campo} entrou no CompraSchema: gravar pelo lapis da folha de compra passaria a desfazer a revisao e a ressuscitar pedido cancelado`,
+      );
+    }
+  }
+}
+// E o caminho de gravacao tambem nao pode leva-los: paraBanco e o que o create
+// e o update compartilham, e um campo do estoque ali faz a folha de compra
+// sobrescrever o que o kanban gravou.
+const db = ler("src/lib/compras-db.ts");
+const paraBanco = db.match(/function paraBanco\([\s\S]*?\n\}/)?.[0] ?? "";
+if (paraBanco === "") {
+  falhas.push("compras-db: paraBanco() nao encontrado; ajuste esta checagem");
+} else {
+  for (const campo of ["etapaRevisao", "canceladaEm"]) {
+    if (paraBanco.includes(campo)) {
+      falhas.push(`compras-db: paraBanco() grava ${campo} — a folha de compra passaria por cima do estoque`);
+    }
+  }
+}
+// Mas a LEITURA tem de traze-los, senao a tabela do estoque nasce sem estado.
+const daBase = db.match(/function daBase\([\s\S]*?\n\}/)?.[0] ?? "";
+if (daBase === "") {
+  falhas.push("compras-db: daBase() nao encontrado; ajuste esta checagem");
+} else {
+  for (const campo of ["etapaRevisao", "canceladaEm"]) {
+    if (!daBase.includes(campo)) falhas.push(`compras-db: daBase() nao le ${campo} — o estoque leria o pedido sem estado`);
+  }
+}
+
+// --- as gravacoes, contra o banco ---
+//
+// Cria o que precisa e devolve tudo ao lugar, inclusive quando FALHA: falha e a
+// corrida com mais chance de ter deixado coluna de teste no fluxo da casa, e
+// uma coluna a mais ali reordena o kanban de todos os pedidos.
+
+const COLUNA_DO_PORTAO = "Coluna do portao";
+let compraDoPortao: string | null = null;
+
+async function limpar() {
+  await prisma.etapaRevisao.deleteMany({ where: { rotulo: COLUNA_DO_PORTAO } });
+  if (compraDoPortao !== null) {
+    await prisma.compra.deleteMany({ where: { id: compraDoPortao } });
+    compraDoPortao = null;
+  }
+  await prisma.fornecedor.deleteMany({ where: { nome: FORNECEDOR_DO_PORTAO } });
+  // As posicoes voltam ao 0..N-1 da ordem que a casa tinha: apagar a coluna de
+  // teste deixa buraco, e buraco acaba em duas colunas disputando o mesmo lugar.
+  const sobraram = await prisma.etapaRevisao.findMany({ orderBy: [{ posicao: "asc" }, { rotulo: "asc" }] });
+  for (const [i, e] of sobraram.entries()) {
+    if (e.posicao !== i) await prisma.etapaRevisao.update({ where: { id: e.id }, data: { posicao: i } });
+  }
+}
+
+const FORNECEDOR_DO_PORTAO = "Fornecedor do portao do estoque";
+
+async function main() {
+  const antes = await listarEtapasRevisao();
+  const ordemOriginal = antes.map((e) => e.rotulo);
+
+  // --- mover o pedido ---
+  const nova = await criarCompra({
+    ...COMPRA_VALIDA,
+    numero: String(999_999),
+    fornecedor: FORNECEDOR_DO_PORTAO,
+  });
+  if (!nova.ok) {
+    falhas.push(`o portao nao conseguiu criar o pedido de teste: ${nova.erros.join(" ")}`);
+  } else {
+    compraDoPortao = nova.id;
+    const lerPedido = async () => (await acharCompra(nova.id))!;
+
+    // Pedido novo nasce FORA do fluxo: registrar a entrada e o trabalho da
+    // primeira coluna, e pousa-lo la sozinho afirmaria um trabalho nao feito.
+    igual((await lerPedido()).etapaRevisao, "", "pedido novo nasce fora do fluxo de revisao");
+    igual((await lerPedido()).canceladaEm, null, "pedido novo nasce ativo");
+
+    const destino = antes[1];
+    igual((await moverPedido(nova.id, destino.id)).ok, true, "mover o pedido para uma coluna e aceito");
+    igual((await lerPedido()).etapaRevisao, destino.id, "o pedido ficou na coluna de destino");
+
+    // E a volta: desfaz um registro de entrada feito por engano, que sem isto
+    // so se corrigiria no banco.
+    igual((await moverPedido(nova.id, "")).ok, true, 'destino vazio tira o pedido do fluxo');
+    igual((await lerPedido()).etapaRevisao, "", "o pedido voltou para fora do fluxo");
+
+    const inventada = await moverPedido(nova.id, "coluna-que-nao-existe");
+    igual(inventada.ok, false, "coluna inexistente e recusada");
+    if (!inventada.ok && !inventada.erros[0].includes("não existe mais")) {
+      falhas.push(`a recusa da coluna inexistente nao explica o que houve: ${inventada.erros[0]}`);
+    }
+    igual((await moverPedido("pedido-que-nao-existe", destino.id)).ok, false, "pedido inexistente e recusado");
+    igual((await moverPedido(nova.id, null)).ok, false, "destino nulo e recusado, e nao lido como tirar do fluxo");
+
+    // Mover NAO confere a chegada: quem a confere e o Registro de compras, cor
+    // por cor, e um atalho aqui faria o sistema afirmar o que ninguem fez.
+    const ultima = antes[antes.length - 1];
+    await moverPedido(nova.id, ultima.id);
+    const naUltima = await lerPedido();
+    igual(
+      naUltima.cores.every((c) => !c.chegou),
+      true,
+      "chegar na etapa final nao marca cor nenhuma como chegada",
+    );
+    igual(statusDoPedido(naUltima, HOJE), "a-caminho", "pedido na etapa final nao vira recebido sozinho");
+
+    // --- cancelar e reativar ---
+    igual((await cancelarPedido(nova.id, true)).ok, true, "cancelar o pedido e aceito");
+    const cancelada = (await lerPedido()).canceladaEm;
+    igual(cancelada === null, false, "o cancelamento gravou a data");
+    igual(statusDoPedido(await lerPedido(), HOJE), "cancelado", "o pedido cancelado aparece como cancelado");
+    // A coluna nao muda: cancelar nao e tirar do fluxo, e o pedido cancelado no
+    // meio da revisao e justamente o que o almoxarifado precisa ver para parar.
+    igual((await lerPedido()).etapaRevisao, ultima.id, "cancelar nao tira o pedido da coluna em que estava");
+
+    igual((await cancelarPedido(nova.id, false)).ok, true, "reativar o pedido e aceito");
+    igual((await lerPedido()).canceladaEm, null, "reativar limpa a data do cancelamento");
+    igual((await cancelarPedido(nova.id, "sim")).ok, false, "cancelar exige booleano, nao texto");
+    igual((await cancelarPedido("nao-existe", true)).ok, false, "cancelar pedido inexistente e recusado");
+
+    // --- reprovar cor ---
+    // A casa decidiu em 18/12/2026 que se reprova COR e nao pedido: um rolo
+    // com defeito nao condena os outros do mesmo pedido, e so com todas as
+    // cores caidas o pedido inteiro cai. Contra o banco porque e la que o
+    // caminho inteiro existe — a linha FICA na tabela, sai da contagem, e
+    // guarda em que coluna o rolo caiu. Ate a aba de devolucao de materiais
+    // existir, esses dois campos sao o unico rastro do que saiu do pedido;
+    // apagar a linha perderia quanto foi reprovado e de qual cor.
+    await cancelarPedido(nova.id, false);
+    const duasCores = await editarCompra(nova.id, {
+      ...COMPRA_VALIDA,
+      numero: String(999_999),
+      fornecedor: FORNECEDOR_DO_PORTAO,
+      cores: [
+        { corFornecedor: "Cru", corAlpha: "", quantidade: "2", chegou: true, amostraUrl: null, amostraAlt: "" },
+        { corFornecedor: "Areia", corAlpha: "", quantidade: "3", chegou: false, amostraUrl: null, amostraAlt: "" },
+      ],
+    });
+    igual(duasCores.ok, true, "o pedido de teste aceitou duas cores");
+    await moverPedido(nova.id, destino.id);
+
+    igual((await reprovarCores(nova.id, [1], true)).ok, true, "reprovar uma cor e aceito");
+    const comUma = await lerPedido();
+    igual(comUma.cores.length, 2, "a cor reprovada NAO sai da tabela: e o rastro ate a aba de devolucao existir");
+    igual(comUma.cores[1]?.reprovadaEm !== null, true, "a cor marcada ficou reprovada");
+    igual(comUma.cores[1]?.reprovadaNaEtapa, destino.id, "a reprovacao guardou em que coluna o rolo caiu");
+    igual(
+      chegadaDoPedido(comUma.cores),
+      { chegaram: 1, total: 1, completo: true },
+      "a cor reprovada sai da contagem da chegada, e nao conta como nao-chegada",
+    );
+    igual(statusDoPedido(comUma, HOJE), "recebido", "com a cor que sobrou conferida o pedido esta recebido");
+
+    igual((await reprovarCores(nova.id, [0], true)).ok, true, "reprovar a cor que sobrou e aceito");
+    const caido = await lerPedido();
+    igual(statusDoPedido(caido, HOJE), "reprovado", "com todas as cores reprovadas o pedido inteiro cai");
+    igual(caido.cores.length, 2, "o pedido reprovado por inteiro mantem as duas linhas no banco");
+
+    // Desfazer e a unica porta de volta de quem marcou o rolo errado: sem ela
+    // a correcao so sairia no banco.
+    igual((await reprovarCores(nova.id, [0, 1], false)).ok, true, "desfazer a reprovacao e aceito");
+    const devolta = await lerPedido();
+    igual(
+      devolta.cores.every((c) => c.reprovadaEm === null && c.reprovadaNaEtapa === ""),
+      true,
+      "desfazer limpou a data e a coluna das duas cores",
+    );
+
+    // A fronteira: a Server Action e endpoint publico.
+    igual((await reprovarCores(nova.id, [], true)).ok, false, "reprovar sem escolher cor nenhuma e recusado");
+    igual((await reprovarCores(nova.id, [0], "sim")).ok, false, "reprovar exige booleano, nao texto");
+    igual((await reprovarCores(nova.id, "0", true)).ok, false, "a lista de cores precisa ser lista");
+    igual((await reprovarCores(nova.id, [-1], true)).ok, false, "posicao negativa e recusada");
+    igual((await reprovarCores(nova.id, [1.5], true)).ok, false, "posicao quebrada e recusada");
+    igual((await reprovarCores("nao-existe", [0], true)).ok, false, "reprovar em pedido inexistente e recusado");
+
+    // A folha de compra nao pode desfazer o que o kanban gravou — e a prova
+    // viva da regra que o CompraSchema e o paraBanco ja guardam no texto.
+    await moverPedido(nova.id, destino.id);
+    await cancelarPedido(nova.id, true);
+    const reeditado = await editarCompra(nova.id, {
+      ...COMPRA_VALIDA,
+      numero: String(999_999),
+      fornecedor: FORNECEDOR_DO_PORTAO,
+      artigo: "Linho Misto editado",
+    });
+    igual(reeditado.ok, true, "a edicao do pedido de teste foi aceita");
+    const depoisDaEdicao = await lerPedido();
+    igual(depoisDaEdicao.artigo, "Linho Misto editado", "a edicao gravou o artigo novo");
+    igual(depoisDaEdicao.etapaRevisao, destino.id, "gravar pelo lapis nao devolveu a revisao ao comeco");
+    igual(depoisDaEdicao.canceladaEm === null, false, "gravar pelo lapis nao ressuscitou o pedido cancelado");
+  }
+
+  // --- criar coluna e definir a etapa final ---
+  const criada = await criarEtapaRevisao({ rotulo: COLUNA_DO_PORTAO, setor: "corte" });
+  igual(criada.ok, true, "criar coluna com rotulo e setor validos e aceito");
+  if (criada.ok) {
+    const comNova = await listarEtapasRevisao();
+    igual(comNova.length, antes.length + 1, "a coluna nova entrou no fluxo");
+    // Antes da ultima: a ultima encerra a revisao, e coluna nova no fim
+    // mudaria o fim do fluxo sem ninguem pedir.
+    igual(
+      comNova[comNova.length - 1].rotulo,
+      ordemOriginal[ordemOriginal.length - 1],
+      "a coluna nova entrou ANTES da ultima, que continua encerrando a revisao",
+    );
+    igual(comNova[comNova.length - 2].rotulo, COLUNA_DO_PORTAO, "a coluna nova ficou na penultima posicao");
+    igual(
+      comNova.map((e) => e.posicao),
+      comNova.map((_, i) => i),
+      "as posicoes foram renumeradas sem buraco",
+    );
+    igual(ehEtapaFinalDaRevisao(comNova, criada.id), false, "a coluna recem-criada nao e a etapa final");
+
+    const repetida = await criarEtapaRevisao({ rotulo: COLUNA_DO_PORTAO, setor: "corte" });
+    igual(repetida.ok, false, "duas colunas de mesmo nome sao recusadas");
+    if (!repetida.ok && !repetida.erros[0].toLowerCase().includes("já existe")) {
+      falhas.push(`a recusa do nome repetido nao explica o que houve: ${repetida.erros[0]}`);
+    }
+    igual((await criarEtapaRevisao({ rotulo: "Tingir", setor: "tinturaria" })).ok, false, "setor de fora e recusado");
+    igual((await criarEtapaRevisao({ rotulo: "   ", setor: "corte" })).ok, false, "coluna sem rotulo e recusada");
+
+    // Definir a etapa final move a coluna para o fim. E so isso: nao ha marca
+    // num campo a parte que pudesse discordar da posicao.
+    igual((await definirEtapaFinal(criada.id)).ok, true, "definir a etapa final e aceito");
+    const comFinal = await listarEtapasRevisao();
+    igual(comFinal[comFinal.length - 1].rotulo, COLUNA_DO_PORTAO, "a coluna escolhida foi para o fim do fluxo");
+    igual(ehEtapaFinalDaRevisao(comFinal, criada.id), true, "e agora ela encerra a revisao");
+    igual(
+      comFinal.map((e) => e.posicao),
+      comFinal.map((_, i) => i),
+      "o fluxo continua sem buraco depois de trocar a etapa final",
+    );
+    igual(comFinal.length, antes.length + 1, "trocar a etapa final nao criou nem perdeu coluna");
+    igual((await definirEtapaFinal("coluna-que-nao-existe")).ok, false, "etapa final de coluna inexistente e recusada");
+  }
+
+  await limpar();
+
+  // O fluxo da casa voltou exatamente ao que era: coluna de teste no kanban
+  // reordena a revisao de TODOS os pedidos.
+  const depois = await listarEtapasRevisao();
+  igual(depois.map((e) => e.rotulo), ordemOriginal, "o portao devolveu o fluxo da casa a ordem original");
+  igual(depois.map((e) => e.posicao), depois.map((_, i) => i), "o fluxo ficou sem buraco de posicao");
+  if ((await prisma.compra.count({ where: { numero: 999_999 } })) !== 0) {
+    falhas.push("o portao deixou o pedido de teste no banco");
+  }
+
+  if (falhas.length) {
+    await limpar().catch(() => {});
+    console.error(`estoque: ${falhas.length} falha(s)`);
+    for (const f of falhas) console.error(`  - ${f}`);
+    process.exit(1);
+  }
+  console.log(
+    `estoque: os ${STATUS.length} estados do pedido saem por precedencia (cancelado ganha do atraso e do recebido, recebido ganha do atraso) com o atraso contado por dia — previsao de hoje ainda chega hoje —, pedido sem cor nao se declara recebido, os indicadores contam todo estado mesmo zerado e deixam cancelado fora do que se espera; os ${SETORES.length} setores tem chave, nome e cor unicos e todos na paleta da casa, e setor ou estado desconhecido cai no primeiro em vez de estourar; a ultima coluna encerra a revisao, pedido fora do fluxo nao e pousado na primeira, coluna com setor de fora e recusada, as 9 colunas padrao nascem na propria migracao em posicao 0-8 sem buraco e terminando em "Liberar saldo no estoque"; o detalhe da coluna de status conta o atraso em dias de calendario (singular no primeiro) e nunca repete o nome que a pilula ao lado ja escreve; os dois campos do estoque ficam fora do CompraSchema e do paraBanco, e dentro do daBase; e contra o banco: o pedido nasce fora do fluxo e ativo, anda para a coluna e volta para fora dela, recusa coluna e pedido inexistentes e destino nulo, chega na etapa final sem conferir cor nenhuma nem virar recebido, cancela e reativa guardando a data sem sair da coluna, reprova COR guardando em que coluna o rolo caiu e sem apagar a linha (a reprovada sai da contagem em vez de contar como nao-chegada, com todas caidas o pedido inteiro vira reprovado, e desfazer limpa as duas pontas; lista vazia, posicao quebrada ou negativa e pedido inventado recusados), e GRAVADO PELO LAPIS da folha de compra nao perde a revisao nem ressuscita cancelado; a coluna nova entra antes da ultima com as posicoes renumeradas, nome repetido e setor de fora sao recusados, definir a etapa final move a coluna para o fim sem buraco — e o fluxo da casa volta a ordem original, sem residuo.`,
+  );
+  process.exit(0);
+}
+
+main().catch(async (erro) => {
+  await limpar().catch(() => {});
+  for (const f of falhas) console.error(`  - ${f}`);
+  console.error("estoque: erro inesperado", erro);
+  process.exit(1);
+});

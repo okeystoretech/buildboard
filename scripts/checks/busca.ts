@@ -129,9 +129,49 @@ if (!lugares.some((c) => !c.includes("hidden"))) falhas.push("app-shell: a busca
 // O numero e o caso que so se ve aqui: a tabela escreve "0010" e quem fala do
 // pedido na fabrica diz "dez". Quem digita qualquer um dos dois tem de achar,
 // e e por isso que filtrarCompras compara as duas formas.
+// Um pedido com todo campo que a peneira le. Montado por funcao para que
+// acrescentar um campo a filtrarCompras nao peca para reescrever cada linha.
+const ped = (p: {
+  numero: number;
+  artigo?: string;
+  fornecedor?: string;
+  fornecedorCodigo?: string;
+  colecao?: string;
+  codigoSistema?: string;
+  pedidoAlpha?: string;
+  notaFiscal?: string;
+  cores?: { corFornecedor: string; corAlpha: string }[];
+}) => ({
+  artigo: "",
+  fornecedor: "",
+  fornecedorCodigo: "",
+  colecao: "",
+  codigoSistema: "",
+  pedidoAlpha: "",
+  notaFiscal: "",
+  cores: [],
+  ...p,
+});
+
 const PEDIDOS = [
-  { numero: 10, artigo: "Linho Misto", fornecedor: "J. ARY TECIDOS LTDA", fornecedorCodigo: "001047" },
-  { numero: 7, artigo: "Viscose Rayon", fornecedor: "PURA FIBRA TECIDOS", fornecedorCodigo: "000458" },
+  ped({
+    numero: 10,
+    artigo: "Linho Misto",
+    fornecedor: "J. ARY TECIDOS LTDA",
+    fornecedorCodigo: "001047",
+    colecao: "Alto Verão",
+    codigoSistema: "TEC-4471",
+    pedidoAlpha: "AL-9920",
+    notaFiscal: "88.214",
+    cores: [{ corFornecedor: "Off White", corAlpha: "Cru" }],
+  }),
+  ped({
+    numero: 7,
+    artigo: "Viscose Rayon",
+    fornecedor: "PURA FIBRA TECIDOS",
+    fornecedorCodigo: "000458",
+    cores: [{ corFornecedor: "Marinho", corAlpha: "Azul Noite" }],
+  }),
 ];
 const achadosDe = (termo: string) => filtrarCompras(PEDIDOS, termo).map((c) => c.numero);
 igual(achadosDe("linho"), [10], "filtrarCompras acha pelo artigo");
@@ -147,15 +187,30 @@ igual(achadosDe("   "), [10, 7], "so espaco nao filtra pedido nenhum");
 igual(achadosDe("jacquard"), [], "filtrarCompras nao inventa achado");
 // Acento nos dois sentidos, como na busca de ficha: "colecao" acha "Coleção".
 igual(
-  filtrarCompras([{ numero: 1, artigo: "Algodão Cardado", fornecedor: "x", fornecedorCodigo: "" }], "algodao").length,
+  filtrarCompras([ped({ numero: 1, artigo: "Algodão Cardado" })], "algodao").length,
   1,
   "filtrarCompras acha o artigo acentuado sem o acento",
 );
+
+// O pedido se procura por qualquer informacao dele, nao so pelo que a tabela
+// mostra: o almoxarifado fala do rolo pela cor ("chegou o cru?") e quem
+// confere pagamento procura pelo numero da nota. Estas sao as regras das duas
+// telas de uma vez — Registro de compras e Estoque leem a mesma peneira.
+igual(achadosDe("alto verao"), [10], "filtrarCompras acha pela colecao, sem o acento");
+igual(achadosDe("TEC-4471"), [10], "filtrarCompras acha pelo codigo do artigo no sistema");
+igual(achadosDe("al-9920"), [10], "filtrarCompras acha pelo numero do pedido no outro sistema");
+igual(achadosDe("88.214"), [10], "filtrarCompras acha pelo numero da nota fiscal");
+igual(achadosDe("off white"), [10], "filtrarCompras acha pelo nome da cor do fornecedor");
+igual(achadosDe("azul noite"), [7], "filtrarCompras acha pela cor como o sistema a chama");
+igual(achadosDe("marinho"), [7], "filtrarCompras acha a cor do outro pedido");
+// Campo vazio nao pode casar com tudo: `"".includes("")` e verdadeiro, e um
+// termo que sobra do normalizar acharia a carteira inteira.
+igual(achadosDe("inexistente"), [], "campo em branco nao faz a peneira achar todo pedido");
 
 if (falhas.length) {
   console.error(`busca: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} cards e ${LINHAS_POR_PAGINA} linhas por pagina, paginas sem perder card, ${SUGESTOES} sugestoes so depois de digitar e sem repetir, barra ligada, e o pedido achado pelo artigo, pelo fornecedor e pelo numero nas duas grafias.`);
+console.log(`busca: filtro sem acento, ${CARDS_POR_PAGINA} cards e ${LINHAS_POR_PAGINA} linhas por pagina, paginas sem perder card, ${SUGESTOES} sugestoes so depois de digitar e sem repetir, barra ligada, e o pedido achado por qualquer informacao dele — artigo, fornecedor (nome e codigo), numero nas duas grafias, colecao, os dois codigos do outro sistema, a nota fiscal e o nome das cores —, sem campo em branco casando com tudo.`);
 process.exit(0);

@@ -26,6 +26,9 @@ import {
   textoDoFornecedor,
   totalDoPedido,
   type CompraNaTela,
+  pedidoRecebido,
+  pedidoReprovado,
+  coresReprovadas,
 } from "@/lib/compras";
 import { filtrarCompras, filtrarFornecedores } from "@/lib/busca";
 import { CAMINHO_NOTA } from "@/lib/croqui-caminho";
@@ -214,14 +217,41 @@ if (totalDoPedido({ valor: null, freteModo: "FOB", freteValor: 7, cores: cores2e
 }
 
 // 4. A chegada, que e o que a lista mostra sem abrir o card.
-const chegada = chegadaDoPedido([{ chegou: true }, { chegou: false }]);
+const chegada = chegadaDoPedido([{ chegou: true, reprovadaEm: null }, { chegou: false, reprovadaEm: null }]);
 if (chegada.chegaram !== 1 || chegada.total !== 2 || chegada.completo) {
   falhas.push("chegadaDoPedido errou a contagem parcial");
 }
-if (!chegadaDoPedido([{ chegou: true }]).completo) falhas.push("chegadaDoPedido nao reconheceu o pedido inteiro chegado");
+if (!chegadaDoPedido([{ chegou: true, reprovadaEm: null }]).completo) falhas.push("chegadaDoPedido nao reconheceu o pedido inteiro chegado");
 // Lista vazia nao e "tudo chegou": o schema recusa pedido sem cor, mas a
 // lista le do banco, que pode ser mais velho que o schema.
 if (chegadaDoPedido([]).completo) falhas.push("chegadaDoPedido disse completo para pedido sem cor nenhuma");
+
+// A cor reprovada sai da conta inteira, e nao entra como "nao chegou": a casa
+// decidiu em 18/12/2026 que se reprova COR, e o rolo reprovado nao se espera
+// mais. Sem isto um pedido de tres cores com uma reprovada ficaria 2 de 3 para
+// sempre e nunca viraria recebido.
+const comReprovada = chegadaDoPedido([
+  { chegou: true, reprovadaEm: null },
+  { chegou: false, reprovadaEm: new Date() },
+]);
+if (comReprovada.chegaram !== 1 || comReprovada.total !== 1 || !comReprovada.completo) {
+  falhas.push(
+    `a cor reprovada continuou contando na chegada: ${comReprovada.chegaram} de ${comReprovada.total}, completo=${String(comReprovada.completo)}`,
+  );
+}
+// E com todas reprovadas o pedido nao e "recebido": ele caiu.
+const tudoReprovado = [{ chegou: false, reprovadaEm: new Date() }];
+if (chegadaDoPedido(tudoReprovado).completo) {
+  falhas.push("pedido com todas as cores reprovadas saiu como completo");
+}
+if (!pedidoReprovado({ cores: tudoReprovado })) falhas.push("pedidoReprovado nao reconheceu o pedido inteiro reprovado");
+if (pedidoReprovado({ cores: [{ reprovadaEm: null }, { reprovadaEm: new Date() }] })) {
+  falhas.push("pedidoReprovado condenou o pedido com uma cor de pe");
+}
+if (pedidoReprovado({ cores: [] })) falhas.push("pedidoReprovado disse reprovado para pedido sem cor nenhuma");
+if (coresReprovadas([{ reprovadaEm: null }, { reprovadaEm: new Date() }]) !== 1) {
+  falhas.push("coresReprovadas errou a contagem");
+}
 
 // 5. A paleta de frete e fechada e escrita por extenso, com ajuda em texto:
 // "CIF" e "FOB" nao se explicam sozinhos para quem entrou esta semana.
@@ -303,7 +333,11 @@ if (valido.success) {
     id: "do-portao",
     criadaEm: new Date(),
     fornecedorCodigo: "",
-    cores: valido.data.cores.map((c, i) => ({ ...c, posicao: i })),
+    cores: valido.data.cores.map((c, i) => ({ ...c, posicao: i, reprovadaEm: null, reprovadaNaEtapa: "" })),
+    // Os campos do estoque nao saem do CompraSchema: a folha de compra nao os
+    // pergunta. Pedido novo nasce fora do fluxo de revisao e ativo.
+    etapaRevisao: "",
+    canceladaEm: null,
   };
   for (const campo of [...CAMPOS_DO_ARTIGO, ...CAMPOS_DA_NEGOCIACAO]) {
     if (campo.ler(naTela).trim() === "") falhas.push(`o campo ${campo.chave} nao escreve nada no visor`);
@@ -321,7 +355,17 @@ if (valido.success) {
 // discordando, quem digita "0010" nao acha o pedido 10 e a busca parece
 // quebrada sem nenhum erro aparecer.
 {
-  const pedido = { numero: 53, artigo: "x", fornecedor: "y", fornecedorCodigo: "" };
+  const pedido = {
+    numero: 53,
+    artigo: "x",
+    fornecedor: "y",
+    fornecedorCodigo: "",
+    colecao: "",
+    codigoSistema: "",
+    pedidoAlpha: "",
+    notaFiscal: "",
+    cores: [],
+  };
   if (filtrarCompras([pedido], formatarNumeroCompra(53)).length !== 1) {
     falhas.push("filtrarCompras nao acha o pedido pelo numero que formatarNumeroCompra escreve: as duas grafias divergiram");
   }
@@ -853,11 +897,14 @@ async function main() {
       if (!recusou) falhas.push("salvarNota aceitou arquivo que nao e PDF nem imagem");
     }
 
-    // 5.3 Anexar a nota nao toca no resto do pedido. editarCompra apaga e
-    // recria as cores em transacao; se a nota passasse por ele, grampear um
-    // papel apagaria a conferencia de quem ja marcou os rolos que chegaram.
+    // 5.3 Anexar a nota grava o papel E o que chegou, sem tocar no resto do
+    // pedido. Anexar a nota e receber a mercadoria sao o mesmo gesto da doca,
+    // e ate 18/12/2026 nao havia onde dizer que chegaram 2 das 3 cores: o
+    // pedido so virava recebido pela folha de edicao, que apaga e recria as
+    // cores. `chegaram` e a verdade inteira e nao um diff — o que fica de
+    // fora volta a nao ter chegado.
     const ARQUIVO = `/croqui/${"b".repeat(64)}.pdf`;
-    const anexada = await anexarNota(criada.id, { notaFiscal: "NF-123", notaFiscalUrl: ARQUIVO });
+    const anexada = await anexarNota(criada.id, { notaFiscal: "NF-123", notaFiscalUrl: ARQUIVO, chegaram: [1] });
     if (!anexada.ok) falhas.push(`anexarNota recusou uma nota valida: ${anexada.erros.join("; ")}`);
     const comNota = (await listarCompras()).find((c) => c.id === criada.id);
     if (comNota === undefined) falhas.push("o pedido sumiu depois de anexar a nota");
@@ -865,14 +912,38 @@ async function main() {
       if (comNota.notaFiscal !== "NF-123") falhas.push(`o numero da nota voltou "${comNota.notaFiscal}"`);
       if (comNota.notaFiscalUrl !== ARQUIVO) falhas.push(`o arquivo da nota voltou "${comNota.notaFiscalUrl}"`);
       if (comNota.cores.length !== 2) falhas.push(`anexar a nota deixou ${comNota.cores.length} cores, e eram 2`);
-      if (comNota.cores[1]?.chegou !== true) falhas.push("anexar a nota desfez a conferencia da chegada");
+      if (comNota.cores[1]?.chegou !== true) falhas.push("a cor marcada na nota nao ficou como chegada");
+      if (comNota.cores[0]?.chegou !== false) falhas.push("a cor fora da lista da nota continuou marcada como chegada");
       if (comNota.artigo !== PEDIDO.artigo) falhas.push("anexar a nota mexeu no artigo do pedido");
     }
+    // Desmarcar volta atras: quem marcou o rolo errado corrige na mesma tela.
+    await anexarNota(criada.id, { notaFiscal: "NF-123", notaFiscalUrl: ARQUIVO, chegaram: [] });
+    if ((await acharCompra(criada.id))?.cores.some((c) => c.chegou) === true) {
+      falhas.push("desmarcar todas as cores na nota nao desfez a chegada");
+    }
+    // E com todas marcadas o pedido vira recebido — que e o que abre a
+    // conferencia no Controle de Entrada e Avarias e manda o pedido para a
+    // aba Historico.
+    await anexarNota(criada.id, { notaFiscal: "NF-123", notaFiscalUrl: ARQUIVO, chegaram: [0, 1] });
+    const inteiro = await acharCompra(criada.id);
+    if (inteiro === null || !pedidoRecebido(inteiro)) {
+      falhas.push("com todas as cores marcadas na nota o pedido nao virou recebido");
+    }
+    // Sem a lista a gravacao e recusada, e nao tratada como "nada chegou":
+    // um envio que a esquecesse apagaria a conferencia inteira em silencio.
+    if ((await anexarNota(criada.id, { notaFiscal: "x", notaFiscalUrl: ARQUIVO })).ok) {
+      falhas.push("anexarNota aceitou envio sem `chegaram`: apagaria a chegada de todas as cores em silencio");
+    }
     // A fronteira vale aqui tambem: o endereco vira href na tela.
-    if ((await anexarNota(criada.id, { notaFiscal: "", notaFiscalUrl: "https://exemplo.com/nota.pdf" })).ok) {
+    if (
+      (await anexarNota(criada.id, { notaFiscal: "", notaFiscalUrl: "https://exemplo.com/nota.pdf", chegaram: [] })).ok
+    ) {
       falhas.push("anexarNota aceitou arquivo fora do cofre");
     }
-    if ((await anexarNota("00000000-0000-0000-0000-000000000000", { notaFiscal: "x", notaFiscalUrl: "" })).ok) {
+    if (
+      (await anexarNota("00000000-0000-0000-0000-000000000000", { notaFiscal: "x", notaFiscalUrl: "", chegaram: [] }))
+        .ok
+    ) {
       falhas.push("anexarNota disse ok para pedido que nao existe");
     }
 

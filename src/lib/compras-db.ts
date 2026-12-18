@@ -66,6 +66,11 @@ function daBase(l: LinhaCompra): CompraNaTela {
     pedidoAlpha: l.pedidoAlpha,
     notaFiscal: l.notaFiscal,
     notaFiscalUrl: l.notaFiscalUrl,
+    // Lidos aqui mas ausentes do paraBanco: criar e editar pedido nao tocam
+    // nos campos do estoque, entao gravar pelo lapis nao desfaz a revisao nem
+    // ressuscita pedido cancelado.
+    etapaRevisao: l.etapaRevisao,
+    canceladaEm: l.canceladaEm,
     cores: l.cores.map((c) => ({
       posicao: c.posicao,
       corFornecedor: c.corFornecedor,
@@ -74,6 +79,8 @@ function daBase(l: LinhaCompra): CompraNaTela {
       chegou: c.chegou,
       amostraUrl: c.amostraUrl,
       amostraAlt: c.amostraAlt ?? "",
+      reprovadaEm: c.reprovadaEm,
+      reprovadaNaEtapa: c.reprovadaNaEtapa,
     })),
   };
 }
@@ -207,11 +214,26 @@ export async function editarCompra(id: unknown, entrada: unknown): Promise<Resul
   try {
     await prisma.$transaction(async (tx) => {
       const fornecedorId = await garantirFornecedor(r.data.fornecedor, tx);
+      // A reprovacao nao passa pela folha — ela nao pergunta, e o cliente nao
+      // deveria poder inventar a data. Entao e lida antes do apaga-e-recria e
+      // reposta por posicao, como o `chegou` ja viaja pelo formulario. Tirar
+      // uma cor do meio renumera as de baixo e a reprovacao anda junto: e o
+      // mesmo risco que o `chegou` corre desde sempre.
+      const reprovadas = await tx.corDaCompra.findMany({
+        where: { compraId: id, reprovadaEm: { not: null } },
+        select: { posicao: true, reprovadaEm: true, reprovadaNaEtapa: true },
+      });
       await tx.corDaCompra.deleteMany({ where: { compraId: id } });
       await tx.compra.update({
         where: { id },
         data: { ...paraBanco(r.data, fornecedorId), cores: { create: cores(r.data) } },
       });
+      for (const v of reprovadas) {
+        await tx.corDaCompra.updateMany({
+          where: { compraId: id, posicao: v.posicao },
+          data: { reprovadaEm: v.reprovadaEm, reprovadaNaEtapa: v.reprovadaNaEtapa },
+        });
+      }
     });
   } catch (erro) {
     // O erro cru do driver nao ajuda quem esta na tela, e a Server Action o
@@ -233,9 +255,26 @@ export async function anexarNota(id: unknown, entrada: unknown): Promise<Resulta
   if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Este pedido não existe mais."] };
   const r = NotaFiscalSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
+  const { chegaram, ...papel } = r.data;
   try {
-    const c = await prisma.compra.update({ where: { id }, data: r.data });
-    return { ok: true, id: c.id };
+    // Numa transacao so: o papel e a chegada das cores sao o mesmo gesto da
+    // doca, e gravar um sem o outro deixa pedido com nota e sem chegada (ou o
+    // contrario), que e o estado que as duas telas leem para decidir se o
+    // pedido ja pode ser conferido.
+    await prisma.$transaction(async (tx) => {
+      await tx.compra.update({ where: { id }, data: papel });
+      await tx.corDaCompra.updateMany({
+        where: { compraId: id, posicao: { in: chegaram } },
+        data: { chegou: true },
+      });
+      // `notIn: []` casa todas as linhas no Prisma, que e justamente o que se
+      // quer quando a doca desmarcou tudo.
+      await tx.corDaCompra.updateMany({
+        where: { compraId: id, posicao: { notIn: chegaram } },
+        data: { chegou: false },
+      });
+    });
+    return { ok: true, id };
   } catch {
     return { ok: false, erros: ["Não foi possível anexar: o pedido não existe mais."] };
   }
