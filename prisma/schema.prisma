@@ -408,10 +408,11 @@ model Usuario {
   precisaTrocarSenha Boolean  @default(true)
   criadoEm           DateTime @default(now())
 
-  sessoes      Sessao[]
-  eventosOrdem EventoOrdem[]
-  comentarios  ComentarioOrdem[]
-  anexos       AnexoOrdem[]
+  sessoes       Sessao[]
+  eventosOrdem  EventoOrdem[]
+  comentarios   ComentarioOrdem[]
+  anexos        AnexoOrdem[]
+  movimentacoes MovimentacaoRolo[]
 }
 
 // A sessao aberta de alguem. Tabela e nao cookie assinado: assim ela se
@@ -533,10 +534,11 @@ model OrdemProducao {
   criadaEm        DateTime  @default(now())
   atualizadaEm    DateTime  @updatedAt
 
-  eventos     EventoOrdem[]
-  tags        TagNaOrdem[]
-  comentarios ComentarioOrdem[]
-  anexos      AnexoOrdem[]
+  eventos       EventoOrdem[]
+  tags          TagNaOrdem[]
+  comentarios   ComentarioOrdem[]
+  anexos        AnexoOrdem[]
+  movimentacoes MovimentacaoRolo[]
 
   @@index([etapa])
   @@index([referencia])
@@ -716,6 +718,7 @@ model Compra {
   notaFiscalUrl      String    @default("")
 
   cores CorDaCompra[]
+  rolos RoloTecido[]
 }
 
 // Uma cor do pedido. Tabela e nao Json pelo mesmo motivo da ParteMolde: sao
@@ -763,4 +766,115 @@ model Fornecedor {
   criadoEm DateTime @default(now())
 
   compras Compra[]
+  rolos   RoloTecido[]
+}
+
+// ---------------------------------------------------------------------------
+// Estoque de tecidos (P12): controle por rolo fisico ("CPF"), revisao de
+// qualidade, ledger ilimitado de baixas e balanco de inventario.
+//
+// O saldo em metros e o valor financeiro do saldo NUNCA sao colunas: saem da
+// metragem base (revisada ou fornecedor) menos a soma das movimentacoes. Assim
+// nao existe divergencia entre "Saldo Balanco" e "SALDO" como na planilha.
+// ---------------------------------------------------------------------------
+
+model RoloTecido {
+  id                   String       @id @default(uuid())
+  // Identificador unico da fabrica ("6851", ou "6851-R" quando desmembrado).
+  cpf                  String       @unique
+  // Parte numerica base para sequencia e rastreio de desmembramentos.
+  numeroBase           Int
+  // Vinculo explicito com o rolo pai quando desmembrado (substitui o
+  // REGEXEXTRACT da planilha P12).
+  roloPaiId            String?
+  roloPai              RoloTecido?  @relation("Desmembramento", fields: [roloPaiId], references: [id], onDelete: SetNull)
+  filhos               RoloTecido[] @relation("Desmembramento")
+
+  // Vinculo opcional com /compras: herda fornecedor, artigo, composicao, NF e
+  // preco sem redigitacao, mas continua aceitando entrada avulsa.
+  compraId             String?
+  compra               Compra?      @relation(fields: [compraId], references: [id], onDelete: SetNull)
+  fornecedorId         String?
+  fornecedor           Fornecedor?  @relation(fields: [fornecedorId], references: [id], onDelete: SetNull)
+
+  dataEntrada          DateTime     @default(now())
+  notaFiscal           String       @default("")
+  notaFiscalUrl        String       @default("")
+  artigo               String
+  descricao            String       @default("")
+  composicao           String       @default("")
+  lote                 String       @default("")
+  numeroRoloFornecedor String       @default("")
+  corFornecedor        String       @default("")
+  corAlpha             String       @default("")
+  codigoTecidoAlpha    String       @default("")
+
+  larguraPadraoM       Decimal?     @db.Decimal(8, 3)
+  larguraRevisaoM      Decimal?     @db.Decimal(8, 3)
+  metragemFornecedorM  Decimal      @db.Decimal(12, 4)
+  metragemRevisaoM     Decimal?     @db.Decimal(12, 4)
+  precoUnitario        Decimal?     @db.Decimal(12, 4)
+
+  // Tres eixos independentes (chaves fechadas validadas em src/lib/estoque.ts)
+  disponibilidade      String       @default("disponivel")
+  qualidade            String       @default("analise")
+  localizacao          String       @default("area_espera")
+  endereco             String       @default("")
+
+  // Revisao de qualidade
+  revisor              String       @default("")
+  codigoAvaria         String       @default("")
+  descricaoAvaria      String       @default("")
+  // Foto da avaria no mesmo cofre do croqui (/croqui/<sha256>.webp).
+  evidenciaUrl         String       @default("")
+  revisadoEm           DateTime?
+
+  criadoEm             DateTime     @default(now())
+  atualizadoEm         DateTime     @updatedAt
+
+  movimentacoes        MovimentacaoRolo[]
+  contagens            ContagemBalanco[]
+
+  @@index([notaFiscal])
+  @@index([numeroBase])
+  @@index([disponibilidade, qualidade, localizacao])
+  @@index([endereco])
+}
+
+// Historico imutavel de baixas/ajustes do rolo. Elimina o limite fixo de 5
+// baixas de producao + 2 de piloto da planilha P12.
+model MovimentacaoRolo {
+  id           String         @id @default(uuid())
+  roloId       String
+  rolo         RoloTecido     @relation(fields: [roloId], references: [id], onDelete: Cascade)
+  // producao | piloto | devolucao | ajuste | desmembramento
+  tipo         String
+  // Positivo = saida/baixa; negativo = estorno ou acrescimo de ajuste.
+  quantidadeM  Decimal        @db.Decimal(12, 4)
+  ordemNumero  String?
+  ordem        OrdemProducao? @relation(fields: [ordemNumero], references: [numero], onDelete: SetNull)
+  referenciaOc String         @default("")
+  observacao   String         @default("")
+  usuarioId    String?
+  usuario      Usuario?       @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  criadaEm     DateTime       @default(now())
+
+  @@index([roloId, criadaEm])
+  @@index([ordemNumero])
+}
+
+// Inventario anual com contagem dupla (1a x 2a contagem) antes de gerar ajuste.
+model ContagemBalanco {
+  id            String     @id @default(uuid())
+  roloId        String
+  rolo          RoloTecido @relation(fields: [roloId], references: [id], onDelete: Cascade)
+  referenciaAno Int
+  contagem1M    Decimal?   @db.Decimal(12, 4)
+  responsavel1  String     @default("")
+  contagem2M    Decimal?   @db.Decimal(12, 4)
+  responsavel2  String     @default("")
+  ajustadoEm    DateTime?
+  atualizadaEm  DateTime   @updatedAt
+
+  @@unique([roloId, referenciaAno])
 }
