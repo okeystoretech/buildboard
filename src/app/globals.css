@@ -449,6 +449,34 @@
   }
 }
 
+/* A PULSACAO DA ETAPA. Primeira animacao desta casa, e por isso ela chega com
+   a regra junto: quem pediu "sem animacao" no sistema operacional recebe o
+   ponto aceso e parado, com a mesma informacao e sem o movimento.
+
+   Opacidade e nao tamanho: so o compositor trabalha, nada reflui, e o ponto
+   nao empurra o texto ao lado meio segundo sim meio segundo nao.
+
+   1,6s e lento de proposito. Pisca-pisca de meio segundo e alarme; isto aqui
+   fica na tela o turno inteiro, ao lado de outros cards, e o que ele diz e
+   "este esta correndo agora", nao "socorro". */
+@keyframes pulso-etapa {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.pulso-etapa {
+  animation: pulso-etapa 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso-etapa {
+    animation: none;
+  }
+}
+
 /* Quadro do croqui: proporcao fixa, como o bloco da planilha de origem, que e
    uma caixa de altura fechada com a figura inteira dentro. A caixa manda no
    tamanho e a imagem se ajusta por object-contain — assim croqui alto nao

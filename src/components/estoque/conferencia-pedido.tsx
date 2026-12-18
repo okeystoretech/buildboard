@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ChevronDown, Plus, Tag, Truck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,11 @@ import {
   MAXIMO_MOTIVO_REPROVACAO,
   SETORES,
   corDoSetor,
+  divergenciaDaDoca,
   etapaDeEntrada,
   formatarDuracao,
   passagensDaRevisao,
+  quantidadeParaEstoque,
   rotuloDaEtapaRevisao,
   setorDe,
   detalheDoStatus,
@@ -22,6 +24,7 @@ import {
   type EntradaContada,
   type EtapaRevisaoNaTela,
   type EventoRevisaoNaTela,
+  type PassagemNaEtapa,
 } from "@/lib/estoque";
 import {
   cancelarPedido,
@@ -85,6 +88,7 @@ export function ConferenciaPedido({
   // aberto"; guardar o destino e nao um booleano deixa o dialogo gravar sem
   // ter de redescobrir para onde o card ia.
   const [entrando, setEntrando] = useState<string | null>(null);
+  const [historico, setHistorico] = useState(false);
 
   // Uma porta so para as acoes: todas recusam do mesmo jeito, e o que muda e
   // so a chamada.
@@ -143,6 +147,10 @@ export function ConferenciaPedido({
   // proximo. Da ultima para a primeira na tela, porque o que interessa de
   // relance e onde o rolo esta parado agora.
   const passagens = passagensDaRevisao(eventos, momento).reverse();
+  // A estadia aberta e a primeira da lista virada — a que ainda nao terminou.
+  // Nulo antes do primeiro movimento, e em pedido movido antes de o historico
+  // existir: ali a tela diz que nao sabe, em vez de inventar um tempo.
+  const naEtapaHa = passagens[0]?.saiuEm === null ? (passagens[0]?.duracaoMs ?? null) : null;
 
   const cartao = (
     <CartaoPedido
@@ -152,8 +160,10 @@ export function ConferenciaPedido({
       ocupado={ocupado}
       anterior={anterior}
       proxima={proxima}
+      naEtapaHa={naEtapaHa}
       aoMover={mover}
       aoReprovar={() => setReprovando(true)}
+      aoAbrirHistorico={() => setHistorico(true)}
     />
   );
 
@@ -316,6 +326,15 @@ export function ConferenciaPedido({
         />
       )}
 
+      {!historico ? null : (
+        <DialogoHistorico
+          compra={compra}
+          etapas={etapas}
+          passagens={passagens}
+          aoFechar={() => setHistorico(false)}
+        />
+      )}
+
       {entrando === null ? null : (
         <DialogoEntrada
           compra={compra}
@@ -347,80 +366,6 @@ export function ConferenciaPedido({
         </div>
       </details>
 
-      {/* O historico na mesma gaveta das informacoes e nao dentro do card: o
-          card e a peca que anda pelas colunas e ja carrega tres botoes dentro
-          — torna-lo clicavel poria um gesto por cima de outros tres. A casa
-          pediu "ao clicar no card"; esta e a mesma informacao a um clique, sem
-          disputar com eles. */}
-      <details className="group rounded-md border border-outline-variant">
-        <summary className="flex cursor-pointer items-center gap-gutter-sm px-gutter-md py-gutter-sm min-h-touch font-body text-label-lg text-on-surface marker:content-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
-          <ChevronDown
-            className="size-4 shrink-0 transition-transform duration-state-change ease-state-change group-open:rotate-180"
-            aria-hidden
-          />
-          Histórico e tempo nas etapas
-          <span className="font-body text-label-sm text-on-surface-variant">
-            {passagens.length === 0
-              ? "nada registrado ainda"
-              : `${passagens.length} ${passagens.length === 1 ? "movimento" : "movimentos"}`}
-          </span>
-        </summary>
-        <div className="flex flex-col gap-gutter-md border-t border-outline-variant p-gutter-md">
-          {/* O que o almoxarifado contou na doca. Fica aqui e nao no card
-              porque e conferencia de papel: olha-se uma vez, na divergencia. */}
-          <dl className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3">
-            {/* Os mesmos rotulos do dialogo que perguntou: aviamento nao tem
-                metragem, e o que ali foi "Pecas" nao pode voltar como "Rolos". */}
-            {[
-              ...(compra.tipo === "aviamento"
-                ? []
-                : [
-                    [
-                      "Metros recebidos",
-                      compra.metrosRecebidos === null ? SEM_VALOR : formatarMetros(compra.metrosRecebidos),
-                    ] as const,
-                  ]),
-              ["Volumes", compra.volumesRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.volumesRecebidos)],
-              [
-                compra.tipo === "aviamento" ? "Peças" : "Rolos",
-                compra.rolosRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.rolosRecebidos),
-              ],
-            ].map(([rotulo, valor]) => (
-              <div key={rotulo} className="flex flex-col">
-                <dt className="font-body text-label-sm text-on-surface-variant">{rotulo}</dt>
-                <dd className="font-mono text-mono-sm text-on-surface">{valor}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {passagens.length === 0 ? (
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Este pedido ainda não andou pelo fluxo, ou foi movido antes de o histórico existir — nesse caso não há
-              tempo a mostrar, e inventá-lo seria pior que a ausência.
-            </p>
-          ) : (
-            <ol className="flex flex-col gap-gutter-xs">
-              {passagens.map((p) => (
-                <li
-                  key={p.entrouEm.toISOString()}
-                  className="flex flex-wrap items-baseline justify-between gap-gutter-sm rounded-sm border border-outline-variant px-gutter-sm py-gutter-xs"
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-body text-body-md">{rotuloDaEtapaRevisao(etapas, p.etapaId)}</span>
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      {formatarMomento(p.entrouEm)} · {p.porQuem ?? "o sistema"}
-                    </span>
-                  </span>
-                  <span className="font-mono text-mono-sm shrink-0">
-                    {formatarDuracao(p.duracaoMs)}
-                    {p.saiuEm === null ? " (aqui)" : ""}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </details>
 
       {/* Cancelar nao apaga o pedido: ele fica na lista com o estado trocado, e
           quem o apaga de vez e o Registro de compras, atras da permissao de
@@ -460,8 +405,10 @@ function CartaoPedido({
   ocupado,
   anterior,
   proxima,
+  naEtapaHa,
   aoMover,
   aoReprovar,
+  aoAbrirHistorico,
 }: {
   compra: CompraNaTela;
   status: { nome: string; pilula: string; ponto: string };
@@ -469,11 +416,25 @@ function CartaoPedido({
   ocupado: boolean;
   anterior: { id: string; rotulo: string } | null;
   proxima: { id: string; rotulo: string } | null;
+  /** Ha quanto tempo o card esta nesta coluna; nulo antes do primeiro movimento. */
+  naEtapaHa: number | null;
   aoMover: (destino: string) => void;
   aoReprovar: () => void;
+  aoAbrirHistorico: () => void;
 }) {
   const { chegaram, total } = chegadaDoPedido(compra.cores);
   const reprovadas = coresReprovadas(compra.cores);
+  const pedida = quantidadeTotal(compra.cores);
+  // A MESMA funcao que o lancamento ao estoque vai ler: o card nao pode
+  // mostrar um numero e o estoque receber outro.
+  const vale = quantidadeParaEstoque(compra, pedida);
+  const divergencia = divergenciaDaDoca(compra, pedida);
+  // O botao para dentro do <article> que tambem e clicavel: o clique no botao
+  // nao pode subir e abrir o historico por cima da acao que a pessoa pediu.
+  const soDele = (f: () => void) => (e: ReactMouseEvent) => {
+    e.stopPropagation();
+    f();
+  };
 
   return (
     /* Contorno no card: o fundo tintado e a superficie sao vizinhos de
@@ -481,7 +442,14 @@ function CartaoPedido({
        e nao a mesma coisa com `current`: `currentColor` nao aceita
        modificador de alfa no Tailwind 3 e a classe sai sem regra nenhuma, o
        que o portao de tokens agora recusa. */
-    <article className={cn("flex flex-col gap-gutter-xs rounded-md border border-on-surface/25 p-gutter-sm", status.pilula)}>
+    <article
+      onClick={aoAbrirHistorico}
+      className={cn(
+        "flex flex-col gap-gutter-xs rounded-md border border-on-surface/25 p-gutter-sm",
+        "cursor-pointer",
+        status.pilula,
+      )}
+    >
       <span className="flex items-baseline justify-between gap-gutter-xs">
         <span className="font-body text-label-sm uppercase">
           <span className={cn("mr-1.5 inline-block size-2 rounded-full align-middle", status.ponto)} aria-hidden />
@@ -495,9 +463,32 @@ function CartaoPedido({
         <Truck className="size-3.5 shrink-0" aria-hidden />
         {textoDoFornecedor(compra)}
       </span>
-      <span className="flex items-center gap-1.5 font-body text-label-sm">
+      {/* O que vale e o que a doca contou: lancar o pedido quando a contagem
+          deu outra coisa poe na prateleira um saldo que nao existe. O numero
+          do pedido continua a vista, logo ao lado, porque e contra ele que a
+          divergencia se reclama com o fornecedor.
+          A cor nao carrega o recado sozinha — "faltaram"/"vieram a mais" esta
+          escrito, que e a mesma regra do estado do card e do StatusPill. */}
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-body text-label-sm">
         <Tag className="size-3.5 shrink-0" aria-hidden />
-        {formatarQuantidadeDoPedido(compra.tipo, quantidadeTotal(compra.cores))} · {chegaram} de {total} chegaram
+        <strong
+          className={cn(
+            "font-mono text-mono-sm",
+            divergencia === "a-mais" ? "text-secondary" : "",
+            divergencia === "a-menos" ? "text-error" : "",
+          )}
+        >
+          {formatarQuantidadeDoPedido(compra.tipo, vale)}
+        </strong>
+        {divergencia === null || divergencia === "confere" ? null : (
+          <span className={cn(divergencia === "a-mais" ? "text-secondary" : "text-error")}>
+            {divergencia === "a-mais" ? "a mais que" : "a menos que"} os{" "}
+            {formatarQuantidadeDoPedido(compra.tipo, pedida)} do pedido
+          </span>
+        )}
+        <span>
+          · {chegaram} de {total} chegaram
+        </span>
       </span>
 
       {/* O estado escrito, e nao so a cor do card: cor sozinha nunca carrega o
@@ -520,7 +511,21 @@ function CartaoPedido({
           Continuar: o gesto que nao se desfaz nao fica encostado no que se
           repete. 36px em vez dos 44 do botao de formulario — aqui sao tres
           numa tira estreita, com folga em volta. */}
-      <div className="flex items-center justify-end gap-gutter-xs pt-gutter-xs">
+      <div className="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+        {/* O contador na ponta esquerda, longe dos tres botoes. E <button> e
+            nao enfeite: o <article> inteiro abre o historico no clique, mas
+            so um controle de verdade chega pelo teclado e se anuncia no
+            leitor de tela. */}
+        <button
+          type="button"
+          onClick={soDele(aoAbrirHistorico)}
+          className="flex items-center gap-1.5 rounded-sm font-mono text-mono-sm text-on-surface focus-visible:outline-2"
+        >
+          <span className="pulso-etapa inline-block size-2 shrink-0 rounded-full bg-error" aria-hidden />
+          {naEtapaHa === null ? "sem registro" : formatarDuracao(naEtapaHa)}
+          <span className="sr-only"> nesta etapa — abrir o histórico de movimentações</span>
+        </button>
+        <span className="flex items-center gap-gutter-xs">
         {/* Reprova COR e nao o pedido: decisao da casa em 18/12/2026 — um rolo
             com defeito nao condena os outros dois. Com todas as cores
             marcadas o pedido inteiro cai, e isso sai derivado. A aba de
@@ -531,7 +536,7 @@ function CartaoPedido({
           size="icon"
           className="size-9"
           disabled={ocupado}
-          onClick={aoReprovar}
+          onClick={soDele(aoReprovar)}
           aria-label="Reprovar cores do pedido"
           title="Reprovar cores do pedido"
         >
@@ -542,7 +547,7 @@ function CartaoPedido({
           size="icon"
           className="size-9"
           disabled={ocupado || anterior === null}
-          onClick={() => aoMover(anterior?.id ?? "")}
+          onClick={soDele(() => aoMover(anterior?.id ?? ""))}
           aria-label={anterior === null ? "Voltar (o pedido está na primeira coluna)" : `Voltar para ${anterior.rotulo}`}
         >
           <ArrowLeft className="size-4" aria-hidden />
@@ -551,13 +556,14 @@ function CartaoPedido({
           size="icon"
           className="size-9"
           disabled={ocupado || proxima === null}
-          onClick={() => aoMover(proxima?.id ?? "")}
+          onClick={soDele(() => aoMover(proxima?.id ?? ""))}
           aria-label={
             proxima === null ? "Continuar (o pedido está na última coluna)" : `Continuar para ${proxima.rotulo}`
           }
         >
           <ArrowRight className="size-4" aria-hidden />
         </Button>
+        </span>
       </div>
     </article>
   );
@@ -871,6 +877,137 @@ function DialogoEntrada({
         >
           Registrar e mover
         </Button>
+      </div>
+    </dialog>
+  );
+}
+
+/**
+ * O HISTORICO DO CARD: por onde o rolo passou e quanto tempo ficou em cada
+ * coluna.
+ *
+ * Tabela e nao lista: sao quatro medidas da mesma natureza repetidas por
+ * linha, e e assim que se compara coluna com coluna de relance — qual delas
+ * segura o rolo. Numa lista, o olho teria de reler cada item inteiro.
+ *
+ * Uma linha POR PASSAGEM e nao somada por coluna: o pedido volta a uma coluna
+ * que ja visitou — e para isso que o Voltar existe —, e somar as estadias
+ * esconderia a devolucao, que e justamente o que se quer ver aqui.
+ */
+function DialogoHistorico({
+  compra,
+  etapas,
+  passagens,
+  aoFechar,
+}: {
+  compra: CompraNaTela;
+  etapas: readonly EtapaRevisaoNaTela[];
+  passagens: readonly PassagemNaEtapa[];
+  aoFechar: () => void;
+}) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialogo.current;
+    if (el && !el.open) el.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogo}
+      onClose={aoFechar}
+      aria-labelledby="historico-titulo"
+      className="m-auto w-[min(46rem,92vw)] bg-surface-container-lowest text-on-surface rounded-md p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
+    >
+      <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
+        <div className="flex items-baseline gap-gutter-sm min-w-0">
+          <h2 id="historico-titulo" className="font-headline text-headline-md truncate">
+            Histórico do pedido
+          </h2>
+          <span className="font-mono text-mono-sm text-on-surface-variant shrink-0">
+            {formatarNumeroCompra(compra.numero)}
+          </span>
+        </div>
+        <Button variant="icon" size="icon" onClick={() => dialogo.current?.close()} aria-label="Fechar">
+          <X className="size-[18px]" aria-hidden />
+        </Button>
+      </div>
+
+      <div className="flex max-h-[70vh] flex-col gap-gutter-md overflow-auto px-gutter-lg py-gutter-md">
+        {/* O que a doca contou. Os mesmos rotulos do dialogo que perguntou:
+            aviamento nao tem metragem, e o que ali foi "Pecas" nao pode
+            voltar como "Rolos". */}
+        <dl className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3">
+          {[
+            ...(compra.tipo === "aviamento"
+              ? []
+              : [
+                  [
+                    "Metros recebidos",
+                    compra.metrosRecebidos === null ? SEM_VALOR : formatarMetros(compra.metrosRecebidos),
+                  ] as const,
+                ]),
+            ["Volumes", compra.volumesRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.volumesRecebidos)],
+            [
+              compra.tipo === "aviamento" ? "Peças" : "Rolos",
+              compra.rolosRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.rolosRecebidos),
+            ],
+          ].map(([rotulo, valor]) => (
+            <div key={rotulo} className="flex flex-col">
+              <dt className="font-body text-label-sm text-on-surface-variant">{rotulo}</dt>
+              <dd className="font-mono text-mono-sm text-on-surface">{valor}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {passagens.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Este pedido ainda não andou pelo fluxo, ou foi movido antes de o histórico existir — nesse caso não há
+            tempo a mostrar, e inventá-lo seria pior que a ausência.
+          </p>
+        ) : (
+          <table className="w-full border-collapse">
+            <caption className="sr-only">
+              Movimentações do pedido, da mais recente para a mais antiga, com o tempo em cada etapa.
+            </caption>
+            <thead>
+              <tr className="border-b border-outline-variant text-left">
+                {["Etapa", "Entrou em", "Quem moveu", "Tempo"].map((t) => (
+                  <th
+                    key={t}
+                    scope="col"
+                    className={cn(
+                      "py-gutter-xs font-body text-label-sm font-medium text-on-surface-variant",
+                      t === "Tempo" ? "text-right" : "",
+                    )}
+                  >
+                    {t}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {passagens.map((p) => (
+                <tr key={p.entrouEm.toISOString()} className="border-b border-outline-variant/60 last:border-b-0">
+                  <td className="py-gutter-xs pr-gutter-sm font-body text-body-md">
+                    {rotuloDaEtapaRevisao(etapas, p.etapaId)}
+                  </td>
+                  <td className="py-gutter-xs pr-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+                    {formatarMomento(p.entrouEm)}
+                  </td>
+                  <td className="py-gutter-xs pr-gutter-sm font-body text-body-sm text-on-surface-variant">
+                    {p.porQuem ?? "o sistema"}
+                  </td>
+                  <td className="py-gutter-xs text-right font-mono text-mono-sm">
+                    {formatarDuracao(p.duracaoMs)}
+                    {p.saiuEm === null ? (
+                      <span className="text-on-surface-variant"> (aqui)</span>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </dialog>
   );

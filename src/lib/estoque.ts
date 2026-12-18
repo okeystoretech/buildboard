@@ -425,3 +425,67 @@ export function rotuloDaEtapaRevisao(etapas: readonly EtapaRevisaoNaTela[], id: 
   if (id === "") return "Fora do fluxo";
   return etapas.find((e) => e.id === id)?.rotulo ?? "Coluna removida";
 }
+
+/**
+ * O QUE A DOCA CONTOU, na unidade do artigo: metros no tecido, pecas no
+ * aviamento. Nulo e "ainda nao contaram" — que nao e zero, e zero e uma
+ * contagem que diz que o volume chegou vazio.
+ *
+ * O volume nao entra: caixa e como o material viaja, nao o que ele mede. Dois
+ * volumes podem trazer 300 m ou 30, e o estoque recebe metro.
+ */
+export function contagemDaDoca(compra: {
+  readonly tipo: string;
+  readonly metrosRecebidos: number | null;
+  readonly rolosRecebidos: number | null;
+}): number | null {
+  return compra.tipo === "aviamento" ? compra.rolosRecebidos : compra.metrosRecebidos;
+}
+
+/**
+ * A quantidade que VALE PARA O ESTOQUE.
+ *
+ * Contada manda sobre pedida: o fornecedor mandou o que mandou, e lancar o
+ * pedido quando a doca contou outra coisa poe no sistema um saldo que nao
+ * existe na prateleira. O pedido continua gravado como foi feito — ele e o
+ * combinado com o fornecedor, e e contra ele que a divergencia se reclama.
+ *
+ * Esta e a unica funcao que responde "quanto entrou": o lancamento ao estoque,
+ * quando existir, le daqui e nao de `quantidadeTotal`.
+ */
+export function quantidadeParaEstoque(
+  compra: {
+    readonly tipo: string;
+    readonly metrosRecebidos: number | null;
+    readonly rolosRecebidos: number | null;
+  },
+  pedida: number,
+): number {
+  return contagemDaDoca(compra) ?? pedida;
+}
+
+/** Como a contagem da doca ficou diante do pedido. */
+export type Divergencia = "a-mais" | "a-menos" | "confere";
+
+/**
+ * Comparar o contado com o pedido. Nulo quando ninguem contou ainda — e aí a
+ * tela nao diz nada, em vez de afirmar que confere.
+ *
+ * A folga de 0,005 existe porque metro e decimal: 329,999999 contra 330 e erro
+ * de ponto flutuante, nao divergencia, e pintar o card de vermelho por isso
+ * mandaria alguem conferir um rolo inteiro a toa.
+ */
+export function divergenciaDaDoca(
+  compra: {
+    readonly tipo: string;
+    readonly metrosRecebidos: number | null;
+    readonly rolosRecebidos: number | null;
+  },
+  pedida: number,
+): Divergencia | null {
+  const contada = contagemDaDoca(compra);
+  if (contada === null) return null;
+  const d = contada - pedida;
+  if (Math.abs(d) < 0.005) return "confere";
+  return d > 0 ? "a-mais" : "a-menos";
+}

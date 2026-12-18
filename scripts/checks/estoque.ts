@@ -15,9 +15,11 @@ import {
   MotivoReprovacaoSchema,
   SETORES,
   STATUS,
+  contagemDaDoca,
   contarPorStatus,
   corDoSetor,
   detalheDoStatus,
+  divergenciaDaDoca,
   diasDeAtraso,
   ehEtapaFinalDaRevisao,
   ehSetor,
@@ -28,6 +30,7 @@ import {
   filtrarPorStatus,
   passagensDaRevisao,
   pedidosEmAberto,
+  quantidadeParaEstoque,
   semNotaFiscal,
   setorDe,
   statusDe,
@@ -540,6 +543,37 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   // "Pecas", e a gaveta respondia "Metros recebidos —" e "Rolos". Perguntar
   // numa palavra e responder noutra faz duvidar do numero, nao do rotulo.
   const conferencia = ler("src/components/estoque/conferencia-pedido.tsx");
+
+  // A PULSACAO. Primeira animacao da casa, entao a regra do movimento tem de
+  // viajar com ela: quem pediu "sem animacao" no sistema recebe o ponto aceso
+  // e parado. Sem isto, a tela pisca a cada card para quem tem enxaqueca ou
+  // sensibilidade vestibular, o turno inteiro.
+  const estilos = ler("src/app/globals.css");
+  if (!/@media \(prefers-reduced-motion: reduce\)[\s\S]{0,160}\.pulso-etapa[\s\S]{0,80}animation:\s*none/.test(estilos)) {
+    falhas.push("a pulsacao da etapa perdeu a regra de prefers-reduced-motion: ela piscaria para quem pediu parar");
+  }
+  if (!conferencia.includes("pulso-etapa")) {
+    falhas.push("o ponto que pulsa saiu do card da conferencia");
+  }
+
+  // O historico abre do card, nao de uma gaveta ao lado: foi o que a casa
+  // pediu em 18/12/2026, e a gaveta saiu junto para a informacao nao morar em
+  // dois lugares que podem discordar.
+  if (!conferencia.includes("aoAbrirHistorico")) {
+    falhas.push("o card deixou de abrir o historico");
+  }
+  if (!conferencia.includes("<DialogoHistorico")) {
+    falhas.push("o modal do historico sumiu da conferencia");
+  }
+  if (conferencia.includes("Histórico e tempo nas etapas")) {
+    falhas.push("a gaveta do historico voltou: a mesma informacao em dois lugares acaba discordando");
+  }
+  // O <article> clicavel carrega tres botoes dentro. Sem parar a subida do
+  // clique, Reprovar abriria o historico por cima do dialogo que a pessoa
+  // pediu — e Continuar moveria o card E abriria o modal.
+  if (!conferencia.includes("e.stopPropagation()")) {
+    falhas.push("o clique dos botoes do card voltou a subir para o card, que abre o historico");
+  }
   for (const [onde, trecho] of [
     ["o dialogo", 'compra.tipo === "aviamento" ? "Peças recebidas" : "Rolos recebidos"'],
     ["a gaveta", 'compra.tipo === "aviamento" ? "Peças" : "Rolos"'],
@@ -559,6 +593,35 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
       falhas.push(`${onde} perdeu a guarda que esconde a metragem no aviamento`);
     }
   }
+}
+
+// --- a contagem da doca contra o pedido ---
+{
+  const tecido = (m: number | null) => ({ tipo: "tecido", metrosRecebidos: m, rolosRecebidos: 9 });
+  const aviamento = (r: number | null) => ({ tipo: "aviamento", metrosRecebidos: 999, rolosRecebidos: r });
+
+  // A unidade sai do ARTIGO: metro no tecido, peca no aviamento. Trocadas, o
+  // card compararia 330 metros com 4200 pecas e gritaria divergencia sempre.
+  igual(contagemDaDoca(tecido(328.5)), 328.5, "no tecido a contagem e a metragem");
+  igual(contagemDaDoca(aviamento(4200)), 4200, "no aviamento a contagem e a peca, nao a metragem");
+  igual(contagemDaDoca(tecido(null)), null, "sem metragem contada a contagem e nula");
+  // Zero e contagem: o volume chegou vazio, e isso diverge de um pedido de 330.
+  igual(contagemDaDoca(tecido(0)), 0, "zero contado e zero, e nao ausencia");
+  igual(divergenciaDaDoca(tecido(0), 330), "a-menos", "contagem zerada diverge a menos, em vez de ser ignorada");
+
+  igual(divergenciaDaDoca(tecido(null), 330), null, "sem contagem nao ha divergencia a declarar");
+  igual(divergenciaDaDoca(tecido(330), 330), "confere", "contagem igual ao pedido confere");
+  igual(divergenciaDaDoca(tecido(340), 330), "a-mais", "veio mais que o pedido");
+  igual(divergenciaDaDoca(tecido(328.5), 330), "a-menos", "veio menos que o pedido");
+  // Metro e decimal: 329,999999 contra 330 e erro de ponto flutuante, e
+  // pintar o card de vermelho por isso manda conferir um rolo a toa.
+  igual(divergenciaDaDoca(tecido(329.999999), 330), "confere", "a sobra de ponto flutuante nao e divergencia");
+  igual(divergenciaDaDoca(tecido(330.006), 330), "a-mais", "acima da folga a divergencia aparece");
+
+  // O QUE VALE PARA O ESTOQUE: o contado manda sobre o pedido.
+  igual(quantidadeParaEstoque(tecido(328.5), 330), 328.5, "o estoque recebe o que a doca contou");
+  igual(quantidadeParaEstoque(tecido(null), 330), 330, "sem contagem o estoque cai no pedido");
+  igual(quantidadeParaEstoque(tecido(0), 330), 0, "contagem zerada lanca zero, e nao os 330 do pedido");
 }
 
 async function limpar() {
