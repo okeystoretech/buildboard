@@ -30,7 +30,6 @@ type CorNoFormulario = {
   corFornecedor: string;
   corAlpha: string;
   quantidade: string;
-  chegou: boolean;
   amostraUrl: string | null;
   amostraAlt: string;
 };
@@ -39,7 +38,6 @@ const CalFaz = (): CorNoFormulario => ({
   corFornecedor: "",
   corAlpha: "",
   quantidade: "",
-  chegou: false,
   amostraUrl: null,
   amostraAlt: "",
 });
@@ -181,7 +179,6 @@ export function DialogoCompra({
           corFornecedor: c.corFornecedor,
           corAlpha: c.corAlpha,
           quantidade: numero(c.quantidade),
-          chegou: c.chegou,
           amostraUrl: c.amostraUrl,
           amostraAlt: c.amostraAlt,
         })),
@@ -247,7 +244,6 @@ export function DialogoCompra({
         corFornecedor: c.corFornecedor,
         corAlpha: c.corAlpha,
         quantidade: c.quantidade,
-        chegou: c.chegou,
         amostraUrl: c.amostraUrl,
         amostraAlt: c.amostraAlt,
       })),
@@ -561,16 +557,6 @@ export function DialogoCompra({
                       )}
                     </Field>
 
-                    <label className="flex items-center gap-gutter-xs min-h-touch shrink-0 font-body text-label-lg">
-                      <input
-                        type="checkbox"
-                        checked={cor.chegou}
-                        onChange={(e) => mudarCor(i, { chegou: e.target.checked })}
-                        className="size-5"
-                      />
-                      Chegou
-                    </label>
-
                     <Button
                       variant="icon"
                       size="icon"
@@ -694,10 +680,10 @@ export function DialogoCompra({
                 Avançar
               </Button>
             )}
-            {/* Salvar em todo passo: quem abre um pedido so para marcar que
-                uma cor chegou nao tem de atravessar o resto da folha para
-                gravar. O que falta continua sendo o servidor quem diz, e a
-                recusa aparece aqui mesmo, fora dos passos. */}
+            {/* Salvar em todo passo: quem abre a folha so para corrigir um
+                campo nao tem de atravessar o resto dela para gravar. O que
+                falta continua sendo o servidor quem diz, e a recusa aparece
+                aqui mesmo, fora dos passos. */}
             <Button onClick={gravar} carregando={gravando}>
               Salvar
             </Button>

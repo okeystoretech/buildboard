@@ -88,7 +88,7 @@ const PEDIDO = {
   chegadaEm: null,
   pedidoAlpha: "",
   notaFiscal: "",
-  cores: [{ corFornecedor: "Off White", corAlpha: "", quantidade: "2", chegou: false, amostraUrl: null, amostraAlt: "" }],
+  cores: [{ corFornecedor: "Off White", corAlpha: "", quantidade: "2", amostraUrl: null, amostraAlt: "" }],
 };
 
 // 1. A fronteira. A Server Action e endpoint publico: o que chega nao e o que
@@ -336,6 +336,7 @@ if (valido.success) {
     cores: valido.data.cores.map((c, i) => ({
       ...c,
       posicao: i,
+      chegou: false,
       reprovadaEm: null,
       reprovadaNaEtapa: "",
       reprovadaMotivo: "",
@@ -834,8 +835,8 @@ async function main() {
     freteValor: "100",
     pedidoAlpha: "AL-9",
     cores: [
-      { corFornecedor: "Off White", corAlpha: "Branco Okey", quantidade: "120,5", chegou: false, amostraUrl: null, amostraAlt: "" },
-      { corFornecedor: "Preto", corAlpha: "", quantidade: "80", chegou: true, amostraUrl: null, amostraAlt: "" },
+      { corFornecedor: "Off White", corAlpha: "Branco Okey", quantidade: "120,5", amostraUrl: null, amostraAlt: "" },
+      { corFornecedor: "Preto", corAlpha: "", quantidade: "80", amostraUrl: null, amostraAlt: "" },
     ],
   });
   if (!criada.ok) {
@@ -873,8 +874,23 @@ async function main() {
         falhas.push("as cores voltaram fora da ordem em que foram gravadas");
       }
       if (lida.cores[0]?.quantidade !== 120.5) falhas.push("a fracao da quantidade nao sobreviveu ao banco");
-      if (lida.cores[0]?.chegou !== false || lida.cores[1]?.chegou !== true) {
-        falhas.push("o 'chegou' de cada cor nao voltou como entrou");
+      // A folha NAO declara chegada: desde 18/12/2026 quem marca e a nota
+      // fiscal. Gravado por ela, todo rolo nasce por chegar — e um envio que
+      // afirmasse o contrario nao teria por onde entrar.
+      if (lida.cores.some((c) => c.chegou)) {
+        falhas.push("a folha de compra gravou cor como chegada: so a nota fiscal pode dizer isso");
+      }
+      // Provado pelo comportamento e nao pela forma do schema: um envio que
+      // afirme a chegada tem o campo descartado na porta, em vez de chegar ao
+      // banco.
+      const forjado = CompraSchema.safeParse({
+        ...PEDIDO,
+        numero: 90901,
+        cores: [{ corFornecedor: "Forjada", corAlpha: "", quantidade: "1", chegou: true, amostraUrl: null, amostraAlt: "" }],
+      });
+      if (!forjado.success) falhas.push("o schema recusou um pedido valido so por trazer `chegou` a mais");
+      else if ("chegou" in forjado.data.cores[0]!) {
+        falhas.push("o `chegou` enviado pela folha atravessou o schema: daria para forjar a chegada de um rolo");
       }
       // (120,5 + 80) de tecido x 18,90, mais 100 de frete FOB
       const total = totalDoPedido(lida);
@@ -963,7 +979,7 @@ async function main() {
       ...PEDIDO,
       numero: String(proposto),
       artigo: "Tricoline (portao) II",
-      cores: [{ corFornecedor: "Azul", corAlpha: "", quantidade: "5", chegou: true, amostraUrl: null, amostraAlt: "" }],
+      cores: [{ corFornecedor: "Azul", corAlpha: "", quantidade: "5", amostraUrl: null, amostraAlt: "" }],
     });
     if (!editada.ok) falhas.push(`editarCompra recusou uma edicao valida: ${editada.erros.join("; ")}`);
     const depoisDaEdicao = await acharCompra(criada.id);

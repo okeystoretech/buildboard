@@ -120,7 +120,6 @@ const cores = (d: DadosCompra) =>
     corFornecedor: c.corFornecedor,
     corAlpha: c.corAlpha,
     quantidade: c.quantidade,
-    chegou: c.chegou,
     amostraUrl: c.amostraUrl,
     amostraAlt: c.amostraAlt,
   }));
@@ -218,24 +217,29 @@ export async function editarCompra(id: unknown, entrada: unknown): Promise<Resul
   try {
     await prisma.$transaction(async (tx) => {
       const fornecedorId = await garantirFornecedor(r.data.fornecedor, tx);
-      // A reprovacao nao passa pela folha — ela nao pergunta, e o cliente nao
-      // deveria poder inventar a data. Entao e lida antes do apaga-e-recria e
-      // reposta por posicao, como o `chegou` ja viaja pelo formulario. Tirar
-      // uma cor do meio renumera as de baixo e a reprovacao anda junto: e o
-      // mesmo risco que o `chegou` corre desde sempre.
-      const reprovadas = await tx.corDaCompra.findMany({
-        where: { compraId: id, reprovadaEm: { not: null } },
-        select: { posicao: true, reprovadaEm: true, reprovadaNaEtapa: true },
+      // Nem a reprovacao nem a chegada passam pela folha — ela nao pergunta,
+      // e o cliente nao deveria poder afirmar nenhuma das duas. Entao sao
+      // lidas antes do apaga-e-recria e repostas por posicao. Tirar uma cor do
+      // meio renumera as de baixo e as duas andam junto: o lapis mexe na
+      // negociacao, e a conferencia da doca fica onde estava.
+      const conferidas = await tx.corDaCompra.findMany({
+        where: { compraId: id, OR: [{ reprovadaEm: { not: null } }, { chegou: true }] },
+        select: { posicao: true, chegou: true, reprovadaEm: true, reprovadaNaEtapa: true, reprovadaMotivo: true },
       });
       await tx.corDaCompra.deleteMany({ where: { compraId: id } });
       await tx.compra.update({
         where: { id },
         data: { ...paraBanco(r.data, fornecedorId), cores: { create: cores(r.data) } },
       });
-      for (const v of reprovadas) {
+      for (const v of conferidas) {
         await tx.corDaCompra.updateMany({
           where: { compraId: id, posicao: v.posicao },
-          data: { reprovadaEm: v.reprovadaEm, reprovadaNaEtapa: v.reprovadaNaEtapa },
+          data: {
+            chegou: v.chegou,
+            reprovadaEm: v.reprovadaEm,
+            reprovadaNaEtapa: v.reprovadaNaEtapa,
+            reprovadaMotivo: v.reprovadaMotivo,
+          },
         });
       }
     });

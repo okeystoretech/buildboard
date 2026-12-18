@@ -111,7 +111,10 @@ export const CorSchema = z.object({
   corFornecedor: z.string().trim().min(1, "A cor do fornecedor não pode ficar em branco.").max(120),
   corAlpha: LINHA,
   quantidade: dinheiro,
-  chegou: z.boolean().default(false),
+  // O `chegou` NAO esta aqui, de proposito: a folha nao pergunta mais, quem
+  // marca a chegada e a nota fiscal. Fora do schema, o estado da cor nao pode
+  // ser afirmado por quem envia o formulario — so pela conferencia.
+  // Em 18/12/2026 saiu a caixa "Chegou" da folha.
   // So o formato do cofre do sistema. E o mesmo cuidado do anexo do lote: o
   // valor vem do cliente e vai direto para o src de uma <img>.
   amostraUrl: z
@@ -225,6 +228,12 @@ export type DadosCor = z.infer<typeof CorSchema>;
 /** Uma cor como a tela a le, ja com a posicao que o banco guardou. */
 export type CorNaTela = DadosCor & {
   posicao: number;
+  /**
+   * A cor ja chegou? Fica aqui e fora do CompraSchema pelo mesmo motivo que a
+   * reprovacao: a folha nao pergunta, quem marca e a nota fiscal. Le-se, nao
+   * se escreve pelo formulario.
+   */
+  chegou: boolean;
   /** Quando a conferencia reprovou esta cor; nulo e "em uso". */
   reprovadaEm: Date | null;
   /** Em que coluna da revisao ela caiu, para a aba de devolucao saber. */
@@ -362,9 +371,8 @@ export const CAMPOS_DA_NEGOCIACAO = [
 /**
  * Os campos de uma cor, na ordem da linha.
  *
- * O "chegou" fica de fora: na folha e uma caixa que se marca ("Chegou") e no
- * visor e o estado da cor ("Chegada: a caminho"). Rotulo compartilhado faria
- * um dos dois mentir.
+ * O "chegou" fica de fora: a folha nao o pergunta (quem marca a chegada e a
+ * nota fiscal) e no visor ele e o estado da cor ("Chegada: a caminho").
  */
 export const CAMPOS_DA_COR = [
   { chave: "corFornecedor", rotulo: "Cor do fornecedor", ler: (c) => textoOuTraco(c.corFornecedor) },

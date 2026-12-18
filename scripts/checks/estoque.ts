@@ -39,7 +39,7 @@ import {
 import { CORES_ETAPA } from "@/lib/ordens";
 import { CompraSchema, chegadaDoPedido } from "@/lib/compras";
 import { prisma } from "@/lib/db";
-import { acharCompra, criarCompra, editarCompra } from "@/lib/compras-db";
+import { acharCompra, anexarNota, criarCompra, editarCompra } from "@/lib/compras-db";
 import {
   cancelarPedido,
   criarEtapaRevisao,
@@ -413,6 +413,7 @@ if (daBase === "") {
 // corrida com mais chance de ter deixado coluna de teste no fluxo da casa, e
 // uma coluna a mais ali reordena o kanban de todos os pedidos.
 
+const MOTIVO_DO_PORTAO = "rolo com furo, conferido na doca";
 const COLUNA_DO_PORTAO = "Coluna do portao";
 let compraDoPortao: string | null = null;
 
@@ -655,11 +656,18 @@ async function main() {
       numero: String(999_999),
       fornecedor: FORNECEDOR_DO_PORTAO,
       cores: [
-        { corFornecedor: "Cru", corAlpha: "", quantidade: "2", chegou: true, amostraUrl: null, amostraAlt: "" },
-        { corFornecedor: "Areia", corAlpha: "", quantidade: "3", chegou: false, amostraUrl: null, amostraAlt: "" },
+        { corFornecedor: "Cru", corAlpha: "", quantidade: "2", amostraUrl: null, amostraAlt: "" },
+        { corFornecedor: "Areia", corAlpha: "", quantidade: "3", amostraUrl: null, amostraAlt: "" },
       ],
     });
     igual(duasCores.ok, true, "o pedido de teste aceitou duas cores");
+    // A chegada entra pela nota fiscal, que desde 18/12/2026 e a unica porta:
+    // a folha de compra nao declara mais chegada nenhuma.
+    igual(
+      (await anexarNota(nova.id, { notaFiscal: "NF-PORTAO", notaFiscalUrl: "", chegaram: [0] })).ok,
+      true,
+      "a nota marcou a primeira cor como chegada",
+    );
     await moverPedido(nova.id, destino.id);
 
     igual((await reprovarCores(nova.id, [1], true)).ok, true, "reprovar uma cor e aceito");
@@ -811,17 +819,47 @@ async function main() {
     // viva da regra que o CompraSchema e o paraBanco ja guardam no texto.
     await moverPedido(nova.id, destino.id);
     await cancelarPedido(nova.id, true);
+    // Reprovada AQUI, e nao la em cima: as checagens do meio desfazem o que
+    // marcam, e um teste que dependesse delas passaria a provar outra coisa
+    // assim que uma fosse mexida.
+    await reprovarCores(nova.id, [1], true, MOTIVO_DO_PORTAO);
     const reeditado = await editarCompra(nova.id, {
       ...COMPRA_VALIDA,
       numero: String(999_999),
       fornecedor: FORNECEDOR_DO_PORTAO,
       artigo: "Linho Misto editado",
+      // As MESMAS duas cores, na mesma ordem: a reposicao e por posicao, e
+      // uma folha com uma cor so nao teria onde provar que a segunda manteve
+      // a reprovacao.
+      cores: [
+        { corFornecedor: "Cru", corAlpha: "", quantidade: "2", amostraUrl: null, amostraAlt: "" },
+        { corFornecedor: "Areia", corAlpha: "", quantidade: "3", amostraUrl: null, amostraAlt: "" },
+      ],
     });
     igual(reeditado.ok, true, "a edicao do pedido de teste foi aceita");
     const depoisDaEdicao = await lerPedido();
     igual(depoisDaEdicao.artigo, "Linho Misto editado", "a edicao gravou o artigo novo");
     igual(depoisDaEdicao.etapaRevisao, destino.id, "gravar pelo lapis nao devolveu a revisao ao comeco");
     igual(depoisDaEdicao.canceladaEm === null, false, "gravar pelo lapis nao ressuscitou o pedido cancelado");
+
+    // E nem o que a doca gravou NA COR. A edicao apaga e recria as linhas, e
+    // os tres campos da conferencia nao viajam mais pela folha: sem repo-los
+    // por posicao, corrigir o nome do artigo desmarcaria a chegada que a nota
+    // registrou e apagaria a justificativa de uma reprovacao que continua de
+    // pe. Antes de 18/12/2026 o `chegou` se salvava por viajar no formulario
+    // — que era tambem o que deixava forja-lo.
+    igual(depoisDaEdicao.cores[0]?.chegou, true, "gravar pelo lapis desmarcou a chegada que a nota fiscal gravou");
+    igual(depoisDaEdicao.cores[1]?.chegou, false, "gravar pelo lapis marcou como chegada uma cor que nao chegou");
+    igual(
+      depoisDaEdicao.cores[1]?.reprovadaEm !== null,
+      true,
+      "gravar pelo lapis desfez a reprovacao da cor",
+    );
+    igual(
+      depoisDaEdicao.cores[1]?.reprovadaMotivo,
+      MOTIVO_DO_PORTAO,
+      "gravar pelo lapis apagou a justificativa da reprovacao",
+    );
   }
 
   // --- criar coluna e definir a etapa final ---
