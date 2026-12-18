@@ -98,7 +98,7 @@ export function DialogoBaixa({
           ) : null}
 
           <div>
-            <label htmlFor="baixa-tipo" className="block font-body text-label-md text-on-surface">
+            <label htmlFor="baixa-tipo" className="block font-body text-label-sm text-on-surface">
               Tipo de movimentação
             </label>
             <select
@@ -117,7 +117,7 @@ export function DialogoBaixa({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="baixa-qtd" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="baixa-qtd" className="block font-body text-label-sm text-on-surface">
                 Quantidade (m) *
               </label>
               <input
@@ -146,7 +146,7 @@ export function DialogoBaixa({
           {tipo === "producao" || tipo === "piloto" ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="baixa-op" className="block font-body text-label-md text-on-surface">
+                <label htmlFor="baixa-op" className="block font-body text-label-sm text-on-surface">
                   Ordem de produção (opcional)
                 </label>
                 <select
@@ -166,7 +166,7 @@ export function DialogoBaixa({
                 </select>
               </div>
               <div>
-                <label htmlFor="baixa-oc" className="block font-body text-label-md text-on-surface">
+                <label htmlFor="baixa-oc" className="block font-body text-label-sm text-on-surface">
                   OC / Referência livre
                 </label>
                 <input
@@ -182,7 +182,7 @@ export function DialogoBaixa({
           ) : null}
 
           <div>
-            <label htmlFor="baixa-obs" className="block font-body text-label-md text-on-surface">
+            <label htmlFor="baixa-obs" className="block font-body text-label-sm text-on-surface">
               Observação
             </label>
             <input

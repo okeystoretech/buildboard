@@ -178,7 +178,7 @@ export function VisorRolo({
           <div className="flex items-start justify-between gap-4 border-b border-outline-variant px-6 py-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-title-lg font-semibold text-primary tabular">
+                <span className="font-mono text-headline-md font-semibold text-primary tabular">
                   CPF {rolo.cpf}
                 </span>
                 <span className={cn("rounded-full px-2.5 py-0.5 font-body text-label-sm", dispInfo.tom)}>
@@ -212,17 +212,17 @@ export function VisorRolo({
             </div>
             <div>
               <span className="block font-body text-label-sm text-on-surface-variant">Total baixado</span>
-              <span className="font-body text-title-sm text-on-surface tabular">{formatarMetros(baixado)}</span>
+              <span className="font-body text-title-md text-on-surface tabular">{formatarMetros(baixado)}</span>
             </div>
             <div>
               <span className="block font-body text-label-sm text-on-surface-variant">Dif. revisão</span>
-              <span className="font-body text-title-sm text-on-surface tabular">
+              <span className="font-body text-title-md text-on-surface tabular">
                 {diferenca === null ? "Não revisado" : formatarMetros(diferenca)}
               </span>
             </div>
             <div>
               <span className="block font-body text-label-sm text-on-surface-variant">Valor saldo</span>
-              <span className="font-body text-title-sm text-on-surface tabular">{formatarReais(valorSaldo)}</span>
+              <span className="font-body text-title-md text-on-surface tabular">{formatarReais(valorSaldo)}</span>
             </div>
           </div>
 
@@ -301,7 +301,7 @@ export function VisorRolo({
               <div className="space-y-5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label htmlFor="visor-disp" className="block font-body text-label-md text-on-surface">
+                    <label htmlFor="visor-disp" className="block font-body text-label-sm text-on-surface">
                       Disponibilidade / Penhora
                     </label>
                     <select
@@ -318,7 +318,7 @@ export function VisorRolo({
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="visor-loc" className="block font-body text-label-md text-on-surface">
+                    <label htmlFor="visor-loc" className="block font-body text-label-sm text-on-surface">
                       Localização física
                     </label>
                     <select
@@ -335,7 +335,7 @@ export function VisorRolo({
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="visor-end" className="block font-body text-label-md text-on-surface">
+                    <label htmlFor="visor-end" className="block font-body text-label-sm text-on-surface">
                       Endereço (prateleira)
                     </label>
                     <input
@@ -403,7 +403,7 @@ export function VisorRolo({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="rev-metragem" className="block font-body text-label-md text-on-surface">
+                    <label htmlFor="rev-metragem" className="block font-body text-label-sm text-on-surface">
                       Metragem revisada (m) *
                     </label>
                     <input
@@ -416,7 +416,7 @@ export function VisorRolo({
                     />
                   </div>
                   <div>
-                    <label htmlFor="rev-largura" className="block font-body text-label-md text-on-surface">
+                    <label htmlFor="rev-largura" className="block font-body text-label-sm text-on-surface">
                       Largura revisada (m)
                     </label>
                     <input
@@ -429,7 +429,7 @@ export function VisorRolo({
                     />
                   </div>
                   <div>
-                    <label htmlFor="rev-qualidade" className="block font-body text-label-md text-on-surface">
+                    <label htmlFor="rev-qualidade" className="block font-body text-label-sm text-on-surface">
                       Status da qualidade
                     </label>
                     <select
@@ -446,7 +446,7 @@ export function VisorRolo({
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="rev-avaria" className="block font-body text-label-md text-on-surface">
+                    <label htmlFor="rev-avaria" className="block font-body text-label-sm text-on-surface">
                       Código de avaria
                     </label>
                     <select
@@ -465,7 +465,7 @@ export function VisorRolo({
                 </div>
 
                 <div>
-                  <label htmlFor="rev-revisor" className="block font-body text-label-md text-on-surface">
+                  <label htmlFor="rev-revisor" className="block font-body text-label-sm text-on-surface">
                     Revisor
                   </label>
                   <input
@@ -478,7 +478,7 @@ export function VisorRolo({
                 </div>
 
                 <div>
-                  <label htmlFor="rev-desc" className="block font-body text-label-md text-on-surface">
+                  <label htmlFor="rev-desc" className="block font-body text-label-sm text-on-surface">
                     Descrição da avaria / observação de revisão
                   </label>
                   <textarea
@@ -492,7 +492,7 @@ export function VisorRolo({
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block font-body text-label-md text-on-surface">Foto de evidência</span>
+                  <span className="block font-body text-label-sm text-on-surface">Foto de evidência</span>
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2 font-body text-label-lg text-on-surface hover:bg-surface-container">
                       <Camera className="size-4" aria-hidden />

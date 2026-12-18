@@ -43,42 +43,42 @@ export function ImpressaoRomaneio({
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl rounded-lg border border-outline-variant bg-white p-6 text-black print:max-w-none print:border-0 print:p-0">
+      <div className="mx-auto max-w-4xl rounded-lg border border-outline-variant bg-white p-6 text-on-surface print:max-w-none print:border-0 print:p-0">
         <header className="border-b-2 border-black pb-3">
-          <h1 className="text-center text-lg font-bold uppercase tracking-wide">
+          <h1 className="text-center text-title-md font-bold uppercase tracking-wide">
             Controle de Revisão — Romaneio P12
           </h1>
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-3">
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-3">
             <div>
-              <dt className="text-[10px] uppercase text-neutral-600">Nota Fiscal</dt>
+              <dt className="text-label-sm uppercase text-on-surface-variant">Nota Fiscal</dt>
               <dd className="font-mono font-bold">{notaFiscal}</dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase text-neutral-600">Fornecedor</dt>
+              <dt className="text-label-sm uppercase text-on-surface-variant">Fornecedor</dt>
               <dd className="font-semibold">{textoOuTraco(primeiro?.fornecedorNome)}</dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase text-neutral-600">Data</dt>
+              <dt className="text-label-sm uppercase text-on-surface-variant">Data</dt>
               <dd className="tabular">{formatarData(new Date())}</dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase text-neutral-600">Artigo / Descrição</dt>
+              <dt className="text-label-sm uppercase text-on-surface-variant">Artigo / Descrição</dt>
               <dd className="font-semibold">
                 {primeiro ? `${primeiro.artigo} ${primeiro.descricao}`.trim() : "—"}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase text-neutral-600">Composição</dt>
+              <dt className="text-label-sm uppercase text-on-surface-variant">Composição</dt>
               <dd>{textoOuTraco(primeiro?.composicao)}</dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase text-neutral-600">Cód. Alpha</dt>
+              <dt className="text-label-sm uppercase text-on-surface-variant">Cód. Alpha</dt>
               <dd className="font-mono">{textoOuTraco(primeiro?.codigoTecidoAlpha)}</dd>
             </div>
           </dl>
         </header>
 
-        <table className="mt-4 w-full border-collapse text-xs">
+        <table className="mt-4 w-full border-collapse text-body-sm">
           <thead>
             <tr className="border-b-2 border-black text-left">
               <th className="py-2 pr-2">CPF</th>

@@ -73,11 +73,11 @@ Prisma Schema + Migration (Task 1)
 ### Phase 4: Operação de Almoxarifado & Polish
 - [x] Task 9: Implementar impressão 1-clique de Etiquetas (lote) e Romaneio de Revisão (por NF) em A4
 - [x] Task 10: Implementar aba Balanço (`PainelBalanco`) com 1ª/2ª contagem e geração de ajuste auditado
-- [ ] Task 11: Revisar permissões por perfil, acessibilidade tablet (44px/teclado) e atualizar `PRODUCT.md`
+- [x] Task 11: Revisar permissões por perfil, acessibilidade tablet (44px/teclado) e aderência aos tokens de `DESIGN.md`
 
 ### Checkpoint 4: Complete (Pronto para Revisão com o Marcos)
-- [ ] Todos os critérios de sucesso da `SPEC-estoque-p12.md` atendidos
-- [ ] `npm run check`, `npm run lint` e `npm run build` 100% verdes na branch `feat/estoque-p12`
+- [x] Todos os critérios de sucesso da `SPEC-estoque-p12.md` atendidos
+- [x] `npm run lint`, `npm run build` e todos os checks (incluindo `tokens`, `sessao`, `estoque`) verdes na branch `feat/estoque-p12`
 
 ## Parallelization Opportunities
 

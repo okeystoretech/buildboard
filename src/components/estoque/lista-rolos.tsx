@@ -113,19 +113,19 @@ export function ListaRolos({
         <div className="flex flex-wrap items-center gap-4 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-2.5">
           <div>
             <span className="block font-body text-label-sm text-on-surface-variant">Rolos listados</span>
-            <span className="font-display text-title-sm text-on-surface tabular">{visiveis.length}</span>
+            <span className="font-display text-title-md text-on-surface tabular">{visiveis.length}</span>
           </div>
           <div className="h-7 w-px bg-outline-variant" aria-hidden />
           <div>
             <span className="block font-body text-label-sm text-on-surface-variant">Saldo total</span>
-            <span className="font-display text-title-sm text-on-surface tabular">
+            <span className="font-display text-title-md text-on-surface tabular">
               {formatarMetros(totais.metros)}
             </span>
           </div>
           <div className="h-7 w-px bg-outline-variant" aria-hidden />
           <div>
             <span className="block font-body text-label-sm text-on-surface-variant">Valor em saldo</span>
-            <span className="font-display text-title-sm text-on-surface tabular">
+            <span className="font-display text-title-md text-on-surface tabular">
               {formatarReais(totais.valor)}
             </span>
           </div>

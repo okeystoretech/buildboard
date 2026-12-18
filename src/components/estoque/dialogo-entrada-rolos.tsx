@@ -147,7 +147,7 @@ export function DialogoEntradaRolos({
       <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl">
         <div className="flex items-center justify-between border-b border-outline-variant px-6 py-4">
           <div>
-            <h2 className="font-display text-title-lg text-on-surface">Entrada de rolos em lote</h2>
+            <h2 className="font-display text-headline-md text-on-surface">Entrada de rolos em lote</h2>
             <p className="font-body text-body-sm text-on-surface-variant">
               Puxe de um pedido de compras ou lance manualmente. Cada rolo recebe um CPF sequencial único.
             </p>
@@ -169,7 +169,7 @@ export function DialogoEntradaRolos({
 
           {/* Vinculo opcional com /compras */}
           <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-            <label htmlFor="entrada-compra" className="block font-body text-label-md text-on-surface">
+            <label htmlFor="entrada-compra" className="block font-body text-label-sm text-on-surface">
               Vincular a pedido de compras (opcional)
             </label>
             <select
@@ -213,7 +213,7 @@ export function DialogoEntradaRolos({
           {/* Cabecalho compartilhado da NF / Lote */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="entrada-cpf" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-cpf" className="block font-body text-label-sm text-on-surface">
                 Primeiro CPF *
               </label>
               <input
@@ -226,7 +226,7 @@ export function DialogoEntradaRolos({
               />
             </div>
             <div>
-              <label htmlFor="entrada-data" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-data" className="block font-body text-label-sm text-on-surface">
                 Data de entrada
               </label>
               <input
@@ -238,7 +238,7 @@ export function DialogoEntradaRolos({
               />
             </div>
             <div>
-              <label htmlFor="entrada-nf" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-nf" className="block font-body text-label-sm text-on-surface">
                 Nota fiscal
               </label>
               <input
@@ -252,7 +252,7 @@ export function DialogoEntradaRolos({
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="entrada-fornecedor" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-fornecedor" className="block font-body text-label-sm text-on-surface">
                 Fornecedor
               </label>
               <input
@@ -265,7 +265,7 @@ export function DialogoEntradaRolos({
               />
             </div>
             <div>
-              <label htmlFor="entrada-preco" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-preco" className="block font-body text-label-sm text-on-surface">
                 Preço unitário (R$/m)
               </label>
               <input
@@ -280,7 +280,7 @@ export function DialogoEntradaRolos({
             </div>
 
             <div>
-              <label htmlFor="entrada-artigo" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-artigo" className="block font-body text-label-sm text-on-surface">
                 Artigo *
               </label>
               <input
@@ -293,7 +293,7 @@ export function DialogoEntradaRolos({
               />
             </div>
             <div>
-              <label htmlFor="entrada-descricao" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-descricao" className="block font-body text-label-sm text-on-surface">
                 Descrição do tecido
               </label>
               <input
@@ -306,7 +306,7 @@ export function DialogoEntradaRolos({
               />
             </div>
             <div>
-              <label htmlFor="entrada-alpha" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-alpha" className="block font-body text-label-sm text-on-surface">
                 Cód. tecido Alpha
               </label>
               <input
@@ -320,7 +320,7 @@ export function DialogoEntradaRolos({
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="entrada-composicao" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="entrada-composicao" className="block font-body text-label-sm text-on-surface">
                 Composição
               </label>
               <input
@@ -337,7 +337,7 @@ export function DialogoEntradaRolos({
           {/* Lista de rolos */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-title-sm text-on-surface">
+              <h3 className="font-display text-title-md text-on-surface">
                 Rolos recebidos ({linhas.length})
               </h3>
               <Button variant="secondary" size="sm" onClick={adicionarLinha}>

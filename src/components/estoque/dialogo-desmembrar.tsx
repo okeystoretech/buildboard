@@ -89,7 +89,7 @@ export function DialogoDesmembrar({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="desm-qtd" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="desm-qtd" className="block font-body text-label-sm text-on-surface">
                 Metragem do novo rolo (m) *
               </label>
               <input
@@ -103,7 +103,7 @@ export function DialogoDesmembrar({
               />
             </div>
             <div>
-              <label htmlFor="desm-end" className="block font-body text-label-md text-on-surface">
+              <label htmlFor="desm-end" className="block font-body text-label-sm text-on-surface">
                 Endereço do novo rolo
               </label>
               <input
@@ -118,7 +118,7 @@ export function DialogoDesmembrar({
           </div>
 
           <div>
-            <label htmlFor="desm-qual" className="block font-body text-label-md text-on-surface">
+            <label htmlFor="desm-qual" className="block font-body text-label-sm text-on-surface">
               Qualidade do rolo filho
             </label>
             <select
@@ -136,7 +136,7 @@ export function DialogoDesmembrar({
           </div>
 
           <div>
-            <label htmlFor="desm-obs" className="block font-body text-label-md text-on-surface">
+            <label htmlFor="desm-obs" className="block font-body text-label-sm text-on-surface">
               Motivo / observação
             </label>
             <input

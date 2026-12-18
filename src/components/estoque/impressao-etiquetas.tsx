@@ -43,58 +43,58 @@ export function ImpressaoEtiquetas({
         {rolos.map((r) => (
           <article
             key={r.id}
-            className="break-inside-avoid rounded-lg border-2 border-on-surface bg-white p-4 text-black print:rounded-none"
+            className="break-inside-avoid rounded-lg border-2 border-on-surface bg-white p-4 text-on-surface print:rounded-none"
           >
             <div className="flex items-baseline justify-between border-b border-black pb-2">
               <div>
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-600">
+                <span className="block text-label-sm font-semibold uppercase tracking-wider text-on-surface-variant">
                   CPF do Rolo
                 </span>
-                <span className="font-mono text-2xl font-bold tabular">{r.cpf}</span>
+                <span className="font-mono text-headline-lg font-bold tabular">{r.cpf}</span>
               </div>
               <div className="text-right">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-600">
+                <span className="block text-label-sm font-semibold uppercase tracking-wider text-on-surface-variant">
                   Metragem
                 </span>
-                <span className="font-mono text-xl font-bold tabular">
+                <span className="font-mono text-headline-md font-bold tabular">
                   {formatarMetros(saldoDoRolo(r))}
                 </span>
               </div>
             </div>
 
-            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-body-sm">
               <div className="col-span-2">
-                <dt className="text-[10px] uppercase text-neutral-600">Fornecedor</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">Fornecedor</dt>
                 <dd className="font-semibold">{textoOuTraco(r.fornecedorNome)}</dd>
               </div>
               <div>
-                <dt className="text-[10px] uppercase text-neutral-600">Artigo</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">Artigo</dt>
                 <dd className="font-semibold">{r.artigo}</dd>
               </div>
               <div>
-                <dt className="text-[10px] uppercase text-neutral-600">Descrição</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">Descrição</dt>
                 <dd className="font-semibold">{textoOuTraco(r.descricao)}</dd>
               </div>
               <div>
-                <dt className="text-[10px] uppercase text-neutral-600">Cor</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">Cor</dt>
                 <dd className="font-semibold">{textoOuTraco(r.corFornecedor)}</dd>
               </div>
               <div>
-                <dt className="text-[10px] uppercase text-neutral-600">NF / Lote</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">NF / Lote</dt>
                 <dd className="font-mono">
                   {textoOuTraco(r.notaFiscal)} / {textoOuTraco(r.lote)}
                 </dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-[10px] uppercase text-neutral-600">Composição</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">Composição</dt>
                 <dd>{textoOuTraco(r.composicao)}</dd>
               </div>
               <div>
-                <dt className="text-[10px] uppercase text-neutral-600">Endereço</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">Endereço</dt>
                 <dd className="font-mono font-semibold">{textoOuTraco(r.endereco)}</dd>
               </div>
               <div className="text-right">
-                <dt className="text-[10px] uppercase text-neutral-600">Data</dt>
+                <dt className="text-label-sm uppercase text-on-surface-variant">Data</dt>
                 <dd className="tabular">{formatarData(r.dataEntrada)}</dd>
               </div>
             </dl>
