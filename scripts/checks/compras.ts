@@ -333,11 +333,21 @@ if (valido.success) {
     id: "do-portao",
     criadaEm: new Date(),
     fornecedorCodigo: "",
-    cores: valido.data.cores.map((c, i) => ({ ...c, posicao: i, reprovadaEm: null, reprovadaNaEtapa: "" })),
+    cores: valido.data.cores.map((c, i) => ({
+      ...c,
+      posicao: i,
+      reprovadaEm: null,
+      reprovadaNaEtapa: "",
+      reprovadaMotivo: "",
+    })),
     // Os campos do estoque nao saem do CompraSchema: a folha de compra nao os
-    // pergunta. Pedido novo nasce fora do fluxo de revisao e ativo.
+    // pergunta. Pedido novo nasce fora do fluxo de revisao, ativo e sem
+    // contagem do almoxarifado.
     etapaRevisao: "",
     canceladaEm: null,
+    metrosRecebidos: null,
+    volumesRecebidos: null,
+    rolosRecebidos: null,
   };
   for (const campo of [...CAMPOS_DO_ARTIGO, ...CAMPOS_DA_NEGOCIACAO]) {
     if (campo.ler(naTela).trim() === "") falhas.push(`o campo ${campo.chave} nao escreve nada no visor`);

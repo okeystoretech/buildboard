@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { acharCompra } from "@/lib/compras-db";
 import { pedidoRecebido } from "@/lib/compras";
-import { listarEtapasRevisao } from "@/lib/estoque-db";
+import { eventosDaRevisao, listarEtapasRevisao } from "@/lib/estoque-db";
 import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
 // `params` e lido aqui dentro, e nao na Pagina: com cacheComponents, ler um
@@ -22,8 +22,12 @@ async function Conferencia({ params }: { params: Promise<{ id: string }> }) {
   // href e a chave da permissao gravada, e uma chave nova orfanaria quem ja
   // tem acesso ao Controle de Entrada e Avarias.
   await exigirFerramentaNaPagina("/estoque");
-  // Numa ida so: as duas leituras nao dependem uma da outra.
-  const [compra, etapas] = await Promise.all([acharCompra(id), listarEtapasRevisao()]);
+  // Numa ida so: as tres leituras nao dependem uma da outra.
+  const [compra, etapas, eventos] = await Promise.all([
+    acharCompra(id),
+    listarEtapasRevisao(),
+    eventosDaRevisao(id),
+  ]);
   if (compra === null) notFound();
   // Mesma regra da lista, e aqui tambem: a conferencia e do rolo que chegou.
   // Sem esta guarda o endereco colado abriria o quadro de um pedido que ainda
@@ -39,7 +43,9 @@ async function Conferencia({ params }: { params: Promise<{ id: string }> }) {
   // O "agora" sai daqui e desce como texto: o estado do pedido depende de que
   // dia e hoje, e calculado no navegador daria um resultado no servidor e
   // outro na hidratacao.
-  return <ConferenciaPedido compra={compra} etapas={etapas} agora={new Date().toISOString()} />;
+  return (
+    <ConferenciaPedido compra={compra} etapas={etapas} eventos={eventos} agora={new Date().toISOString()} />
+  );
 }
 
 export default function Pagina({ params }: { params: Promise<{ id: string }> }) {

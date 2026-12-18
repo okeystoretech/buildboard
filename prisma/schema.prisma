@@ -408,8 +408,9 @@ model Usuario {
   precisaTrocarSenha Boolean  @default(true)
   criadoEm           DateTime @default(now())
 
-  sessoes      Sessao[]
-  eventosOrdem EventoOrdem[]
+  sessoes        Sessao[]
+  eventosOrdem   EventoOrdem[]
+  eventosRevisao EventoRevisao[]
   comentarios  ComentarioOrdem[]
   anexos       AnexoOrdem[]
 }
@@ -757,6 +758,15 @@ model Compra {
   // para quem le e a mesma ausencia.
   notaFiscalUrl      String    @default("")
 
+  // O que o almoxarifado contou ao registrar a entrada, perguntado quando o
+  // card chega na coluna "Registrar entrada no sistema". Nulo e "ainda nao
+  // contaram" e nao zero: zero e uma contagem, e diria que chegou vazio.
+  // Metragem so faz sentido em tecido (aviamento se compra por peca), entao o
+  // dialogo pergunta conforme o `tipo` e aqui ela fica nula.
+  metrosRecebidos  Decimal? @db.Decimal(12, 4)
+  volumesRecebidos Int?
+  rolosRecebidos   Int?
+
   // O id da EtapaRevisao em que o pedido esta, e "" enquanto o almoxarifado
   // nao registrou a entrada dele — que e justamente o que a primeira coluna
   // pede. Chave e nao rotulo, como a etapa da OP: renomear a coluna na tela
@@ -774,7 +784,8 @@ model Compra {
   // chegada, e guardados seriam um segundo lugar para discordar.
   canceladaEm DateTime?
 
-  cores CorDaCompra[]
+  cores    CorDaCompra[]
+  eventos  EventoRevisao[]
 }
 
 // Uma cor do pedido. Tabela e nao Json pelo mesmo motivo da ParteMolde: sao
@@ -804,6 +815,12 @@ model CorDaCompra {
   // A coluna da revisao em que o rolo caiu. Texto e nao chave estrangeira pelo
   // mesmo motivo de Compra.etapaRevisao: a etapa se apaga, o rastro nao.
   reprovadaNaEtapa String   @default("")
+  // Por que o rolo foi reprovado, escrito por quem conferiu. Teto de 250
+  // caracteres cobrado em estoque.ts: e a "Descricao da Avaria" que a aba de
+  // devolucao vai ler, nao campo de texto livre sem fim. Vazio e "sem
+  // justificativa": nao e exigido, para nao travar quem marcou a cor errada e
+  // so quer desfazer.
+  reprovadaMotivo  String   @default("")
 
   // A amostra do tecido, no mesmo cofre do croqui e do anexo do lote.
   amostraUrl String?
@@ -816,6 +833,32 @@ model CorDaCompra {
  * De quem a casa compra. Nasce sozinho quando um pedido cita nome que ainda
  * nao existe, e a aba de fornecedores o edita depois.
  */
+// Cada movimentacao do pedido na revisao: de qual coluna para qual, por quem e
+// quando. Molde do EventoOrdem, com uma diferenca — nao tem `tipo` nem `campo`,
+// porque aqui todo evento e a mesma coisa: o card andou.
+//
+// O TEMPO EM CADA ETAPA SAI DAQUI, derivado, e nao de um campo
+// `entrouNaEtapaEm` como no quadro de producao: duas colunas guardando a mesma
+// data acabam discordando no primeiro desfazer. O preco e que pedido movido
+// antes de 18/12/2026 nao tem evento nenhum, e a tela escreve "—" em vez de um
+// tempo inventado.
+model EventoRevisao {
+  id        String   @id @default(uuid())
+  compraId  String
+  compra    Compra   @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  // Nulo e "o sistema": carga de teste e portao gravam sem pessoa por tras.
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  quando    DateTime @default(now())
+  // Ids de EtapaRevisao, ou "" para fora do fluxo. Texto e nao chave
+  // estrangeira pelo mesmo motivo de Compra.etapaRevisao: a coluna se apaga, o
+  // rastro nao.
+  de        String   @default("")
+  para      String   @default("")
+
+  @@index([compraId, quando])
+}
+
 model Fornecedor {
   id       String   @id @default(uuid())
   nome     String   @unique

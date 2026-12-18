@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Paperclip } from "lucide-react";
+import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
+import { Button } from "@/components/ui/button";
 import { Card, CardLabel, CardValue } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { SearchInput } from "@/components/ui/search-input";
@@ -62,6 +66,11 @@ export function PainelEstoque({
   // desce inteira, e guardar isso no endereco faria cada clique numa pilula
   // ser uma navegacao.
   const [status, setStatus] = useState<StatusDoPedido | null>(null);
+  // O pedido cuja nota esta aberta. Null e "nenhum dialogo": e o MESMO dialogo
+  // do Registro de compras, nao uma segunda tela de receber — duas telas que
+  // marcam chegada acabariam discordando sobre o que conta como recebido.
+  const [recebendo, setRecebendo] = useState<CompraNaTela | null>(null);
+  const router = useRouter();
 
   const momento = new Date(agora);
   const contas = contarPorStatus(compras, momento);
@@ -194,10 +203,49 @@ export function PainelEstoque({
       celula: (c) => formatarQuantidadeDoPedido(c.tipo, quantidadeTotal(c.cores)),
     },
     { chave: "chegada", titulo: "Previsão de chegada", celula: (c) => formatarData(c.chegadaEm) },
+    {
+      chave: "receber",
+      titulo: "Receber",
+      celula: (c) => {
+        // Recebido ja nao se recebe: o clipe continua abrindo para corrigir o
+        // numero da nota, mas o que ele diz muda — senao a coluna convidaria a
+        // "receber" o que ja entrou.
+        const entrou = pedidoRecebido(c);
+        return (
+          <Button
+            variant="icon"
+            size="icon"
+            onClick={() => setRecebendo(c)}
+            aria-label={
+              entrou
+                ? `Rever a nota fiscal do pedido ${formatarNumeroCompra(c.numero)}`
+                : `Receber o pedido ${formatarNumeroCompra(c.numero)}: anexar a nota e marcar o que chegou`
+            }
+            title={entrou ? "Rever a nota e o que chegou" : "Anexar a nota e marcar o que chegou"}
+          >
+            <Paperclip className={cn("size-[18px]", entrou && "opacity-60")} aria-hidden />
+          </Button>
+        );
+      },
+    },
   ];
 
   return (
     <>
+      {/* Receber por aqui e o mesmo dialogo do Registro de compras: ele pede a
+          nota e marca o que chegou cor por cor, que e o que faz o pedido virar
+          recebido e, so entao, abrir a conferencia. */}
+      {recebendo === null ? null : (
+        <DialogoNotaFiscal
+          compra={recebendo}
+          aoFechar={() => setRecebendo(null)}
+          aoGravar={() => {
+            setRecebendo(null);
+            router.refresh();
+          }}
+        />
+      )}
+
       {/* Os indicadores. Os quatro estados vem sempre, mesmo zerados: um
           "Atrasados" que some no dia tranquilo se le como "ninguem sabe", e
           faria a faixa trocar de forma justamente quando esta tudo em ordem. */}

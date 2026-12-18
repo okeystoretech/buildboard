@@ -303,3 +303,125 @@ export function etapaDoPedido(
 ): EtapaRevisaoNaTela | null {
   return etapas.find((e) => e.id === compra.etapaRevisao) ?? null;
 }
+
+/**
+ * Teto da justificativa da reprovacao. 250 porque e o que a casa pediu, e
+ * porque ela sai inteira na aba de devolucao como "Descricao da Avaria" —
+ * texto sem teto ali vira coluna de tabela que ninguem consegue ler.
+ *
+ * Nao e exigida: o conferente que marcou a cor errada precisa poder desfazer
+ * sem escrever redacao, e campo obrigatorio ali so produziria "x" e ".".
+ */
+export const MAXIMO_MOTIVO_REPROVACAO = 250;
+
+export const MotivoReprovacaoSchema = z.string().trim().max(MAXIMO_MOTIVO_REPROVACAO);
+
+/**
+ * O que o almoxarifado contou ao registrar a entrada.
+ *
+ * Tudo opcional e nulo quando nao se aplica: metragem so faz sentido em
+ * tecido, porque aviamento se compra por peca. Zero NAO e ausencia — zero e
+ * uma contagem, e diz que o volume chegou vazio, que e defeito a apontar e nao
+ * campo em branco.
+ */
+export const EntradaContadaSchema = z.object({
+  metros: z.number().nonnegative().max(1_000_000).nullable(),
+  volumes: z.number().int().nonnegative().max(100_000).nullable(),
+  rolos: z.number().int().nonnegative().max(100_000).nullable(),
+});
+
+export type EntradaContada = z.infer<typeof EntradaContadaSchema>;
+
+/**
+ * A coluna por onde o pedido entra no fluxo: a de menor posicao.
+ *
+ * Derivada da posicao e nao do rotulo, porque o rotulo se renomeia na tela sem
+ * migracao nenhuma — hoje ela se chama "Registrar entrada no sistema". E a
+ * coluna que pede a contagem do almoxarifado, entao e ela que abre o dialogo.
+ */
+export function etapaDeEntrada(etapas: readonly EtapaRevisaoNaTela[]): EtapaRevisaoNaTela | null {
+  return etapas.length === 0 ? null : etapas.reduce((a, b) => (b.posicao < a.posicao ? b : a));
+}
+
+/** Um movimento do card, como a tela o recebe. */
+export type EventoRevisaoNaTela = {
+  readonly id: string;
+  /** Ids de EtapaRevisao; "" e fora do fluxo. */
+  readonly de: string;
+  readonly para: string;
+  readonly quando: Date;
+  /** O nome de quem moveu, ou null para "o sistema". */
+  readonly porQuem: string | null;
+};
+
+/**
+ * Uma passagem do pedido por uma coluna: quando entrou, quando saiu e quanto
+ * tempo ficou.
+ */
+export type PassagemNaEtapa = {
+  readonly etapaId: string;
+  readonly entrouEm: Date;
+  /** Null e "ainda esta nela". */
+  readonly saiuEm: Date | null;
+  readonly duracaoMs: number;
+  readonly porQuem: string | null;
+};
+
+/**
+ * O log de movimentacao vira a conta do tempo: a estadia numa coluna vai do
+ * evento que pos o card nela ate o proximo evento, ou ate agora se for a atual.
+ *
+ * Uma funcao so para as duas perguntas da casa ("quanto tempo em cada etapa" e
+ * "quem moveu o que") porque sao a mesma lista lida de dois jeitos. Duas
+ * funcoes acabariam discordando sobre quando a estadia comecou.
+ *
+ * Passagem por passagem e nao somado por coluna: o pedido volta a uma coluna
+ * que ja visitou (o botao Voltar existe para isso), e somar as duas estadias
+ * esconderia que ele foi devolvido.
+ *
+ * Espera os eventos em ordem crescente de `quando`. Duracao negativa — relogio
+ * do servidor mexido entre duas gravacoes — e presa em zero, senao a tela
+ * escreveria tempo ao contrario.
+ */
+export function passagensDaRevisao(
+  eventos: readonly EventoRevisaoNaTela[],
+  agora: Date,
+): PassagemNaEtapa[] {
+  return eventos.map((e, i) => {
+    const saiuEm = eventos[i + 1]?.quando ?? null;
+    const ate = saiuEm ?? agora;
+    const bruto = ate.getTime() - e.quando.getTime();
+    return {
+      etapaId: e.para,
+      entrouEm: e.quando,
+      saiuEm,
+      duracaoMs: bruto < 0 ? 0 : bruto,
+      porQuem: e.porQuem,
+    };
+  });
+}
+
+/**
+ * A duracao como a fabrica a diz. Um degrau so, o maior que couber: "2 dias" e
+ * o que se responde quando perguntam ha quanto tempo o rolo esta parado —
+ * "2 dias, 3 horas e 11 minutos" e precisao que ninguem pediu.
+ */
+export function formatarDuracao(ms: number): string {
+  const minutos = Math.floor(ms / 60_000);
+  if (minutos < 1) return "agora";
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `${horas} h`;
+  const dias = Math.floor(horas / 24);
+  return dias === 1 ? "1 dia" : `${dias} dias`;
+}
+
+/**
+ * O nome da coluna para a tela, incluindo a de fora do fluxo. A coluna some
+ * (alguem a apagou) e o rastro fica: o id guardado no evento nao acha rotulo
+ * nenhum, e escrever o uuid cru no historico nao diz nada a quem le.
+ */
+export function rotuloDaEtapaRevisao(etapas: readonly EtapaRevisaoNaTela[], id: string): string {
+  if (id === "") return "Fora do fluxo";
+  return etapas.find((e) => e.id === id)?.rotulo ?? "Coluna removida";
+}

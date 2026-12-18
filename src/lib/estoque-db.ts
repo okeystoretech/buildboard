@@ -6,7 +6,14 @@
 // lugar so. Uma segunda leitura de Compra aqui acabaria discordando dela sobre
 // o que a casa comprou.
 import { prisma } from "@/lib/db";
-import { EtapaRevisaoSchema, type EtapaRevisaoNaTela } from "@/lib/estoque";
+import {
+  EntradaContadaSchema,
+  EtapaRevisaoSchema,
+  MAXIMO_MOTIVO_REPROVACAO,
+  MotivoReprovacaoSchema,
+  type EtapaRevisaoNaTela,
+  type EventoRevisaoNaTela,
+} from "@/lib/estoque";
 
 export type Resultado = { ok: true; id: string } | { ok: false; erros: string[] };
 
@@ -60,11 +67,17 @@ export async function listarEtapasRevisao(): Promise<EtapaRevisaoNaTela[]> {
  * `reprovar: false` desfaz, porque o conferente marca a cor errada: a tela
  * nao tem outra porta para voltar atras, e sem ela a correcao so sairia no
  * banco.
+ *
+ * O MOTIVO vem junto e tem teto de 250 (MotivoReprovacaoSchema). Nao e
+ * exigido: quem marcou a cor errada precisa poder desfazer sem escrever
+ * redacao. Desfazer limpa as TRES pontas — data, etapa e motivo —, senao
+ * sobraria a justificativa de uma reprovacao que nao existe mais.
  */
 export async function reprovarCores(
   compraId: unknown,
   posicoes: unknown,
   reprovar: unknown,
+  motivo: unknown = "",
 ): Promise<Resultado> {
   const compra = id(compraId);
   if (compra === null) return { ok: false, erros: ["Pedido não informado."] };
@@ -73,6 +86,10 @@ export async function reprovarCores(
     return { ok: false, erros: ["Cores não informadas."] };
   }
   if (posicoes.length === 0) return { ok: false, erros: ["Escolha ao menos uma cor."] };
+  const texto = MotivoReprovacaoSchema.safeParse(motivo ?? "");
+  if (!texto.success) {
+    return { ok: false, erros: [`A justificativa passa de ${MAXIMO_MOTIVO_REPROVACAO} caracteres.`] };
+  }
 
   const atual = await prisma.compra.findUnique({ where: { id: compra }, select: { etapaRevisao: true } });
   if (atual === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
@@ -82,14 +99,18 @@ export async function reprovarCores(
     // A etapa so e gravada ao reprovar: desfazer apaga as duas pontas, senao
     // sobra em qual coluna o rolo caiu de uma reprovacao que nao existe mais.
     data: reprovar
-      ? { reprovadaEm: new Date(), reprovadaNaEtapa: atual.etapaRevisao }
-      : { reprovadaEm: null, reprovadaNaEtapa: "" },
+      ? { reprovadaEm: new Date(), reprovadaNaEtapa: atual.etapaRevisao, reprovadaMotivo: texto.data }
+      : { reprovadaEm: null, reprovadaNaEtapa: "", reprovadaMotivo: "" },
   });
   if (feito.count === 0) return { ok: false, erros: ["Estas cores não existem mais. Recarregue a página."] };
   return { ok: true, id: compra };
 }
 
-export async function moverPedido(compraId: unknown, destino: unknown): Promise<Resultado> {
+export async function moverPedido(
+  compraId: unknown,
+  destino: unknown,
+  usuarioId: string | null = null,
+): Promise<Resultado> {
   const compra = id(compraId);
   if (compra === null) return { ok: false, erros: ["Pedido não informado."] };
   // Null nao serve como "tirar do fluxo": o valor vem da tela e `undefined`
@@ -100,9 +121,92 @@ export async function moverPedido(compraId: unknown, destino: unknown): Promise<
   if (etapa !== "" && (await prisma.etapaRevisao.count({ where: { id: etapa } })) === 0) {
     return { ok: false, erros: ["Esta coluna não existe mais. Recarregue a página."] };
   }
-  const feito = await prisma.compra.updateMany({ where: { id: compra }, data: { etapaRevisao: etapa } });
-  if (feito.count === 0) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+  const antes = await prisma.compra.findUnique({ where: { id: compra }, select: { etapaRevisao: true } });
+  if (antes === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+  // Mover para onde ja esta nao e movimento: gravaria um evento de 0 minuto e
+  // partiria a estadia em duas, fazendo o card parecer recem-chegado.
+  if (antes.etapaRevisao === etapa) return { ok: true, id: compra };
+
+  // Numa transacao so: o evento E de onde sai o tempo na coluna, entao um
+  // movimento gravado sem o seu evento deixaria a estadia anterior correndo
+  // para sempre.
+  await prisma.$transaction([
+    prisma.compra.update({ where: { id: compra }, data: { etapaRevisao: etapa } }),
+    prisma.eventoRevisao.create({
+      data: { compraId: compra, usuarioId, de: antes.etapaRevisao, para: etapa },
+    }),
+  ]);
   return { ok: true, id: compra };
+}
+
+/**
+ * Registra a entrada do pedido no fluxo: move o card para a coluna de entrada e
+ * guarda o que o almoxarifado contou, numa transacao so.
+ *
+ * Move E conta junto, e nao conta depois de mover: perguntado depois, quem
+ * fechasse o dialogo deixaria o card na coluna afirmando uma entrada que
+ * ninguem contou. Desistindo, o card nao anda.
+ *
+ * A coluna e conferida contra o banco, como em moverPedido: entre desenhar o
+ * kanban e clicar cabe outra pessoa apagando a coluna.
+ */
+export async function registrarEntrada(
+  compraId: unknown,
+  destino: unknown,
+  contagem: unknown,
+  usuarioId: string | null = null,
+): Promise<Resultado> {
+  const compra = id(compraId);
+  if (compra === null) return { ok: false, erros: ["Pedido não informado."] };
+  const etapa = id(destino);
+  if (etapa === null) return { ok: false, erros: ["Coluna não informada."] };
+  const r = EntradaContadaSchema.safeParse(contagem);
+  if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+
+  if ((await prisma.etapaRevisao.count({ where: { id: etapa } })) === 0) {
+    return { ok: false, erros: ["Esta coluna não existe mais. Recarregue a página."] };
+  }
+  const antes = await prisma.compra.findUnique({ where: { id: compra }, select: { etapaRevisao: true } });
+  if (antes === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+
+  await prisma.$transaction([
+    prisma.compra.update({
+      where: { id: compra },
+      data: {
+        etapaRevisao: etapa,
+        metrosRecebidos: r.data.metros,
+        volumesRecebidos: r.data.volumes,
+        rolosRecebidos: r.data.rolos,
+      },
+    }),
+    prisma.eventoRevisao.create({
+      data: { compraId: compra, usuarioId, de: antes.etapaRevisao, para: etapa },
+    }),
+  ]);
+  return { ok: true, id: compra };
+}
+
+/**
+ * O log de movimentacao do pedido, do mais antigo para o mais novo.
+ *
+ * Crescente de proposito: `passagensDaRevisao` le o proximo evento para saber
+ * quando a estadia acabou, e de tras para a frente ela contaria ao contrario.
+ */
+export async function eventosDaRevisao(compraId: unknown): Promise<EventoRevisaoNaTela[]> {
+  const compra = id(compraId);
+  if (compra === null) return [];
+  const eventos = await prisma.eventoRevisao.findMany({
+    where: { compraId: compra },
+    orderBy: { quando: "asc" },
+    include: { usuario: { select: { nome: true } } },
+  });
+  return eventos.map((e) => ({
+    id: e.id,
+    de: e.de,
+    para: e.para,
+    quando: e.quando,
+    porQuem: e.usuario?.nome ?? null,
+  }));
 }
 
 /**

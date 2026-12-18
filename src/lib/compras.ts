@@ -229,6 +229,8 @@ export type CorNaTela = DadosCor & {
   reprovadaEm: Date | null;
   /** Em que coluna da revisao ela caiu, para a aba de devolucao saber. */
   reprovadaNaEtapa: string;
+  /** Por que foi reprovada, ate 250 caracteres. Vazio e "sem justificativa". */
+  reprovadaMotivo: string;
 };
 
 /** Um pedido como a lista e o formulario o leem. */
@@ -251,6 +253,11 @@ export type CompraNaTela = Omit<DadosCompra, "cores"> & {
   etapaRevisao: string;
   /** Quando o pedido foi cancelado; nulo e "ativo". */
   canceladaEm: Date | null;
+  // O que o almoxarifado contou ao registrar a entrada. Nulo e "ainda nao
+  // contaram"; zero e uma contagem que diz que chegou vazio.
+  metrosRecebidos: number | null;
+  volumesRecebidos: number | null;
+  rolosRecebidos: number | null;
 };
 
 /**

@@ -9,7 +9,10 @@
 // o mesmo defeito que o notaFiscalUrl teve de contornar carregando o valor no
 // estado da folha (mutacao H6 de 17/12).
 import {
+  EntradaContadaSchema,
   EtapaRevisaoSchema,
+  MAXIMO_MOTIVO_REPROVACAO,
+  MotivoReprovacaoSchema,
   SETORES,
   STATUS,
   contarPorStatus,
@@ -19,14 +22,18 @@ import {
   ehEtapaFinalDaRevisao,
   ehSetor,
   ehStatus,
+  etapaDeEntrada,
   etapaDoPedido,
+  formatarDuracao,
   filtrarPorStatus,
+  passagensDaRevisao,
   pedidosEmAberto,
   semNotaFiscal,
   setorDe,
   statusDe,
   statusDoPedido,
   type EtapaRevisaoNaTela,
+  type EventoRevisaoNaTela,
   type PedidoComEstado,
 } from "@/lib/estoque";
 import { CORES_ETAPA } from "@/lib/ordens";
@@ -37,8 +44,10 @@ import {
   cancelarPedido,
   criarEtapaRevisao,
   definirEtapaFinal,
+  eventosDaRevisao,
   listarEtapasRevisao,
   moverPedido,
+  registrarEntrada,
   reprovarCores,
 } from "@/lib/estoque-db";
 import { ler } from "../ler";
@@ -407,6 +416,126 @@ if (daBase === "") {
 const COLUNA_DO_PORTAO = "Coluna do portao";
 let compraDoPortao: string | null = null;
 
+// A coluna que pergunta a contagem e a de MENOR POSICAO, e nao a de certo
+// rotulo: a casa renomeia coluna na tela sem migracao nenhuma, e preso ao nome
+// o dialogo pararia de abrir no dia em que alguem trocasse "Registrar entrada
+// no sistema" por outra coisa.
+igual(etapaDeEntrada([]), null, "fluxo sem coluna nenhuma nao tem coluna de entrada");
+igual(
+  etapaDeEntrada([
+    { id: "meio", rotulo: "Meio", setor: "corte", posicao: 5 },
+    { id: "entra", rotulo: "Entrada", setor: "almoxarifado", posicao: 0 },
+    { id: "fim", rotulo: "Fim", setor: "corte", posicao: 9 },
+  ])?.id,
+  "entra",
+  "a coluna de entrada sai da menor posicao, nao da ordem em que a lista chegou",
+);
+
+// A justificativa da reprovacao: teto de 250 e nao exigida.
+igual(MotivoReprovacaoSchema.safeParse("").success, true, "reprovar sem justificativa e aceito");
+igual(
+  MotivoReprovacaoSchema.safeParse("x".repeat(MAXIMO_MOTIVO_REPROVACAO)).success,
+  true,
+  `justificativa de ${MAXIMO_MOTIVO_REPROVACAO} caracteres passa`,
+);
+igual(
+  MotivoReprovacaoSchema.safeParse("x".repeat(MAXIMO_MOTIVO_REPROVACAO + 1)).success,
+  false,
+  "justificativa de um caractere a mais e recusada",
+);
+
+// A contagem da doca: ZERO NAO E AUSENCIA. Zero diz que o volume chegou vazio,
+// que e defeito a apontar; nulo diz que ninguem contou ainda. Tratar os dois
+// como a mesma coisa apagaria a diferenca entre "sem rolo" e "sem conferir".
+igual(
+  EntradaContadaSchema.safeParse({ metros: null, volumes: null, rolos: null }).success,
+  true,
+  "entrada sem nenhuma contagem e aceita: nulo e 'ainda nao contaram'",
+);
+igual(
+  EntradaContadaSchema.safeParse({ metros: 0, volumes: 0, rolos: 0 }).success,
+  true,
+  "zero e uma contagem valida: o volume chegou vazio",
+);
+for (const [caso, entrada] of [
+  ["metragem negativa", { metros: -1, volumes: null, rolos: null }],
+  ["volume fracionado", { metros: null, volumes: 1.5, rolos: null }],
+  ["rolo fracionado", { metros: null, volumes: null, rolos: 2.5 }],
+  ["campo faltando", { metros: null, volumes: null }],
+  ["texto no lugar do numero", { metros: "12", volumes: null, rolos: null }],
+] as const) {
+  igual(EntradaContadaSchema.safeParse(entrada).success, false, `a contagem recusa ${caso}`);
+}
+
+// O TEMPO EM CADA ETAPA SAI DO LOG, e nao de um campo gravado: a estadia numa
+// coluna vai do evento que pos o card nela ate o proximo, ou ate agora se for a
+// atual. Sem isto o card diria "0 min" em tudo, ou pior, o tempo da coluna
+// errada.
+{
+  const t = (iso: string) => new Date(iso);
+  const evento = (de: string, para: string, iso: string, porQuem: string | null = null): EventoRevisaoNaTela => ({
+    id: `${de}-${para}-${iso}`,
+    de,
+    para,
+    quando: t(iso),
+    porQuem,
+  });
+  const agora = t("2027-01-10T12:00:00.000Z");
+  const passagens = passagensDaRevisao(
+    [
+      evento("", "a", "2027-01-05T12:00:00.000Z", "Doca"),
+      evento("a", "b", "2027-01-07T12:00:00.000Z", "Doca"),
+      evento("b", "c", "2027-01-10T09:00:00.000Z"),
+    ],
+    agora,
+  );
+  igual(passagens.map((p) => p.etapaId), ["a", "b", "c"], "cada evento vira a estadia na coluna para onde levou");
+  igual(passagens[0]?.duracaoMs, 2 * 86_400_000, "a estadia acaba no proximo evento, nao agora");
+  igual(passagens[1]?.saiuEm !== null, true, "a estadia ja encerrada sabe quando acabou");
+  igual(passagens[2]?.saiuEm, null, "a coluna atual ainda nao tem saida");
+  igual(passagens[2]?.duracaoMs, 3 * 3_600_000, "a estadia da coluna atual conta ate agora");
+  igual(passagens[0]?.porQuem, "Doca", "a estadia guarda quem moveu o card para ela");
+  igual(passagensDaRevisao([], agora), [], "pedido sem evento nenhum nao inventa estadia");
+  // O pedido volta a uma coluna que ja visitou — e para isso que o botao Voltar
+  // existe. Somadas por coluna, as duas estadias esconderiam a devolucao.
+  const idaEVolta = passagensDaRevisao(
+    [
+      evento("", "a", "2027-01-05T12:00:00.000Z"),
+      evento("a", "b", "2027-01-06T12:00:00.000Z"),
+      evento("b", "a", "2027-01-07T12:00:00.000Z"),
+    ],
+    agora,
+  );
+  igual(idaEVolta.map((p) => p.etapaId), ["a", "b", "a"], "a volta para uma coluna ja visitada e outra estadia");
+  // Relogio do servidor mexido entre duas gravacoes: tempo ao contrario na tela
+  // e pior que tempo zerado.
+  const aoContrario = passagensDaRevisao([evento("", "a", "2027-01-20T12:00:00.000Z")], agora);
+  igual(aoContrario[0]?.duracaoMs, 0, "duracao negativa e presa em zero");
+}
+
+// Um degrau so, o maior que couber: "2 dias, 3 horas e 11 minutos" e precisao
+// que ninguem pediu na doca.
+igual(formatarDuracao(0), "agora", "menos de um minuto e 'agora'");
+igual(formatarDuracao(59_000), "agora", "59 segundos ainda e 'agora'");
+igual(formatarDuracao(60_000), "1 min", "um minuto ja conta");
+igual(formatarDuracao(59 * 60_000), "59 min", "ate 59 minutos sai em minutos");
+igual(formatarDuracao(60 * 60_000), "1 h", "uma hora vira hora");
+igual(formatarDuracao(23 * 3_600_000), "23 h", "ate 23 horas sai em horas");
+igual(formatarDuracao(86_400_000), "1 dia", "um dia sai no singular");
+igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
+
+// A coluna de acao da lista abre o MESMO dialogo do Registro de compras. Uma
+// segunda tela de receber acabaria discordando sobre o que conta como recebido.
+{
+  const painel = ler("src/components/estoque/painel-estoque.tsx");
+  if (!painel.includes("<DialogoNotaFiscal")) {
+    falhas.push("a lista do estoque recebe por outra porta que nao o dialogo da nota do Registro de compras");
+  }
+  if (!/chave: "receber"/.test(painel)) {
+    falhas.push("a coluna de acao de receber saiu da tabela do estoque");
+  }
+}
+
 async function limpar() {
   await prisma.etapaRevisao.deleteMany({ where: { rotulo: COLUNA_DO_PORTAO } });
   if (compraDoPortao !== null) {
@@ -536,6 +665,116 @@ async function main() {
       "desfazer limpou a data e a coluna das duas cores",
     );
 
+    // A JUSTIFICATIVA: guardada com a reprovacao, apagada no desfazer. Sem a
+    // terceira ponta, sobraria o motivo de uma reprovacao que nao existe mais —
+    // e seria ele que a aba de devolucao leria como "Descricao da Avaria".
+    igual(
+      (await reprovarCores(nova.id, [1], true, "  furo a 12 m da ponta  ")).ok,
+      true,
+      "reprovar com justificativa e aceito",
+    );
+    igual(
+      (await lerPedido()).cores[1]?.reprovadaMotivo,
+      "furo a 12 m da ponta",
+      "a justificativa foi gravada sem o espaco das pontas",
+    );
+    igual((await reprovarCores(nova.id, [1], false)).ok, true, "desfazer a cor com justificativa e aceito");
+    igual((await lerPedido()).cores[1]?.reprovadaMotivo, "", "desfazer apagou tambem a justificativa");
+    igual(
+      (await reprovarCores(nova.id, [1], true, "x".repeat(MAXIMO_MOTIVO_REPROVACAO + 1))).ok,
+      false,
+      "justificativa acima do teto e recusada pela fronteira, nao cortada em silencio",
+    );
+    igual(
+      (await lerPedido()).cores[1]?.reprovadaEm,
+      null,
+      "a reprovacao recusada pela justificativa nao gravou a cor pela metade",
+    );
+
+    // O LOG DO CARD. Cada movimento deixa o seu evento na mesma transacao: e
+    // dele que sai o tempo na coluna, entao movimento sem evento deixaria a
+    // estadia anterior correndo para sempre.
+    {
+      const antesDoLog = (await eventosDaRevisao(nova.id)).length;
+      const outra = antes[2] ?? antes[1];
+      igual((await moverPedido(nova.id, outra.id)).ok, true, "mover o pedido de teste e aceito");
+      const log = await eventosDaRevisao(nova.id);
+      igual(log.length, antesDoLog + 1, "mover deixou exatamente um evento");
+      igual(log[log.length - 1]?.para, outra.id, "o evento guardou para que coluna o card foi");
+      igual(log[log.length - 1]?.de, destino.id, "o evento guardou de que coluna o card saiu");
+      // Crescente: `passagensDaRevisao` le o proximo evento para saber quando a
+      // estadia acabou, e de tras para a frente contaria ao contrario.
+      igual(
+        log.every((e, i) => i === 0 || log[i - 1]!.quando.getTime() <= e.quando.getTime()),
+        true,
+        "o log vem do mais antigo para o mais novo",
+      );
+      // Mover para onde ja esta nao e movimento: gravaria uma estadia de zero e
+      // faria o card parecer recem-chegado na coluna em que esta parado.
+      igual((await moverPedido(nova.id, outra.id)).ok, true, "mover para a mesma coluna nao da erro");
+      igual((await eventosDaRevisao(nova.id)).length, log.length, "mover para a mesma coluna nao gravou evento");
+    }
+
+    // A ENTRADA: move e conta na mesma transacao. Contado depois de mover, quem
+    // fechasse o dialogo deixaria o card na coluna afirmando uma entrada que
+    // ninguem contou.
+    {
+      const entrada = etapaDeEntrada(antes);
+      if (entrada === null) falhas.push("o fluxo da casa ficou sem coluna de entrada");
+      else {
+        const quantos = (await eventosDaRevisao(nova.id)).length;
+        igual(
+          (await registrarEntrada(nova.id, entrada.id, { metros: 42.5, volumes: 3, rolos: 7 })).ok,
+          true,
+          "registrar a entrada com a contagem da doca e aceito",
+        );
+        const contado = await lerPedido();
+        igual(contado.etapaRevisao, entrada.id, "registrar a entrada pos o card na coluna de entrada");
+        igual(contado.metrosRecebidos, 42.5, "a metragem contada foi gravada");
+        igual(contado.volumesRecebidos, 3, "os volumes contados foram gravados");
+        igual(contado.rolosRecebidos, 7, "os rolos contados foram gravados");
+        igual((await eventosDaRevisao(nova.id)).length, quantos + 1, "registrar a entrada deixou o seu evento");
+
+        // Zero e contagem, nao ausencia: o volume chegou vazio.
+        igual(
+          (await registrarEntrada(nova.id, entrada.id, { metros: 0, volumes: 0, rolos: 0 })).ok,
+          true,
+          "contagem zerada e aceita",
+        );
+        igual((await lerPedido()).rolosRecebidos, 0, "zero foi gravado como zero, e nao como nulo");
+
+        // A fronteira, que tambem e endpoint publico.
+        igual(
+          (await registrarEntrada(nova.id, entrada.id, { metros: -1, volumes: null, rolos: null })).ok,
+          false,
+          "metragem negativa e recusada",
+        );
+        igual(
+          (await registrarEntrada(nova.id, entrada.id, { volumes: null, rolos: null })).ok,
+          false,
+          "contagem sem o campo de metros e recusada, e nao gravada pela metade",
+        );
+        igual(
+          (await registrarEntrada(nova.id, "", { metros: null, volumes: null, rolos: null })).ok,
+          false,
+          "registrar entrada sem coluna e recusado: fora do fluxo nao e entrada",
+        );
+        igual(
+          (await registrarEntrada(nova.id, "coluna-que-nao-existe", { metros: null, volumes: null, rolos: null })).ok,
+          false,
+          "coluna inventada e recusada contra o banco",
+        );
+        igual(
+          (await registrarEntrada("pedido-que-nao-existe", entrada.id, { metros: null, volumes: null, rolos: null }))
+            .ok,
+          false,
+          "pedido inventado e recusado",
+        );
+        // Devolve o pedido de teste a coluna de onde o resto do portao o espera.
+        await moverPedido(nova.id, destino.id);
+      }
+    }
+
     // A fronteira: a Server Action e endpoint publico.
     igual((await reprovarCores(nova.id, [], true)).ok, false, "reprovar sem escolher cor nenhuma e recusado");
     igual((await reprovarCores(nova.id, [0], "sim")).ok, false, "reprovar exige booleano, nao texto");
@@ -623,7 +862,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `estoque: os ${STATUS.length} estados do pedido saem por precedencia (cancelado ganha do atraso e do recebido, recebido ganha do atraso) com o atraso contado por dia — previsao de hoje ainda chega hoje —, pedido sem cor nao se declara recebido, os indicadores contam todo estado mesmo zerado e deixam cancelado fora do que se espera; os ${SETORES.length} setores tem chave, nome e cor unicos e todos na paleta da casa, e setor ou estado desconhecido cai no primeiro em vez de estourar; a ultima coluna encerra a revisao, pedido fora do fluxo nao e pousado na primeira, coluna com setor de fora e recusada, as 9 colunas padrao nascem na propria migracao em posicao 0-8 sem buraco e terminando em "Liberar saldo no estoque"; o detalhe da coluna de status conta o atraso em dias de calendario (singular no primeiro) e nunca repete o nome que a pilula ao lado ja escreve; os dois campos do estoque ficam fora do CompraSchema e do paraBanco, e dentro do daBase; e contra o banco: o pedido nasce fora do fluxo e ativo, anda para a coluna e volta para fora dela, recusa coluna e pedido inexistentes e destino nulo, chega na etapa final sem conferir cor nenhuma nem virar recebido, cancela e reativa guardando a data sem sair da coluna, reprova COR guardando em que coluna o rolo caiu e sem apagar a linha (a reprovada sai da contagem em vez de contar como nao-chegada, com todas caidas o pedido inteiro vira reprovado, e desfazer limpa as duas pontas; lista vazia, posicao quebrada ou negativa e pedido inventado recusados), e GRAVADO PELO LAPIS da folha de compra nao perde a revisao nem ressuscita cancelado; a coluna nova entra antes da ultima com as posicoes renumeradas, nome repetido e setor de fora sao recusados, definir a etapa final move a coluna para o fim sem buraco — e o fluxo da casa volta a ordem original, sem residuo.`,
+    `estoque: os ${STATUS.length} estados do pedido saem por precedencia (cancelado ganha do atraso e do recebido, recebido ganha do atraso) com o atraso contado por dia — previsao de hoje ainda chega hoje —, pedido sem cor nao se declara recebido, os indicadores contam todo estado mesmo zerado e deixam cancelado fora do que se espera; os ${SETORES.length} setores tem chave, nome e cor unicos e todos na paleta da casa, e setor ou estado desconhecido cai no primeiro em vez de estourar; a ultima coluna encerra a revisao, pedido fora do fluxo nao e pousado na primeira, coluna com setor de fora e recusada, as 9 colunas padrao nascem na propria migracao em posicao 0-8 sem buraco e terminando em "Liberar saldo no estoque"; o detalhe da coluna de status conta o atraso em dias de calendario (singular no primeiro) e nunca repete o nome que a pilula ao lado ja escreve; os dois campos do estoque ficam fora do CompraSchema e do paraBanco, e dentro do daBase; e contra o banco: o pedido nasce fora do fluxo e ativo, anda para a coluna e volta para fora dela, recusa coluna e pedido inexistentes e destino nulo, chega na etapa final sem conferir cor nenhuma nem virar recebido, cancela e reativa guardando a data sem sair da coluna, reprova COR guardando em que coluna o rolo caiu e sem apagar a linha (a reprovada sai da contagem em vez de contar como nao-chegada, com todas caidas o pedido inteiro vira reprovado, e desfazer limpa as TRES pontas, justificativa incluida, e acima de ${MAXIMO_MOTIVO_REPROVACAO} caracteres a reprovacao e recusada em vez de cortada; lista vazia, posicao quebrada ou negativa e pedido inventado recusados), e GRAVADO PELO LAPIS da folha de compra nao perde a revisao nem ressuscita cancelado; a coluna de entrada sai da menor posicao e nao do rotulo, mover grava um evento por movimento (e nenhum ao mover para a mesma coluna), a estadia em cada coluna sai do log e acaba no proximo evento (volta para coluna ja visitada e outra estadia, duracao negativa presa em zero) com a duracao em um degrau so, registrar entrada move e conta na mesma transacao guardando zero como zero e nulo como "ainda nao contaram" (metragem negativa, campo faltando, coluna vazia, coluna e pedido inventados recusados), e a lista recebe pelo MESMO dialogo da nota do Registro de compras; a coluna nova entra antes da ultima com as posicoes renumeradas, nome repetido e setor de fora sao recusados, definir a etapa final move a coluna para o fim sem buraco — e o fluxo da casa volta a ordem original, sem residuo.`,
   );
   process.exit(0);
 }

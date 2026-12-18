@@ -6,6 +6,7 @@ import {
   criarEtapaRevisao as gravarEtapa,
   definirEtapaFinal as gravarEtapaFinal,
   moverPedido as gravarMovimento,
+  registrarEntrada as gravarEntrada,
   reprovarCores as gravarReprovacao,
 } from "@/lib/estoque-db";
 import { exigirEdicao } from "@/lib/sessao";
@@ -29,8 +30,23 @@ const ROTA_COMPRAS = "/compras";
  * `excluirCompra` do Registro de compras, atras da permissao de excluir.
  */
 export async function moverPedido(compraId: unknown, destino: unknown) {
-  await exigirEdicao(ROTA);
-  const r = await gravarMovimento(compraId, destino);
+  const s = await exigirEdicao(ROTA);
+  const r = await gravarMovimento(compraId, destino, s.usuario.id);
+  if (r.ok) {
+    revalidatePath(ROTA);
+    revalidatePath(ROTA_COMPRAS);
+  }
+  return r;
+}
+
+/**
+ * Registrar a entrada e mover COM a contagem do almoxarifado: a coluna de
+ * entrada e a unica que pergunta antes de receber o card, e por isso tem acao
+ * propria em vez de um parametro a mais no mover.
+ */
+export async function registrarEntrada(compraId: unknown, destino: unknown, contagem: unknown) {
+  const s = await exigirEdicao(ROTA);
+  const r = await gravarEntrada(compraId, destino, contagem, s.usuario.id);
   if (r.ok) {
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);
@@ -43,9 +59,14 @@ export async function moverPedido(compraId: unknown, destino: unknown) {
  * tabela, so deixa de contar. Quem apaga um pedido de vez continua sendo o
  * `excluirCompra` do Registro de compras, atras da permissao de excluir.
  */
-export async function reprovarCores(compraId: unknown, posicoes: unknown, reprovar: unknown) {
+export async function reprovarCores(
+  compraId: unknown,
+  posicoes: unknown,
+  reprovar: unknown,
+  motivo: unknown = "",
+) {
   await exigirEdicao(ROTA);
-  const r = await gravarReprovacao(compraId, posicoes, reprovar);
+  const r = await gravarReprovacao(compraId, posicoes, reprovar, motivo);
   if (r.ok) {
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);

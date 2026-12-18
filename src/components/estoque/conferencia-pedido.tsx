@@ -4,19 +4,33 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ChevronDown, Plus, Tag, Truck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { CorpoCompra } from "@/components/compras/visor-compra";
 import {
+  MAXIMO_MOTIVO_REPROVACAO,
   SETORES,
   corDoSetor,
+  etapaDeEntrada,
+  formatarDuracao,
+  passagensDaRevisao,
+  rotuloDaEtapaRevisao,
   setorDe,
   detalheDoStatus,
   ehEtapaFinalDaRevisao,
   statusDe,
   statusDoPedido,
+  type EntradaContada,
   type EtapaRevisaoNaTela,
+  type EventoRevisaoNaTela,
 } from "@/lib/estoque";
-import { cancelarPedido, criarEtapaRevisao, definirEtapaFinal, moverPedido, reprovarCores } from "@/lib/acoes-estoque";
+import {
+  cancelarPedido,
+  criarEtapaRevisao,
+  definirEtapaFinal,
+  moverPedido,
+  registrarEntrada,
+  reprovarCores,
+} from "@/lib/acoes-estoque";
 import {
   chegadaDoPedido,
   coresReprovadas,
@@ -27,7 +41,7 @@ import {
   totalDoPedido,
   type CompraNaTela,
 } from "@/lib/compras";
-import { formatarReais } from "@/lib/format";
+import { formatarMetros, formatarMomento, formatarQuantidade, formatarReais, SEM_VALOR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -52,10 +66,12 @@ const POR_ESTAGIO = 5;
 export function ConferenciaPedido({
   compra,
   etapas,
+  eventos,
   agora,
 }: {
   compra: CompraNaTela;
   etapas: readonly EtapaRevisaoNaTela[];
+  eventos: readonly EventoRevisaoNaTela[];
   agora: string;
 }) {
   const router = useRouter();
@@ -65,6 +81,10 @@ export function ConferenciaPedido({
   const [rotulo, setRotulo] = useState("");
   const [setor, setSetor] = useState<string>(SETORES[0].id);
   const [reprovando, setReprovando] = useState(false);
+  // O destino que espera a contagem do almoxarifado. Null e "nenhum dialogo
+  // aberto"; guardar o destino e nao um booleano deixa o dialogo gravar sem
+  // ter de redescobrir para onde o card ia.
+  const [entrando, setEntrando] = useState<string | null>(null);
 
   // Uma porta so para as acoes: todas recusam do mesmo jeito, e o que muda e
   // so a chamada.
@@ -109,6 +129,21 @@ export function ConferenciaPedido({
   const estagios: (typeof fila)[] = [];
   for (let i = 0; i < fila.length; i += POR_ESTAGIO) estagios.push(fila.slice(i, i + POR_ESTAGIO));
 
+  // A coluna de entrada pergunta antes de receber o card: e ela que registra o
+  // que chegou na doca. Pergunta SEMPRE que o card pousa nela, inclusive na
+  // volta de uma coluna adiante — por isso o dialogo nasce preenchido com o
+  // que ja foi contado, para confirmar ou corrigir em vez de apagar.
+  const entrada = etapaDeEntrada(etapas);
+  const mover = (destino: string) => {
+    if (entrada !== null && destino === entrada.id) setEntrando(destino);
+    else void executar(() => moverPedido(compra.id, destino));
+  };
+
+  // O log vira a conta do tempo: a estadia numa coluna vai de um evento ao
+  // proximo. Da ultima para a primeira na tela, porque o que interessa de
+  // relance e onde o rolo esta parado agora.
+  const passagens = passagensDaRevisao(eventos, momento).reverse();
+
   const cartao = (
     <CartaoPedido
       compra={compra}
@@ -117,7 +152,7 @@ export function ConferenciaPedido({
       ocupado={ocupado}
       anterior={anterior}
       proxima={proxima}
-      aoMover={(destino) => void executar(() => moverPedido(compra.id, destino))}
+      aoMover={mover}
       aoReprovar={() => setReprovando(true)}
     />
   );
@@ -274,9 +309,22 @@ export function ConferenciaPedido({
           compra={compra}
           ocupado={ocupado}
           aoFechar={() => setReprovando(false)}
-          aoConfirmar={async (posicoes, reprovar) => {
-            const ok = await executar(() => reprovarCores(compra.id, posicoes, reprovar));
+          aoConfirmar={async (posicoes, reprovar, motivo) => {
+            const ok = await executar(() => reprovarCores(compra.id, posicoes, reprovar, motivo));
             if (ok) setReprovando(false);
+          }}
+        />
+      )}
+
+      {entrando === null ? null : (
+        <DialogoEntrada
+          compra={compra}
+          rotulo={rotuloDaEtapaRevisao(etapas, entrando)}
+          ocupado={ocupado}
+          aoFechar={() => setEntrando(null)}
+          aoConfirmar={async (contagem) => {
+            const ok = await executar(() => registrarEntrada(compra.id, entrando, contagem));
+            if (ok) setEntrando(null);
           }}
         />
       )}
@@ -296,6 +344,69 @@ export function ConferenciaPedido({
         </summary>
         <div className="flex flex-col gap-gutter-lg border-t border-outline-variant p-gutter-md">
           <CorpoCompra compra={compra} />
+        </div>
+      </details>
+
+      {/* O historico na mesma gaveta das informacoes e nao dentro do card: o
+          card e a peca que anda pelas colunas e ja carrega tres botoes dentro
+          — torna-lo clicavel poria um gesto por cima de outros tres. A casa
+          pediu "ao clicar no card"; esta e a mesma informacao a um clique, sem
+          disputar com eles. */}
+      <details className="group rounded-md border border-outline-variant">
+        <summary className="flex cursor-pointer items-center gap-gutter-sm px-gutter-md py-gutter-sm min-h-touch font-body text-label-lg text-on-surface marker:content-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+          <ChevronDown
+            className="size-4 shrink-0 transition-transform duration-state-change ease-state-change group-open:rotate-180"
+            aria-hidden
+          />
+          Histórico e tempo nas etapas
+          <span className="font-body text-label-sm text-on-surface-variant">
+            {passagens.length === 0
+              ? "nada registrado ainda"
+              : `${passagens.length} ${passagens.length === 1 ? "movimento" : "movimentos"}`}
+          </span>
+        </summary>
+        <div className="flex flex-col gap-gutter-md border-t border-outline-variant p-gutter-md">
+          {/* O que o almoxarifado contou na doca. Fica aqui e nao no card
+              porque e conferencia de papel: olha-se uma vez, na divergencia. */}
+          <dl className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3">
+            {[
+              ["Metros recebidos", compra.metrosRecebidos === null ? SEM_VALOR : formatarMetros(compra.metrosRecebidos)],
+              ["Volumes", compra.volumesRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.volumesRecebidos)],
+              ["Rolos", compra.rolosRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.rolosRecebidos)],
+            ].map(([rotulo, valor]) => (
+              <div key={rotulo} className="flex flex-col">
+                <dt className="font-body text-label-sm text-on-surface-variant">{rotulo}</dt>
+                <dd className="font-mono text-mono-sm text-on-surface">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {passagens.length === 0 ? (
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Este pedido ainda não andou pelo fluxo, ou foi movido antes de o histórico existir — nesse caso não há
+              tempo a mostrar, e inventá-lo seria pior que a ausência.
+            </p>
+          ) : (
+            <ol className="flex flex-col gap-gutter-xs">
+              {passagens.map((p) => (
+                <li
+                  key={p.entrouEm.toISOString()}
+                  className="flex flex-wrap items-baseline justify-between gap-gutter-sm rounded-sm border border-outline-variant px-gutter-sm py-gutter-xs"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-body text-body-md">{rotuloDaEtapaRevisao(etapas, p.etapaId)}</span>
+                    <span className="font-body text-label-sm text-on-surface-variant">
+                      {formatarMomento(p.entrouEm)} · {p.porQuem ?? "o sistema"}
+                    </span>
+                  </span>
+                  <span className="font-mono text-mono-sm shrink-0">
+                    {formatarDuracao(p.duracaoMs)}
+                    {p.saiuEm === null ? " (aqui)" : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </details>
 
@@ -459,10 +570,11 @@ function DialogoReprovar({
   compra: CompraNaTela;
   ocupado: boolean;
   aoFechar: () => void;
-  aoConfirmar: (posicoes: number[], reprovar: boolean) => void;
+  aoConfirmar: (posicoes: number[], reprovar: boolean, motivo: string) => void;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [marcadas, setMarcadas] = useState<number[]>([]);
+  const [motivo, setMotivo] = useState("");
 
   useEffect(() => {
     const el = dialogo.current;
@@ -546,18 +658,45 @@ function DialogoReprovar({
           </p>
         )}
 
+        {/* A justificativa vale para as cores marcadas nesta vez, e e ela que
+            a aba de devolucao vai ler como "Descricao da Avaria". Teto de 250
+            por `maxLength`, como os campos da Ficha Operacional: cortar na
+            digitacao e melhor que recusar depois de escrito. Nao e exigida —
+            quem marcou a cor errada tem de poder desfazer sem redacao. */}
+        {dePe.length === 0 ? null : (
+          <Field label="Justificativa da reprovação" ajuda={`Opcional, até ${MAXIMO_MOTIVO_REPROVACAO} caracteres.`}>
+            {(props) => (
+              <Textarea
+                {...props}
+                rows={3}
+                maxLength={MAXIMO_MOTIVO_REPROVACAO}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                placeholder="Ex.: furo no meio da peça, a 12 m da ponta."
+              />
+            )}
+          </Field>
+        )}
+
         {caidas.length === 0 ? null : (
           <div className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
             <p className="font-body text-label-sm text-on-surface-variant">Já reprovadas</p>
             <ul className="flex flex-col gap-gutter-xs">
               {caidas.map((cor) => (
-                <li key={cor.posicao} className="flex items-center justify-between gap-gutter-sm">
-                  <span className="font-body text-body-md truncate">{cor.corFornecedor}</span>
+                <li key={cor.posicao} className="flex items-start justify-between gap-gutter-sm">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-body text-body-md truncate">{cor.corFornecedor}</span>
+                    {/* A justificativa gravada fica a vista: sem ela, desfazer
+                        apagaria um texto que ninguem chegou a reler. */}
+                    {cor.reprovadaMotivo === "" ? null : (
+                      <span className="font-body text-label-sm text-on-surface-variant">{cor.reprovadaMotivo}</span>
+                    )}
+                  </span>
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={ocupado}
-                    onClick={() => aoConfirmar([cor.posicao], false)}
+                    onClick={() => aoConfirmar([cor.posicao], false, "")}
                   >
                     Desfazer
                   </Button>
@@ -574,10 +713,151 @@ function DialogoReprovar({
         </Button>
         <Button
           disabled={ocupado || marcadas.length === 0}
-          onClick={() => aoConfirmar(marcadas, true)}
+          onClick={() => aoConfirmar(marcadas, true, motivo)}
           className="bg-coral-container text-on-coral-container hover:bg-coral-container"
         >
           Reprovar {marcadas.length === 0 ? "" : marcadas.length}
+        </Button>
+      </div>
+    </dialog>
+  );
+}
+
+/**
+ * O que chegou na doca, perguntado quando o card pousa na coluna de entrada.
+ *
+ * Pergunta ANTES de mover, e grava as duas coisas juntas: perguntado depois,
+ * quem fechasse o dialogo deixaria o card na coluna afirmando uma entrada que
+ * ninguem contou. Desistindo, o card nao anda.
+ *
+ * Nasce preenchido com o que ja foi contado, porque a coluna tambem recebe o
+ * card de volta de uma etapa adiante: em branco, a volta apagaria a contagem da
+ * primeira passagem sem ninguem pedir.
+ *
+ * Metragem so aparece em tecido: aviamento se compra por peca, e um campo de
+ * metros ali so convidaria a inventar numero.
+ */
+function DialogoEntrada({
+  compra,
+  rotulo,
+  ocupado,
+  aoFechar,
+  aoConfirmar,
+}: {
+  compra: CompraNaTela;
+  rotulo: string;
+  ocupado: boolean;
+  aoFechar: () => void;
+  aoConfirmar: (contagem: EntradaContada) => void;
+}) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const comMetros = compra.tipo !== "aviamento";
+  // Texto e nao numero no estado: o <input type="number"> devolve "" enquanto
+  // se digita "1." ou se apaga tudo, e converter a cada tecla trocaria o campo
+  // por 0 debaixo de quem esta escrevendo.
+  const [metros, setMetros] = useState(compra.metrosRecebidos === null ? "" : String(compra.metrosRecebidos));
+  const [volumes, setVolumes] = useState(compra.volumesRecebidos === null ? "" : String(compra.volumesRecebidos));
+  const [rolos, setRolos] = useState(compra.rolosRecebidos === null ? "" : String(compra.rolosRecebidos));
+
+  useEffect(() => {
+    const el = dialogo.current;
+    if (el && !el.open) el.showModal();
+  }, []);
+
+  // Campo em branco e null ("ainda nao contaram"), nunca 0: zero e uma
+  // contagem, e diria que o volume chegou vazio.
+  const numero = (texto: string): number | null => {
+    const limpo = texto.trim().replace(",", ".");
+    if (limpo === "") return null;
+    const n = Number(limpo);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+
+  return (
+    <dialog
+      ref={dialogo}
+      onClose={aoFechar}
+      aria-labelledby="entrada-titulo"
+      className="m-auto w-[min(32rem,92vw)] bg-surface-container-lowest text-on-surface rounded-md p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
+    >
+      <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
+        <div className="flex items-baseline gap-gutter-sm min-w-0">
+          <h2 id="entrada-titulo" className="font-headline text-headline-md truncate">
+            Registrar entrada
+          </h2>
+          <span className="font-mono text-mono-sm text-on-surface-variant shrink-0">
+            {formatarNumeroCompra(compra.numero)}
+          </span>
+        </div>
+        <Button variant="icon" size="icon" onClick={() => dialogo.current?.close()} aria-label="Fechar">
+          <X className="size-[18px]" aria-hidden />
+        </Button>
+      </div>
+
+      <div className="px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
+        <p className="font-body text-body-sm text-on-surface-variant">
+          O que a doca contou ao receber o pedido. O card fica em “{rotulo}” depois de gravar, esperando a conferência
+          seguir. Campo em branco é “ainda não contaram” — zero diz que chegou vazio.
+        </p>
+
+        {!comMetros ? null : (
+          <Field label="Metros recebidos">
+            {(props) => (
+              <Input
+                {...props}
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={metros}
+                onChange={(e) => setMetros(e.target.value)}
+              />
+            )}
+          </Field>
+        )}
+        <Field label="Volumes recebidos">
+          {(props) => (
+            <Input
+              {...props}
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={volumes}
+              onChange={(e) => setVolumes(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={compra.tipo === "aviamento" ? "Peças recebidas" : "Rolos recebidos"}>
+          {(props) => (
+            <Input
+              {...props}
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={rolos}
+              onChange={(e) => setRolos(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+
+      <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant px-gutter-lg py-gutter-md">
+        <Button variant="ghost" onClick={() => dialogo.current?.close()}>
+          Cancelar
+        </Button>
+        <Button
+          disabled={ocupado}
+          onClick={() =>
+            aoConfirmar({
+              metros: comMetros ? numero(metros) : null,
+              volumes: numero(volumes) === null ? null : Math.trunc(numero(volumes) as number),
+              rolos: numero(rolos) === null ? null : Math.trunc(numero(rolos) as number),
+            })
+          }
+        >
+          Registrar e mover
         </Button>
       </div>
     </dialog>

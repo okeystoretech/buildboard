@@ -71,6 +71,9 @@ function daBase(l: LinhaCompra): CompraNaTela {
     // ressuscita pedido cancelado.
     etapaRevisao: l.etapaRevisao,
     canceladaEm: l.canceladaEm,
+    metrosRecebidos: l.metrosRecebidos?.toNumber() ?? null,
+    volumesRecebidos: l.volumesRecebidos,
+    rolosRecebidos: l.rolosRecebidos,
     cores: l.cores.map((c) => ({
       posicao: c.posicao,
       corFornecedor: c.corFornecedor,
@@ -81,6 +84,7 @@ function daBase(l: LinhaCompra): CompraNaTela {
       amostraAlt: c.amostraAlt ?? "",
       reprovadaEm: c.reprovadaEm,
       reprovadaNaEtapa: c.reprovadaNaEtapa,
+      reprovadaMotivo: c.reprovadaMotivo,
     })),
   };
 }
