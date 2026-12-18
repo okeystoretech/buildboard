@@ -67,3 +67,7 @@ uploads
 /SESSAO-*.md
 /FECHAMENTO-*.md
 /docs/
+
+# Arquivo servido so para olhar (referencia de design, teste de largura).
+# O sublinhado e a marca: nada com ele entra no repositorio.
+public/_*
