@@ -67,7 +67,7 @@ export function PainelEstoque({
               onClick={() => setAtiva(aba.id)}
               className={cn(
                 "flex items-center gap-gutter-sm px-gutter-md py-2 -mb-px min-h-touch",
-                "font-body text-label-lg border-b-2 rounded-t-md transition-colors duration-state-change ease-state-change",
+                "font-body text-label-lg border-b-2 transition-colors duration-state-change ease-state-change",
                 selecionada
                   ? "border-primary text-on-surface bg-surface-container-lowest"
                   : "border-transparent text-on-surface-variant hover:bg-surface-container-low",
