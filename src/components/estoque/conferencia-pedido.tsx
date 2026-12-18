@@ -369,10 +369,22 @@ export function ConferenciaPedido({
           {/* O que o almoxarifado contou na doca. Fica aqui e nao no card
               porque e conferencia de papel: olha-se uma vez, na divergencia. */}
           <dl className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3">
+            {/* Os mesmos rotulos do dialogo que perguntou: aviamento nao tem
+                metragem, e o que ali foi "Pecas" nao pode voltar como "Rolos". */}
             {[
-              ["Metros recebidos", compra.metrosRecebidos === null ? SEM_VALOR : formatarMetros(compra.metrosRecebidos)],
+              ...(compra.tipo === "aviamento"
+                ? []
+                : [
+                    [
+                      "Metros recebidos",
+                      compra.metrosRecebidos === null ? SEM_VALOR : formatarMetros(compra.metrosRecebidos),
+                    ] as const,
+                  ]),
               ["Volumes", compra.volumesRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.volumesRecebidos)],
-              ["Rolos", compra.rolosRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.rolosRecebidos)],
+              [
+                compra.tipo === "aviamento" ? "Peças" : "Rolos",
+                compra.rolosRecebidos === null ? SEM_VALOR : formatarQuantidade(compra.rolosRecebidos),
+              ],
             ].map(([rotulo, valor]) => (
               <div key={rotulo} className="flex flex-col">
                 <dt className="font-body text-label-sm text-on-surface-variant">{rotulo}</dt>

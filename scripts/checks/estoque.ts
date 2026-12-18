@@ -534,6 +534,30 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   if (!/chave: "receber"/.test(painel)) {
     falhas.push("a coluna de acao de receber saiu da tabela do estoque");
   }
+
+  // Visto no navegador: o dialogo escondia a metragem do aviamento e dizia
+  // "Pecas", e a gaveta respondia "Metros recebidos —" e "Rolos". Perguntar
+  // numa palavra e responder noutra faz duvidar do numero, nao do rotulo.
+  const conferencia = ler("src/components/estoque/conferencia-pedido.tsx");
+  for (const [onde, trecho] of [
+    ["o dialogo", 'compra.tipo === "aviamento" ? "Peças recebidas" : "Rolos recebidos"'],
+    ["a gaveta", 'compra.tipo === "aviamento" ? "Peças" : "Rolos"'],
+  ] as const) {
+    if (!conferencia.includes(trecho)) {
+      falhas.push(`${onde} da contagem parou de trocar o rotulo dos rolos no aviamento`);
+    }
+  }
+  // Os dois lugares que escrevem metragem — o dialogo e a gaveta — ficam cada
+  // um atras da sua guarda de tipo. Contar ocorrencias quebraria a cada rotulo
+  // movido; o que importa e que nenhuma escape da guarda.
+  for (const [onde, guarda] of [
+    ["o dialogo", "{!comMetros ? null : ("],
+    ["a gaveta", 'compra.tipo === "aviamento"'],
+  ] as const) {
+    if (!conferencia.includes(guarda)) {
+      falhas.push(`${onde} perdeu a guarda que esconde a metragem no aviamento`);
+    }
+  }
 }
 
 async function limpar() {
