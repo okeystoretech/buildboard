@@ -9,6 +9,7 @@ import { CorpoCompra } from "@/components/compras/visor-compra";
 import {
   SETORES,
   corDoSetor,
+  setorDe,
   detalheDoStatus,
   ehEtapaFinalDaRevisao,
   statusDe,
@@ -230,6 +231,12 @@ export function ConferenciaPedido({
                         />
                         {etapa.rotulo}
                         {ehFinal ? <span className="font-body text-label-sm"> · etapa final</span> : null}
+                        {/* O setor escrito, e nao so a cor do ponto: quem nao
+                            distingue as cores perdia a informacao inteira, e o
+                            mesmo setor se repete em colunas vizinhas. */}
+                        {etapa.setor === null ? null : (
+                          <span className="block font-body text-label-sm">{setorDe(etapa.setor).nome}</span>
+                        )}
                       </span>
                       <span className="font-body text-label-sm tabular shrink-0">{aqui ? 1 : 0}</span>
                     </div>

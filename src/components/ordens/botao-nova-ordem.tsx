@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { criarOrdem } from "@/lib/acoes-ordens";
 import { conteudoComTitulo } from "@/lib/conteudo";
-import { DIFICULDADES, type Dificuldade } from "@/lib/ordens";
 
 
 /**
@@ -35,7 +34,6 @@ export function BotaoNovaOrdem({
   const dialogo = useRef<HTMLDialogElement>(null);
   const [aberto, setAberto] = useState(false);
   const [titulo, setTitulo] = useState("");
-  const [dificuldade, setDificuldade] = useState<Dificuldade>("indefinida");
   const [pecas, setPecas] = useState("");
   const [oficina, setOficina] = useState("");
   const [entrega, setEntrega] = useState("");
@@ -53,7 +51,6 @@ export function BotaoNovaOrdem({
 
   const abrir = () => {
     setTitulo("");
-    setDificuldade("indefinida");
     setPecas("");
     setOficina("");
     setEntrega("");
@@ -66,7 +63,6 @@ export function BotaoNovaOrdem({
     const r = await criarOrdem({
       referencia: null,
       etapa,
-      dificuldade,
       pecas: Number(pecas),
       oficina,
       conteudo: conteudoComTitulo(titulo),
@@ -134,17 +130,6 @@ export function BotaoNovaOrdem({
               )}
             </Field>
 
-            <Field label="Dificuldade">
-              {(props) => (
-                <Select {...props} value={dificuldade} onChange={(e) => setDificuldade(e.target.value as Dificuldade)}>
-                  {DIFICULDADES.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nome}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-gutter-sm">

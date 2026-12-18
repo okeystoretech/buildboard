@@ -74,7 +74,7 @@ async function main() {
 
   // 2. O teto por lote. As etiquetas desenham no rodape do card, e passar
   // disso faz parede de cor onde nao se le nenhuma.
-  const base = { dificuldade: "indefinida", pecas: 10, oficina: "", conteudo: CONTEUDO_VAZIO, entregaEm: null };
+  const base = { pecas: 10, oficina: "", conteudo: CONTEUDO_VAZIO, entregaEm: null };
   const demais = Array.from({ length: MAXIMO_TAGS_NA_ORDEM + 1 }, (_, i) => `t${i}`);
   if (EdicaoOrdemSchema.safeParse({ ...base, tags: demais }).success) {
     falhas.push(`EdicaoOrdemSchema aceitou mais de ${MAXIMO_TAGS_NA_ORDEM} tags no mesmo lote`);

@@ -126,42 +126,37 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
 
   return (
     <>
-      <div className="flex items-center justify-between gap-gutter-md flex-wrap">
-        {/* Conta o que esta na tela e nao o cadastro todo: com a busca ligada,
-            "12 fornecedores" sobre tres linhas visiveis so confunde. */}
-        <p className="font-body text-body-md text-on-surface-variant">
-          {achados.length === 1 ? "1 fornecedor" : `${achados.length} fornecedores`}
-          {termo.trim() === "" ? "" : ` de ${fornecedores.length}`}
-        </p>
-        <div className="flex items-center gap-gutter-sm flex-wrap">
-          <SearchInput
-            rotulo="Buscar fornecedor"
-            placeholder="Nome, código ou telefone"
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
-            className="w-full sm:w-64"
+      {/* Busca e botoes a esquerda, na mesma linha e na mesma altura, como
+          em lista-compras: e a borda por onde se le a tela. A contagem saiu —
+          o numero de linhas ja esta na propria tabela. */}
+      <div className="flex items-center gap-gutter-sm flex-wrap">
+        <SearchInput
+          rotulo="Buscar fornecedor"
+          placeholder="Nome, código ou telefone"
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+          className="w-full sm:w-[22rem]"
+        />
+        {/* <label> e nao <Button>: o seletor de arquivo so abre a partir do
+            proprio input, como as amostras do pedido fazem. */}
+        <label className={cn(estiloBotao({ variant: "secondary" }), "cursor-pointer")}>
+          <Upload className="size-[18px]" aria-hidden />
+          {importando ? "Importando…" : "Importar planilha"}
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            className="sr-only"
+            disabled={importando}
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void importar(a);
+              // Sem isto, a mesma planilha escolhida de novo nao dispara
+              // change nenhum.
+              e.target.value = "";
+            }}
           />
-          {/* <label> e nao <Button>: o seletor de arquivo so abre a partir do
-              proprio input, como as amostras do pedido fazem. */}
-          <label className={cn(estiloBotao({ variant: "secondary" }), "cursor-pointer")}>
-            <Upload className="size-[18px]" aria-hidden />
-            {importando ? "Importando…" : "Importar planilha"}
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              className="sr-only"
-              disabled={importando}
-              onChange={(e) => {
-                const a = e.target.files?.[0];
-                if (a) void importar(a);
-                // Sem isto, a mesma planilha escolhida de novo nao dispara
-                // change nenhum.
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <DialogoFornecedor aoGravar={() => router.refresh()} />
-        </div>
+        </label>
+        <DialogoFornecedor aoGravar={() => router.refresh()} />
       </div>
 
       {erro === null ? null : (

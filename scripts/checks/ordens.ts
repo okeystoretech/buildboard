@@ -8,7 +8,6 @@ import { prisma } from "@/lib/db";
 import { SEM_VALOR } from "@/lib/format";
 import {
   CORES_ETAPA,
-  DIFICULDADES,
   EtapaSchema,
   OrdemSchema,
   TagSchema,
@@ -54,7 +53,6 @@ import {
   editarEtapa,
   moverEtapa,
 } from "@/lib/ordens-db";
-import { ETAPAS } from "@/components/ui/status-pill";
 import { ler } from "../ler";
 
 const falhas: string[] = [];
@@ -279,7 +277,6 @@ if (atrasada(null, false, agora)) falhas.push("ordem sem data de entrega marcou 
 const base = {
   referencia: null,
   etapa: "uma-coluna-qualquer",
-  dificuldade: "indefinida",
   pecas: 10,
   oficina: "",
   conteudo: CONTEUDO_VAZIO,
@@ -291,18 +288,10 @@ for (const [caso, entrada] of [
   ["lote de zero peca", { ...base, pecas: 0 }],
   ["peca fracionada", { ...base, pecas: 1.5 }],
   ["etapa em branco", { ...base, etapa: "   " }],
-  ["dificuldade inventada", { ...base, dificuldade: "impossivel" }],
   ["referencia vazia em vez de nula", { ...base, referencia: "" }],
 ] as const) {
   if (OrdemSchema.safeParse(entrada).success) falhas.push(`OrdemSchema aceitou ${caso}`);
   else recusadas += 1;
-}
-
-// 6. A escala de dificuldade e fechada e cada degrau leva rotulo em texto:
-// a pilula colorida sozinha nao diz nada a quem nao distingue a cor.
-if (DIFICULDADES[0].id !== "indefinida") falhas.push("a dificuldade nao nasce indefinida");
-for (const d of DIFICULDADES) {
-  if (d.nome.trim() === "") falhas.push(`a dificuldade ${d.id} nao tem rotulo em texto`);
 }
 
 // 6b. Editar o card nao move o lote. A etapa e a referencia ficam fora do
@@ -317,11 +306,11 @@ for (const d of DIFICULDADES) {
     }
   }
   // E continua sendo fronteira para o que ele guarda.
-  const valida = { dificuldade: "alta", pecas: 10, oficina: "Mesa 01", conteudo: CONTEUDO_VAZIO, entregaEm: null };
+  const valida = { pecas: 10, oficina: "Mesa 01", conteudo: CONTEUDO_VAZIO, entregaEm: null };
   if (!EdicaoOrdemSchema.safeParse(valida).success) falhas.push("EdicaoOrdemSchema recusou uma edicao valida");
   for (const [caso, entrada] of [
     ["lote de zero peca", { ...valida, pecas: 0 }],
-    ["dificuldade inventada", { ...valida, dificuldade: "impossivel" }],
+    ["peca fracionada", { ...valida, pecas: 1.5 }],
   ] as const) {
     if (EdicaoOrdemSchema.safeParse(entrada).success) falhas.push(`EdicaoOrdemSchema aceitou ${caso}`);
   }
@@ -346,13 +335,13 @@ for (const d of DIFICULDADES) {
 }
 
 // 6d. O historico e para ler. Cada evento vira uma linha de portugues com o
-// rotulo do dia em que o fato aconteceu — nunca o id da coluna nem a chave da
-// dificuldade, que nao dizem nada a quem abre o card.
+// rotulo do dia em que o fato aconteceu — nunca o id da coluna, que nao diz
+// nada a quem abre o card.
 {
   const linhas = [
     [{ tipo: "criou", campo: "etapa", de: "", para: "Corte" }, "Ordem criada em Corte"],
     [{ tipo: "moveu", campo: "etapa", de: "Corte", para: "Costura" }, "Movida de Corte para Costura"],
-    [{ tipo: "editou", campo: "Dificuldade", de: "Indefinida", para: "Alta" }, "Dificuldade: Indefinida → Alta"],
+    [{ tipo: "editou", campo: "Oficina", de: "Mesa 01", para: "Mesa 02" }, "Oficina: Mesa 01 → Mesa 02"],
   ] as const;
   for (const [evento, esperado] of linhas) {
     const saiu = descreverEvento(evento);
@@ -538,7 +527,6 @@ async function main() {
     // que dia para que dia.
     const antesDaEdicao = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
     const edicao = {
-      dificuldade: "alta",
       pecas: 42,
       oficina: "Mesa 01 (portao)",
       conteudo: {
@@ -550,10 +538,9 @@ async function main() {
     const editada = await editarOrdem(criada.numero, edicao);
     if (!editada.ok) falhas.push(`editarOrdem recusou uma edicao valida: ${editada.erros.join("; ")}`);
     else {
-      if (editada.mudancas !== 5) falhas.push(`a edicao contou ${editada.mudancas} mudanca(s), esperadas 5`);
+      if (editada.mudancas !== 4) falhas.push(`a edicao contou ${editada.mudancas} mudanca(s), esperadas 4`);
       const agoraNoBanco = await prisma.ordemProducao.findUniqueOrThrow({ where: { numero: criada.numero } });
       if (
-        agoraNoBanco.dificuldade !== "alta" ||
         agoraNoBanco.pecas !== 42 ||
         agoraNoBanco.oficina !== edicao.oficina ||
         textoDoConteudo(agoraNoBanco.conteudo) !== "lote do portao"
@@ -574,9 +561,9 @@ async function main() {
 
       const comEdicao = await historicoDaOrdem(criada.numero);
       const editados = comEdicao.filter((e) => e.tipo === "editou");
-      if (editados.length !== 5) falhas.push(`a edicao gravou ${editados.length} evento(s), esperado um por campo (5)`);
+      if (editados.length !== 4) falhas.push(`a edicao gravou ${editados.length} evento(s), esperado um por campo (4)`);
       const campos = new Set(editados.map((e) => e.campo));
-      for (const campo of ["Dificuldade", "Peças", "Oficina", "Descrição", "Entrega"]) {
+      for (const campo of ["Peças", "Oficina", "Descrição", "Entrega"]) {
         if (!campos.has(campo)) falhas.push(`a edicao nao deixou evento de ${campo} no historico`);
       }
       const dePecas = editados.find((e) => e.campo === "Peças");
@@ -586,12 +573,6 @@ async function main() {
       // A data no historico sai como a fabrica le, nao como o banco guarda.
       const deEntrega = editados.find((e) => e.campo === "Entrega");
       if (deEntrega?.para !== "18/01") falhas.push(`o evento de entrega guardou "${deEntrega?.para}", esperado 18/01`);
-      // O rotulo da escala, nao a chave: "indefinida -> alta" obriga quem le a
-      // saber a escala por dentro.
-      const deDificuldade = editados.find((e) => e.campo === "Dificuldade");
-      if (deDificuldade?.para !== "Alta") {
-        falhas.push(`o evento de dificuldade guardou "${deDificuldade?.para}", esperado o rotulo "Alta"`);
-      }
 
       // 8c. O quadro desce a primeira linha, nunca o documento. A pagina baixa
       // todas as OPs de uma vez e o card mostra uma linha so: carregar o
@@ -790,21 +771,6 @@ async function main() {
     if ((await prisma.anexoOrdem.count({ where: { numero: criada.numero } })) !== 0) {
       falhas.push("apagar a ordem deixou os anexos orfaos no banco");
     }
-  }
-
-  // 8c. A escala de dificuldade nao veste tom de etapa. "Média" usava o par
-  // de `atrasado`, que e a pilula que o card desenha ao lado quando a entrega
-  // vence: duas pilulas de cor identica, dizendo coisas diferentes, no mesmo
-  // cartao. Cor nunca carrega o significado sozinha nesta casa, mas tambem
-  // nao pode contradizer o rotulo.
-  const deEtapa = new Set(Object.values(ETAPAS).map((e) => e.pilula));
-  for (const d of DIFICULDADES) {
-    if (deEtapa.has(d.pilula)) {
-      falhas.push(`a dificuldade "${d.nome}" veste o mesmo par de uma etapa: duas pilulas iguais no mesmo card`);
-    }
-  }
-  if (new Set(DIFICULDADES.map((d) => d.pilula)).size !== DIFICULDADES.length) {
-    falhas.push("duas dificuldades vestem o mesmo par: a escala deixa de se distinguir no card");
   }
 
   // 8d. O que a migration de fato deixou no banco, e nao o que o SQL diz que

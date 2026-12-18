@@ -95,7 +95,7 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
           <h2 className="font-headline text-title-md">Tags do quadro</h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             O rótulo livre que se cola no lote — &ldquo;urgente&rdquo;, &ldquo;refazer&rdquo;. Quem aplica num lote é o
-            próprio card. A dificuldade é outra coisa: escala fechada, uma por lote.
+            próprio card.
           </p>
         </div>
 

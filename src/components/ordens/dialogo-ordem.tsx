@@ -7,7 +7,6 @@ import {
   Building2,
   CalendarDays,
   Clock,
-  Gauge,
   Layers,
   RefreshCw,
   Tag as TagIcone,
@@ -31,21 +30,18 @@ import {
 import type { Conteudo } from "@/lib/conteudo";
 import { formatarMomento } from "@/lib/format";
 import {
-  DIFICULDADES,
   atrasada,
   corDaEtapa,
   type CorNaTela,
   deInputEntrega,
   descreverEvento,
   diasNaEtapa,
-  dificuldadeDe,
   encerraOLote,
   nomeDaEtapa,
   paraInputEntrega,
   MAXIMO_ANEXOS,
   MAXIMO_COMENTARIO,
   MAXIMO_TAGS_NA_ORDEM,
-  type Dificuldade,
   type EtapaOrdem,
   type QuadroNaTela,
   type TagNaTela,
@@ -110,7 +106,6 @@ export function DialogoOrdem({
 }) {
   const router = useRouter();
   const dialogo = useRef<HTMLDialogElement>(null);
-  const [dificuldade, setDificuldade] = useState<Dificuldade>(dificuldadeDe(o.dificuldade).id);
   const [pecas, setPecas] = useState(String(o.pecas));
   const [oficina, setOficina] = useState(o.oficina);
   const [entrega, setEntrega] = useState(paraInputEntrega(o.entregaEm));
@@ -178,7 +173,6 @@ export function DialogoOrdem({
     if (conteudo === null) return;
     setOcupado(true);
     const r = await editarOrdem(o.numero, {
-      dificuldade,
       pecas: Number(pecas),
       oficina,
       conteudo,
@@ -384,17 +378,6 @@ export function DialogoOrdem({
 
           <hr className="border-outline-variant" />
 
-          <Propriedade icone={Gauge} rotulo="Dificuldade" campo>
-            {(id) => (
-              <Select id={id} value={dificuldade} onChange={(e) => setDificuldade(e.target.value as Dificuldade)}>
-                {DIFICULDADES.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nome}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Propriedade>
           <Propriedade icone={Layers} rotulo="Peças" campo>
             {(id) => (
               <Input

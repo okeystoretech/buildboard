@@ -14,7 +14,6 @@ import {
   OrdemSchema,
   TagSchema,
   diaDaEntrega,
-  dificuldadeDe,
   ehEtapa,
   formatarNumero,
   nomeDaEtapa,
@@ -32,7 +31,6 @@ export type ResumoOrdem = {
   readonly numero: string;
   readonly referencia: string | null;
   readonly etapa: string;
-  readonly dificuldade: string;
   readonly pecas: number;
   readonly oficina: string;
   // So a primeira linha da descricao, nao o documento: o card mostra uma
@@ -109,7 +107,6 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     numero: o.numero,
     referencia: o.referencia,
     etapa: o.etapa,
-    dificuldade: o.dificuldade,
     pecas: o.pecas,
     oficina: o.oficina,
     primeiraLinha: primeiraLinhaDoConteudo(o.conteudo),
@@ -818,7 +815,7 @@ export async function moverOrdem(
 }
 
 /**
- * Edita o lote: dificuldade, pecas, oficina, descricao e entrega.
+ * Edita o lote: pecas, oficina, descricao e entrega.
  *
  * Cada campo que muda vira um evento proprio no historico, com o valor de
  * antes e o de depois. Um evento so dizendo "editou" nao responde a pergunta
@@ -844,16 +841,8 @@ export async function editarOrdem(
   });
   if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
 
-  // Rotulo em texto, nao chave: o historico e para ler, e "indefinida ->
-  // alta" obriga quem le a saber a escala por dentro.
+  // Rotulo em texto, nao chave: o historico e para ler.
   const mudancas: { campo: string; de: string; para: string }[] = [];
-  if (r.data.dificuldade !== ordem.dificuldade) {
-    mudancas.push({
-      campo: "Dificuldade",
-      de: dificuldadeDe(ordem.dificuldade).nome,
-      para: dificuldadeDe(r.data.dificuldade).nome,
-    });
-  }
   if (r.data.pecas !== ordem.pecas) {
     mudancas.push({ campo: "Peças", de: String(ordem.pecas), para: String(r.data.pecas) });
   }

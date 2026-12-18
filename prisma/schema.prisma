@@ -530,7 +530,6 @@ model OrdemProducao {
   // e um onDelete aqui ou levaria OP junto (Cascade) ou travaria a tela com
   // um erro do banco (Restrict) em vez da mensagem que a casa precisa ler.
   etapa           String
-  dificuldade     String    @default("indefinida")
   pecas           Int
   oficina         String    @default("")
   // A descricao e documento rico (texto formatado e imagens), guardado como
@@ -610,9 +609,9 @@ model ComentarioOrdem {
 }
 
 // O rotulo livre que a casa cola no lote: "urgente", "cliente VIP",
-// "refazer". Nao e a dificuldade: aquela e escala fechada, todo lote tem uma
-// e so uma, e e por ela que o quadro ordena. Tag e o contrario — um lote tem
-// nenhuma ou varias, e quem inventa o nome e quem usa.
+// "refazer". Um lote tem nenhuma ou varias, e quem inventa o nome e quem usa.
+// Havia ao lado uma escala fechada de dificuldade, uma por lote; removida a
+// pedido da casa em 18/12/2026.
 //
 // A cor segue a regra da coluna: chave de paleta fechada (CORES_ETAPA),
 // nunca hex. O Tailwind compila as classes no build, entao cor inventada na
@@ -677,7 +676,7 @@ model EventoOrdem {
 //
 // Tabela propria e nao EtapaProducao: aquela e coluna de quadro de LOTE, e os
 // cards de la sao OrdemProducao (chaveada por numero de OP, pendurada na ficha,
-// com pecas, oficina e dificuldade). Um pedido de compra entrando la apareceria
+// com pecas e oficina). Um pedido de compra entrando la apareceria
 // no quadro do chao de fabrica, nos filtros e no aviso ao vivo das ordens.
 //
 // O que nao e dado e o setor: SETORES e lista fechada em src/lib/estoque.ts,

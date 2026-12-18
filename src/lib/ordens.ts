@@ -187,32 +187,12 @@ export const EtapaSchema = z.object({
 });
 
 /**
- * Escala fechada, nao tag livre: todo lote tem uma dificuldade e so uma, e e
- * por ela que o quadro ordena. Em texto livre "dificil" e "DIFÍCIL" seriam
- * duas, e nenhuma ordenaria.
- */
-// A rampa vem da paleta das colunas e nao dos tons de etapa: "Média" vestia
-// `atrasado`, o mesmo par da pilula "Atrasado" que o card desenha ao lado —
-// duas pilulas de cor identica dizendo coisas diferentes no mesmo cartao.
-// Alta fica no `error` de proposito: e o unico tom da casa que ja quer dizer
-// "olhe para isto", e nao disputa com cor de coluna nem de tag.
-export const DIFICULDADES = [
-  { id: "indefinida", nome: "Indefinida", pilula: "bg-surface-container-high text-on-surface-variant" },
-  { id: "baixa", nome: "Baixa", pilula: "bg-verde-container text-on-verde-container" },
-  { id: "media", nome: "Média", pilula: "bg-ambar-container text-on-ambar-container" },
-  { id: "alta", nome: "Alta", pilula: "bg-error-container text-on-error-container" },
-] as const;
-
-export type Dificuldade = (typeof DIFICULDADES)[number]["id"];
-
-export function dificuldadeDe(valor: string): (typeof DIFICULDADES)[number] {
-  return DIFICULDADES.find((d) => d.id === valor) ?? DIFICULDADES[0];
-}
-
-/**
- * A tag e o rotulo livre que a casa cola no lote. Nao e a dificuldade: aquela
- * e escala fechada, uma por lote, e e por ela que o quadro ordena. Tag e o
- * contrario — nenhuma ou varias, e quem inventa o nome e quem usa.
+ * A tag e o rotulo livre que a casa cola no lote: nenhuma ou varias, e quem
+ * inventa o nome e quem usa.
+ *
+ * Havia aqui uma escala fechada de dificuldade (indefinida/baixa/media/alta),
+ * uma por lote, que dava tambem uma das ordenacoes do quadro. Removida a
+ * pedido da casa em 18/12/2026, com a coluna do banco apagada junto.
  */
 export type TagNaTela = {
   readonly id: string;
@@ -334,7 +314,6 @@ export const OrdemSchema = z.object({
   // nao alcanca o banco, e uma lista fixa aqui voltaria a ser a segunda lista
   // de etapas que este arquivo existe para nao ter.
   etapa: z.string().trim().min(1),
-  dificuldade: z.enum(DIFICULDADES.map((d) => d.id) as [Dificuldade, ...Dificuldade[]]),
   // Lote de zero peca nao e lote. O teto e alto de proposito: quem decide o
   // tamanho do lote e a casa, nao este arquivo.
   pecas: z.number().int().min(1).max(100_000),
