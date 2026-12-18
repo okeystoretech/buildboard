@@ -16,8 +16,10 @@ import {
   contarPorStatus,
   corDoSetor,
   detalheDoStatus,
+  divergenciaDaDoca,
   etapaDoPedido,
   filtrarPorStatus,
+  quantidadeParaEstoque,
   semNotaFiscal,
   statusDe,
   statusDoPedido,
@@ -200,7 +202,30 @@ export function PainelEstoque({
       chave: "quantidade",
       titulo: "Quantidade",
       numerica: true,
-      celula: (c) => formatarQuantidadeDoPedido(c.tipo, quantidadeTotal(c.cores)),
+      // A MESMA regra do card da conferencia, pela mesma funcao: contada
+      // manda sobre pedida. Esta lista e o card olham para o mesmo pedido, e
+      // dois numeros diferentes para a mesma coisa mandam conferir qual dos
+      // dois mente. O title traz o do pedido, para a divergencia nao esconder
+      // o combinado com o fornecedor.
+      celula: (c) => {
+        const pedida = quantidadeTotal(c.cores);
+        const divergencia = divergenciaDaDoca(c, pedida);
+        return (
+          <span
+            className={cn(
+              divergencia === "a-mais" ? "text-secondary" : "",
+              divergencia === "a-menos" ? "text-error" : "",
+            )}
+            title={
+              divergencia === null || divergencia === "confere"
+                ? undefined
+                : `A doca contou ${formatarQuantidadeDoPedido(c.tipo, quantidadeParaEstoque(c, pedida))}; o pedido era de ${formatarQuantidadeDoPedido(c.tipo, pedida)}.`
+            }
+          >
+            {formatarQuantidadeDoPedido(c.tipo, quantidadeParaEstoque(c, pedida))}
+          </span>
+        );
+      },
     },
     { chave: "chegada", titulo: "Previsão de chegada", celula: (c) => formatarData(c.chegadaEm) },
     {
