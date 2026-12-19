@@ -78,7 +78,10 @@ export function DialogoEntradaRolos({
   const selecionarCompra = (id: string) => {
     setCompraId(id);
     const c = compras.find((item) => item.id === id);
-    if (!c) return;
+    if (!c) {
+      setNotaFiscalUrl("");
+      return;
+    }
     setFornecedorNome(c.fornecedor);
     setArtigo(c.artigo);
     setComposicao(c.composicoes.join(" / "));

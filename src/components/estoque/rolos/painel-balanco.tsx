@@ -29,11 +29,17 @@ const BADGE_BALANCO: Record<EstadoBalanco, { texto: string; classe: string }> = 
   ajustar: { texto: "Ajustar saldo", classe: "bg-laranja-container text-on-laranja-container" },
 };
 
-function parseNum(v: string): number | null {
+function parseNumEstrito(v: string): { ok: true; valor: number | null } | { ok: false } {
   const limpo = v.trim().replace(",", ".");
-  if (limpo === "") return null;
+  if (limpo === "") return { ok: true, valor: null };
   const n = Number(limpo);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  if (!Number.isFinite(n) || n < 0) return { ok: false };
+  return { ok: true, valor: n };
+}
+
+function parseNum(v: string): number | null {
+  const r = parseNumEstrito(v);
+  return r.ok ? r.valor : null;
 }
 
 export function PainelBalanco({
@@ -73,20 +79,39 @@ export function PainelBalanco({
     setRascunhos((prev) => ({ ...prev, [r.id]: { ...atual, [campo]: valor } }));
   };
 
+  const limparRascunho = (id: string) => {
+    setRascunhos((prev) => {
+      if (!(id in prev)) return prev;
+      const copia = { ...prev };
+      delete copia[id];
+      return copia;
+    });
+  };
+
   const salvarContagem = async (r: RoloNaTela) => {
     setErro(null);
     const { c1, c2 } = lerCampos(r);
+    const p1 = parseNumEstrito(c1);
+    const p2 = parseNumEstrito(c2);
+    if (!p1.ok || !p2.ok) {
+      setErro(`Informe valores numéricos maiores ou iguais a zero para o rolo ${r.cpf}.`);
+      return;
+    }
     setSalvandoId(r.id);
     const res = await registrarContagemBalanco(r.id, {
       referenciaAno: anoBalanco,
-      contagem1M: parseNum(c1),
+      contagem1M: p1.valor,
       responsavel1: r.contagemAtual?.responsavel1 || nome,
-      contagem2M: parseNum(c2),
-      responsavel2: parseNum(c2) !== null ? nome : "",
+      contagem2M: p2.valor,
+      responsavel2: p2.valor !== null ? nome : "",
     });
     setSalvandoId(null);
-    if (res.ok) router.refresh();
-    else setErro(res.erros.join(" · "));
+    if (res.ok) {
+      limparRascunho(r.id);
+      router.refresh();
+    } else {
+      setErro(res.erros.join(" · "));
+    }
   };
 
   const ajustar = async (r: RoloNaTela) => {
@@ -94,8 +119,12 @@ export function PainelBalanco({
     setSalvandoId(r.id);
     const res = await aplicarAjusteBalanco(r.id, anoBalanco);
     setSalvandoId(null);
-    if (res.ok) router.refresh();
-    else setErro(res.erros.join(" · "));
+    if (res.ok) {
+      limparRascunho(r.id);
+      router.refresh();
+    } else {
+      setErro(res.erros.join(" · "));
+    }
   };
 
   return (
@@ -195,7 +224,13 @@ export function PainelBalanco({
                 {ativos.map((r) => {
                   const saldo = saldoDoRolo(r);
                   const campos = lerCampos(r);
+                  const temRascunho = r.id in rascunhos;
                   const estado = estadoDoBalanco(saldo, parseNum(campos.c1), parseNum(campos.c2));
+                  const estadoPersistido = estadoDoBalanco(
+                    saldo,
+                    r.contagemAtual?.contagem1M ?? null,
+                    r.contagemAtual?.contagem2M ?? null,
+                  );
                   const badge = BADGE_BALANCO[estado];
                   const ocupado = salvandoId === r.id;
 
@@ -262,7 +297,7 @@ export function PainelBalanco({
                             <Check className="size-4" aria-hidden />
                             Salvar
                           </Button>
-                          {estado === "ajustar" ? (
+                          {estadoPersistido === "ajustar" && !temRascunho ? (
                             <Button
                               variant="primary"
                               size="sm"

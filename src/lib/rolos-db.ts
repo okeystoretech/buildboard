@@ -357,6 +357,7 @@ export async function registrarBaixa(
 
   try {
     const movId = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "RoloTecido" WHERE id = ${roloId} FOR UPDATE`;
       const rolo = await tx.roloTecido.findUnique({
         where: { id: roloId },
         include: { movimentacoes: { select: { quantidadeM: true } } },
@@ -369,7 +370,7 @@ export async function registrarBaixa(
         movimentacoes: rolo.movimentacoes.map((m) => ({ quantidadeM: m.quantidadeM.toNumber() })),
       });
 
-      if (d.tipo !== "ajuste" && d.quantidadeM > saldoAtual + 0.0001) {
+      if (d.quantidadeM > saldoAtual + 0.0001) {
         throw new Error(`Baixa de ${d.quantidadeM} m excede o saldo disponível (${saldoAtual} m).`);
       }
 
@@ -432,6 +433,7 @@ export async function desmembrarRolo(
 
   try {
     const filhoId = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "RoloTecido" WHERE id = ${roloId} FOR UPDATE`;
       const pai = await tx.roloTecido.findUnique({
         where: { id: roloId },
         include: { movimentacoes: { select: { quantidadeM: true } } },
@@ -554,18 +556,22 @@ export async function registrarContagemBalanco(roloId: unknown, entrada: unknown
  */
 export async function aplicarAjusteBalanco(
   roloId: unknown,
-  referenciaAno: number,
+  referenciaAno: unknown,
   usuarioId: string | null = null,
 ): Promise<Resultado> {
   if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const anoParsed = ContagemBalancoSchema.shape.referenciaAno.safeParse(referenciaAno);
+  if (!anoParsed.success) return { ok: false, erros: ["Ano de referência do balanço inválido."] };
+  const ano = anoParsed.data;
 
   try {
     const movId = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "RoloTecido" WHERE id = ${roloId} FOR UPDATE`;
       const rolo = await tx.roloTecido.findUnique({
         where: { id: roloId },
         include: {
           movimentacoes: { select: { quantidadeM: true } },
-          contagens: { where: { referenciaAno } },
+          contagens: { where: { referenciaAno: ano } },
         },
       });
       if (!rolo) throw new Error("Rolo não encontrado.");
@@ -592,8 +598,8 @@ export async function aplicarAjusteBalanco(
           roloId,
           tipo: "ajuste",
           quantidadeM: diferenca,
-          referenciaOc: `BALANCO-${referenciaAno}`,
-          observacao: `Ajuste de balanço ${referenciaAno}: saldo ${saldoAtual} m → contado ${c1} m`,
+          referenciaOc: `BALANCO-${ano}`,
+          observacao: `Ajuste de balanço ${ano}: saldo ${saldoAtual} m → contado ${c1} m`,
           usuarioId,
         },
         select: { id: true },
@@ -627,18 +633,20 @@ export async function aplicarAjusteBalanco(
 export async function excluirRolo(id: unknown): Promise<Resultado> {
   if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
   try {
-    const rolo = await prisma.roloTecido.findUnique({
-      where: { id },
-      include: { _count: { select: { movimentacoes: true, filhos: true } } },
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "RoloTecido" WHERE id = ${id} FOR UPDATE`;
+      const rolo = await tx.roloTecido.findUnique({
+        where: { id },
+        include: { _count: { select: { movimentacoes: true, filhos: true } } },
+      });
+      if (!rolo) throw new Error("Rolo não encontrado.");
+      if (rolo._count.movimentacoes > 0 || rolo._count.filhos > 0) {
+        throw new Error(
+          "Este rolo já possui baixas ou desmembramentos. Altere o status para Desabilitado em vez de excluir.",
+        );
+      }
+      await tx.roloTecido.delete({ where: { id } });
     });
-    if (!rolo) return { ok: false, erros: ["Rolo não encontrado."] };
-    if (rolo._count.movimentacoes > 0 || rolo._count.filhos > 0) {
-      return {
-        ok: false,
-        erros: ["Este rolo já possui baixas ou desmembramentos. Altere o status para Desabilitado em vez de excluir."],
-      };
-    }
-    await prisma.roloTecido.delete({ where: { id } });
     return { ok: true, id };
   } catch (e) {
     return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível excluir o rolo."] };

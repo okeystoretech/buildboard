@@ -66,7 +66,7 @@ export async function registrarContagemBalanco(roloId: unknown, entrada: unknown
   return r;
 }
 
-export async function aplicarAjusteBalanco(roloId: unknown, referenciaAno: number) {
+export async function aplicarAjusteBalanco(roloId: unknown, referenciaAno: unknown) {
   const sessao = await exigirEdicao(ROTA);
   const r = await gravarAjusteBalanco(roloId, referenciaAno, sessao.usuario.id);
   if (r.ok) revalidatePath(ROTA);

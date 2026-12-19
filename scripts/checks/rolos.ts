@@ -264,6 +264,30 @@ async function provarBanco() {
 
     const rolo2Ajustado = await acharRolo(rolo2Id);
     afirmar(rolo2Ajustado !== null && saldoDoRolo(rolo2Ajustado) === 38.5, "saldo apos ajuste de balanco deve ser 38.5");
+
+    // 2.8 Validacoes de fronteira e saldo em ajuste/exclusao
+    const ajusteAnoInvalido = await aplicarAjusteBalanco(rolo2Id, Number.NaN);
+    afirmar(!ajusteAnoInvalido.ok, "aplicarAjusteBalanco deve recusar referenciaAno invalido");
+
+    const ajusteExcedente = await registrarBaixa(rolo2Id, { tipo: "ajuste", quantidadeM: 100 });
+    afirmar(!ajusteExcedente.ok, "ajuste positivo acima do saldo disponivel deve ser recusado");
+
+    const estorno = await registrarBaixa(rolo2Id, { tipo: "ajuste", quantidadeM: -1.5, observacao: "Estorno teste" });
+    afirmar(estorno.ok, "ajuste negativo (estorno) deve ser aceito");
+
+    // 2.9 Exclusao fisica de rolo sem movimentacoes (caminho feliz)
+    const loteAvulso = await criarRolosEmLote({
+      primeiroCpf: cpfBase + 50,
+      fornecedorNome: "FORNECEDOR CHECK ESTOQUE",
+      artigo: "ALFAIATARIA",
+      rolos: [{ metragemFornecedorM: 20, corFornecedor: "PRETO" }],
+    });
+    afirmar(loteAvulso.ok, "criacao de rolo avulso para teste de exclusao deve funcionar");
+    if (loteAvulso.ok) {
+      criados.push(...loteAvulso.ids);
+      const exclOk = await excluirRolo(loteAvulso.ids[0]);
+      afirmar(exclOk.ok, "rolo sem movimentacoes deve permitir exclusao fisica");
+    }
   } finally {
     if (criados.length > 0) {
       await prisma.roloTecido.deleteMany({ where: { id: { in: criados } } });

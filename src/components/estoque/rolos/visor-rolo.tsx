@@ -87,6 +87,31 @@ export function VisorRolo({
   const [salvando, setSalvando] = useState(false);
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [ultimoRolo, setUltimoRolo] = useState(rolo);
+
+  if (rolo !== ultimoRolo) {
+    setUltimoRolo(rolo);
+    setDisponibilidade(rolo.disponibilidade);
+    setLocalizacao(rolo.localizacao);
+    setEndereco(rolo.endereco);
+    setQualidade(rolo.qualidade);
+    setCodigoAvaria(rolo.codigoAvaria || "06");
+    setDescricaoAvaria(rolo.descricaoAvaria);
+    setRevisor(rolo.revisor || nome);
+    setEvidenciaUrl(rolo.evidenciaUrl);
+    setMetragemRev(
+      rolo.metragemRevisaoM !== null
+        ? String(rolo.metragemRevisaoM).replace(".", ",")
+        : String(rolo.metragemFornecedorM).replace(".", ","),
+    );
+    setLarguraRev(
+      rolo.larguraRevisaoM !== null
+        ? String(rolo.larguraRevisaoM).replace(".", ",")
+        : rolo.larguraPadraoM !== null
+          ? String(rolo.larguraPadraoM).replace(".", ",")
+          : "",
+    );
+  }
 
   useEffect(() => {
     const d = dialogRef.current;
