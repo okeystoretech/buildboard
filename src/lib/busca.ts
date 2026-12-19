@@ -166,3 +166,28 @@ export function paginar<T>(itens: readonly T[], pagina: number, porPagina = CARD
   const inicio = (atual - 1) * porPagina;
   return itens.slice(inicio, inicio + porPagina);
 }
+
+/** Quantas posicoes a barra ocupa: 1 + corte + 3 + corte + ultima. */
+const JANELA = 7;
+
+/**
+ * As paginas que cabem na barra: sempre a primeira e a ultima, a atual com uma
+ * vizinha de cada lado, e `null` onde o caminho foi cortado.
+ *
+ * Existe porque so havia as duas setas, e o cadastro tem 1472 fornecedores —
+ * 246 paginas a 6 por pagina. Chegar a pagina 200 eram 199 cliques, e uma
+ * lista que so se percorre clicando 199 vezes nao se percorre.
+ *
+ * A janela nao encolhe perto das pontas de proposito: uma barra que muda de
+ * largura a cada clique faz o botao sair de baixo do dedo que ia clicar nele.
+ */
+export function paginasVisiveis(atual: number, total: number): (number | null)[] {
+  if (total <= JANELA) return Array.from({ length: Math.max(total, 1) }, (_, i) => i + 1);
+  const presa = Math.min(Math.max(Math.trunc(atual) || 1, 1), total);
+  // Perto das pontas o corte daquele lado vira pagina de verdade: uma
+  // reticencia que esconde UMA pagina so ocupa o mesmo lugar e esconde mais do
+  // que mostra. Nos tres casos saem JANELA posicoes, nem uma a mais.
+  if (presa <= 4) return [1, 2, 3, 4, 5, null, total];
+  if (presa >= total - 3) return [1, null, total - 4, total - 3, total - 2, total - 1, total];
+  return [1, null, presa - 1, presa, presa + 1, null, total];
+}

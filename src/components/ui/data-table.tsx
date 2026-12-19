@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LINHAS_POR_PAGINA, paginar, totalDePaginas } from "@/lib/busca";
+import { LINHAS_POR_PAGINA, paginar, paginasVisiveis, totalDePaginas } from "@/lib/busca";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -120,9 +120,40 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
           >
             <ChevronLeft className="size-5" aria-hidden />
           </Button>
-          <span aria-live="polite" className="font-body text-body-sm text-on-surface-variant">
+          {/* Os numeros, e nao so as setas: o cadastro de fornecedores tem
+              246 paginas, e chegar a pagina 200 de seta em seta eram 199
+              cliques. O "Pagina X de Y" fica como texto so para leitor de
+              tela — na tela ele e o botao aceso, que diz a mesma coisa sem
+              repetir. */}
+          <span aria-live="polite" className="sr-only">
             Página {atual} de {paginas}
           </span>
+          <ol className="flex items-center gap-1">
+            {paginasVisiveis(atual, paginas).map((n, i) =>
+              n === null ? (
+                <li
+                  key={`corte-${i}`}
+                  aria-hidden
+                  className="px-1 font-body text-body-sm text-on-surface-variant"
+                >
+                  …
+                </li>
+              ) : (
+                <li key={n}>
+                  <Button
+                    variant={n === atual ? "secondary" : "ghost"}
+                    size="sm"
+                    aria-label={`Página ${n}`}
+                    aria-current={n === atual ? "page" : undefined}
+                    onClick={() => setPagina(n)}
+                    className={cn("tabular min-w-touch justify-center", n === atual && "font-medium")}
+                  >
+                    {n}
+                  </Button>
+                </li>
+              ),
+            )}
+          </ol>
           <Button
             variant="icon"
             size="icon"

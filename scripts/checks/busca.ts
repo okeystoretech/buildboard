@@ -13,6 +13,7 @@ import {
   filtrarCompras,
   normalizar,
   paginar,
+  paginasVisiveis,
   totalDePaginas,
 } from "@/lib/busca";
 
@@ -50,6 +51,44 @@ igual(LINHAS_POR_PAGINA, 6, "o pedido era 6 linhas por pagina na tabela");
 // linha ficaria invisivel sem nada acusar.
 igual(totalDePaginas(6, LINHAS_POR_PAGINA), 1, "6 linhas cabem numa pagina");
 igual(totalDePaginas(7, LINHAS_POR_PAGINA), 2, "a 7a linha abre a segunda pagina");
+
+// Os numeros da barra. Nasceram porque o cadastro tem 1472 fornecedores — 246
+// paginas a 6 por pagina — e so havia as duas setas.
+igual(paginasVisiveis(1, 1), [1], "uma pagina so mostra o 1");
+igual(paginasVisiveis(3, 7), [1, 2, 3, 4, 5, 6, 7], "ate sete paginas saem todas, sem corte");
+// LARGURA CONSTANTE: oito botoes em qualquer posicao. Barra que encolhe perto
+// da ponta tira o botao de baixo do dedo que ia clicar nele.
+const larguras = new Set<number>();
+for (let p = 1; p <= 246; p++) larguras.add(paginasVisiveis(p, 246).length);
+igual([...larguras], [7], "a barra tem sempre a mesma largura, em qualquer pagina");
+igual(paginasVisiveis(1, 246), [1, 2, 3, 4, 5, null, 246], "na primeira pagina o corte fica so do lado direito");
+igual(paginasVisiveis(246, 246), [1, null, 242, 243, 244, 245, 246], "na ultima o corte fica so do lado esquerdo");
+// Reticencia que esconde UMA pagina so nao se escreve: ocupa o mesmo lugar
+// que a pagina e esconde mais do que mostra.
+for (const p of [1, 2, 3, 4, 5, 123, 242, 243, 244, 245, 246]) {
+  const v = paginasVisiveis(p, 246);
+  for (const [i, n] of v.entries()) {
+    if (n !== null) continue;
+    const antes = v[i - 1];
+    const depois = v[i + 1];
+    if (typeof antes === "number" && typeof depois === "number" && depois - antes === 2) {
+      falhas.push(`na pagina ${p} a reticencia esconde a pagina ${antes + 1} sozinha`);
+    }
+  }
+}
+igual(paginasVisiveis(100, 246), [1, null, 99, 100, 101, null, 246], "no meio ha corte dos dois lados");
+// A PRIMEIRA E A ULTIMA SEMPRE APARECEM: sao os dois destinos que alguem quer
+// alcancar de um clique, e sem eles voltamos as 199 setas.
+for (const p of [1, 2, 5, 123, 244, 246]) {
+  const v = paginasVisiveis(p, 246);
+  if (v[0] !== 1) falhas.push(`a pagina 1 sumiu da barra estando na ${p}`);
+  if (v[v.length - 1] !== 246) falhas.push(`a ultima pagina sumiu da barra estando na ${p}`);
+  if (!v.includes(p)) falhas.push(`a pagina atual (${p}) nao aparece na propria barra`);
+}
+// Pagina fora do intervalo nao quebra a barra: a tabela prende o valor, mas
+// quem chamar direto nao deveria receber lista torta.
+igual(paginasVisiveis(0, 10).length, 7, "pagina 0 ainda devolve uma barra inteira");
+igual(paginasVisiveis(999, 10).length, 7, "pagina alem do fim ainda devolve uma barra inteira");
 igual(paginar([1, 2, 3, 4, 5, 6, 7], 2, LINHAS_POR_PAGINA), [7], "a segunda pagina da tabela leva o resto");
 
 // --- sugestoes: tres, so depois de digitar, e sem repetir ---
