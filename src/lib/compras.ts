@@ -80,8 +80,19 @@ export const MAXIMO_LINHAS = 20;
  */
 export const MAXIMO_NUMERO = 999_999;
 
-/** Quanto texto cabe num campo de uma linha. Igual ao rotulo de coluna. */
-const LINHA = z.string().trim().max(120);
+/**
+ * Quanto texto cabe num campo de uma linha. Igual ao rotulo de coluna.
+ *
+ * Exportado porque o BANCO tambem cobra este numero desde a migration
+ * `teto_no_texto_do_pedido`: `artigo`, `corFornecedor` e `corAlpha` sao
+ * `VARCHAR(120)`. Dois numeros escritos em dois arquivos divergem no dia em
+ * que alguem mexe num so — e aqui divergir significa o Zod aceitar o que o
+ * Postgres recusa, derrubando a gravacao em vez de explicar o erro. O portao
+ * `devolucao.ts` confere que os dois continuam dizendo o mesmo.
+ */
+export const MAXIMO_TEXTO_DE_UMA_LINHA = 120;
+
+const LINHA = z.string().trim().max(MAXIMO_TEXTO_DE_UMA_LINHA);
 
 /**
  * O numero que esta escrito, em pt-BR, ou null.
@@ -108,7 +119,7 @@ export const CorSchema = z.object({
   // A cor do fornecedor e o unico campo que nao pode faltar: sem ela a linha
   // nao identifica nada, e um pedido de cores em branco nao se confere na
   // chegada.
-  corFornecedor: z.string().trim().min(1, "A cor do fornecedor não pode ficar em branco.").max(120),
+  corFornecedor: z.string().trim().min(1, "A cor do fornecedor não pode ficar em branco.").max(MAXIMO_TEXTO_DE_UMA_LINHA),
   corAlpha: LINHA,
   quantidade: dinheiro,
   // O `chegou` NAO esta aqui, de proposito: a folha nao pergunta mais, quem
@@ -180,7 +191,7 @@ export const CompraSchema = z.object({
     .default("tecido")
     .refine(ehTipoDeCompra, "O artigo é tecido ou aviamento.")
     .transform((t) => t as TipoDeCompra),
-  artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(120),
+  artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(MAXIMO_TEXTO_DE_UMA_LINHA),
   codigoSistema: LINHA,
   colecao: LINHA,
   fornecedor: z.string().trim().min(1, "O fornecedor não pode ficar em branco.").max(120),

@@ -8,6 +8,7 @@
 // Fosse ao contrário, uma avaria recém-registrada sumiria da tela até alguém
 // pensar em cadastrá-la — e avaria que some é avaria que não se cobra.
 import { readFileSync } from "node:fs";
+import { ler } from "../ler";
 import {
   CODIGO_MAXIMO,
   CODIGO_MINIMO,
@@ -20,6 +21,7 @@ import {
   valorTotalDevolvido,
 } from "@/lib/devolucao";
 import { listarDevolucoes, salvarDevolucao } from "@/lib/devolucao-db";
+import { MAXIMO_TEXTO_DE_UMA_LINHA } from "@/lib/compras";
 import { criarCompra, excluirCompra } from "@/lib/compras-db";
 import { reprovarCores } from "@/lib/estoque-db";
 import { prisma } from "@/lib/db";
@@ -381,6 +383,99 @@ async function main() {
     compraDoPortao = null;
   }
 
+  // ------------------------------------------------ as colunas da tabela
+
+  // AS NOVE COLUNAS que a casa pediu em 18/12/2026, escritas aqui POR EXTENSO
+  // e nesta ordem. A lista nao se le do componente: portao que monta o
+  // esperado a partir da fonte que vigia acompanha qualquer mudanca e nunca
+  // reprova nenhuma — foi o defeito de `tags.ts` e `contraste.ts`, consertado
+  // em `885eabf`. Coluna a mais, a menos ou fora de ordem reprova aqui.
+  const tela = ler("src/components/estoque/devolucoes.tsx");
+  const inicio = tela.indexOf("const colunas: Coluna<DevolucaoNaTela>[] = [");
+  if (inicio === -1) {
+    falhas.push("a tabela da devolucao perdeu o array de colunas");
+  } else {
+    // So o array: os `titulo` do estado vazio ficam fora dele, e lidos junto
+    // fariam o portao contar 11 colunas onde a tela mostra 9.
+    const corpoDasColunas = tela.slice(inicio, tela.indexOf("\n  ];", inicio));
+    const titulos = [...corpoDasColunas.matchAll(/titulo: "([^"]+)"/g)].map((m) => m[1]);
+    igual(
+      titulos,
+      [
+        "Cor do material",
+        "NF de devolução",
+        "Data da devolução",
+        "Metros",
+        "Valor total devolvido",
+        "Data do pagamento",
+        "Descrição da avaria",
+        "Código operacional",
+        "Status do processo",
+      ],
+      "as colunas da tabela de devolucao",
+    );
+    // As quatro que sairam continuam na FICHA, que e onde se preenchem: tirar
+    // a coluna nao pode ter tirado o campo, senao a papelada perdeu quatro
+    // informacoes que o fornecedor cobra.
+    for (const campo of [
+      "Quantidade de rolos com avaria",
+      "Valor unitário",
+      "Representante comercial",
+      "Saldo de crédito",
+    ]) {
+      if (!tela.includes(campo)) {
+        falhas.push(`"${campo}" saiu da tabela E da ficha: a coluna devia sair, o campo nao`);
+      }
+    }
+  }
+
+  // ------------------------------------------------ o texto que nao estica
+
+  // Achados em 18/12/2026 jogando dado ruim na tabela. Cada um destes foi
+  // visto quebrando a tela antes de virar regra aqui.
+  if (inicio !== -1) {
+    const corte: [string, RegExp, string][] = [
+      // Um codigo de referencia de 120 caracteres SEM ESPACO no nome da cor
+      // esticava a coluna para 860px e jogava "Status do processo" para fora
+      // da tela — a coluna por onde quem confere tria o trabalho.
+      ["a cor", /max-w-\[22rem\][\s\S]{0,400}truncate" title=\{d\.cor\}/, "cortar com teto de largura e title"],
+      // O artigo e o mesmo em todas as linhas de um pedido: inteiro, enchia
+      // seis linhas seguidas do mesmo texto de 120 caracteres.
+      ["o subtitulo da cor", /truncate font-body[\s\S]{0,80}title=\{subtitulo\(d\)\}/, "cortar com title"],
+      // Uma NF de 117 caracteres quebrava em quatro linhas de mono enquanto a
+      // avaria ao lado, com a mesma cara de identificador, cortava em uma.
+      ["a nota fiscal", /truncate font-mono text-mono-sm" title=\{d\.notaFiscal\}/, "cortar como a avaria"],
+      // "99.999.999,00" numa linha e "m" sozinho na outra.
+      ["a metragem", /whitespace-nowrap">\{formatarMetros/, "manter o numero junto da unidade"],
+    ];
+    for (const [onde, regra, oque] of corte) {
+      if (!regra.test(tela)) falhas.push(`${onde} parou de ${oque} na tabela de devolucao`);
+    }
+    // O texto cortado e o `title` saem da MESMA funcao: escritos duas vezes,
+    // o balao acabaria dizendo algo diferente do que esta na linha.
+    if ((tela.match(/subtitulo\(d\)/g) ?? []).length < 2) {
+      falhas.push("o subtitulo e o seu title deixaram de sair da mesma funcao");
+    }
+  }
+
+  // ------------------------------------------------ o teto, nos dois lados
+
+  // O Zod recusa acima de 120 e o Postgres tambem, desde a migration
+  // `teto_no_texto_do_pedido`. Se um dos dois mudar sozinho, o outro vira uma
+  // recusa que ninguem explica: o formulario aceita e a gravacao estoura.
+  const prismaSchema = ler("prisma/schema.prisma");
+  for (const coluna of ["artigo", "corFornecedor", "corAlpha"]) {
+    const regra = new RegExp(`^\\s*${coluna}\\s+String[^\\n]*@db\\.VarChar\\((\\d+)\\)`, "m");
+    const achado = prismaSchema.match(regra);
+    if (achado === null) {
+      falhas.push(`a coluna "${coluna}" perdeu o VarChar: o banco voltou a aceitar o que o Zod recusa`);
+    } else if (Number(achado[1]) !== MAXIMO_TEXTO_DE_UMA_LINHA) {
+      falhas.push(
+        `a coluna "${coluna}" cobra ${achado[1]} e o Zod cobra ${MAXIMO_TEXTO_DE_UMA_LINHA}: um aceita o que o outro recusa`,
+      );
+    }
+  }
+
   // ------------------------------------------------ o derivado, no schema
 
   // A regra mais cara: total e saldo NAO viram coluna. Guardados, eles
@@ -402,7 +497,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `devolucao: os ${STATUS_DEVOLUCAO.length} estados do processo tem chave e nome unicos, nascem em "pendente" e estado desconhecido cai no primeiro em vez de estourar; os codigos operacionais vao de ${CODIGO_MINIMO} a ${CODIGO_MAXIMO} sem buraco e sem nome inventado, e fora da faixa ou quebrado sao recusados (vazio passa, porque a papelada se preenche aos poucos); o valor total devolvido e metros x valor unitario e o saldo de credito e o total ate haver data de pagamento, os dois DERIVADOS e nenhum deles coluna do banco — faltando metragem ou preco o resultado e null e nao zero, porque zero e um valor e "ninguem preencheu" nao e; finalizar cobra nota, as duas datas, metragem e preco, e nota so de espaco nao conta como nota; a virgula de pt-BR vira numero pelo mesmo parser do Registro de compras, rolo quebrado e metragem negativa sao recusados; e contra o banco: a cor reprovada aparece na aba SOZINHA e com a avaria escrita pela conferencia antes de qualquer papel existir, o preco do pedido entra como palpite e o valor digitado manda sobre ele, salvar duas vezes edita em vez de duplicar, desfeita a reprovacao a linha sai da aba, cor nao reprovada e cor inventada sao recusadas na fronteira, e apagado o pedido a papelada vai junto.`,
+    `devolucao: os ${STATUS_DEVOLUCAO.length} estados do processo tem chave e nome unicos, nascem em "pendente" e estado desconhecido cai no primeiro em vez de estourar; os codigos operacionais vao de ${CODIGO_MINIMO} a ${CODIGO_MAXIMO} sem buraco e sem nome inventado, e fora da faixa ou quebrado sao recusados (vazio passa, porque a papelada se preenche aos poucos); o valor total devolvido e metros x valor unitario e o saldo de credito e o total ate haver data de pagamento, os dois DERIVADOS e nenhum deles coluna do banco — faltando metragem ou preco o resultado e null e nao zero, porque zero e um valor e "ninguem preencheu" nao e; finalizar cobra nota, as duas datas, metragem e preco, e nota so de espaco nao conta como nota; a virgula de pt-BR vira numero pelo mesmo parser do Registro de compras, rolo quebrado e metragem negativa sao recusados; e contra o banco: a cor reprovada aparece na aba SOZINHA e com a avaria escrita pela conferencia antes de qualquer papel existir, o preco do pedido entra como palpite e o valor digitado manda sobre ele, salvar duas vezes edita em vez de duplicar, desfeita a reprovacao a linha sai da aba, cor nao reprovada e cor inventada sao recusadas na fronteira, e apagado o pedido a papelada vai junto; e a tabela mostra as NOVE colunas que a casa pediu, nesta ordem e nenhuma outra — rolos, valor unitario, representante e saldo sairam da tabela e continuam na ficha, com a lista esperada escrita no portao e nao lida do componente, para que coluna renomeada, acrescentada ou fora de lugar reprove; a cor, o seu subtitulo e a nota fiscal CORTAM com title em vez de esticar a coluna (um codigo de 120 caracteres sem espaco jogava o Status para fora da tela), o subtitulo e o seu title saem da mesma funcao, a metragem nao se separa da unidade, e o teto de ${MAXIMO_TEXTO_DE_UMA_LINHA} caracteres vale nos DOIS lados — Zod e VarChar do Postgres — para o formulario nunca aceitar o que a gravacao recusa.`,
   );
   process.exit(0);
 }

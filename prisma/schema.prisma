@@ -719,7 +719,11 @@ model Compra {
   // quantidade e lida: tecido se compra por metro e tem fio para descrever;
   // aviamento se compra por peca e nao tem composicao nenhuma.
   tipo       String   @default("tecido")
-  artigo     String
+  // VarChar(120) e nao String solta: o mesmo teto que o Zod ja cobra na
+  // fronteira. Sem ele, o banco aceitava o que o formulario recusa, e o dia
+  // em que entrar um import ou uma API o texto longo entra por tras da regra
+  // e quebra a tabela de quem le. Medido em 18/12/2026: o maior aqui tem 23.
+  artigo     String   @db.VarChar(120)
   // O codigo do artigo no sistema de onde a casa veio — o mesmo sistema de
   // corAlpha e pedidoAlpha, que a tela agora chama so de "o sistema". Texto e
   // nao numero: o codigo de la tem letra. Default "" e nao nulo, como
@@ -800,10 +804,10 @@ model CorDaCompra {
   // duas compras repetem a posicao 1 de proposito.
   posicao  Int
 
-  corFornecedor String
+  corFornecedor String   @db.VarChar(120)
   // Como a casa chama a mesma cor no Alpha. Guardar so a do fornecedor faria
   // a conferencia do pedido depender de quem lembra do de-para.
-  corAlpha      String   @default("")
+  corAlpha      String   @default("") @db.VarChar(120)
   quantidade    Decimal? @db.Decimal(12, 4)
   chegou        Boolean  @default(false)
 
