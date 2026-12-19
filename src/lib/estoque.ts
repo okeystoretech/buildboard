@@ -289,6 +289,26 @@ export function semNotaFiscal(
 }
 
 /**
+ * MULTILANCAMENTO: pedido com mais de um material.
+ *
+ * Material e a COR do artigo — e a unidade que a casa lanca, confere e devolve
+ * uma a uma: cada cor tem a sua metragem, chega no seu dia, reprova sozinha e
+ * vira uma linha propria na Devolucao de pedidos ("Cor do material"). Pedido de
+ * tres cores sao tres lancamentos sob um numero so.
+ *
+ * Por que isto conta: o pedido de varios materiais e o que chega pela metade,
+ * confere parcial e reprova em parte. O indicador diz quantos dos pedidos de
+ * hoje tem esse comportamento, para quem confere saber onde a tarde vai doer.
+ *
+ * Nao e filtro de estado como os outros cartoes: cancelado entra aqui tambem.
+ * O numero de materiais e do pedido como ele foi lancado, e nao do que se
+ * espera dele — um pedido cancelado continua tendo as tres cores que teve.
+ */
+export function multilancamentos(pedidos: readonly { readonly cores: readonly unknown[] }[]): number {
+  return pedidos.filter((p) => p.cores.length > 1).length;
+}
+
+/**
  * Em que coluna o pedido esta, ou null enquanto o almoxarifado nao registrou a
  * entrada dele.
  *

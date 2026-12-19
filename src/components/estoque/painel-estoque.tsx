@@ -20,6 +20,7 @@ import {
   divergenciaDaDoca,
   etapaDoPedido,
   filtrarPorStatus,
+  multilancamentos,
   quantidadeParaEstoque,
   semNotaFiscal,
   statusDe,
@@ -350,11 +351,14 @@ export function PainelEstoque({
         className={cn("flex-col gap-gutter-md", aba === "pedidos" ? "flex" : "hidden")}
       >
 
-      {/* Os indicadores. Os quatro estados vem sempre, mesmo zerados: um
-          "Atrasados" que some no dia tranquilo se le como "ninguem sabe", e
-          faria a faixa trocar de forma justamente quando esta tudo em ordem. */}
+      {/* Os indicadores. Os estados vem sempre, mesmo zerados: um "Atrasados"
+          que some no dia tranquilo se le como "ninguem sabe", e faria a faixa
+          trocar de forma justamente quando esta tudo em ordem.
+          CANCELADO NAO TEM CARTAO desde 18/12/2026 — a casa trocou o indicador
+          pelo de multilancamentos. A pilula de cancelado fica logo abaixo, nos
+          filtros: deixar de destacar o numero nao e deixar de poder acha-lo. */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
-        {STATUS.map((s) => {
+        {STATUS.filter((s) => s.id !== "cancelado").map((s) => {
           const escolhido = status === s.id;
           return (
             <Card
@@ -385,6 +389,18 @@ export function PainelEstoque({
             </Card>
           );
         })}
+
+        {/* Nao filtra, como o "Sem nota fiscal" ao lado: multilancamento nao e
+            estado do pedido, e uma pilula a mais no grupo de filtros faria o
+            leitor de tela anunciar "filtrar por status" sobre algo que nao e
+            status. Quem quiser a lista acha pela coluna "Cores". */}
+        <Card className="p-gutter-md flex flex-col items-start gap-gutter-xs">
+          <CardLabel>Multilançamentos</CardLabel>
+          <CardValue className="font-headline text-headline-md">{multilancamentos(compras)}</CardValue>
+          <span className="font-body text-label-sm text-on-surface-variant">
+            Pedidos com mais de um material: chegam e conferem por partes.
+          </span>
+        </Card>
 
         <Card className="p-gutter-md flex flex-col items-start gap-gutter-xs">
           <CardLabel>Sem nota fiscal</CardLabel>
