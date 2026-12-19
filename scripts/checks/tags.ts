@@ -74,6 +74,14 @@ async function main() {
 
   // 2. O teto por lote. As etiquetas desenham no rodape do card, e passar
   // disso faz parede de cor onde nao se le nenhuma.
+  //
+  // O NUMERO VAI ESCRITO AQUI, e nao so a constante: um teste montado com
+  // `MAXIMO_TAGS_NA_ORDEM + 1` sobe junto com o teto, e um portao que se
+  // ajusta sozinho a mudanca nunca pode reprova-la. Descoberto na bateria de
+  // mutacoes de 18/12/2026 — o teto foi para 800 e este portao passou calado.
+  if (MAXIMO_TAGS_NA_ORDEM !== 8) {
+    falhas.push(`o teto de etiquetas por lote virou ${MAXIMO_TAGS_NA_ORDEM}: eram 8`);
+  }
   const base = { pecas: 10, oficina: "", conteudo: CONTEUDO_VAZIO, entregaEm: null };
   const demais = Array.from({ length: MAXIMO_TAGS_NA_ORDEM + 1 }, (_, i) => `t${i}`);
   if (EdicaoOrdemSchema.safeParse({ ...base, tags: demais }).success) {
