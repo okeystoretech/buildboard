@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Paperclip, Pencil, Trash2 } from "lucide-react";
+import { Paperclip, Pencil, Trash2, X } from "lucide-react";
 import { DialogoCompra } from "@/components/compras/dialogo-compra";
 import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
 import { VisorCompra } from "@/components/compras/visor-compra";
@@ -14,6 +14,10 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
 import { filtrarCompras } from "@/lib/busca";
 import { excluirCompra } from "@/lib/acoes-compras";
+// Cancelar e do estoque e nao das compras, porque e la que a acao foi escrita
+// e e la que ela revalida as duas rotas. Um segundo cancelarPedido aqui seria
+// um segundo lugar para discordar sobre o que "cancelado" faz.
+import { cancelarPedido } from "@/lib/acoes-estoque";
 import {
   chegadaDoPedido,
   coresReprovadas,
@@ -56,6 +60,9 @@ export function ListaCompras({
   // lixeira fica a um toque de levar um pedido de verdade, e o botao vizinho
   // e o de abrir.
   const [confirmando, setConfirmando] = useState<string | null>(null);
+  // Cancelar NAO pede o segundo clique da lixeira: cancelar tem volta — o
+  // pedido fica na lista com o estado trocado e o mesmo botao reativa.
+  const [cancelando, setCancelando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [termo, setTermo] = useState("");
   const achados = filtrarCompras(compras, termo);
@@ -72,6 +79,15 @@ export function ListaCompras({
     setConfirmando(null);
     // A recusa do servidor manda: a tela so desenha. Sem o refresh a linha
     // some do olho e volta no proximo carregamento, que e pior que nao sumir.
+    if (r.ok) router.refresh();
+    else setErro(r.erros.join(" "));
+  };
+
+  const cancelar = async (c: CompraNaTela) => {
+    setCancelando(c.id);
+    const r = await cancelarPedido(c.id, c.canceladaEm === null);
+    setCancelando(null);
+    // A recusa do servidor manda, como no apagar: a tela so desenha.
     if (r.ok) router.refresh();
     else setErro(r.erros.join(" "));
   };
@@ -130,6 +146,11 @@ export function ListaCompras({
                 {reprovadas} {reprovadas === 1 ? "reprovada" : "reprovadas"}
               </Badge>
             )}
+            {c.canceladaEm === null ? null : (
+              // A MESMA tinta da pilula "Cancelado" do estoque: o estado e o
+              // mesmo, e duas cores para ele fariam cada tela ensinar a sua.
+              <Badge className="bg-surface-container-high text-on-surface-variant">Cancelado</Badge>
+            )}
           </span>
         );
       },
@@ -169,6 +190,25 @@ export function ListaCompras({
           </Button>
           <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
             <Pencil className="size-[16px]" aria-hidden />
+          </Button>
+          {/* O X do cancelamento. Mora aqui desde 18/12/2026, e nao mais na
+              Conferencia do Pedido: quem cancela um pedido e quem o lancou, e
+              la a acao ficava a dois cliques de quem so confere rolo na doca.
+              O rotulo diz qual dos dois gestos vai acontecer, porque o mesmo
+              botao cancela e reativa — icone sozinho nao conta estado. */}
+          <Button
+            variant="icon"
+            size="icon"
+            carregando={cancelando === c.id}
+            onClick={() => void cancelar(c)}
+            aria-label={
+              c.canceladaEm === null
+                ? `Cancelar o pedido ${formatarNumeroCompra(c.numero)}: ele fica na lista, marcado como cancelado`
+                : `Reativar o pedido ${formatarNumeroCompra(c.numero)}`
+            }
+            title={c.canceladaEm === null ? "Cancelar este pedido" : "Reativar este pedido"}
+          >
+            <X className={cn("size-[16px]", c.canceladaEm === null ? "" : "text-primary")} aria-hidden />
           </Button>
           {!podeExcluir ? null : confirmando === c.id ? (
             <>

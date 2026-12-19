@@ -9,8 +9,8 @@ import { CorpoCompra } from "@/components/compras/visor-compra";
 import {
   MAXIMO_MOTIVO_REPROVACAO,
   SETORES,
+  contagemDaDoca,
   corDoSetor,
-  divergenciaDaDoca,
   etapaDeEntrada,
   formatarDuracao,
   passagensDaRevisao,
@@ -27,7 +27,6 @@ import {
   type PassagemNaEtapa,
 } from "@/lib/estoque";
 import {
-  cancelarPedido,
   criarEtapaRevisao,
   definirEtapaFinal,
   moverPedido,
@@ -366,26 +365,6 @@ export function ConferenciaPedido({
         </div>
       </details>
 
-
-      {/* Cancelar nao apaga o pedido: ele fica na lista com o estado trocado, e
-          quem o apaga de vez e o Registro de compras, atras da permissao de
-          excluir. Por isso nao pede o segundo clique que a lixeira de la pede —
-          isto tem volta. */}
-      <div className="flex items-center gap-gutter-sm flex-wrap border-t border-outline-variant pt-gutter-md">
-        <Button
-          variant="secondary"
-          size="sm"
-          carregando={ocupado}
-          onClick={() => void executar(() => cancelarPedido(compra.id, compra.canceladaEm === null))}
-        >
-          {compra.canceladaEm === null ? "Cancelar este pedido" : "Reativar este pedido"}
-        </Button>
-        <span className="font-body text-label-sm text-on-surface-variant">
-          {compra.canceladaEm === null
-            ? "O pedido continua na lista, marcado como cancelado. Dá para reativar depois."
-            : "Reativar devolve o pedido ao estado que os dados dele indicarem."}
-        </span>
-      </div>
     </div>
   );
 }
@@ -428,7 +407,6 @@ function CartaoPedido({
   // A MESMA funcao que o lancamento ao estoque vai ler: o card nao pode
   // mostrar um numero e o estoque receber outro.
   const vale = quantidadeParaEstoque(compra, pedida);
-  const divergencia = divergenciaDaDoca(compra, pedida);
   // O botao para dentro do <article> que tambem e clicavel: o clique no botao
   // nao pode subir e abrir o historico por cima da acao que a pessoa pediu.
   const soDele = (f: () => void) => (e: ReactMouseEvent) => {
@@ -463,31 +441,23 @@ function CartaoPedido({
         <Truck className="size-3.5 shrink-0" aria-hidden />
         {textoDoFornecedor(compra)}
       </span>
-      {/* O que vale e o que a doca contou: lancar o pedido quando a contagem
-          deu outra coisa poe na prateleira um saldo que nao existe. O numero
-          do pedido continua a vista, logo ao lado, porque e contra ele que a
-          divergencia se reclama com o fornecedor.
-          A cor nao carrega o recado sozinha — "faltaram"/"vieram a mais" esta
-          escrito, que e a mesma regra do estado do card e do StatusPill. */}
+      {/* O QUE A DOCA CONTOU, e so isso — decidido pela casa em 18/12/2026.
+          A frase que comparava o contado com a quantidade do pedido saiu: quem
+          confere quer ler quanto entrou, e o combinado com o fornecedor
+          continua escrito em "Informacoes do pedido", na mesma tela.
+          (O portao `estoque.ts` cobra que ela nao volte, e cobra procurando o
+          texto dela no arquivo — por isso nem este comentario a escreve.)
+          A COR SAIU JUNTO, e nao por descuido: sem a palavra ao lado, azul e
+          vermelho nao dizem nada sozinhos — e a regra da casa, a mesma do
+          StatusPill e das colunas do quadro. Tinta sem legenda engana pior que
+          tinta nenhuma.
+          "recebidos"/"pedidos" fica, porque o numero sozinho nao diz qual dos
+          dois e: sem contagem, o que aparece ainda e a quantidade do pedido. */}
       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-body text-label-sm">
         <Tag className="size-3.5 shrink-0" aria-hidden />
-        <strong
-          className={cn(
-            "font-mono text-mono-sm",
-            divergencia === "a-mais" ? "text-secondary" : "",
-            divergencia === "a-menos" ? "text-error" : "",
-          )}
-        >
-          {formatarQuantidadeDoPedido(compra.tipo, vale)}
-        </strong>
-        {divergencia === null || divergencia === "confere" ? null : (
-          <span className={cn(divergencia === "a-mais" ? "text-secondary" : "text-error")}>
-            {divergencia === "a-mais" ? "a mais que" : "a menos que"} os{" "}
-            {formatarQuantidadeDoPedido(compra.tipo, pedida)} do pedido
-          </span>
-        )}
+        <strong className="font-mono text-mono-sm">{formatarQuantidadeDoPedido(compra.tipo, vale)}</strong>
         <span>
-          · {chegaram} de {total} chegaram
+          {contagemDaDoca(compra) === null ? "pedidos" : "recebidos"} · {chegaram} de {total} chegaram
         </span>
       </span>
 
