@@ -826,6 +826,60 @@ model CorDaCompra {
   amostraUrl String?
   amostraAlt String?
 
+  devolucao DevolucaoCompra?
+
+  @@id([compraId, posicao])
+}
+
+/**
+ * A papelada da devolucao de uma cor reprovada na conferencia.
+ *
+ * NASCE DA COR, NAO DO PEDIDO: quem volta para o fornecedor e o rolo que foi
+ * reprovado, e um pedido pode ter uma cor reprovada e tres boas. A conferencia
+ * ja grava quando, em que coluna e por que (`reprovadaEm`,
+ * `reprovadaNaEtapa`, `reprovadaMotivo`) — nada disso se repete aqui. Esta
+ * tabela guarda so o que o escritorio sabe depois: nota, datas, valores e com
+ * quem se falou.
+ *
+ * Uma por cor reprovada, e por isso a chave e a da propria cor. Devolucao
+ * partida em duas remessas nao existe na casa hoje; quando existir, a chave
+ * ganha um terceiro campo e nao se inventa tabela nova agora por via das
+ * duvidas.
+ *
+ * `onDelete: Cascade` pela cor: apagado o pedido, a papelada da devolucao vai
+ * junto — ela nao significa nada sem o rolo a que se refere.
+ *
+ * O QUE NAO ESTA AQUI: "Valor Total Devolvido" e "Saldo de Credito". Sao
+ * derivados (metros x valor unitario; e o total enquanto nao houver pagamento)
+ * e a casa nao guarda valor derivado — guardado, ele vira um segundo numero
+ * livre para discordar do primeiro no dia em que alguem corrigir a metragem.
+ */
+model DevolucaoCompra {
+  compraId String
+  posicao  Int
+  cor      CorDaCompra @relation(fields: [compraId, posicao], references: [compraId, posicao], onDelete: Cascade)
+
+  // A nota de DEVOLUCAO, que e outro papel que a nota de entrada do pedido.
+  notaFiscal     String    @default("")
+  devolvidaEm    DateTime?
+  rolosAvariados Int?
+  metros         Decimal?  @db.Decimal(12, 4)
+  // Nasce copiado do `valor` do pedido quando o escritorio abre a ficha, mas
+  // fica digitavel: o fornecedor credita pelo preco que ele quiser creditar, e
+  // amarrar ao preco do pedido faria a tela mentir quando os dois diferem.
+  valorUnitario  Decimal?  @db.Decimal(12, 4)
+  representante  String    @default("")
+  pagoEm         DateTime?
+  // 50 a 53. Numero e nao lista com nome: os quatro codigos nao tem nome na
+  // casa, e inventar quatro rotulos poria rotulo errado em devolucao gravada.
+  codigoOperacional Int?
+  // Um de STATUS_DEVOLUCAO, em `src/lib/devolucao.ts`. Texto e nao enum do
+  // Postgres, como todo o resto da casa: enum no banco pede migration para
+  // ganhar um estado.
+  status       String   @default("pendente")
+  criadaEm     DateTime @default(now())
+  atualizadaEm DateTime @updatedAt
+
   @@id([compraId, posicao])
 }
 

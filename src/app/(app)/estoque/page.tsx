@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listarCompras } from "@/lib/compras-db";
+import { listarDevolucoes } from "@/lib/devolucao-db";
 import { listarEtapasRevisao } from "@/lib/estoque-db";
 import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
@@ -11,13 +12,19 @@ async function Lista() {
   // A porta desta ferramenta, aqui dentro porque le o cookie da sessao e
   // precisa de uma fronteira de Suspense acima. Vale para quem digita a URL.
   await exigirFerramentaNaPagina("/estoque");
-  // Tudo numa ida so: as duas leituras nao dependem uma da outra, e em serie a
-  // tela esperaria duas vezes pelo mesmo banco.
-  const [compras, etapas] = await Promise.all([listarCompras(), listarEtapasRevisao()]);
+  // Tudo numa ida so: as tres leituras nao dependem uma da outra, e em serie a
+  // tela esperaria tres vezes pelo mesmo banco.
+  const [compras, etapas, devolucoes] = await Promise.all([
+    listarCompras(),
+    listarEtapasRevisao(),
+    listarDevolucoes(),
+  ]);
   // O "agora" sai daqui e desce como texto: o estado do pedido depende de que
   // dia e hoje, e calculado no navegador daria um resultado no servidor e
   // outro na hidratacao.
-  return <PainelEstoque compras={compras} etapas={etapas} agora={new Date().toISOString()} />;
+  return (
+    <PainelEstoque compras={compras} etapas={etapas} devolucoes={devolucoes} agora={new Date().toISOString()} />
+  );
 }
 
 export default function Pagina() {

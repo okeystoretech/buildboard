@@ -497,10 +497,10 @@ function CartaoPedido({
         {status.nome}
         {detalhe === "" ? "" : ` · ${detalhe}`}
       </span>
-      {/* O que foi reprovado fica escrito no card. A aba de devolucao de
-          materiais ainda nao existe, entao esta linha e o unico lugar onde a
-          casa ve que saiu rolo do pedido — sem ela a cor reprovada sumiria da
-          contagem e de mais nada diria que ela existiu. */}
+      {/* O que foi reprovado fica escrito no card: quem confere ve aqui que
+          saiu rolo do pedido, sem ter de trocar de aba. A papelada da
+          devolucao mora na aba Devolucao de pedidos, que le estas mesmas
+          cores — o card nao a repete, so avisa que ela tem assunto. */}
       {reprovadas === 0 ? null : (
         <span className="font-body text-label-sm">
           {reprovadas} {reprovadas === 1 ? "cor reprovada" : "cores reprovadas"}, fora da contagem
@@ -528,9 +528,9 @@ function CartaoPedido({
         <span className="flex items-center gap-gutter-xs">
         {/* Reprova COR e nao o pedido: decisao da casa em 18/12/2026 — um rolo
             com defeito nao condena os outros dois. Com todas as cores
-            marcadas o pedido inteiro cai, e isso sai derivado. A aba de
-            devolucao de materiais ainda nao existe, entao a linha reprovada
-            fica no banco e escrita no card, e nao some sem rastro. */}
+            marcadas o pedido inteiro cai, e isso sai derivado. A cor reprovada
+            NAO sai da tabela: ela e a linha que a aba Devolucao de pedidos le,
+            e some-la daqui apagaria a devolucao junto. */}
         <Button
           variant="secondary"
           size="icon"
@@ -628,8 +628,9 @@ function DialogoReprovar({
 
       <div className="px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
         <p className="font-body text-body-sm text-on-surface-variant">
-          A cor reprovada sai da contagem do pedido e do fluxo da conferência. A linha fica guardada — a aba de
-          devolução de materiais ainda não existe.
+          A cor reprovada sai da contagem do pedido e do fluxo da conferência. A linha fica guardada e aparece na
+          aba <strong className="font-medium">Devolução de pedidos</strong>, onde se preenche a nota, os valores e o
+          crédito com o fornecedor.
         </p>
 
         {dePe.length === 0 ? (

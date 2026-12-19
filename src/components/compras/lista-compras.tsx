@@ -111,8 +111,8 @@ export function ListaCompras({
           // conferir. Limao e a chegada parcial, a meio caminho do verde;
           // ambar e o pedido de que nada chegou. O numero vai escrito, nao so
           // a cor — cor sozinha nao e rotulo. A reprovada vai ao lado e fora
-          // da contagem: ela saiu do pedido, e esta etiqueta e o rastro ate a
-          // aba de devolucao existir.
+          // da contagem: ela saiu do pedido, e esta etiqueta diz aqui o que a
+          // aba Devolucao de pedidos trata por extenso.
           <span className="flex items-center gap-gutter-xs flex-wrap">
             <Badge
               className={

@@ -60,9 +60,9 @@ export async function listarEtapasRevisao(): Promise<EtapaRevisaoNaTela[]> {
  *
  * A linha nao e apagada. "Removido do pedido" e o que a tela faz: a cor
  * reprovada sai da conta da chegada e do fluxo da conferencia. Apagar
- * perderia quanto foi reprovado, de qual cor e em que etapa — que e o que a
- * aba de devolucao de materiais vai ler quando existir. Ate la, estes dois
- * campos sao o unico rastro, e por isso ela nao apaga.
+ * perderia quanto foi reprovado, de qual cor e em que etapa — que e
+ * exatamente o que a aba Devolucao de pedidos le, cor por cor. A linha
+ * reprovada E a linha da devolucao: apaga-la apagaria a devolucao junto.
  *
  * `reprovar: false` desfaz, porque o conferente marca a cor errada: a tela
  * nao tem outra porta para voltar atras, e sem ela a correcao so sairia no

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Paperclip } from "lucide-react";
 import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
+import { Devolucoes } from "@/components/estoque/devolucoes";
 import { Button } from "@/components/ui/button";
 import { Card, CardLabel, CardValue } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
@@ -36,8 +37,16 @@ import {
   textoDoFornecedor,
   type CompraNaTela,
 } from "@/lib/compras";
+import type { DevolucaoNaTela } from "@/lib/devolucao";
 import { formatarData } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+const ABAS = [
+  { id: "pedidos", nome: "Pedidos" },
+  { id: "devolucoes", nome: "Devolução de pedidos" },
+] as const;
+
+type Aba = (typeof ABAS)[number]["id"];
 
 /**
  * O estoque e a revisao de tecido: em que pe esta cada pedido depois da
@@ -55,12 +64,17 @@ import { cn } from "@/lib/utils";
 export function PainelEstoque({
   compras,
   etapas,
+  devolucoes,
   agora,
 }: {
   compras: readonly CompraNaTela[];
   // As colunas do fluxo descem junto: o kanban do pedido escolhido le desta
   // lista, e uma leitura por pedido seria uma consulta por linha da tabela.
   etapas: readonly EtapaRevisaoNaTela[];
+  // As cores reprovadas, com a papelada da devolucao quando ja existe. Descem
+  // com o resto porque a aba troca sem ida ao banco — e o que faz a aba
+  // parecer aba, e nao outra pagina.
+  devolucoes: readonly DevolucaoNaTela[];
   agora: string;
 }) {
   const [termo, setTermo] = useState("");
@@ -72,10 +86,23 @@ export function PainelEstoque({
   // do Registro de compras, nao uma segunda tela de receber — duas telas que
   // marcam chegada acabariam discordando sobre o que conta como recebido.
   const [recebendo, setRecebendo] = useState<CompraNaTela | null>(null);
+  const [aba, setAba] = useState<Aba>("pedidos");
   const router = useRouter();
 
   const momento = new Date(agora);
   const contas = contarPorStatus(compras, momento);
+
+  // Setas andam entre as abas e o foco segue a selecao, como nas abas da ficha
+  // e nas do Registro de compras: e o que um tablist promete ao leitor de tela.
+  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
+    const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (passo === 0) return;
+    e.preventDefault();
+    const atual = ABAS.findIndex((a) => a.id === aba);
+    const proxima = ABAS[(atual + passo + ABAS.length) % ABAS.length];
+    setAba(proxima.id);
+    document.getElementById(`aba-estoque-${proxima.id}`)?.focus();
+  };
 
   // As duas peneiras na mesma passagem: o estado primeiro porque corta mais.
   const achados = filtrarCompras(filtrarPorStatus(compras, status, momento), termo);
@@ -174,9 +201,9 @@ export function PainelEstoque({
         const reprovadas = coresReprovadas(c.cores);
         return (
           // A reprovada vai escrita ao lado e nao somada na contagem: ela saiu
-          // do pedido. Sem esta segunda etiqueta o rolo reprovado sumiria da
-          // lista inteira, e a aba de devolucao que vai recebe-lo ainda nao
-          // existe.
+          // do pedido. Sem esta segunda etiqueta o rolo reprovado sumiria
+          // desta lista — ele continua na aba ao lado, Devolucao de pedidos,
+          // mas quem olha os pedidos nao deveria ter de ir la para saber.
           <span className="flex items-center gap-gutter-xs flex-wrap">
             <Badge
               className={
@@ -270,6 +297,58 @@ export function PainelEstoque({
           }}
         />
       )}
+
+      {/* Mesma ferramenta e mesma porta, como no Registro de compras: o que se
+          devolve ao fornecedor so se le onde se confere o que chegou dele. A
+          lista da devolucao desce junto com os pedidos — e pequena, e trocar
+          de aba sem ida ao banco e o que faz a aba parecer aba. */}
+      <div
+        role="tablist"
+        aria-label="Abas do controle de entrada e avarias"
+        onKeyDown={teclado}
+        className="flex flex-wrap gap-1 border-b border-outline-variant"
+      >
+        {ABAS.map((a) => {
+          const selecionada = a.id === aba;
+          return (
+            <button
+              key={a.id}
+              id={`aba-estoque-${a.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selecionada}
+              aria-controls={`painel-estoque-${a.id}`}
+              // Uma parada de Tab para o grupo inteiro: dentro dele quem anda
+              // sao as setas.
+              tabIndex={selecionada ? 0 : -1}
+              onClick={() => setAba(a.id)}
+              className={cn(
+                "flex items-center gap-gutter-sm px-gutter-md py-2 -mb-px min-h-touch",
+                "font-body text-label-lg border-b-2 rounded-t-md transition-colors duration-state-change ease-state-change",
+                selecionada
+                  ? "border-primary text-on-surface bg-surface-container-lowest"
+                  : "border-transparent text-on-surface-variant hover:bg-surface-container-low",
+              )}
+            >
+              {a.nome}
+              <span className="font-body text-label-sm text-on-surface-variant">
+                {a.id === "pedidos" ? compras.length : devolucoes.length}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        id="painel-estoque-pedidos"
+        role="tabpanel"
+        aria-labelledby="aba-estoque-pedidos"
+        hidden={aba !== "pedidos"}
+        // A classe decide junto com o atributo: `flex` do Tailwind ganha do
+        // display:none que o navegador da ao [hidden], e so com o atributo as
+        // duas abas apareciam uma embaixo da outra.
+        className={cn("flex-col gap-gutter-md", aba === "pedidos" ? "flex" : "hidden")}
+      >
 
       {/* Os indicadores. Os quatro estados vem sempre, mesmo zerados: um
           "Atrasados" que some no dia tranquilo se le como "ninguem sabe", e
@@ -372,7 +451,17 @@ export function PainelEstoque({
           }
         />
       </Card>
+      </div>
 
+      <div
+        id="painel-estoque-devolucoes"
+        role="tabpanel"
+        aria-labelledby="aba-estoque-devolucoes"
+        hidden={aba !== "devolucoes"}
+        className={cn("flex-col gap-gutter-md", aba === "devolucoes" ? "flex" : "hidden")}
+      >
+        <Devolucoes devolucoes={devolucoes} />
+      </div>
     </>
   );
 }
