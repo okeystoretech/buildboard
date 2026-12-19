@@ -244,8 +244,11 @@ igual(
   "Todas as cores conferidas",
   "o pedido recebido diz por que esta recebido",
 );
+// A data vem com fuso escrito e nao como meia-noite da maquina: o formatador
+// fixa America/Sao_Paulo, entao meia-noite em UTC (o CI) e 21h do dia anterior
+// aqui, e o portao reprovava so no CI.
 igual(
-  detalheDoStatus(pedido({ canceladaEm: new Date(2026, 11, 12) }), HOJE),
+  detalheDoStatus(pedido({ canceladaEm: new Date("2026-12-12T12:00:00-03:00") }), HOJE),
   "12/12/2026",
   "o pedido cancelado diz o dia em que foi cancelado",
 );
