@@ -12,7 +12,7 @@ export const MAXIMO_CPF = 999_999;
 export const DISPONIBILIDADES = [
   { id: "disponivel", nome: "Disponível", tom: "bg-concluido-container text-on-concluido-container" },
   { id: "penhorado_completo", nome: "Penhorado completo", tom: "bg-em-corte-container text-on-em-corte-container" },
-  { id: "penhorado_sobra", nome: "Penhorado c/ sobra", tom: "bg-ambar-container text-on-ambar-container" },
+  { id: "penhorado_sobra", nome: "Penhorado com sobra", tom: "bg-ambar-container text-on-ambar-container" },
   { id: "pilotos", nome: "Pilotos", tom: "bg-modelagem-container text-on-modelagem-container" },
   { id: "devolvido", nome: "Devolvido", tom: "bg-error-container text-on-error-container" },
   { id: "finalizado", nome: "Finalizado", tom: "bg-surface-container-high text-on-surface-variant" },
@@ -25,7 +25,7 @@ export const QUALIDADES = [
   { id: "analise", nome: "Análise", tom: "bg-surface-container-high text-on-surface-variant" },
   { id: "revisar", nome: "Revisar", tom: "bg-ambar-container text-on-ambar-container" },
   { id: "aprovado", nome: "Aprovado", tom: "bg-concluido-container text-on-concluido-container" },
-  { id: "aprovado_restricao", nome: "Aprovado c/ restrição", tom: "bg-laranja-container text-on-laranja-container" },
+  { id: "aprovado_restricao", nome: "Aprovado com restrição", tom: "bg-laranja-container text-on-laranja-container" },
   { id: "reprovado", nome: "Reprovado", tom: "bg-error-container text-on-error-container" },
   { id: "devolvido", nome: "Devolvido", tom: "bg-error-container text-on-error-container" },
   { id: "finalizado", nome: "Finalizado", tom: "bg-surface-container-high text-on-surface-variant" },
@@ -57,7 +57,7 @@ export const CODIGOS_AVARIA = [
 export type CodigoAvaria = (typeof CODIGOS_AVARIA)[number]["id"];
 
 export const TIPOS_MOVIMENTACAO = [
-  { id: "producao", nome: "Produção (OC/OP)" },
+  { id: "producao", nome: "Produção (ordem de corte / produção)" },
   { id: "piloto", nome: "Piloto" },
   { id: "devolucao", nome: "Devolução" },
   { id: "ajuste", nome: "Ajuste de balanço" },

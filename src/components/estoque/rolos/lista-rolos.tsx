@@ -143,7 +143,7 @@ export function ListaRolos({
           {nfsDisponiveis.length > 0 ? (
             <div className="flex items-center">
               <label htmlFor="seletor-romaneio" className="sr-only">
-                Imprimir romaneio por NF
+                Imprimir romaneio por nota fiscal
               </label>
               <Select
                 id="seletor-romaneio"
@@ -153,10 +153,10 @@ export function ListaRolos({
                 }}
                 className="w-auto"
               >
-                <option value="">Romaneio por NF…</option>
+                <option value="">Romaneio por nota fiscal…</option>
                 {nfsDisponiveis.map((nf) => (
                   <option key={nf} value={nf}>
-                    NF {nf}
+                    Nota fiscal {nf}
                   </option>
                 ))}
               </Select>
@@ -176,7 +176,7 @@ export function ListaRolos({
           rotulo="Buscar rolos"
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="Buscar CPF, NF, artigo, cor, fornecedor ou endereço…"
+          placeholder="Buscar por número do rolo (CPF), nota fiscal, artigo, cor, fornecedor ou endereço…"
           className="w-full sm:w-[24rem]"
         />
 
@@ -228,7 +228,7 @@ export function ListaRolos({
             onChange={(e) => setFiltroLoc(e.target.value)}
             className="w-full sm:w-auto"
           >
-            <option value="">Local: todos</option>
+            <option value="">Localização: todas</option>
             {LOCALIZACOES.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.nome}
@@ -291,25 +291,25 @@ export function ListaRolos({
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    CPF
+                    Rolo (CPF)
                   </th>
                   <th
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    Tecido / Cor
+                    Tecido e cor
                   </th>
                   <th
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    Fornecedor / NF
+                    Fornecedor e nota fiscal
                   </th>
                   <th
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    Endereço / Local
+                    Endereço e localização
                   </th>
                   <th
                     scope="col"
@@ -386,7 +386,7 @@ export function ListaRolos({
                           {textoOuTraco(r.fornecedorNome)}
                         </span>
                         <span className="block font-mono text-mono-sm text-on-surface-variant">
-                          NF {textoOuTraco(r.notaFiscal)}
+                          Nota fiscal {textoOuTraco(r.notaFiscal)}
                         </span>
                       </td>
                       <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">

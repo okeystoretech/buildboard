@@ -190,7 +190,7 @@ export function DialogoEntradaRolos({
             {compras.map((c) => (
               <option key={c.id} value={c.id}>
                 {formatarNumeroCompra(c.numero)} — {c.artigo} ({c.fornecedor})
-                {c.notaFiscal ? ` · NF ${c.notaFiscal}` : ""}
+                {c.notaFiscal ? ` · Nota fiscal ${c.notaFiscal}` : ""}
                 {c.valor !== null ? ` · ${formatarReais(c.valor)}/m` : ""}
               </option>
             ))}
@@ -222,7 +222,7 @@ export function DialogoEntradaRolos({
         <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="entrada-cpf" className="font-body text-label-sm text-on-surface-variant">
-              Primeiro CPF *
+              Número do primeiro rolo (CPF) *
             </label>
             <Input
               id="entrada-cpf"
@@ -315,7 +315,7 @@ export function DialogoEntradaRolos({
           </div>
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="entrada-alpha" className="font-body text-label-sm text-on-surface-variant">
-              Cód. tecido Alpha
+              Código do tecido no sistema Alpha
             </label>
             <Input
               id="entrada-alpha"
@@ -368,7 +368,7 @@ export function DialogoEntradaRolos({
                 </div>
                 <div className="flex flex-col gap-gutter-xs sm:col-span-2">
                   <label className="font-body text-label-sm text-on-surface-variant">
-                    Metragem (m) *
+                    Metragem (metros) *
                   </label>
                   <Input
                     type="text"
@@ -381,7 +381,7 @@ export function DialogoEntradaRolos({
                 </div>
                 <div className="flex flex-col gap-gutter-xs sm:col-span-2">
                   <label className="font-body text-label-sm text-on-surface-variant">
-                    Largura (m)
+                    Largura (metros)
                   </label>
                   <Input
                     type="text"
@@ -418,7 +418,7 @@ export function DialogoEntradaRolos({
                 </div>
                 <div className="flex flex-col gap-gutter-xs sm:col-span-1">
                   <label className="font-body text-label-sm text-on-surface-variant">
-                    End.
+                    Endereço
                   </label>
                   <Input
                     type="text"

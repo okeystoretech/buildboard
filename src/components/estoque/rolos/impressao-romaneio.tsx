@@ -33,7 +33,7 @@ export function ImpressaoRomaneio({
       <div className="nao-imprime mx-auto mb-4 flex w-full max-w-4xl items-center justify-between rounded-md border border-outline-variant bg-surface-container-lowest px-5 py-3">
         <div>
           <h2 id="romaneio-titulo" className="font-headline text-title-md text-on-surface">
-            Romaneio de revisão · NF <span className="font-mono text-mono-md">{notaFiscal}</span>
+            Romaneio de revisão · Nota fiscal <span className="font-mono text-mono-md">{notaFiscal}</span>
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             {rolos.length} {rolos.length === 1 ? "rolo vinculado" : "rolos vinculados"} a esta nota fiscal.
@@ -84,7 +84,7 @@ export function ImpressaoRomaneio({
               <dd>{textoOuTraco(primeiro?.composicao)}</dd>
             </div>
             <div>
-              <dt className="text-label-sm uppercase text-on-surface-variant">Cód. Alpha</dt>
+              <dt className="text-label-sm uppercase text-on-surface-variant">Código no sistema Alpha</dt>
               <dd className="font-mono text-mono-sm">{textoOuTraco(primeiro?.codigoTecidoAlpha)}</dd>
             </div>
           </dl>
@@ -94,14 +94,14 @@ export function ImpressaoRomaneio({
           <caption className="sr-only">Rolos vinculados à nota fiscal {notaFiscal}</caption>
           <thead>
             <tr className="border-b-2 border-on-surface text-left">
-              <th scope="col" className="py-2 pr-2">CPF</th>
+              <th scope="col" className="py-2 pr-2">Rolo (CPF)</th>
               <th scope="col" className="py-2 pr-2">Cor</th>
               <th scope="col" className="py-2 pr-2">Lote</th>
-              <th scope="col" className="py-2 pr-2 text-right">Larg. Forn.</th>
-              <th scope="col" className="py-2 pr-2 text-right">Larg. Rev.</th>
-              <th scope="col" className="py-2 pr-2 text-right">Comp. Forn.</th>
-              <th scope="col" className="py-2 pr-2 text-right">Comp. Rev.</th>
-              <th scope="col" className="py-2">Avaria / Status</th>
+              <th scope="col" className="py-2 pr-2 text-right">Largura fornecedor</th>
+              <th scope="col" className="py-2 pr-2 text-right">Largura revisão</th>
+              <th scope="col" className="py-2 pr-2 text-right">Metragem fornecedor</th>
+              <th scope="col" className="py-2 pr-2 text-right">Metragem revisão</th>
+              <th scope="col" className="py-2">Avaria e observações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">

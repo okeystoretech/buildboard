@@ -23,8 +23,8 @@ import { cn } from "@/lib/utils";
 
 const BADGE_BALANCO: Record<EstadoBalanco, { texto: string; classe: string }> = {
   pendente: { texto: "Pendente", classe: "bg-surface-container-high text-on-surface-variant" },
-  aguardando_2a: { texto: "Aguardando 2ª", classe: "bg-ambar-container text-on-ambar-container" },
-  verificar: { texto: "Verificar (1ª ≠ 2ª)", classe: "bg-error-container text-on-error-container" },
+  aguardando_2a: { texto: "Aguardando 2ª contagem", classe: "bg-ambar-container text-on-ambar-container" },
+  verificar: { texto: "Conferir (contagens diferentes)", classe: "bg-error-container text-on-error-container" },
   ok: { texto: "OK", classe: "bg-concluido-container text-on-concluido-container" },
   ajustar: { texto: "Ajustar saldo", classe: "bg-laranja-container text-on-laranja-container" },
 };
@@ -113,7 +113,7 @@ export function PainelBalanco({
             rotulo="Filtrar rolos no balanço"
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
-            placeholder="Filtrar por endereço, CPF, artigo ou cor…"
+            placeholder="Filtrar por endereço, número do rolo (CPF), artigo ou cor…"
           />
         </div>
       </div>
@@ -145,7 +145,7 @@ export function PainelBalanco({
                     scope="col"
                     className="bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    CPF
+                    Rolo (CPF)
                   </th>
                   <th
                     scope="col"
@@ -157,25 +157,25 @@ export function PainelBalanco({
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    Tecido / Cor
+                    Tecido e cor
                   </th>
                   <th
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
                   >
-                    Saldo sistema
+                    Saldo no sistema
                   </th>
                   <th
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    1ª Contagem (m)
+                    1ª contagem (metros)
                   </th>
                   <th
                     scope="col"
                     className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
-                    2ª Contagem (m)
+                    2ª contagem (metros)
                   </th>
                   <th
                     scope="col"

@@ -210,7 +210,7 @@ export function VisorRolo({
               {rolo.corFornecedor ? ` · ${rolo.corFornecedor}` : ""}
             </p>
             <p className="font-body text-body-sm text-on-surface-variant">
-              {textoOuTraco(rolo.fornecedorNome)} · NF{" "}
+              {textoOuTraco(rolo.fornecedorNome)} · Nota fiscal{" "}
               <span className="font-mono text-mono-sm">{textoOuTraco(rolo.notaFiscal)}</span> · Entrada{" "}
               {formatarData(rolo.dataEntrada)}
               {rolo.roloPaiCpf ? (
@@ -242,7 +242,7 @@ export function VisorRolo({
             <span className="font-body text-title-md text-on-surface tabular">{formatarMetros(baixado)}</span>
           </div>
           <div>
-            <span className="block font-body text-label-sm text-on-surface-variant">Dif. revisão</span>
+            <span className="block font-body text-label-sm text-on-surface-variant">Diferença na revisão</span>
             <span className="font-body text-title-md text-on-surface tabular">
               {diferenca === null ? "Não revisado" : formatarMetros(diferenca)}
             </span>
@@ -266,7 +266,7 @@ export function VisorRolo({
             onClick={() => setAbrindoDesmembrar(true)}
           >
             <Scissors className="size-4" aria-hidden />
-            Desmembrar (CPF-R)
+            Dividir rolo (gerar rolo filho)
           </Button>
           <Button variant="secondary" size="sm" onClick={() => aoImprimirEtiqueta(rolo)}>
             <Printer className="size-4" aria-hidden />
@@ -389,7 +389,7 @@ export function VisorRolo({
                   <dd className="text-on-surface">{textoOuTraco(rolo.composicao)}</dd>
                 </div>
                 <div>
-                  <dt className="text-label-sm text-on-surface-variant">Lote / Rolo forn.</dt>
+                  <dt className="text-label-sm text-on-surface-variant">Lote e número do rolo (fornecedor)</dt>
                   <dd className="text-on-surface">
                     {textoOuTraco(rolo.lote)} / {textoOuTraco(rolo.numeroRoloFornecedor)}
                   </dd>
@@ -409,7 +409,7 @@ export function VisorRolo({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-label-sm text-on-surface-variant">Cód. Alpha / Cor Alpha</dt>
+                  <dt className="text-label-sm text-on-surface-variant">Código e cor no sistema Alpha</dt>
                   <dd className="font-mono text-mono-sm text-on-surface">
                     {textoOuTraco(rolo.codigoTecidoAlpha)} · {textoOuTraco(rolo.corAlpha)}
                   </dd>
@@ -433,7 +433,7 @@ export function VisorRolo({
               <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
                 <div className="flex flex-col gap-gutter-xs">
                   <label htmlFor="rev-metragem" className="font-body text-label-sm text-on-surface-variant">
-                    Metragem revisada (m) *
+                    Metragem revisada (metros) *
                   </label>
                   <Input
                     id="rev-metragem"
@@ -446,7 +446,7 @@ export function VisorRolo({
                 </div>
                 <div className="flex flex-col gap-gutter-xs">
                   <label htmlFor="rev-largura" className="font-body text-label-sm text-on-surface-variant">
-                    Largura revisada (m)
+                    Largura revisada (metros)
                   </label>
                   <Input
                     id="rev-largura"
@@ -563,7 +563,7 @@ export function VisorRolo({
                         <p className="font-body text-label-lg text-on-surface">
                           {nomeTipoMovimentacao(m.tipo)}
                           {m.ordemNumero ? ` · ${m.ordemNumero}` : ""}
-                          {m.referenciaOc ? ` · OC ${m.referenciaOc}` : ""}
+                          {m.referenciaOc ? ` · Ordem de corte ${m.referenciaOc}` : ""}
                         </p>
                         {m.observacao ? (
                           <p className="font-body text-body-sm text-on-surface-variant">{m.observacao}</p>

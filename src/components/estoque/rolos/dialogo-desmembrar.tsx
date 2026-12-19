@@ -74,8 +74,8 @@ export function DialogoDesmembrar({
             Desmembrar rolo · <span className="font-mono text-mono-md">{rolo.cpf}</span>
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Cria um rolo filho (<span className="font-mono text-mono-sm">{rolo.numeroBase}-R</span>) herdando NF,
-            fornecedor e artigo, e debita do saldo atual ({formatarMetros(saldo)}).
+            Cria um rolo filho (<span className="font-mono text-mono-sm">{rolo.numeroBase}-R</span>) herdando nota fiscal,
+            fornecedor e artigo, e desconta do saldo atual ({formatarMetros(saldo)}).
           </p>
         </div>
         <Button variant="icon" size="icon" onClick={() => dialogRef.current?.close()} aria-label="Fechar">
@@ -96,7 +96,7 @@ export function DialogoDesmembrar({
         <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="desm-qtd" className="font-body text-label-sm text-on-surface-variant">
-              Metragem do novo rolo (m) *
+              Metragem do novo rolo (metros) *
             </label>
             <Input
               id="desm-qtd"

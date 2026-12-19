@@ -14,7 +14,7 @@ import {
 import { formatarMetros } from "@/lib/format";
 
 const TIPOS_BAIXA: readonly { id: Exclude<TipoMovimentacao, "desmembramento">; nome: string }[] = [
-  { id: "producao", nome: "Produção (OC/OP)" },
+  { id: "producao", nome: "Produção (ordem de corte / produção)" },
   { id: "piloto", nome: "Piloto" },
   { id: "devolucao", nome: "Devolução ao fornecedor" },
   { id: "ajuste", nome: "Ajuste manual (aceita valor negativo para estorno)" },
@@ -124,7 +124,7 @@ export function DialogoBaixa({
         <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="baixa-qtd" className="font-body text-label-sm text-on-surface-variant">
-              Quantidade (m) *
+              Quantidade retirada (metros) *
             </label>
             <Input
               id="baixa-qtd"
@@ -161,7 +161,7 @@ export function DialogoBaixa({
                 onChange={(e) => setOrdemNumero(e.target.value)}
                 className="w-full"
               >
-                <option value="">Sem OP vinculada</option>
+                <option value="">Sem ordem de produção vinculada</option>
                 {ordens.map((o) => (
                   <option key={o.numero} value={o.numero}>
                     {o.numero}
@@ -173,7 +173,7 @@ export function DialogoBaixa({
             </div>
             <div className="flex flex-col gap-gutter-xs">
               <label htmlFor="baixa-oc" className="font-body text-label-sm text-on-surface-variant">
-                OC / Referência livre
+                Número da ordem de corte ou referência
               </label>
               <Input
                 id="baixa-oc"
