@@ -670,6 +670,23 @@ for (const [onde, fonte] of [
     falhas.push(`o leitor aceitou planilha com mais de ${MAXIMO_LINHAS_CSV} fornecedores`);
   }
 
+  // E O TETO TEM DE CABER NO RELOGIO. Medido em 18/12/2026: as 2000 linhas
+  // levam 4,78s numa transacao so, e o padrao do Prisma para transacao
+  // interativa e 5s — o import estourava exatamente no teto que a casa
+  // publica, e numa maquina mais lenta estouraria sempre. Nao se mede aqui
+  // (seriam 5s em todo `npm run check`): confere-se que o prazo foi escrito.
+  const importador = ler("src/lib/compras-db.ts");
+  const bloco = importador.slice(importador.indexOf("export async function importarFornecedores"));
+  const corpo = bloco.slice(0, bloco.indexOf("\n}\n"));
+  const prazo = corpo.match(/timeout:\s*([\d_]+)/);
+  if (prazo === null) {
+    falhas.push(
+      "a transacao do import de fornecedores perdeu o `timeout`: volta aos 5s padrao do Prisma, e as 2000 linhas do teto levam 4,78s",
+    );
+  } else if (Number(prazo[1]!.replace(/_/g, "")) < 15_000) {
+    falhas.push(`o prazo da transacao do import caiu para ${prazo[1]}ms: pouco para as 2000 linhas do teto`);
+  }
+
   // A planilha nao passa pelo FornecedorSchema (grava direto, numa transacao
   // so), entao o leitor tem de entregar linha que o schema aceitaria: celula
   // de 300 letras colada de outro sistema entraria no banco inteira, por fora

@@ -424,6 +424,18 @@ export async function importarFornecedores(bytes: Uint8Array): Promise<Resultado
         atualizados++;
       }
     }
+  },
+  {
+    // MEDIDO EM 18/12/2026, nesta maquina: 2000 linhas (o teto do arquivo)
+    // levam 4,78s para criar e 3,87s para atualizar. O padrao do Prisma para
+    // transacao interativa e 5s — ou seja, o import estourava no PROPRIO TETO
+    // que a casa documenta, e numa maquina mais lenta ou com o banco ocupado
+    // ele estoura sempre. Rolava tudo para tras, entao nada se corrompia; o
+    // usuario e que subia a planilha certa e via um erro sem explicacao.
+    //
+    // 30s da folga de 6x sobre o medido e ainda falha em vez de pendurar.
+    timeout: 30_000,
+    maxWait: 10_000,
   });
 
   return { ok: true, criados, atualizados, ignoradas: leitura.ignoradas };
