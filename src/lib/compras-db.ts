@@ -66,6 +66,14 @@ function daBase(l: LinhaCompra): CompraNaTela {
     pedidoAlpha: l.pedidoAlpha,
     notaFiscal: l.notaFiscal,
     notaFiscalUrl: l.notaFiscalUrl,
+    // Lidos aqui mas ausentes do paraBanco: criar e editar pedido nao tocam
+    // nos campos do estoque, entao gravar pelo lapis nao desfaz a revisao nem
+    // ressuscita pedido cancelado.
+    etapaRevisao: l.etapaRevisao,
+    canceladaEm: l.canceladaEm,
+    metrosRecebidos: l.metrosRecebidos?.toNumber() ?? null,
+    volumesRecebidos: l.volumesRecebidos,
+    rolosRecebidos: l.rolosRecebidos,
     cores: l.cores.map((c) => ({
       posicao: c.posicao,
       corFornecedor: c.corFornecedor,
@@ -74,6 +82,9 @@ function daBase(l: LinhaCompra): CompraNaTela {
       chegou: c.chegou,
       amostraUrl: c.amostraUrl,
       amostraAlt: c.amostraAlt ?? "",
+      reprovadaEm: c.reprovadaEm,
+      reprovadaNaEtapa: c.reprovadaNaEtapa,
+      reprovadaMotivo: c.reprovadaMotivo,
     })),
   };
 }
@@ -109,7 +120,6 @@ const cores = (d: DadosCompra) =>
     corFornecedor: c.corFornecedor,
     corAlpha: c.corAlpha,
     quantidade: c.quantidade,
-    chegou: c.chegou,
     amostraUrl: c.amostraUrl,
     amostraAlt: c.amostraAlt,
   }));
@@ -207,11 +217,31 @@ export async function editarCompra(id: unknown, entrada: unknown): Promise<Resul
   try {
     await prisma.$transaction(async (tx) => {
       const fornecedorId = await garantirFornecedor(r.data.fornecedor, tx);
+      // Nem a reprovacao nem a chegada passam pela folha — ela nao pergunta,
+      // e o cliente nao deveria poder afirmar nenhuma das duas. Entao sao
+      // lidas antes do apaga-e-recria e repostas por posicao. Tirar uma cor do
+      // meio renumera as de baixo e as duas andam junto: o lapis mexe na
+      // negociacao, e a conferencia da doca fica onde estava.
+      const conferidas = await tx.corDaCompra.findMany({
+        where: { compraId: id, OR: [{ reprovadaEm: { not: null } }, { chegou: true }] },
+        select: { posicao: true, chegou: true, reprovadaEm: true, reprovadaNaEtapa: true, reprovadaMotivo: true },
+      });
       await tx.corDaCompra.deleteMany({ where: { compraId: id } });
       await tx.compra.update({
         where: { id },
         data: { ...paraBanco(r.data, fornecedorId), cores: { create: cores(r.data) } },
       });
+      for (const v of conferidas) {
+        await tx.corDaCompra.updateMany({
+          where: { compraId: id, posicao: v.posicao },
+          data: {
+            chegou: v.chegou,
+            reprovadaEm: v.reprovadaEm,
+            reprovadaNaEtapa: v.reprovadaNaEtapa,
+            reprovadaMotivo: v.reprovadaMotivo,
+          },
+        });
+      }
     });
   } catch (erro) {
     // O erro cru do driver nao ajuda quem esta na tela, e a Server Action o
@@ -233,9 +263,26 @@ export async function anexarNota(id: unknown, entrada: unknown): Promise<Resulta
   if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Este pedido não existe mais."] };
   const r = NotaFiscalSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
+  const { chegaram, ...papel } = r.data;
   try {
-    const c = await prisma.compra.update({ where: { id }, data: r.data });
-    return { ok: true, id: c.id };
+    // Numa transacao so: o papel e a chegada das cores sao o mesmo gesto da
+    // doca, e gravar um sem o outro deixa pedido com nota e sem chegada (ou o
+    // contrario), que e o estado que as duas telas leem para decidir se o
+    // pedido ja pode ser conferido.
+    await prisma.$transaction(async (tx) => {
+      await tx.compra.update({ where: { id }, data: papel });
+      await tx.corDaCompra.updateMany({
+        where: { compraId: id, posicao: { in: chegaram } },
+        data: { chegou: true },
+      });
+      // `notIn: []` casa todas as linhas no Prisma, que e justamente o que se
+      // quer quando a doca desmarcou tudo.
+      await tx.corDaCompra.updateMany({
+        where: { compraId: id, posicao: { notIn: chegaram } },
+        data: { chegou: false },
+      });
+    });
+    return { ok: true, id };
   } catch {
     return { ok: false, erros: ["Não foi possível anexar: o pedido não existe mais."] };
   }
@@ -377,6 +424,18 @@ export async function importarFornecedores(bytes: Uint8Array): Promise<Resultado
         atualizados++;
       }
     }
+  },
+  {
+    // MEDIDO EM 18/12/2026, nesta maquina: 2000 linhas (o teto do arquivo)
+    // levam 4,78s para criar e 3,87s para atualizar. O padrao do Prisma para
+    // transacao interativa e 5s — ou seja, o import estourava no PROPRIO TETO
+    // que a casa documenta, e numa maquina mais lenta ou com o banco ocupado
+    // ele estoura sempre. Rolava tudo para tras, entao nada se corrompia; o
+    // usuario e que subia a planilha certa e via um erro sem explicacao.
+    //
+    // 30s da folga de 6x sobre o medido e ainda falha em vez de pendurar.
+    timeout: 30_000,
+    maxWait: 10_000,
   });
 
   return { ok: true, criados, atualizados, ignoradas: leitura.ignoradas };

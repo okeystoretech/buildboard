@@ -42,7 +42,7 @@ export function StatusPill({ etapa, className }: { etapa: Etapa; className?: str
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-body text-label-sm whitespace-nowrap",
+        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm font-body text-label-sm whitespace-nowrap",
         pilula,
         className,
       )}

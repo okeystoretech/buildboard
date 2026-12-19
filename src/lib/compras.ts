@@ -80,8 +80,19 @@ export const MAXIMO_LINHAS = 20;
  */
 export const MAXIMO_NUMERO = 999_999;
 
-/** Quanto texto cabe num campo de uma linha. Igual ao rotulo de coluna. */
-const LINHA = z.string().trim().max(120);
+/**
+ * Quanto texto cabe num campo de uma linha. Igual ao rotulo de coluna.
+ *
+ * Exportado porque o BANCO tambem cobra este numero desde a migration
+ * `teto_no_texto_do_pedido`: `artigo`, `corFornecedor` e `corAlpha` sao
+ * `VARCHAR(120)`. Dois numeros escritos em dois arquivos divergem no dia em
+ * que alguem mexe num so — e aqui divergir significa o Zod aceitar o que o
+ * Postgres recusa, derrubando a gravacao em vez de explicar o erro. O portao
+ * `devolucao.ts` confere que os dois continuam dizendo o mesmo.
+ */
+export const MAXIMO_TEXTO_DE_UMA_LINHA = 120;
+
+const LINHA = z.string().trim().max(MAXIMO_TEXTO_DE_UMA_LINHA);
 
 /**
  * O numero que esta escrito, em pt-BR, ou null.
@@ -108,10 +119,13 @@ export const CorSchema = z.object({
   // A cor do fornecedor e o unico campo que nao pode faltar: sem ela a linha
   // nao identifica nada, e um pedido de cores em branco nao se confere na
   // chegada.
-  corFornecedor: z.string().trim().min(1, "A cor do fornecedor não pode ficar em branco.").max(120),
+  corFornecedor: z.string().trim().min(1, "A cor do fornecedor não pode ficar em branco.").max(MAXIMO_TEXTO_DE_UMA_LINHA),
   corAlpha: LINHA,
   quantidade: dinheiro,
-  chegou: z.boolean().default(false),
+  // O `chegou` NAO esta aqui, de proposito: a folha nao pergunta mais, quem
+  // marca a chegada e a nota fiscal. Fora do schema, o estado da cor nao pode
+  // ser afirmado por quem envia o formulario — so pela conferencia.
+  // Em 18/12/2026 saiu a caixa "Chegou" da folha.
   // So o formato do cofre do sistema. E o mesmo cuidado do anexo do lote: o
   // valor vem do cliente e vai direto para o src de uma <img>.
   amostraUrl: z
@@ -177,7 +191,7 @@ export const CompraSchema = z.object({
     .default("tecido")
     .refine(ehTipoDeCompra, "O artigo é tecido ou aviamento.")
     .transform((t) => t as TipoDeCompra),
-  artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(120),
+  artigo: z.string().trim().min(1, "O artigo não pode ficar em branco.").max(MAXIMO_TEXTO_DE_UMA_LINHA),
   codigoSistema: LINHA,
   colecao: LINHA,
   fornecedor: z.string().trim().min(1, "O fornecedor não pode ficar em branco.").max(120),
@@ -223,7 +237,21 @@ export type DadosCompra = z.infer<typeof CompraSchema>;
 export type DadosCor = z.infer<typeof CorSchema>;
 
 /** Uma cor como a tela a le, ja com a posicao que o banco guardou. */
-export type CorNaTela = DadosCor & { posicao: number };
+export type CorNaTela = DadosCor & {
+  posicao: number;
+  /**
+   * A cor ja chegou? Fica aqui e fora do CompraSchema pelo mesmo motivo que a
+   * reprovacao: a folha nao pergunta, quem marca e a nota fiscal. Le-se, nao
+   * se escreve pelo formulario.
+   */
+  chegou: boolean;
+  /** Quando a conferencia reprovou esta cor; nulo e "em uso". */
+  reprovadaEm: Date | null;
+  /** Em que coluna da revisao ela caiu, para a aba de devolucao saber. */
+  reprovadaNaEtapa: string;
+  /** Por que foi reprovada, ate 250 caracteres. Vazio e "sem justificativa". */
+  reprovadaMotivo: string;
+};
 
 /** Um pedido como a lista e o formulario o leem. */
 export type CompraNaTela = Omit<DadosCompra, "cores"> & {
@@ -233,6 +261,23 @@ export type CompraNaTela = Omit<DadosCompra, "cores"> & {
   // digita so escreve o nome: o codigo e do cadastro, e nao se edita daqui.
   fornecedorCodigo: string;
   cores: CorNaTela[];
+  // Os dois campos do estoque. Ficam FORA do CompraSchema de proposito: a
+  // folha de compra nao pergunta nenhum dos dois, e dentro do schema cada
+  // gravacao pelo lapis os devolveria ao default — que foi exatamente o
+  // defeito que o notaFiscalUrl teve de contornar carregando o valor no
+  // estado da folha. Quem os escreve sao as acoes proprias do estoque
+  // (mover e cancelar), como anexarNota faz com a nota.
+  //
+  // O id da coluna da revisao, "" enquanto o almoxarifado nao registrou a
+  // entrada. Quem o le e src/lib/estoque.ts.
+  etapaRevisao: string;
+  /** Quando o pedido foi cancelado; nulo e "ativo". */
+  canceladaEm: Date | null;
+  // O que o almoxarifado contou ao registrar a entrada. Nulo e "ainda nao
+  // contaram"; zero e uma contagem que diz que chegou vazio.
+  metrosRecebidos: number | null;
+  volumesRecebidos: number | null;
+  rolosRecebidos: number | null;
 };
 
 /**
@@ -268,15 +313,24 @@ export function textoDoFornecedor(c: Pick<CompraNaTela, "fornecedor" | "forneced
 }
 
 /**
- * O que o modal da nota fiscal grava: o numero e o arquivo, nada mais.
+ * O que o modal da nota fiscal grava: o numero, o arquivo e quais cores
+ * chegaram.
  *
  * Fatia propria do CompraSchema e nao o schema inteiro: o modal nao pergunta
- * artigo nem cor, e mandar o pedido inteiro de volta so para anexar um papel
+ * artigo nem preco, e mandar o pedido inteiro de volta so para anexar um papel
  * poria tudo em risco de uma gravacao parcial.
+ *
+ * `chegaram` sao as POSICOES das cores que a doca conferiu, e nao um diff: a
+ * lista e a verdade inteira, entao desmarcar uma cor que tinha chegado volta
+ * atras. Sem `default`: um envio que a esquecesse apagaria a chegada de todas
+ * as cores em silencio, e aqui e melhor recusar do que adivinhar.
  */
 export const NotaFiscalSchema = z.object({
   notaFiscal: LINHA,
   notaFiscalUrl: ARQUIVO_DA_NOTA,
+  chegaram: z
+    .array(z.number().int().min(0).max(MAXIMO_CORES))
+    .max(MAXIMO_CORES, `O pedido comporta ${MAXIMO_CORES} cores.`),
 });
 
 /** Os campos de cima da folha, na ordem em que ela os pergunta. */
@@ -328,9 +382,8 @@ export const CAMPOS_DA_NEGOCIACAO = [
 /**
  * Os campos de uma cor, na ordem da linha.
  *
- * O "chegou" fica de fora: na folha e uma caixa que se marca ("Chegou") e no
- * visor e o estado da cor ("Chegada: a caminho"). Rotulo compartilhado faria
- * um dos dois mentir.
+ * O "chegou" fica de fora: a folha nao o pergunta (quem marca a chegada e a
+ * nota fiscal) e no visor ele e o estado da cor ("Chegada: a caminho").
  */
 export const CAMPOS_DA_COR = [
   { chave: "corFornecedor", rotulo: "Cor do fornecedor", ler: (c) => textoOuTraco(c.corFornecedor) },
@@ -416,13 +469,55 @@ export function totalDoPedido(compra: {
  * Quantas cores ja chegaram, para a lista dizer em que pe esta o pedido sem
  * abrir o card.
  */
-export function chegadaDoPedido(cores: readonly { chegou: boolean }[]): {
+/**
+ * O pedido ja chegou inteiro?
+ *
+ * Uma definicao so para as duas telas que separam por isto: a aba Historico do
+ * Registro de compras e o estado "Recebido" do Controle de Entrada e Avarias.
+ * Duas contas iguais em dois arquivos acabam discordando, e ai um pedido sai
+ * da lista de andamento sem aparecer no historico.
+ *
+ * Cancelado nao e recebido, mesmo com todas as cores marcadas: ninguem o
+ * espera mais, e ele fica na lista de andamento, onde se reativa.
+ */
+export function pedidoRecebido(pedido: {
+  readonly canceladaEm: Date | null;
+  readonly cores: readonly { readonly chegou: boolean; readonly reprovadaEm: Date | null }[];
+}): boolean {
+  return pedido.canceladaEm === null && chegadaDoPedido(pedido.cores).completo;
+}
+
+export function chegadaDoPedido(cores: readonly { chegou: boolean; reprovadaEm: Date | null }[]): {
   chegaram: number;
   total: number;
   completo: boolean;
 } {
-  const chegaram = cores.filter((c) => c.chegou).length;
+  // A cor reprovada sai da conta inteira, e nao entra como "nao chegou": ela
+  // nao se espera mais. Sem isto um pedido de tres cores com uma reprovada
+  // ficaria 2 de 3 para sempre, e nunca viraria recebido.
+  const ativas = cores.filter((c) => c.reprovadaEm === null);
+  const chegaram = ativas.filter((c) => c.chegou).length;
   // Pedido sem cor nenhuma nao esta "completo": o schema ja o recusa, mas a
-  // lista le dado do banco, que pode ser mais velho que o schema.
-  return { chegaram, total: cores.length, completo: cores.length > 0 && chegaram === cores.length };
+  // lista le dado do banco, que pode ser mais velho que o schema. Vale
+  // tambem para o pedido com todas as cores reprovadas, que e reprovado e
+  // nao recebido.
+  return { chegaram, total: ativas.length, completo: ativas.length > 0 && chegaram === ativas.length };
+}
+
+/** Quantas cores a conferencia reprovou. */
+export function coresReprovadas(cores: readonly { reprovadaEm: Date | null }[]): number {
+  return cores.filter((c) => c.reprovadaEm !== null).length;
+}
+
+/**
+ * O pedido inteiro caiu?
+ *
+ * Decisao da casa em 18/12/2026: reprova-se COR, e o pedido so e reprovado
+ * quando nao sobra nenhuma. Derivado e nao gravado — um campo proprio no
+ * pedido discordaria das cores no primeiro desfazer.
+ */
+export function pedidoReprovado(pedido: {
+  readonly cores: readonly { readonly reprovadaEm: Date | null }[];
+}): boolean {
+  return pedido.cores.length > 0 && pedido.cores.every((c) => c.reprovadaEm !== null);
 }

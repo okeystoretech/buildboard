@@ -1,103 +1,104 @@
 ---
 name: Build.Board
-description: Sistema operacional de produção de moda feminina em Índigo & Sálvia, com cor funcional por etapa e leveza para turno de oito horas.
+description: Sistema operacional de produção de moda feminina em Papel & Ferrugem, com cor funcional por etapa, âmbar exclusivo do atraso e leveza para turno de oito horas.
 colors:
-  primary: "#1A3A5C"
-  on-primary: "#FFFFFF"
-  primary-container: "#102840"
-  on-primary-container: "#CFDEEA"
-  on-primary-container-variant: "#9DB0C2"
-  secondary: "#3D6B85"
-  on-secondary: "#FFFFFF"
-  secondary-container: "#DCE8EF"
-  on-secondary-container: "#16303F"
-  tertiary: "#2D4A3E"
-  on-tertiary: "#FFFFFF"
-  tertiary-container: "#DDEAE2"
-  on-tertiary-container: "#16261E"
-  error: "#B4271F"
-  on-error: "#FFFFFF"
-  error-container: "#FFDAD5"
-  on-error-container: "#690003"
-  surface: "#F5F8FA"
-  on-surface: "#0F212F"
-  on-surface-variant: "#3C5365"
-  surface-dim: "#DCE5EB"
+  primary: "#AB4D17"
+  on-primary: "#F4EFE6"
+  primary-container: "#E8E1D4"
+  on-primary-container: "#1C1917"
+  on-primary-container-variant: "#5F5545"
+  secondary: "#465C7C"
+  on-secondary: "#F4EFE6"
+  secondary-container: "#E3E7EE"
+  on-secondary-container: "#283548"
+  tertiary: "#3C7255"
+  on-tertiary: "#F4EFE6"
+  tertiary-container: "#E3EEE8"
+  on-tertiary-container: "#274938"
+  error: "#A7241B"
+  on-error: "#F4EFE6"
+  error-container: "#F0E1E0"
+  on-error-container: "#502421"
+  surface: "#F4EFE6"
+  on-surface: "#1C1917"
+  on-surface-variant: "#59544A"
+  surface-dim: "#E8E1D4"
   surface-bright: "#FFFFFF"
   surface-container-lowest: "#FFFFFF"
-  surface-container-low: "#EFF4F8"
-  surface-container: "#E8EFF4"
-  surface-container-high: "#DFE8EF"
-  surface-container-highest: "#C9D4DC"
-  outline: "#5C7285"
-  outline-variant: "#C9D4DC"
-  preenchido: "#CC0000"
-  inverse-surface: "#0F212F"
-  inverse-on-surface: "#F5F8FA"
-  modelagem: "#5C5470"
-  on-modelagem: "#FFFFFF"
-  modelagem-container: "#E6E2EE"
-  on-modelagem-container: "#241F30"
-  em-corte: "#45758F"
-  on-em-corte: "#FFFFFF"
-  em-corte-container: "#DDE9F0"
-  on-em-corte-container: "#16303F"
-  em-costura: "#1A3A5C"
-  on-em-costura: "#FFFFFF"
-  em-costura-container: "#D7E2EC"
-  on-em-costura-container: "#0F2334"
-  acabamento: "#1F5B5E"
-  on-acabamento: "#FFFFFF"
-  acabamento-container: "#D8EBEB"
-  on-acabamento-container: "#0E2C2E"
-  concluido: "#2D4A3E"
-  on-concluido: "#FFFFFF"
-  concluido-container: "#DDEAE2"
-  on-concluido-container: "#16261E"
-  atrasado: "#8B4513"
-  on-atrasado: "#FFFFFF"
-  atrasado-container: "#F5E8DD"
-  on-atrasado-container: "#4A2C17"
-  coral: "#FF595E"
-  on-coral: "#3B1618"
-  coral-container: "#F8E2E3"
-  on-coral-container: "#4F1719"
-  laranja: "#FF8C42"
-  on-laranja: "#3B2516"
-  laranja-container: "#F8EBE2"
-  on-laranja-container: "#4F2D17"
-  ambar: "#FFCA3A"
-  on-ambar: "#3B3116"
-  ambar-container: "#F8F2E2"
-  on-ambar-container: "#4F4017"
-  limao: "#8AC926"
-  on-limao: "#2D3B16"
-  limao-container: "#F0F8E2"
-  on-limao-container: "#394F17"
-  verde: "#2A9D4A"
-  on-verde: "#0E2514"
-  verde-container: "#E3F7E9"
-  on-verde-container: "#174F27"
-  turquesa: "#06B6A4"
-  on-turquesa: "#163B37"
-  turquesa-container: "#E2F8F6"
-  on-turquesa-container: "#174F49"
-  azul: "#1982C4"
-  on-azul: "#081116"
-  azul-container: "#E2F0F8"
-  on-azul-container: "#17394F"
-  indigo: "#3F51B5"
-  on-indigo: "#FFFFFF"
-  indigo-container: "#E5E7F6"
-  on-indigo-container: "#1A224C"
-  roxo: "#6A4C93"
-  on-roxo: "#FFFFFF"
-  roxo-container: "#ECE7F3"
-  on-roxo-container: "#302343"
-  rosa: "#D6336C"
-  on-rosa: "#FFFFFF"
-  rosa-container: "#F8E2EA"
-  on-rosa-container: "#4F172B"
+  surface-container-low: "#FAF8F4"
+  surface-container: "#F0EAE0"
+  surface-container-high: "#E8E1D4"
+  surface-container-highest: "#DBD2C2"
+  outline: "#837967"
+  outline-variant: "#BEB29D"
+  preenchido: "#C12115"
+  inverse-surface: "#1C1917"
+  inverse-on-surface: "#F4EFE6"
+  modelagem: "#5D4C76"
+  on-modelagem: "#F4EFE6"
+  modelagem-container: "#E7E3EE"
+  on-modelagem-container: "#362C44"
+  em-corte: "#3E6A84"
+  on-em-corte: "#F4EFE6"
+  em-corte-container: "#E3EAEE"
+  on-em-corte-container: "#243D4C"
+  em-costura: "#405B82"
+  on-em-costura: "#F4EFE6"
+  em-costura-container: "#E3E7EE"
+  on-em-costura-container: "#25354B"
+  acabamento: "#327172"
+  on-acabamento: "#F4EFE6"
+  acabamento-container: "#E3EDEE"
+  on-acabamento-container: "#234B4D"
+  concluido: "#3A7455"
+  on-concluido: "#F4EFE6"
+  concluido-container: "#E3EEE8"
+  on-concluido-container: "#264A38"
+  atrasado: "#C9710D"
+  on-atrasado: "#211A12"
+  atrasado-container: "#F09A38"
+  marcador: "#AB4D17"
+  on-atrasado-container: "#392A18"
+  coral: "#A71B20"
+  on-coral: "#F4EFE6"
+  coral-container: "#F0E0E0"
+  on-coral-container: "#502122"
+  laranja: "#AA4C0E"
+  on-laranja: "#F4EFE6"
+  laranja-container: "#F2E6DE"
+  on-laranja-container: "#503321"
+  ambar: "#84630C"
+  on-ambar: "#F4EFE6"
+  ambar-container: "#F2ECDE"
+  on-ambar-container: "#504221"
+  limao: "#50711A"
+  on-limao: "#F4EFE6"
+  limao-container: "#EAEFE1"
+  on-limao-container: "#3E5021"
+  verde: "#20753C"
+  on-verde: "#F4EFE6"
+  verde-container: "#E1EFE6"
+  on-verde-container: "#215030"
+  turquesa: "#0D7570"
+  on-turquesa: "#F4EFE6"
+  turquesa-container: "#DFF1EF"
+  on-turquesa-container: "#21504B"
+  azul: "#196E9F"
+  on-azul: "#F4EFE6"
+  azul-container: "#E0EAF0"
+  on-azul-container: "#213E50"
+  indigo: "#304191"
+  on-indigo: "#F4EFE6"
+  indigo-container: "#E2E4EE"
+  on-indigo-container: "#212850"
+  roxo: "#5F4280"
+  on-roxo: "#F4EFE6"
+  roxo-container: "#E8E3EE"
+  on-roxo-container: "#37264A"
+  rosa: "#9D2555"
+  on-rosa: "#F4EFE6"
+  rosa-container: "#EFE1E7"
+  on-rosa-container: "#502133"
 typography:
   display-lg:
     fontFamily: "Mulish, system-ui, sans-serif"
@@ -240,56 +241,66 @@ components:
 
 ## Overview
 
-**Creative North Star: "A Mesa de Corte Bem Iluminada"**
+**Creative North Star: "A Mesa de Corte Vista de Cima"**
 
-Build.Board se parece com a mesa de corte de um ateliê sério: superfície clara de algodão cru sob luz do norte, ferramentas no lugar, nada brilhando sem motivo. A referência material é a oficina — linho lavado, giz de alfaiate, índigo de brim e folha de eucalipto — traduzida em neutros frios e um azul profundo que só aparece onde há decisão a tomar. É um sistema **Operate**: a pessoa está executando uma tarefa, e a interface ganha quando desaparece dentro dela.
+Build.Board se parece com a mesa de corte de um ateliê sério, olhada de cima: papel kraft forrando a mesa, a folha de molde branca por cima, tinta preta, e um único sinal âmbar quando alguma coisa atrasou. A referência material é a papelaria da oficina — papel, carimbo, pesponto, lápis de marcação — e não o painel corporativo. É um sistema **Operate**: a pessoa está executando uma tarefa, e a interface ganha quando desaparece dentro dela.
 
-A densidade é alta e deliberada: quem usa isso olha muitos números. Por isso a hierarquia não vem de tamanho exagerado nem de sombra, e sim de **camada tonal** — `surface` sustenta o cartão branco. A tela é plana: nada de moldura ou painel flutuando sobre outro. Borda de 1px fica para divisor de tabela, topbar e contorno de campo, não para separar cartão de fundo. A ausência de sombra é identidade, não economia. O turno de oito horas é o critério: nenhum preto absoluto, nenhum branco estourado, nenhuma animação em loop, nenhuma saturação alta em estado inativo.
+O sistema recusa o default de ERP. Não há faixa de cor cheia ancorando o topo da tela, não há cartão cinza flutuando em sombra difusa, não há numeração decorativa de seção e não há mono vestido de "técnico". O topo é a própria folha: 64px de papel branco fechados por um fio de tinta de 2px — a borda da folha, não uma barra pintada.
 
-A cor obedece a uma divisão rígida: **tokens funcionais contam a etapa da produção, e nada mais tem permissão de competir com eles**. Um gráfico decorativo em azul, um gradiente de marca, um ícone colorido em estado de repouso — tudo isso rouba a leitura instantânea de "o que está atrasado" e está fora.
+A densidade é alta e deliberada: quem usa isso olha muitos números. A hierarquia vem de **camada tonal** — `surface` (`#F4EFE6`, o papel da mesa) sustenta a folha branca (`#FFFFFF`) — e de **fio**, nunca de volume. O turno de oito horas é o critério: nenhum preto absoluto, nenhum branco estourado no noturno, nenhuma animação em loop, nenhuma saturação alta em estado inativo.
+
+A cor obedece a uma divisão rígida: **tokens funcionais contam a etapa da produção, e nada mais tem permissão de competir com eles**. Um gráfico decorativo, um gradiente de marca, um ícone colorido em repouso — tudo isso rouba a leitura instantânea de "o que está atrasado" e está fora.
 
 **Key Characteristics:**
-- Superfície clara em neutro frio (`#F5F8FA`) com cartões brancos; noturno em ardósia azulada (`#121A21`), nunca preto
-- Índigo profundo (`#1A3A5C`) reservado a ação principal e item ativo; verde (`#2D4A3E`) só para o que foi concluído
-- Cinco pares de cor funcional, um por etapa de produção, idênticos em significado nos dois temas
-- Profundidade por camada tonal; zero sombra e zero borda em cartão
-- Mulish nos títulos e métricas, Instrument Sans na interface, Source Code Pro nos códigos
+- Papel creme (`#F4EFE6`) como mesa, folha branca (`#FFFFFF`) como cartão, tabela e coluna; noturno em grafite frio (`#141417`), sem matiz quente
+- Nenhuma massa escura sobre a folha: o bloco do carimbo é papel gasto (`#E8E1D4`), e quem marca o módulo ativo é a sombra de ferrugem
+- Ferrugem (`#AB4D17`) na ação principal; âmbar (`#F09A38`) **exclusivo do atraso**, em nenhum outro lugar
+- Dez tons de coluna que a casa escolhe, sempre em lavado; o âmbar do atraso se separa deles por saturação, não por matiz
+- Cantos quase retos (2/3/4/6/10px); `full` só em círculo de verdade
+- Dois gestos de assinatura e só dois: **pesponto** (fio tracejado de 1px) e **carimbo** (sombra dura `3px 3px 0`, sem desfoque)
+- Mulish nos títulos e métricas, Instrument Sans na interface, Source Code Pro nos códigos — todas auto-hospedadas
 - `tabular-nums` em todo número que entra em coluna
 - Transições de 120ms em estado, 220ms em superfície; nada além disso
 
 ## Colors
 
-A casca é fria e dessaturada — giz, índigo, aço e folha — e **toda a cor viva do sistema está nas colunas do quadro**: dez tons (`coral`, `laranja`, `ambar`, `limao`, `verde`, `turquesa`, `azul`, `indigo`, `roxo`, `rosa`) que a casa escolhe por coluna. Cada tom existe em dois pesos: o saturado (`coral`) só no pingo do cabeçalho, e o claro (`coral-container`) no fundo da coluna inteira. O frontmatter é normativo e traz o tema **claro** (Índigo & Sálvia); o par noturno (Ardósia & Aço) de cada token vive em `.impeccable/design.json` → `extensions.themes.dark` e, no código, na declaração `.dark` de `globals.css`. **O nome do token não carrega o tema** — é `surface`, não `light-surface`: o mesmo nome resolve para o valor claro ou noturno conforme a classe no `<html>`. Essa é a tradução deliberada dos mockups, que usavam duas paletas paralelas `light-*`/`dark-*`.
+A casca é quente e dessaturada — papel, tinta, ferrugem — e **toda a cor viva do sistema está nas colunas do quadro**: dez tons (`coral`, `laranja`, `ambar`, `limao`, `verde`, `turquesa`, `azul`, `indigo`, `roxo`, `rosa`) que a casa escolhe por coluna. Cada tom existe em dois pesos: o saturado (`coral`) só no pingo do cabeçalho, e o lavado (`coral-container`) no fundo da coluna inteira.
+
+O frontmatter é normativo e traz o tema **claro** (Papel & Ferrugem); o par noturno (Oficina à Noite) de cada token vive em `.impeccable/design.json` → `extensions.themes.dark` e, no código, na declaração `.dark` de `globals.css`. **O nome do token não carrega o tema** — é `surface`, não `light-surface`: o mesmo nome resolve para o valor claro ou noturno conforme a classe no `<html>`.
 
 ### Primary
-- **Índigo Profundo** (`#1A3A5C`): botão principal e item ativo. No noturno vira **Aço Claro** (`#5A8FAA`) porque o índigo não tem contraste suficiente sobre ardósia.
-- **Índigo Noturno** (`#102840`): topbar nos dois temas e `hover` do botão principal. É a única superfície de cor cheia do layout.
-- **Giz** (`#CFDEEA`) e **Giz Apagado** (`#9DB0C2`): texto sobre a topbar. O segundo é o nível baixo — módulo em repouso e rótulo de grupo na gaveta. Nível de valor por token, nunca por opacidade: alfa ali reprova AA no noturno.
+- **Ferrugem** (`#AB4D17`): botão principal e ação de topo. No noturno vira **Ferrugem Clara** (`#FFB68E`), porque a ferrugem fechada não tem contraste sobre grafite.
+- **Papel Gasto** (`#E8E1D4`): `primary-container` no claro — o bloco do carimbo, com texto em tinta. O bloco é de papel **nos dois temas** (`#E3DFDA` no noturno), e a 1,3:1 da barra branca ele quase não é um bloco: quem diz "este está aberto" é a sombra de ferrugem e o ponto, não a massa. Foi correção de rota, e a razão fica registrada: o bloco nasceu em tinta chapada, a **17,5:1** da barra — o contraste máximo que existe numa tela. Numa página inteira de creme e branco, a única mancha escura não lê como marca, lê como grito.
+- **Papel** (`#F4EFE6`) e **Papel Apagado** (`#C3BBAC`): os dois níveis de texto sobre o carimbo. Nível por token, nunca por opacidade: alfa ali reprova AA.
 
 ### Secondary
-- **Aço Sóbrio** (`#3D6B85`): ação secundária e indicador de apoio.
-- **Aço Lavado** (`#DCE8EF`): fundo de chip, filtro e realce leve.
+- **Índigo de Brim** (`#465C7C`): a única nota fria da paleta. Ação secundária, indicador de apoio e **seleção de texto** (`::selection` usa `secondary-container`).
+- **Índigo Lavado** (`#E3E7EE`): fundo de chip e realce leve.
 
 ### Tertiary
-- **Folha de Eucalipto** (`#2D4A3E`): o verde da paleta, reservado ao que fechou — meta cumprida, lote concluído.
-- **Folha Lavada** (`#DDEAE2`): fundo de confirmação suave.
+- **Folha de Eucalipto** (`#3C7255`): reservado ao que fechou — meta cumprida, lote concluído.
+- **Folha Lavada** (`#E3EEE8`): fundo de confirmação suave.
 
 ### Neutral
-- **Giz Claro** (`#F5F8FA`): base da aplicação.
-- **Branco de Cartão** (`#FFFFFF`): cartão de KPI, tabela, coluna de Kanban, campo de formulário.
-- **Giz Lavado** (`#EFF4F8`): áreas agrupadas secundárias.
-- **Giz Elevado** (`#E8EFF4`): cabeçalho de tabela e barra de ferramenta interna.
-- **Tinta Profunda** (`#0F212F`): título, valor de KPI, dado principal.
-- **Tinta Média** (`#3C5365`): subtítulo, rótulo, metadado.
-- **Borda Fantasma** (`#C9D4DC`): borda de 1px e divisor de tabela.
+- **Papel de Mesa** (`#F4EFE6`): base da aplicação. É a mesa, não a folha.
+- **Folha** (`#FFFFFF`): cartão, tabela, coluna de Kanban, campo e topbar. Branco puro, de propósito — ver *A Regra da Folha Branca*.
+- **Papel Dobrado** (`#FAF8F4`), **Papel Sombreado** (`#F0EAE0`), **Papel Gasto** (`#E8E1D4`): os degraus intermediários.
+- **Tinta** (`#1C1917`): título, valor, dado principal e o fio da borda da folha.
+- **Marcador** (`#AB4D17` / `#8A4F06` no noturno): o ponto do módulo ativo, e nada mais. Nos dois temas é ferrugem fechada sobre papel — o bloco é claro, então o ponto tem de ser escuro. Token próprio, e não `primary`, porque no noturno a ferrugem clareia e sumiria dentro do bloco. Chegou a ser âmbar enquanto o bloco era escuro; clareou o bloco, saiu o âmbar.
+- **Tinta Apagada** (`#59544A`): subtítulo, rótulo, metadado.
+- **Grafite** (`#837967`) e **Lápis** (`#BEB29D`): `outline` e `outline-variant`. O pesponto usa `outline`, não `outline-variant`: fio tracejado tem menos tinta que fio cheio e precisa de mais contraste para existir.
 
 ### Named Rules
 
-**A Regra da Cor Funcional.** Cor pertence à etapa da produção, ao atraso, à ação principal e ao erro — a nada mais. As etapas não são mais uma lista fechada no código: a casa cria, renomeia e apaga coluna, e escolhe o tom de cada uma na paleta de dez. O que continua fechado é **onde** a cor entra: o tom claro veste o fundo da coluna, o saturado aparece só no pingo do cabeçalho, e o cartão de lote segue branco por cima. Qualquer outro uso — gráfico decorativo, ícone de repouso, fundo de seção, gradiente — é defeito. Teste: tire as colunas da tela; se ainda houver mancha de cor, apague-a.
+**A Regra do Âmbar Reservado.** `atrasado` (`#F09A38` no container) pertence ao atraso e a mais nada. Não é decoração, não é "destaque", não é a cor de seleção, não é um tom de coluna. **Não há exceção.** O ponto do módulo ativo chegou a ser âmbar e deixou de ser quando o bloco clareou: a regra saiu da correção mais forte do que entrou. A casa pode vestir uma coluna de `ambar` — e nesse caso a diferença entre a coluna e o atraso **não é o matiz, é a saturação**: todo tom de coluna é lavado (L≈91 no claro, L≈26 no noturno), e `atrasado-container` é cheio (L≈58 / L≈48). A separação mínima de 1,45:1 entre `atrasado-container` e cada um dos dez tons é verificada mecanicamente.
 
-**A Regra do Par `on-`.** Nenhum texto ou ícone recebe cor que não seja o `on-*` da superfície em que está. `bg-tertiary-container` exige `text-on-tertiary-container`, não `text-on-surface`. Teste: procure por qualquer `bg-*-container` cujo filho não use o `on-*` correspondente.
+**A Regra da Cor Funcional.** Cor pertence à etapa da produção, ao atraso, à ação principal e ao erro — a nada mais. As etapas não são uma lista fechada no código: a casa cria, renomeia e apaga coluna, e escolhe o tom de cada uma. O que continua fechado é **onde** a cor entra: o tom lavado veste o fundo da coluna, o saturado aparece só no pingo do cabeçalho, e o cartão de lote segue branco por cima. Teste: tire as colunas da tela; se ainda houver mancha de cor, apague-a.
 
-**A Regra dos Dois Temas.** Token novo nasce declarado em `:root` **e** em `.dark`, no mesmo commit. Um token declarado só no claro compila, passa no build e sai sem cor na tela noturna. É verificado mecanicamente por `scripts/checks/tokens.ts`.
+**A Regra da Folha Branca.** `surface-container-lowest` é `#FFFFFF` puro no tema claro, mesmo com a mesa em creme. A ficha técnica imprime com `print-color-adjust: exact`, então um creme ali inundaria toda folha A4 que sai para a facção. O creme fica na mesa (`surface`); a folha é branca. No noturno o papel da mesa escurece e a folha vira `#18181C`.
+
+**A Regra do Par `on-`.** Nenhum texto ou ícone recebe cor que não seja o `on-*` da superfície em que está. `bg-tertiary-container` exige `text-on-tertiary-container`, não `text-on-surface`.
+
+**A Regra dos Dois Temas.** Token novo nasce declarado em `:root` **e** em `.dark`, no mesmo commit. Um token só no claro compila, passa no build e sai sem cor na tela noturna. Verificado por `scripts/checks/tokens.ts`; o mínimo AA dos 110 pares, por `scripts/checks/contraste.ts`.
 
 ## Typography
 
@@ -305,84 +316,94 @@ A casca é fria e dessaturada — giz, índigo, aço e folha — e **toda a cor 
 - **Headline MD** (700, 20px/28px): título de seção e de cartão.
 - **Title MD** (600, 16px/24px): título de bloco interno e marca na topbar.
 - **Body MD** (400, 14px/20px): texto de interface, célula de tabela, rótulo de item de menu. Prosa longa fica em 65–75ch; tabela pode passar de 120ch.
-- **Body SM** (400, 13px/18px): célula densa e metadado.
+- **Body SM** (400, 13px/18px): célula densa, metadado e **descrição de item no menu**.
 - **Label LG** (600, 14px/20px): botão e item de menu ativo.
-- **Label SM** (500, 12px/16px, caixa alta nos rótulos de grupo da gaveta): rótulo de grupo, cabeçalho de tabela, pílula de etapa.
+- **Label SM** (500, 12px/16px, caixa alta nos rótulos de grupo da gaveta): rótulo de grupo, cabeçalho de tabela, etiqueta de etapa.
 - **Mono SM** (500, 12px/16px): código de OP, SKU, referência de peça, metragem de rolo.
 
 ### Named Rules
 
 **A Regra da Escala Fixa.** Os tamanhos são `rem`/`px` fixos, nunca `clamp()` fluido. Isto é interface de produto vista em DPI consistente; um título que encolhe dentro de um painel estreito fica pior, não melhor. A responsividade aqui é estrutural (colapsar coluna, recolher a navegação em gaveta), não tipográfica.
 
-**A Regra do Número Alinhado.** Todo número que aparece em coluna, contador, data ou percentual recebe `font-variant-numeric: tabular-nums` e alinhamento à direita quando é quantidade. Número proporcional em coluna faz o olho perder a linha.
+**A Regra do Número Alinhado.** Todo número que aparece em coluna, contador, data ou percentual recebe `tabular-nums` e alinhamento à direita quando é quantidade.
 
-**A Regra do Mono Escasso.** Source Code Pro só em identificador técnico. Mono em rótulo, botão ou prosa é ruído.
+**A Regra do Mono Escasso.** Source Code Pro só em identificador técnico. Mono em rótulo, botão, título de seção ou prosa é fantasia de "técnico" — o mundo já é oficina sem precisar fingir terminal.
 
 ## Layout
 
-**Topbar, não sidebar.** A tela central é Kanban por etapa, que come espaço horizontal; a topbar cobra ~64px verticais uma vez, numa página que rola de qualquer jeito. A barra é `primary-container`, de borda a borda, e traz marca, módulos, busca e conta. A largura inteira fica para o conteúdo: 12 colunas, `gap: 24px`, margem externa de 24px. Abaixo de **1024px** a grade colapsa para coluna única e os módulos recolhem em gaveta aberta pelo botão da topbar — com foco preso e fechamento por `Esc`.
+**Topbar, não sidebar.** A tela central é Kanban por etapa, que come espaço horizontal; a topbar cobra ~64px verticais uma vez, numa página que rola de qualquer jeito. A barra é a própria folha (`surface-container-lowest`) fechada embaixo pela classe `.borda-folha` — 2px de tinta no claro, `surface-dim` no noturno. **A cor do fio é relativa ao tema, não fixa:** 2px de tinta pura atravessando o alto de uma tela escura vira uma faixa branca que cansa em oito horas.
 
-**A Regra dos Dois Gatilhos.** O menu de um módulo abre no hover **e** no clique, e fecha no `Esc`, no toque fora e ao sair com o mouse. Hover sozinho não existe em toque, e tablet de escritório é aparelho confirmado — menu só-hover simplesmente não abre lá. Módulo com uma única ferramenta não vira menu: vira link direto, porque menu de uma linha é atrito fingindo de estrutura. O contador de um módulo é a soma dos contadores das suas ferramentas. A escala de espaçamento é múltiplo de 4px e 8px: `4 / 8 / 16 / 24 / 32`.
+A largura inteira fica para o conteúdo: 12 colunas, `gap: 24px`, margem externa de 24px. Abaixo de **1024px** a grade colapsa para coluna única e os módulos recolhem em gaveta aberta pelo botão da topbar — com foco preso e fechamento por `Esc`. A escala de espaçamento é múltiplo de 4px e 8px: `4 / 8 / 16 / 24 / 32`.
 
-Em tablet de escritório (o segundo aparelho confirmado da Ficha Técnica), alvo de toque mínimo de 44px nos controles de formulário, mesmo que o mouse também esteja disponível.
+**A Regra dos Dois Gatilhos.** O menu de um módulo abre no hover **e** no clique, e fecha no `Esc`, no toque fora e ao sair com o mouse. Hover sozinho não existe em toque, e tablet de escritório é aparelho confirmado. Módulo com uma única ferramenta não vira menu: vira link direto, porque menu de uma linha é atrito fingindo de estrutura. O contador de um módulo é a soma dos contadores das suas ferramentas.
 
-**A Regra da Densidade Honesta.** Tabela com muitas linhas e painel com muitos rótulos são bem-vindos: o usuário precisa do dado. O que não se admite é espaçamento inconsistente entre blocos equivalentes — dois cartões lado a lado com respiro diferente é defeito, densidade alta não é.
+**A Regra do Menu que Explica.** Todo item de menu leva, além do rótulo, uma linha de descrição em `body-sm` no vocabulário da confecção — *"Revisão do rolo que chegou: metragem conferida e avaria apontada."* O menu é o único lugar onde a ferramenta se apresenta; um rótulo de duas palavras obriga a pessoa a entrar para descobrir se era ali. Ferramenta ainda não construída leva a etiqueta `em breve` ao lado do rótulo, e o rótulo **quebra em duas linhas em vez de truncar** — "Ficha técnica e modelag…" não é um nome.
+
+**A Regra do Menu Ancorado.** O painel abre colado ao seu próprio gatilho, nunca num deslocamento fixo da esquerda. Um menu que abre a 600px de quem o chamou perdeu a relação que justifica existir.
+
+Em tablet de escritório, alvo de toque mínimo de 44px nos controles de formulário, mesmo que o mouse também esteja disponível.
+
+**A Regra da Densidade Honesta.** Tabela com muitas linhas e painel com muitos rótulos são bem-vindos: o usuário precisa do dado. O que não se admite é espaçamento inconsistente entre blocos equivalentes.
 
 ## Elevation & Depth
 
-**Este sistema não usa sombra.** A profundidade vem só de camada tonal, em dois degraus e nunca mais: `surface` (`#F5F8FA`) é a tela, e o cartão sobe para `surface-container-lowest` (`#FFFFFF`). No noturno, de `#121A21` para `#161F27`. A topbar sai da escada: ela é `primary-container`, âncora escura e única superfície de cor cheia do layout. O menu que ela abre é a exceção prevista aqui — fundo opaco `surface-container-lowest` + borda, nunca sombra.
+**Não existe sombra macia neste sistema.** A profundidade vem de camada tonal — `surface` (a mesa) sustenta `surface-container-lowest` (a folha) — e de fio. `box-shadow` com desfoque, difusão ou alfa não entra em lugar nenhum: nem em `hover`, nem em dropdown, nem em modal.
 
-**A Regra Sem Sombra.** `box-shadow` não entra no sistema, nem em `hover`, nem em dropdown, nem em modal. Camada acima = superfície de tom diferente da de baixo. Exceção única e explícita: overlay que precisa se separar do conteúdo rolando atrás usa fundo opaco de `surface-container-lowest` + borda, não sombra.
+**A única sombra é o carimbo.** A classe `.carimbo` é `box-shadow: 3px 3px 0 0` em tinta (`surface-dim` no noturno) — deslocamento duro, zero desfoque, zero alfa. Não imita luz; imita papel carimbado sobre papel. Ela pertence a **exatamente três objetos**, e a lista é fechada:
+
+1. a marca na topbar,
+2. o módulo ativo da navegação,
+3. o painel de menu aberto (incluindo o seletor de quadros), que veste as cores do seu gatilho.
+
+Qualquer quarto uso dilui o gesto até ele virar enfeite.
+
+**A sombra tem duas cores, e a divisão é funcional.** `.carimbo` é de tinta e fica com a marca, que é a única das três que não muda de estado. `.carimbo-ativo` é de ferrugem (`primary`, igual nos dois temas) e fica com **o módulo ativo e o painel que ele abre** — que são um objeto só e por isso vestem a mesma coisa. A ferrugem ali é exceção com motivo medido, não gosto: o bloco dos dois é papel gasto, a 1,3:1 da barra branca, então a massa quase não existe e quem diz "este está aberto" é o deslocamento de cor.
+
+**O pesponto é o outro gesto, e são só dois.** `.costura` e `.costura-topo` desenham um fio tracejado de 1px em `outline` (traço de 6px, vão de 5px) na base ou no topo de um elemento. Serve para separar itens dentro de um painel e para marcar costura entre blocos irmãos — nunca como moldura fechada em volta de alguma coisa.
 
 ## Shapes
 
-Cantos arredondados graduados pela função: cartão e painel em **16px** (`lg`), botão e item de menu em **12px** (`md`), campo e etiqueta compacta em **6px** (`sm`), pílula de etapa e barra de busca em **9999px** (`full`). Sem corte diagonal, sem borda dupla, sem silhueta decorativa — a forma é retangular arredondada e consistente.
+Cantos quase retos, graduados pela função: painel e cartão em **6px** (`lg`), menu e diálogo em **10px** (`xl`), botão e campo em **4px** (`md`), etiqueta compacta em **2px** (`sm`). O mundo é papel cortado, não plástico moldado.
 
-**A Regra da Pílula Reservada.** Raio `full` pertence a três objetos: pílula de status, campo de busca e módulo da topbar. Botão em pílula é permitido na ação de topo de página (é o que os mockups aprovados fazem), mas pílula em cartão, em bloco ou em imagem é fora do sistema.
+**A Regra do Raio `full`.** `9999px` pertence a **círculos de verdade** e a mais nada: o pingo de cor no cabeçalho da coluna, o avatar, a bolinha do contador, o botão `+` circular da paleta. Etiqueta de texto em pílula está fora — toda etiqueta de etapa, tag, prioridade e marca usa `rounded-sm`. Pílula de texto é a assinatura do dashboard genérico, e foi exatamente o que este mundo substituiu.
 
 ## Components
 
 ### Buttons
-- **Shape:** pílula (`9999px`) nas ações de cabeçalho de página; `12px` em botão dentro de formulário e item de menu.
+- **Shape:** `4px` (`md`) em toda ação, inclusive a de topo de página e a de ícone. Não há botão em pílula.
 - **Primary:** `primary` com texto `on-primary`, padding `10px 16px`, ícone de 18px opcional à esquerda.
-- **Hover / Focus:** fundo vai para `primary-container` em 120ms `ease-out`; foco é anel de 2px em `primary` com offset de 2px, **sempre** `:focus-visible`.
-- **Secondary:** `surface-container-lowest` com borda `outline-variant`, texto `on-surface`; hover para `surface-container-low`.
-- **Icon:** 40×40, redondo, mesma lógica de secondary.
-- **Estados obrigatórios:** default, hover, focus-visible, active, disabled, loading. Disabled perde a cor saturada (vai para `surface-container-high` + `on-surface-variant` a 38%), nunca fica em primário desbotado.
+- **Hover / Focus:** fundo escurece em 120ms `ease-out`; foco é anel de 2px em `primary` com offset de 2px, **sempre** `:focus-visible`.
+- **Secondary:** `surface-container-lowest` com borda `outline`, texto `on-surface`; hover para `surface-container`.
+- **Icon:** 40×40, raio `md`, mesma lógica de secondary.
+- **Estados obrigatórios:** default, hover, focus-visible, active, disabled, loading. Disabled perde a cor saturada (`surface-container-high` + `on-surface-variant` a 38%), nunca fica em primário desbotado.
 
 ### Cards / Containers
-- **Corner:** 16px. **Background:** `surface-container-lowest`. **Border:** nenhuma — o degrau de tom já separa da tela. **Shadow:** nenhuma (ver Elevation).
+- **Corner:** 6px. **Background:** `surface-container-lowest`. **Border:** nenhuma em cartão sobre a mesa — o degrau de tom já separa. **Shadow:** nenhuma, salvo os três objetos do carimbo.
 - **Internal Padding:** 24px.
 
 ### Inputs / Fields
-- **Style:** fundo `surface-container-lowest`, borda 1px `outline-variant`, raio 6px, padding `8px 12px`, texto `body-md`.
-- **Focus:** borda vira `primary` + anel de 2px; sem glow, sem mudança de fundo.
+- **Style:** fundo `surface-container-lowest`, borda 1px `outline`, raio `md`, padding `8px 12px`, texto `body-md`.
+- **Focus:** borda vira `primary` + anel de 1px; sem glow, sem mudança de fundo.
 - **Error:** borda e texto de ajuda em `error`, com mensagem textual abaixo — nunca só a borda vermelha.
 - **Disabled / Readonly:** fundo `surface-container`, texto `on-surface-variant`; readonly mantém contraste de leitura, disabled não.
-- **Folha impressa:** a ficha no papel usa as mesmas cores e o mesmo desenho da ficha do sistema — os próprios tokens, sem paleta de impressão. O que o `@media print` faz é só pedir ao navegador que imprima os fundos (`print-color-adjust: exact`), que ele descarta por padrão e levaria junto a faixa de seção e os fios da grade.
-- **No papel vale sempre o tema claro.** O bloco `.dark` fica dentro de `@media screen`: imprimir do tema noturno sairia com fundo chapado escuro, ilegível e caro. Guardado por `scripts/checks/impressao.ts`.
-- **O croqui não tem medida própria no papel.** Ocupa a largura da coluna e a altura vem do `aspect-ratio` da classe, o mesmo da tela; a imagem se ajusta dentro dele por `object-contain`. Medida em cm no quadro é reprovada pelo portão — ela volta a esticar a seção. A proporção é o que não pode mudar: a marcação é gravada em % do quadro, então proporção diferente entre tela e papel põe o desenho fora do lugar que marcava.
-- **Os blocos da ficha levam a cor da marca.** Okey `#F0E6A8`, Lov Club `#F8B4C4`. A cor não é do tema: a mesma ficha sai no tom da marca no claro, no noturno e no papel, então a tinta do texto vem no par com ela (`tinta` em `src/lib/marcas.ts`) — `on-surface` clareia no noturno e sumiria sobre o pastel. Por isso cor própria em filho da `Faixa` é reprovada pelo portão: ela escapa da tinta da marca. Marca sem cor cai no token de sempre pela queda do `var()`, e o par faixa/tinta de cada marca passa pelo mesmo mínimo AA dos tokens (`scripts/checks/contraste.ts`).
-- **O nome da marca usa Bauhaus 93, sem ser empacotada.** A família `font-marca` pede `"Bauhaus 93"` e cai na display. A fonte é proprietária (vem com o Office) e a licença não permite embuti-la num site, então ela aparece só em quem a tem instalada — a queda é obrigatória e guardada por `scripts/checks/fontes.ts`. Para a marca sair em Bauhaus na facção, a fonte precisa estar instalada na máquina que imprime.
-- **Dois tecidos por folha, e o resto vai para a próxima.** A partir do terceiro tecido a Base ganha outra seção, com `print:break-before-page`. Espremer um terceiro bloco na mesma folha encolhia o croqui e as alterações para toda ficha, inclusive para a de dois tecidos, que é a maioria. Guardado por `scripts/checks/impressao.ts`.
-- **O papel só mostra o que foi respondido.** `::placeholder` sai transparente na impressão: a dica cinza é ajuda de tela, mas impressa num campo vazio ela se lê como dado — "92% Poliéster 8% Elastano" vira o tecido escolhido. Campo sem resposta sai em branco.
-- **Nada de controle de tela na folha.** `resize: none` no `textarea`: o canto de arrastar sai impresso como pontinhos soltos dentro do quadro da alteração. Pelo mesmo motivo o subtítulo "Ficha de Protótipo · … · …" leva `nao-imprime` — marca, descrição e referência já estão na faixa e na primeira linha de campos.
-- **O quadro da alteração é flex em coluna no papel.** Em linha, o `flex-1` da textarea cresce para o lado, a altura fica nos 2px do padding e o texto digitado sai cortado da folha, sem aviso. Guardado por `scripts/checks/impressao.ts`.
-- **Toda grade responsiva da ficha precisa de uma variante `print:`.** Breakpoint do Tailwind mede o viewport, e a caixa de página do A4 é mais estreita que `lg`/`xl`: sem a variante a folha inteira cai no layout mobile, uma célula por linha, e a ficha vira quatro páginas. Guardado por `scripts/checks/impressao.ts`.
-- **Marca:** o nome se escreve **Build.Board**, sem espaço. `Build.` fica um tom atrás (`on-primary-container-variant` na topbar, `on-surface-variant` em superfície clara) e `Board` leva o destaque (`on-primary-container` / `on-surface`). O destaque é de `Board` em qualquer superfície e em qualquer tema; nunca o contrário, nunca os dois no mesmo tom.
-- **Label:** acima do campo, `label-sm`, `on-surface-variant`. Placeholder não substitui label.
-- **Na folha da ficha:** o label fica na célula à esquerda do campo, em `label-lg` sobre `surface-container` com texto `on-surface`. A folha é lida em pé, de longe, na mesa de corte: ali o peso 600 e o `on-surface` valem mais que a discrição do `label-sm`.
+- **Busca:** uma caixa só, com borda e fundo de folha, idêntica no topo e na gaveta. Não existe variante escura da busca: ela nasceu para o tempo em que a topbar era uma faixa de cor cheia, e morreu com a faixa.
+
+### Superfícies do navegador
+Seleção de texto em `secondary-container`/`on-secondary-container` (índigo, **nunca** o âmbar do atraso); `caret-color` e `accent-color` em `primary`; `scrollbar-color` em token, com trilho transparente. Essas quatro superfícies são do sistema tanto quanto um botão — deixá-las no default do navegador é o azul de outra pessoa dentro da nossa tela.
 
 ### Status Pill (componente de assinatura)
-Pílula de etapa: ponto sólido de 6px na cor `*` da etapa + rótulo em `label-sm` com fundo `*-container` e texto `on-*-container`. As cinco etapas e seus rótulos: **Em corte**, **Em costura**, **Acabamento**, **Concluído**, **Atrasado**. O rótulo em texto é obrigatório — o ponto colorido é reforço, não o portador do significado.
+Etiqueta de etapa: ponto sólido de 6px (`rounded-full`, círculo de verdade) na cor `*` da etapa + rótulo em `label-sm` com fundo `*-container`, texto `on-*-container` e raio `sm`. O rótulo em texto é obrigatório — o ponto colorido é reforço, não o portador do significado.
 
 ### Navigation
-- Topbar em `primary-container`; módulo ativo em pílula `on-primary-container`, módulo em repouso em `on-primary-container-variant`. Na gaveta, grupos separados por 24px com rótulo `label-sm` em caixa alta e `tracking-wider`.
-- Módulo em repouso: texto `on-primary-container-variant`, raio `full`, hover sobe para `on-primary-container` com fundo `on-primary-container/10`.
-- Módulo ativo: pílula `on-primary-container` + texto `primary-container`. O link direto leva `aria-current="page"`; o gatilho de menu leva `aria-haspopup` e `aria-expanded`.
-- Menu aberto: `surface-container-lowest` + borda `outline-variant`, raio 12px, item ativo em `secondary-container`.
-- Contador usa `badge-numeric` com `tabular-nums`. Fora da topbar: fundo `surface-container-high`, texto `primary`. **Sobre a topbar ele troca para o par `on-primary-container`/`primary-container`** — o par claro dá 3,66:1 sobre `primary-container` no noturno e reprova AA.
-- Abaixo de 1024px: gaveta sobre backdrop, foco preso, `Esc` fecha.
+- Topbar em `surface-container-lowest` com `.borda-folha` embaixo. A marca é um carimbo: `size-9`, `rounded-sm`, borda de 1px em tinta e a sombra dura.
+- Módulo em repouso: texto `on-surface-variant`, raio `md`, hover para `bg-surface-container`.
+- Módulo ativo: `.carimbo` + `bg-primary-container` + `text-on-primary-container`, com um ponto de 6px em `marcador` antes do rótulo. O bloco é de papel nos dois temas, com texto em tinta; o que muda é só a presença dele — no noturno um bloco claro sobre tela escura salta sozinho, no claro quem marca é a sombra e o ponto.
+- **O ponto do módulo ativo** usa o token próprio `marcador` (`#AB4D17` no claro, `#8A4F06` no noturno) porque o bloco é claro nos dois temas e a ferrugem muda de peso entre eles. É o único lugar do sistema onde esse token entra.
+- Link direto leva `aria-current="page"`; gatilho de menu leva `aria-haspopup`, `aria-expanded` e `aria-controls`.
+- Menu aberto: **as mesmas cores do botão que o abriu** — `bg-primary-container`, texto `on-primary-container`, `.carimbo-ativo`. Aberto, o gatilho e o painel leem como um objeto só, que é o que eles são. Raio `xl`, largura de 23rem limitada por `calc(100vw - 3rem)`, itens separados por `.costura-topo-carimbo` a partir do segundo. A borda de 2px é a única coisa que o painel tem e o botão não: o botão assenta na barra lisa, o painel cobre conteúdo que rola e precisa do próprio fio. Opaco sempre — nunca transparência por cima do quadro.
+- **Dentro do carimbo, tudo sai do par do bloco.** Rótulo em `on-primary-container`, descrição e etiquetas em `on-primary-container-variant`, pesponto em `.costura-topo-carimbo`, realce e `hover` em `on-primary-container` com alfa. Usar ali o par da folha (`on-surface`, `on-surface-variant`, `outline`) é defeito e **não aparece no tema claro**: no noturno `on-surface` é quase branco e o bloco é de papel, então o texto some. Foi exatamente o que quebrou quando o painel trocou de fundo.
+- Contador usa `badge-numeric` com `tabular-nums`, fundo `surface-container-high` e texto `primary`.
+- Abaixo de 1024px: gaveta sobre backdrop, borda direita de 2px em tinta, foco preso, `Esc` fecha. Item ativo leva o mesmo carimbo.
 
 ### Tables
 - Cabeçalho em `surface-container` com `label-sm` em `on-surface-variant`; divisores de 1px em `outline-variant`; sem listras zebradas.
@@ -391,29 +412,58 @@ Pílula de etapa: ponto sólido de 6px na cor `*` da etapa + rótulo em `label-s
 - `<caption>` descritiva presente mesmo quando visualmente oculta.
 - Tabela vazia renderiza estado vazio que ensina a interface, nunca uma moldura em branco nem "nenhum resultado" solto.
 
+### Ficha técnica e impressão
+- **Folha impressa:** a ficha no papel usa as mesmas cores e o mesmo desenho da ficha do sistema — os próprios tokens, sem paleta de impressão. O que o `@media print` faz é só pedir ao navegador que imprima os fundos (`print-color-adjust: exact`), que ele descarta por padrão e levaria junto a faixa de seção e os fios da grade.
+- **No papel vale sempre o tema claro.** O bloco `.dark` fica dentro de `@media screen`: imprimir do tema noturno sairia com fundo chapado escuro, ilegível e caro. Guardado por `scripts/checks/impressao.ts`.
+- **O croqui não tem medida própria no papel.** Ocupa a largura da coluna e a altura vem do `aspect-ratio` da classe, o mesmo da tela; a imagem se ajusta dentro dele por `object-contain`. Medida em cm no quadro é reprovada pelo portão. A proporção é o que não pode mudar: a marcação é gravada em % do quadro, então proporção diferente entre tela e papel põe o desenho fora do lugar que marcava.
+- **Os blocos da ficha levam a cor da marca.** Okey `#F0E6A8`, Lov Club `#F8B4C4`. A cor não é do tema: a mesma ficha sai no tom da marca no claro, no noturno e no papel, então a tinta do texto vem no par com ela (`tinta` em `src/lib/marcas.ts`). Por isso cor própria em filho da `Faixa` é reprovada pelo portão. Marca sem cor cai no token de sempre pela queda do `var()`, e o par faixa/tinta de cada marca passa pelo mesmo mínimo AA dos tokens.
+- **O nome da marca usa Bauhaus 93, sem ser empacotada.** A família `font-marca` pede `"Bauhaus 93"` e cai na display. A fonte é proprietária (vem com o Office) e a licença não permite embuti-la num site, então ela aparece só em quem a tem instalada — a queda é obrigatória e guardada por `scripts/checks/fontes.ts`.
+- **Dois tecidos por folha, e o resto vai para a próxima.** A partir do terceiro tecido a Base ganha outra seção, com `print:break-before-page`.
+- **O papel só mostra o que foi respondido.** `::placeholder` sai transparente na impressão: impressa num campo vazio, a dica cinza se lê como dado.
+- **Nada de controle de tela na folha.** `resize: none` no `textarea`: o canto de arrastar sai impresso como pontinhos soltos. Pelo mesmo motivo o subtítulo "Ficha de Protótipo · … · …" leva `nao-imprime`.
+- **O quadro da alteração é flex em coluna no papel.** Em linha, o `flex-1` da textarea cresce para o lado e o texto digitado sai cortado da folha, sem aviso.
+- **Toda grade responsiva da ficha precisa de uma variante `print:`.** Breakpoint do Tailwind mede o viewport, e a caixa de página do A4 é mais estreita que `lg`/`xl`: sem a variante a ficha vira quatro páginas.
+- **Na folha da ficha:** o label fica na célula à esquerda do campo, em `label-lg` sobre `surface-container` com texto `on-surface`. A folha é lida em pé, de longe, na mesa de corte: ali o peso 600 vale mais que a discrição do `label-sm`.
+
+### Marca
+O nome se escreve **Build.Board**, sem espaço, em `headline-md`. A distância entre as duas metades é **dupla, e as duas metades da distância fazem falta**:
+
+- **Tom:** `Build.` fica um tom atrás (`on-surface-variant`), `Board` leva o cheio (`on-surface`). Os dois tons vêm sempre da **mesma superfície** — `on-surface-variant` com `on-surface`, nunca um par misturado herdado de outro fundo.
+- **Peso:** `Build.` em `font-normal` (400), `Board` em `font-bold` (700).
+
+O tom separa de longe; o peso separa de perto. Só o tom, e a marca se dilui numa barra que já é de papel; só o peso, e as duas palavras ficam com a mesma presença. O destaque é de `Board` em qualquer superfície e em qualquer tema — nunca o contrário, nunca os dois no mesmo tom nem no mesmo peso. Os quatro valores são verificados por nome em `scripts/checks/marca.ts`.
+
 ## Do's and Don'ts
 
 ### Do:
 - **Do** nomear o token sem prefixo de tema (`bg-surface`, `text-on-surface`) e declarar o par em `:root` e `.dark` no mesmo commit.
+- **Do** tratar tinta e papel como **relativos ao tema**: todo gesto que usa `on-surface` como traço — fio da folha, carimbo — precisa do seu correspondente em `.dark`.
 - **Do** parear cada superfície com seu `on-*` correspondente.
 - **Do** aplicar `tabular-nums` em todo número de coluna, contador, data e percentual.
 - **Do** formatar em pt-BR: `09/12/2026`, `1.240 pçs`, `94,2%`.
-- **Do** usar o vocabulário da confecção nos rótulos: enfesto, facção, aviamento, grade, lote.
+- **Do** usar o vocabulário da confecção nos rótulos e nas descrições de menu: enfesto, facção, aviamento, grade, lote, rolo, avaria.
 - **Do** entregar os sete estados de todo controle interativo: default, hover, focus-visible, active, disabled, loading, error.
 - **Do** usar skeleton para carregamento de conteúdo, não spinner centralizado.
 - **Do** escrever estado vazio que ensina o próximo passo, com a ação principal dentro dele.
 - **Do** manter a transição em 120ms para estado e 220ms para entrada de superfície, só em `colors`, `opacity` e `transform`.
 
 ### Don't:
-- **Don't** usar `box-shadow` em lugar nenhum — camada tonal e borda de 1px fazem o trabalho.
-- **Don't** usar preto absoluto (`#000`) nem branco puro como fundo de página em tema noturno.
+- **Don't** usar `box-shadow` com desfoque, difusão ou alfa em lugar nenhum. A única sombra do sistema é `.carimbo`, dura e sem desfoque, nos três objetos listados em Elevation.
+- **Don't** pôr o carimbo num quarto objeto. Dois gestos de assinatura, cada um no seu lugar; um gesto repetido em tudo deixa de ser assinatura.
+- **Don't** usar âmbar fora do atraso — nem em seleção, nem em destaque, nem em "aviso". Não há exceção.
+- **Don't** usar tinta chapada como fundo de bloco sobre a folha: 17,5:1 é grito, não ênfase. Tinta é texto, fio e borda.
+- **Don't** usar `rounded-full` em nada que não seja um círculo de verdade.
+- **Don't** usar preto absoluto (`#000`) nem branco puro como **fundo de página** no tema noturno (a folha branca do claro é regra própria, ver Colors).
+- **Don't** devolver matiz quente às superfícies noturnas. O noturno nasceu carvão quente (`#171512`, hue 36) e virou grafite frio (`#141417`, hue 240) em 18/12/2026, a pedido e com material de referência. O acento continua quente — ferrugem clara e o bloco de papel do carimbo. É a frieza da **superfície** contra o calor do **acento** que dá o contraste do tema; aquecer a superfície o apaga.
 - **Don't** usar `clamp()` em tipografia de interface.
-- **Don't** usar cor saturada fora das cinco etapas, da ação principal e do erro.
+- **Don't** usar cor saturada fora da etapa, do atraso, da ação principal e do erro.
 - **Don't** usar Mulish em rótulo, botão ou célula de tabela — ali é Instrument Sans.
-- **Don't** usar Source Code Pro em prosa ou rótulo.
-- **Don't** carregar fonte ou ícone de terceiro em runtime: fonte é `next/font/local`, ícone é `lucide-react`. Os `<link>` do Google Fonts e os Material Symbols dos mockups não vão para o código.
-- **Don't** tratar `atrasado` (terracota, `#8B4513`) como erro; erro é `error` (`#B4271F`). `atrasado` é o único token quente fora da paleta de colunas, e existe só para o atraso saltar do fundo da coluna, seja qual for o tom que ela vista.
-- **Don't** vestir a coluna com o tom saturado (`bg-coral`) nem o pingo com o tom claro (`bg-coral-container`): o par só passa em AA na combinação `X-container` + `on-X-container`, e a coluna cheia de cor viva afoga o cartão branco.
+- **Don't** usar Source Code Pro em prosa, rótulo ou título: mono como figurino é proibido.
+- **Don't** carregar fonte ou ícone de terceiro em runtime: fonte é `next/font/local`, ícone é `lucide-react`. Guardado por `scripts/checks/fontes.ts`.
+- **Don't** numerar seção com "01/02/03" nem abrir bloco com kicker ou eyebrow.
+- **Don't** tratar `atrasado` como erro; erro é `error` (`#A7241B`).
+- **Don't** vestir a coluna com o tom saturado (`bg-coral`) nem o pingo com o tom lavado: o par só passa em AA na combinação `X-container` + `on-X-container`.
 - **Don't** depender só de cor para comunicar etapa ou estado — sempre com rótulo em texto.
+- **Don't** truncar rótulo de navegação: deixe quebrar em duas linhas.
 - **Don't** abrir modal como primeira opção; esgote inline e progressivo antes.
 - **Don't** animar em loop, nem orquestrar entrada de página.

@@ -13,6 +13,9 @@ import { criarPrimeiroAdmin, entrar } from "@/lib/acoes-sessao";
  *
  * Sem a segunda, um sistema recem-instalado ficaria trancado por fora: nao ha
  * usuario para entrar, e so quem entra pode cadastrar usuario.
+ *
+ * O <h1> da tela nasce aqui e nao na pagina: sao tres momentos com tres
+ * titulos, e a pagina nao sabe qual deles esta aberto.
  */
 export function FormularioLogin({ vazio }: { vazio: boolean }) {
   const router = useRouter();
@@ -75,6 +78,7 @@ export function FormularioLogin({ vazio }: { vazio: boolean }) {
   if (novo !== null) {
     return (
       <div className="flex flex-col gap-gutter-md">
+        <h1 className="font-headline text-headline-lg">Guarde a senha</h1>
         <p className="font-body text-body-md text-on-surface-variant">
           Primeiro acesso criado. Guarde a senha: ela não fica gravada em lugar nenhum, e já dá para entrar com ela
           aqui embaixo.
@@ -101,6 +105,7 @@ export function FormularioLogin({ vazio }: { vazio: boolean }) {
   if (vazio) {
     return (
       <div className="flex flex-col gap-gutter-md">
+        <h1 className="font-headline text-headline-lg">Primeiro acesso</h1>
         <p className="font-body text-body-md text-on-surface-variant">
           Ninguém cadastrado ainda. Crie o primeiro acesso, que nasce como Admin: o login sai do nome e a senha é
           sorteada.
@@ -134,6 +139,7 @@ export function FormularioLogin({ vazio }: { vazio: boolean }) {
         void autenticar();
       }}
     >
+      <h1 className="font-headline text-headline-lg">Entrar</h1>
       <Field label="Usuário" obrigatorio ajuda="Como foi entregue a você, com o #BB no fim.">
         {(props) => (
           <Input

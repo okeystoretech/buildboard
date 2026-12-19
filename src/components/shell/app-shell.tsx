@@ -29,7 +29,7 @@ function Perfil() {
             saiam daqui a pedido: quem esta dentro ja entrou, e nao precisa
             do proprio login na tela o dia inteiro. Quem administra continua
             vendo os dois em Configuracoes e equipe. */}
-        <span className="font-body text-label-sm text-on-primary-container-variant truncate">
+        <span className="font-body text-label-sm text-on-surface-variant truncate">
           {nomeDoPerfil(perfil)}
         </span>
       </span>
@@ -48,7 +48,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   // logo e o menu. Uma so, escondida no celular, deixava o telefone sem busca.
   const barraBusca = (extra: string) => (
     <SearchInput
-      tom="escuro"
       rotulo="Buscar referência ou nome da ficha"
       placeholder="Buscar referência ou ficha..."
       value={termo}
@@ -69,14 +68,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
       {/* z-20: os menus da topbar abrem por cima do conteudo. */}
-      <header className="nao-imprime relative z-20 px-gutter-md lg:px-gutter-lg py-gutter-sm bg-primary-container text-on-primary-container flex items-center gap-gutter-md">
+      {/* A barra nao e banda de cor: e a FOLHA, e o fio de tinta de 2px e a
+          borda dela. O que separa a casca do trabalho aqui e o corte do papel,
+          nao um bloco escuro por cima. (z-20: os menus abrem sobre o conteudo.) */}
+      <header className="nao-imprime relative z-20 px-gutter-md lg:px-gutter-lg py-gutter-sm bg-surface-container-lowest text-on-surface borda-folha flex items-center gap-gutter-md">
         <Button
           variant="ghost"
           size="icon"
           aria-label="Abrir menu"
           aria-expanded={aberta}
           onClick={() => setAberta(true)}
-          className="lg:hidden bg-on-primary-container/10 text-on-primary-container hover:bg-on-primary-container/20"
+          className="lg:hidden border border-outline text-on-surface hover:bg-surface-container"
         >
           <Menu className="size-5" aria-hidden />
         </Button>
@@ -84,29 +86,42 @@ export function AppShell({ children }: { children: ReactNode }) {
         <span className="flex items-center gap-gutter-sm shrink-0">
           {/* A marca traz o proprio creme de fundo e nao segue o tema: bordo e
               dourado saem iguais no claro e no noturno, como ja vale para a cor
-              das marcas na ficha. Sobre o navy do topbar os dois temas leem. */}
+              das marcas na ficha. O carimbo e o primeiro dos tres: a marca
+              fica POUSADA na folha, nao impressa nela. */}
           <Image
             src="/marca-buildboard.png"
             alt="Build.Board"
             width={36}
             height={36}
             priority
-            className="size-9 rounded-md shrink-0"
+            className="carimbo size-9 rounded-sm border border-on-surface shrink-0"
           />
           {/* "Planejamento e insumos" e rotulo longo: a 1024px o nome da
               marca e a primeira coisa que sobra, porque o logo ja identifica. */}
           <span className="hidden xl:flex flex-col min-w-0">
-            {/* "Board" e a marca; "Build." e prefixo e anda um tom atras. Os
-                dois tons sobre primary-container estao no portao de contraste. */}
-            <span className="font-headline text-title-md leading-tight" aria-hidden>
-              <span className="text-on-primary-container-variant">Build.</span>
-              <span className="text-on-primary-container">Board</span>
+            {/* "Board" e a marca; "Build." e prefixo. A distancia entre os
+                dois e dupla, e as duas fazem falta: o TOM separa de longe, o
+                PESO separa de perto. So o tom, e a marca some numa barra de
+                papel; so o peso, e ela vira duas palavras do mesmo tamanho.
+                Os dois tons estao no portao de contraste. */}
+            <span className="font-headline text-headline-md leading-tight" aria-hidden>
+              <span className="font-normal text-on-surface-variant">Build.</span>
+              <span className="font-bold text-on-surface">Board</span>
             </span>
-            <span className="font-body text-label-sm text-on-primary-container-variant truncate">
+            <span className="font-body text-label-sm text-on-surface-variant truncate">
               Gestão de confecção
             </span>
           </span>
         </span>
+
+        {/* O pesponto: a costura que une duas partes da mesma folha. O fio
+            cheio fica para a BORDA do papel (o 2px do cabecalho); aqui, onde
+            e divisa interna, a linha e tracejada. Em pe, entao o gradiente
+            gira — o costura comum corre na horizontal. */}
+        <span
+          aria-hidden
+          className="hidden lg:block self-stretch w-px my-gutter-xs shrink-0 bg-[repeating-linear-gradient(to_bottom,hsl(var(--outline))_0_6px,transparent_6px_11px)]"
+        />
 
         <Suspense fallback={<NavTopoSemAtivo />}>
           <NavTopo />
@@ -120,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             size="icon"
             onClick={alternar}
             aria-label={tema === "claro" ? "Ativar modo noturno" : "Ativar modo claro"}
-            className="bg-on-primary-container/10 text-on-primary-container hover:bg-on-primary-container/20 shrink-0"
+            className="border border-outline text-on-surface hover:bg-surface-container shrink-0"
           >
             {tema === "claro" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
           </Button>
@@ -138,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               variant="ghost"
               size="icon"
               aria-label="Sair"
-              className="bg-on-primary-container/10 text-on-primary-container hover:bg-on-primary-container/20 shrink-0"
+              className="border border-outline text-on-surface hover:bg-surface-container shrink-0"
             >
               <LogOut className="size-5" aria-hidden />
             </Button>
@@ -146,20 +161,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div className="nao-imprime md:hidden bg-primary-container px-gutter-md pb-gutter-sm">{barraBusca("w-full")}</div>
+      <div className="nao-imprime md:hidden bg-surface-container-lowest borda-folha px-gutter-md pb-gutter-sm">
+        {barraBusca("w-full")}
+      </div>
 
+      {/* A gaveta e a folha de pe: mesmo papel e mesmo corte de 2px da barra.
+          O carimbo nao serve aqui — ele inverte com o tema, e um painel de
+          altura cheia que muda de claro para escuro seria outra gaveta. */}
       <dialog
         ref={gaveta}
         onClose={() => setAberta(false)}
         aria-label="Menu de navegação"
-        className="nao-imprime lg:hidden m-0 h-full max-h-none w-sidebar max-w-[85vw] bg-primary-container text-on-primary-container p-gutter-md backdrop:bg-inverse-surface/40 open:flex flex-col"
+        className="nao-imprime lg:hidden m-0 h-full max-h-none w-sidebar max-w-[85vw] border-r-2 border-on-surface bg-surface-container-lowest text-on-surface p-gutter-md backdrop:bg-inverse-surface/40 open:flex flex-col"
       >
         <Button
           variant="ghost"
           size="icon"
           aria-label="Fechar menu"
           onClick={() => setAberta(false)}
-          className="self-end mb-gutter-sm text-on-primary-container hover:bg-on-primary-container/10"
+          className="self-end mb-gutter-sm border border-outline text-on-surface hover:bg-surface-container"
         >
           <X className="size-5" aria-hidden />
         </Button>

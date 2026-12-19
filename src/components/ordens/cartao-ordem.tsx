@@ -6,7 +6,7 @@ import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { marcaPorNome } from "@/lib/marcas";
-import { atrasada, corDaEtapa, diaDaEntrega, dificuldadeDe, diasNaEtapa, type EtapaOrdem, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
+import { atrasada, corDaEtapa, diaDaEntrega, diasNaEtapa, type EtapaOrdem, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,6 @@ export function CartaoOrdem({
   aoMover: (destino: string) => void;
 }) {
   const [aberto, setAberto] = useState(false);
-  const dificuldade = dificuldadeDe(o.dificuldade);
   const cor = marcaPorNome(o.marca);
   const atrasou = atrasada(o.entregaEm, ehFinal, agora);
 
@@ -82,24 +81,19 @@ export function CartaoOrdem({
         )}
 
         <div className="flex min-w-0 flex-1 flex-col gap-gutter-xs">
-          {/* A dificuldade e as tags na mesma linha, a pedido da casa — tudo
-              que classifica o lote se le de uma vez, seja qual for o tipo de
-              etiqueta. Em texto e cor, nunca so cor: duas etiquetas de tons
-              parecidos nao se distinguiriam. A dificuldade vem primeiro porque
-              sempre existe: ancorada na esquerda, ela nao danca conforme o
-              numero de tags, que e lista de tamanho livre e quebra para a
-              linha de baixo quando nao cabe. A fila comeca na coluna de texto,
+          {/* As tags em texto e cor, nunca so cor: duas etiquetas de tons
+              parecidos nao se distinguiriam. A fila comeca na coluna de texto,
               nao na borda do card: alinhada com a referencia e logo acima do
               relogio, ela fica presa a informacao em vez de flutuar sobre a
-              miniatura. */}
+              miniatura. Lista de tamanho livre, que quebra para a linha de
+              baixo quando nao cabe — a dificuldade, que sempre existia e
+              ancorava a esquerda, saiu em 18/12/2026. */}
           <ul className="flex flex-wrap items-center gap-1">
-            <li className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", dificuldade.pilula)}>
-              {dificuldade.nome}
-            </li>
             {o.tags.map((t) => (
               <li
                 key={t.id}
-                className={cn("rounded-full px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
+                style={corDaEtapa(t.cor).style}
+                className={cn("rounded-sm px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
               >
                 {t.nome}
               </li>

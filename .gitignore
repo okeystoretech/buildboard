@@ -51,18 +51,23 @@ uploads
 
 # Anotacoes de trabalho do usuario. Ficam no disco, nunca no GitHub.
 #
-# Listadas uma a uma e nao por "*.md": README.md, DESIGN.md, PRODUCT.md e
+# Listadas uma a uma e nao por "*.md": DESIGN.md, PRODUCT.md e
 # AGENTS.md sao lidos pelo codigo e pelos portoes (tokens le as cores do
-# DESIGN.md; marca le o PRODUCT.md; readme le o README.md), e um curinga os
+# DESIGN.md; marca le o PRODUCT.md), e um curinga os
 # levaria junto.
 /CONTINUAR.md
 /FECHAMENTO-15-12-2026.md
 /FOFOCA.md
 /HANDOFF.md
 /RESUMO-SIMPLES.md
+/RESUMO-*.md
 /RESUMO.md
 /SESSAO-14-12-2026.md
 /SESSAO-15-12-2026.md
 /SESSAO-*.md
 /FECHAMENTO-*.md
 /docs/
+
+# Arquivo servido so para olhar (referencia de design, teste de largura).
+# O sublinhado e a marca: nada com ele entra no repositorio.
+public/_*

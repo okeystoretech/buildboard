@@ -142,7 +142,7 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
         }}
         aria-label="Quadros"
         className={cn(
-          "w-80 flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md text-on-surface shadow-lg open:flex",
+          "carimbo w-80 flex-col gap-gutter-md rounded-lg border-2 border-on-surface bg-surface-container-lowest p-gutter-md text-on-surface open:flex",
           "[position-anchor:--seletor-quadro] [top:anchor(bottom)] [left:anchor(left)] [margin:0.25rem_0_0_0]",
         )}
       >

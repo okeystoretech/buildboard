@@ -6,7 +6,7 @@ export function BadgeNumeric({ valor, className }: { valor: number; className?: 
     <span
       role="status"
       className={cn(
-        "inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-body text-label-sm tabular",
+        "inline-flex items-center justify-center px-2 py-0.5 rounded-sm bg-surface-container-high text-primary font-body text-label-sm tabular",
         className,
       )}
     >

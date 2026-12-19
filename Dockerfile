@@ -75,15 +75,24 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 # Runtime sem root: a imagem base ja traz o usuario "node" (uid 1000). npm ci
 # e o build rodam como root acima; so o processo servido cai de privilegio.
 #
-# Mudam de dono apenas as duas pastas que o processo precisa escrever: o cache
-# do `next start` e o cofre. O resto de /app continua root e somente leitura
-# para a aplicacao — um app comprometido nao reescreve o proprio codigo
-# compilado.
+# Mudam de dono apenas as tres pastas que o processo precisa escrever: os dois
+# caches do `next start` e o cofre. O resto de /app continua root e somente
+# leitura para a aplicacao — um app comprometido nao reescreve o proprio
+# codigo compilado.
+#
+# Sao DOIS caches porque o Next 16 partiu o que o 15 guardava num lugar so: o
+# fetch-cache segue em .next-build/cache, mas o cache de rota foi para
+# .next-build/server/route-cache (nome fixo em
+# node_modules/next/dist/server/lib/route-cache-key.js). Faltando o segundo, a
+# aplicacao SOBE e serve, e so o log de producao denuncia: "Failed to update
+# prerender cache ... EACCES ... mkdir '/app/.next-build/server/route-cache'"
+# a cada requisicao, sem cache nenhum atras. Numa proxima subida de major do
+# Next, conferir se o caminho continua este.
 #
 # ATENCAO NO DEPLOY: o volume montado em /app/uploads precisa pertencer ao uid
 # 1000. O entrypoint confere e recusa subir com mensagem clara se nao estiver.
-RUN mkdir -p /app/.next-build/cache \
-  && chown -R node:node /app/.next-build/cache /app/uploads
+RUN mkdir -p /app/.next-build/cache /app/.next-build/server/route-cache \
+  && chown -R node:node /app/.next-build/cache /app/.next-build/server/route-cache /app/uploads
 USER node
 
 ENTRYPOINT ["docker-entrypoint.sh"]

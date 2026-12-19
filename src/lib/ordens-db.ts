@@ -14,7 +14,6 @@ import {
   OrdemSchema,
   TagSchema,
   diaDaEntrega,
-  dificuldadeDe,
   ehEtapa,
   formatarNumero,
   nomeDaEtapa,
@@ -32,7 +31,6 @@ export type ResumoOrdem = {
   readonly numero: string;
   readonly referencia: string | null;
   readonly etapa: string;
-  readonly dificuldade: string;
   readonly pecas: number;
   readonly oficina: string;
   // So a primeira linha da descricao, nao o documento: o card mostra uma
@@ -109,7 +107,6 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     numero: o.numero,
     referencia: o.referencia,
     etapa: o.etapa,
-    dificuldade: o.dificuldade,
     pecas: o.pecas,
     oficina: o.oficina,
     primeiraLinha: primeiraLinhaDoConteudo(o.conteudo),
@@ -171,7 +168,14 @@ export async function criarQuadro(nome: unknown): Promise<{ ok: true; id: string
     const criado = await prisma.quadro.create({
       data: {
         nome: r.data,
-        etapas: { create: COLUNAS_DO_QUADRO_NOVO.map((c, i) => ({ rotulo: c.rotulo, cor: c.cor, posicao: i })) },
+        etapas: {
+          create: COLUNAS_DO_QUADRO_NOVO.map((c, i) => ({
+            rotulo: c.rotulo,
+            cor: c.cor,
+            posicao: i,
+            encerra: c.encerra,
+          })),
+        },
       },
     });
     return { ok: true, id: criado.id };
@@ -292,14 +296,23 @@ export async function listarEtapas(quadroId: string): Promise<EtapaOrdem[]> {
     where: { quadroId },
     orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
   });
-  return etapas.map((e) => ({ id: e.id, rotulo: e.rotulo, cor: e.cor, posicao: e.posicao, recebeFicha: e.recebeFicha }));
+  return etapas.map((e) => ({
+    id: e.id,
+    rotulo: e.rotulo,
+    cor: e.cor,
+    posicao: e.posicao,
+    recebeFicha: e.recebeFicha,
+    encerra: e.encerra,
+  }));
 }
 
 /**
- * Cria a coluna sempre antes da ultima: a ultima e a que encerra o lote, e
- * uma coluna depois dela faria o que ja saiu da fabrica voltar a poder
- * atrasar. Renumera o quadro inteiro na mesma transacao — sao poucas linhas,
- * e posicao com buraco acaba em duas colunas disputando o mesmo lugar.
+ * Cria a coluna no fim do fluxo. Entrava antes da ultima, e tinha de entrar
+ * enquanto a ultima era quem encerrava o lote; hoje quem encerra e a coluna
+ * marcada, entao nascer no fim nao tira o fim de ninguem.
+ *
+ * Renumera o quadro inteiro na mesma transacao — sao poucas linhas, e posicao
+ * com buraco acaba em duas colunas disputando o mesmo lugar.
  */
 export async function criarEtapa(
   quadroId: unknown,
@@ -319,16 +332,26 @@ export async function criarEtapa(
     return { ok: false, erros: [`O quadro comporta ${LIMITE_ETAPAS} colunas, e já tem ${etapas.length}.`] };
   }
 
-  const posicao = Math.max(etapas.length - 1, 0);
-  const antes = etapas.slice(0, posicao);
-  const depois = etapas.slice(posicao);
+  const posicao = etapas.length;
   try {
     const criada = await prisma.$transaction(async (tx) => {
       if (r.data.recebeFicha) await tx.etapaProducao.updateMany({ where: { recebeFicha: true }, data: { recebeFicha: false } });
+      // So as do mesmo quadro: encerrar e por fluxo, e apagar a marca das
+      // outras tiraria o fim dos outros 19 quadros de uma vez.
+      if (r.data.encerra) {
+        await tx.etapaProducao.updateMany({ where: { quadroId, encerra: true }, data: { encerra: false } });
+      }
       const nova = await tx.etapaProducao.create({
-        data: { quadroId, rotulo: r.data.rotulo, cor: r.data.cor, posicao, recebeFicha: r.data.recebeFicha },
+        data: {
+          quadroId,
+          rotulo: r.data.rotulo,
+          cor: r.data.cor,
+          posicao,
+          recebeFicha: r.data.recebeFicha,
+          encerra: r.data.encerra,
+        },
       });
-      for (const [i, e] of [...antes, nova, ...depois].entries()) {
+      for (const [i, e] of [...etapas, nova].entries()) {
         if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
       }
       return nova;
@@ -372,15 +395,28 @@ export async function editarEtapa(id: unknown, entrada: unknown): Promise<{ ok: 
   ) {
     return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
   }
+  // Desmarcar a unica que encerra deixaria o quadro sem fim de fluxo, e tudo
+  // que ja saiu da fabrica voltaria a poder atrasar sem nada na tela dizendo
+  // por que. O fim se MUDA DE LUGAR marcando outra coluna, nunca se desliga.
+  if (!r.data.encerra && etapas.find((e) => e.id === id)?.encerra === true) {
+    return {
+      ok: false,
+      erros: ["É esta coluna que encerra o lote. Marque outra como final — o fim do fluxo não se desliga."],
+    };
+  }
 
   try {
     // Numa transacao so: a marca tirada das outras sem a desta coluna entrar
     // deixaria o sistema sem porta de entrada, e a ficha nasceria sem lote.
     await prisma.$transaction(async (tx) => {
       if (r.data.recebeFicha) await tx.etapaProducao.updateMany({ where: { recebeFicha: true }, data: { recebeFicha: false } });
+      // So as do mesmo quadro, como em criarEtapa.
+      if (r.data.encerra) {
+        await tx.etapaProducao.updateMany({ where: { quadroId, encerra: true }, data: { encerra: false } });
+      }
       await tx.etapaProducao.update({
         where: { id },
-        data: { rotulo: r.data.rotulo, cor: r.data.cor, recebeFicha: r.data.recebeFicha },
+        data: { rotulo: r.data.rotulo, cor: r.data.cor, recebeFicha: r.data.recebeFicha, encerra: r.data.encerra },
       });
     });
     return { ok: true };
@@ -390,6 +426,61 @@ export async function editarEtapa(id: unknown, entrada: unknown): Promise<{ ok: 
     }
     throw erro;
   }
+}
+
+/**
+ * Poe a coluna `id` no lugar da coluna `destino`, empurrando as outras.
+ *
+ * Toma o id da coluna de destino e nao um numero de posicao: a tela arrasta
+ * uma coluna para cima de outra, e um indice obrigaria as duas pontas a
+ * concordar sobre a numeracao — que e exatamente o que renumerar quebra.
+ *
+ * Nao toca em lote nenhum, nem escreve evento: o lote continua na mesma
+ * coluna, que so mudou de lugar na fila. Mover a coluna nao e mover o lote.
+ *
+ * Renumera o quadro inteiro na mesma transacao, como criar e apagar ja fazem:
+ * as colunas antigas da casa nasceram com posicao numerada globalmente, e
+ * deixar buraco aqui poria duas colunas disputando o mesmo lugar.
+ */
+export async function moverEtapa(
+  id: unknown,
+  destino: unknown,
+): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || typeof destino !== "string") {
+    return { ok: false, erros: ["Coluna não informada."] };
+  }
+  if (id === destino) return { ok: true };
+
+  const quadroId = await quadroDaEtapa(id);
+  if (quadroId === null) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  const etapas = await listarEtapas(quadroId);
+  // As duas do mesmo quadro, e so: arrastar uma coluna para dentro de outro
+  // quadro levaria os lotes dela junto, sem nada na tela dizendo isso.
+  if (!ehEtapa(etapas, id) || !ehEtapa(etapas, destino)) {
+    return { ok: false, erros: ["Esta coluna não existe mais."] };
+  }
+
+  // Pelo lugar na lista ja ordenada, e nao pelo campo `posicao`: as colunas
+  // antigas da casa nasceram numeradas de 0 a 65 no sistema inteiro, e nao de
+  // 0 a n dentro do quadro.
+  const de = etapas.findIndex((e) => e.id === id);
+  const para = etapas.findIndex((e) => e.id === destino);
+  const movida = etapas[de];
+  const sem = etapas.filter((e) => e.id !== id);
+  const alvo = sem.findIndex((e) => e.id === destino);
+  // Arrastando para a direita, a coluna pousa DEPOIS do destino; para a
+  // esquerda, antes. Nos dois casos ela termina no lugar que o destino
+  // ocupava. Sem isto, mover para a direita a devolve ao mesmo lugar: tirada
+  // da lista, o destino ja escorregou uma casa para tras.
+  const indice = de < para ? alvo + 1 : alvo;
+  const nova = [...sem.slice(0, indice), movida, ...sem.slice(indice)];
+
+  await prisma.$transaction(async (tx) => {
+    for (const [i, e] of nova.entries()) {
+      if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
+    }
+  });
+  return { ok: true };
 }
 
 /**
@@ -416,12 +507,15 @@ export async function apagarEtapa(
     return { ok: false, erros: ["Escolha para qual coluna vão os lotes."] };
   }
   if (id === destino) return { ok: false, erros: ["Os lotes precisam ir para outra coluna."] };
-  // A ultima coluna e a que encerra o lote. Apagada, a coluna anterior
-  // herdaria esse papel em silencio e tudo que estava nela deixaria de poder
-  // atrasar — mudanca que ninguem pediu e que nao aparece na tela. Renomear
-  // resolve o caso real, que e o nome estar errado.
-  if (etapas[etapas.length - 1]?.id === id) {
-    return { ok: false, erros: ["A última coluna encerra o lote e não se apaga. Renomeie-a, ou apague outra."] };
+  // Apagada a coluna que encerra, o quadro ficaria sem fim de fluxo e tudo
+  // que ja saiu da fabrica voltaria a poder atrasar — mudanca que ninguem
+  // pediu e que nao aparece na tela. Marcar outra e um clique; descobrir
+  // isto, nao.
+  if (etapas.find((e) => e.id === id)?.encerra === true) {
+    return {
+      ok: false,
+      erros: ["É esta coluna que encerra o lote. Marque outra como final antes de apagá-la."],
+    };
   }
   if (etapas.length <= 2) {
     return { ok: false, erros: ["O quadro precisa de pelo menos duas colunas: uma de trabalho e a que encerra."] };
@@ -721,7 +815,7 @@ export async function moverOrdem(
 }
 
 /**
- * Edita o lote: dificuldade, pecas, oficina, descricao e entrega.
+ * Edita o lote: pecas, oficina, descricao e entrega.
  *
  * Cada campo que muda vira um evento proprio no historico, com o valor de
  * antes e o de depois. Um evento so dizendo "editou" nao responde a pergunta
@@ -747,16 +841,8 @@ export async function editarOrdem(
   });
   if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
 
-  // Rotulo em texto, nao chave: o historico e para ler, e "indefinida ->
-  // alta" obriga quem le a saber a escala por dentro.
+  // Rotulo em texto, nao chave: o historico e para ler.
   const mudancas: { campo: string; de: string; para: string }[] = [];
-  if (r.data.dificuldade !== ordem.dificuldade) {
-    mudancas.push({
-      campo: "Dificuldade",
-      de: dificuldadeDe(ordem.dificuldade).nome,
-      para: dificuldadeDe(r.data.dificuldade).nome,
-    });
-  }
   if (r.data.pecas !== ordem.pecas) {
     mudancas.push({ campo: "Peças", de: String(ordem.pecas), para: String(r.data.pecas) });
   }

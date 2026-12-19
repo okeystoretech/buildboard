@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Paperclip, Pencil, Trash2 } from "lucide-react";
+import { Paperclip, Pencil, Trash2, X } from "lucide-react";
 import { DialogoCompra } from "@/components/compras/dialogo-compra";
 import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
 import { VisorCompra } from "@/components/compras/visor-compra";
@@ -14,8 +14,13 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
 import { filtrarCompras } from "@/lib/busca";
 import { excluirCompra } from "@/lib/acoes-compras";
+// Cancelar e do estoque e nao das compras, porque e la que a acao foi escrita
+// e e la que ela revalida as duas rotas. Um segundo cancelarPedido aqui seria
+// um segundo lugar para discordar sobre o que "cancelado" faz.
+import { cancelarPedido } from "@/lib/acoes-estoque";
 import {
   chegadaDoPedido,
+  coresReprovadas,
   formatarNumeroCompra,
   formatarQuantidadeDoPedido,
   quantidadeTotal,
@@ -31,7 +36,10 @@ export function ListaCompras({
   compras,
   fornecedores,
   proximoNumero,
+  historico = false,
 }: {
+  /** A aba Historico: mesma lista, sem a porta de criar pedido. */
+  historico?: boolean;
   compras: readonly CompraNaTela[];
   // Para o campo de fornecedor sugerir quem ja esta cadastrado. Desce do
   // servidor com a lista: buscar a cada tecla seria ida ao banco para
@@ -52,6 +60,9 @@ export function ListaCompras({
   // lixeira fica a um toque de levar um pedido de verdade, e o botao vizinho
   // e o de abrir.
   const [confirmando, setConfirmando] = useState<string | null>(null);
+  // Cancelar NAO pede o segundo clique da lixeira: cancelar tem volta — o
+  // pedido fica na lista com o estado trocado e o mesmo botao reativa.
+  const [cancelando, setCancelando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [termo, setTermo] = useState("");
   const achados = filtrarCompras(compras, termo);
@@ -68,6 +79,15 @@ export function ListaCompras({
     setConfirmando(null);
     // A recusa do servidor manda: a tela so desenha. Sem o refresh a linha
     // some do olho e volta no proximo carregamento, que e pior que nao sumir.
+    if (r.ok) router.refresh();
+    else setErro(r.erros.join(" "));
+  };
+
+  const cancelar = async (c: CompraNaTela) => {
+    setCancelando(c.id);
+    const r = await cancelarPedido(c.id, c.canceladaEm === null);
+    setCancelando(null);
+    // A recusa do servidor manda, como no apagar: a tela so desenha.
     if (r.ok) router.refresh();
     else setErro(r.erros.join(" "));
   };
@@ -100,13 +120,38 @@ export function ListaCompras({
       titulo: "Cores",
       celula: (c) => {
         const { chegaram, total, completo } = chegadaDoPedido(c.cores);
+        const reprovadas = coresReprovadas(c.cores);
         return (
-          // Verde so quando tudo chegou: parcial em verde faria a lista dizer
-          // "resolvido" sobre pedido que ainda falta conferir. O numero vai
-          // escrito, nao so a cor — cor sozinha nao e rotulo.
-          <Badge className={completo ? "bg-verde-container text-on-verde-container" : "bg-ambar-container text-on-ambar-container"}>
-            {chegaram} de {total} chegaram
-          </Badge>
+          // Tres estados e nao dois: verde so quando tudo chegou — parcial em
+          // verde faria a lista dizer "resolvido" sobre pedido que ainda falta
+          // conferir. Limao e a chegada parcial, a meio caminho do verde;
+          // ambar e o pedido de que nada chegou. O numero vai escrito, nao so
+          // a cor — cor sozinha nao e rotulo. A reprovada vai ao lado e fora
+          // da contagem: ela saiu do pedido, e esta etiqueta diz aqui o que a
+          // aba Devolucao de pedidos trata por extenso.
+          <span className="flex items-center gap-gutter-xs flex-wrap">
+            <Badge
+              className={
+                completo
+                  ? "bg-verde-container text-on-verde-container"
+                  : chegaram > 0
+                    ? "bg-limao-container text-on-limao-container"
+                    : "bg-ambar-container text-on-ambar-container"
+              }
+            >
+              {chegaram} de {total} chegaram
+            </Badge>
+            {reprovadas === 0 ? null : (
+              <Badge className="bg-coral-container text-on-coral-container">
+                {reprovadas} {reprovadas === 1 ? "reprovada" : "reprovadas"}
+              </Badge>
+            )}
+            {c.canceladaEm === null ? null : (
+              // A MESMA tinta da pilula "Cancelado" do estoque: o estado e o
+              // mesmo, e duas cores para ele fariam cada tela ensinar a sua.
+              <Badge className="bg-surface-container-high text-on-surface-variant">Cancelado</Badge>
+            )}
+          </span>
         );
       },
     },
@@ -132,9 +177,6 @@ export function ListaCompras({
       titulo: "Ações",
       celula: (c) => (
         <span className="flex items-center gap-gutter-xs">
-          <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
-            <Pencil className="size-[16px]" aria-hidden />
-          </Button>
           {/* O clipe diz no rotulo se a nota ja esta anexada: a lista nao tem
               coluna para a nota, e sem isso o conferente abre pedido por
               pedido para descobrir qual ainda falta. */}
@@ -145,6 +187,28 @@ export function ListaCompras({
             aria-label={`Anexar nota fiscal ao pedido ${formatarNumeroCompra(c.numero)}${c.notaFiscalUrl === "" ? "" : " (já anexada)"}`}
           >
             <Paperclip className={cn("size-[16px]", c.notaFiscalUrl === "" ? "" : "text-primary")} aria-hidden />
+          </Button>
+          <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
+            <Pencil className="size-[16px]" aria-hidden />
+          </Button>
+          {/* O X do cancelamento. Mora aqui desde 18/12/2026, e nao mais na
+              Conferencia do Pedido: quem cancela um pedido e quem o lancou, e
+              la a acao ficava a dois cliques de quem so confere rolo na doca.
+              O rotulo diz qual dos dois gestos vai acontecer, porque o mesmo
+              botao cancela e reativa — icone sozinho nao conta estado. */}
+          <Button
+            variant="icon"
+            size="icon"
+            carregando={cancelando === c.id}
+            onClick={() => void cancelar(c)}
+            aria-label={
+              c.canceladaEm === null
+                ? `Cancelar o pedido ${formatarNumeroCompra(c.numero)}: ele fica na lista, marcado como cancelado`
+                : `Reativar o pedido ${formatarNumeroCompra(c.numero)}`
+            }
+            title={c.canceladaEm === null ? "Cancelar este pedido" : "Reativar este pedido"}
+          >
+            <X className={cn("size-[16px]", c.canceladaEm === null ? "" : "text-primary")} aria-hidden />
           </Button>
           {!podeExcluir ? null : confirmando === c.id ? (
             <>
@@ -181,28 +245,21 @@ export function ListaCompras({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-gutter-md flex-wrap">
-        {/* Conta o que esta na tela e nao a lista toda, como na aba de
-            fornecedores: com a busca ligada, "9 pedidos" sobre duas linhas
-            visiveis so confunde. */}
-        <p className="font-body text-body-md text-on-surface-variant">
-          {achados.length === 1 ? "1 pedido" : `${achados.length} pedidos`}
-          {termo.trim() === "" ? "" : ` de ${compras.length}`}
-        </p>
-        <div className="flex items-center gap-gutter-sm flex-wrap">
-          <SearchInput
-            rotulo="Buscar pedido"
-            placeholder="Artigo, fornecedor ou nº do pedido"
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
-            className="w-full sm:w-64"
-          />
-          <DialogoCompra
-            fornecedores={fornecedores}
-            proximoNumero={proximoNumero}
-            aoGravar={() => router.refresh()}
-          />
-        </div>
+      {/* Busca e "Novo pedido" a esquerda, na mesma linha e na mesma altura:
+          sao o inicio do trabalho da tela, e a borda esquerda e por onde se
+          le. A contagem saiu — o numero de linhas ja esta na propria tabela e
+          na aba. */}
+      <div className="flex items-center gap-gutter-sm flex-wrap">
+        <SearchInput
+          rotulo="Buscar pedido"
+          placeholder="Artigo, fornecedor, cor, coleção, nota ou nº"
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+          className="w-full sm:w-[22rem]"
+        />
+        {historico ? null : (
+          <DialogoCompra fornecedores={fornecedores} proximoNumero={proximoNumero} aoGravar={() => router.refresh()} />
+        )}
       </div>
 
       {erro === null ? null : (
@@ -220,14 +277,16 @@ export function ListaCompras({
           vazio={
             termo.trim() === ""
               ? {
-                  titulo: "Nenhum pedido registrado",
-                  descricao: "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
+                  titulo: historico ? "Nenhum pedido recebido ainda" : "Nenhum pedido registrado",
+                  descricao: historico
+                    ? "O pedido vem para cá sozinho quando todas as cores dele forem marcadas como chegadas."
+                    : "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
                 }
               : {
                   // Busca sem achado nao e cadastro vazio: o convite a criar
                   // pedido ali faria quem procurou achar que nao ha nenhum.
                   titulo: "Nenhum pedido encontrado",
-                  descricao: `Nada combina com “${termo.trim()}”. Procure pelo artigo, pelo fornecedor ou pelo número do pedido.`,
+                  descricao: `Nada combina com “${termo.trim()}”. A busca procura pelo artigo, pelo fornecedor, pela cor, pela coleção, pelos códigos do sistema, pela nota fiscal e pelo número do pedido.`,
                 }
           }
         />

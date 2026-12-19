@@ -94,7 +94,10 @@ export function FichaPrototipo({
   // abre a ficha precisa ver a peca inteira, e so nao pode mexer no que nao e
   // seu.
   const abas = ABAS_FICHA;
-  const [impressas, setImpressas] = useState<string[]>(abas.map((a) => a.id));
+  // Nenhuma aba marcada ao abrir: quem imprime escolhe o que vai para o papel,
+  // em vez de desmarcar sete folhas para tirar uma. O botao Imprimir fica
+  // desabilitado ate a primeira marca, entao a lista vazia nao imprime nada.
+  const [impressas, setImpressas] = useState<string[]>([]);
   const [aba, setAba] = useState<AbaFicha>(abas[0]?.id ?? "prototipo");
   const f = rascunho.ficha;
 

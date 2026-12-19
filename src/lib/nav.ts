@@ -11,7 +11,25 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type ItemNav = { href: string; rotulo: string; icone: LucideIcon; contador?: number };
+export type ItemNav = {
+  href: string;
+  rotulo: string;
+  icone: LucideIcon;
+  contador?: number;
+  /**
+   * Uma linha do que a ferramenta faz, no vocabulario da fabrica. Aparece no
+   * menu da topbar; na gaveta do celular nao, porque la a largura e do dedo.
+   * Descreve a FINALIDADE, nunca um numero nem uma promessa de resultado: o
+   * que muda com o dado do dia nao cabe num texto fixo.
+   */
+  descricao: string;
+  /**
+   * A pagina existe e abre, mas ainda e placeholder. O menu diz isso antes do
+   * clique — descrever a finalidade de uma tela que abre em "Em construcao" e
+   * o menu mentindo, e quem procura a ferramenta perde a viagem.
+   */
+  emBreve?: boolean;
+};
 export type GrupoNav = { grupo: string; itens: ItemNav[] };
 
 // Agrupado pelo fluxo real da confeccao, nao por tipo de tela.
@@ -19,29 +37,81 @@ export type GrupoNav = { grupo: string; itens: ItemNav[] };
 export const NAVEGACAO: GrupoNav[] = [
   {
     grupo: "Visão geral",
-    itens: [{ href: "/painel", rotulo: "Painel geral", icone: LayoutDashboard }],
+    itens: [{
+        href: "/painel",
+        rotulo: "Painel geral",
+        icone: LayoutDashboard,
+        descricao: "A semana numa tela: lotes ativos, prazos e onde esta o gargalo.",
+        emBreve: true,
+      }],
   },
   {
     grupo: "Produção",
     itens: [
-      { href: "/ordens", rotulo: "Ordens de produção", icone: ClipboardList },
-      { href: "/ficha-tecnica", rotulo: "Ficha técnica e modelagem", icone: Scissors },
-      { href: "/oficinas", rotulo: "Oficinas e terceirizados", icone: Factory },
+      {
+        href: "/ordens",
+        rotulo: "Ordens de produção",
+        icone: ClipboardList,
+        descricao: "O quadro por etapa: onde cada lote esta e o que passou do prazo.",
+      },
+      {
+        href: "/ficha-tecnica",
+        rotulo: "Ficha técnica e modelagem",
+        icone: Scissors,
+        descricao: "A especificação da peça: grade, medidas, consumo, aviamento e croqui.",
+      },
+      {
+        href: "/oficinas",
+        rotulo: "Oficinas e terceirizados",
+        icone: Factory,
+        descricao: "As facções, a capacidade de cada uma e os lotes que saíram da casa.",
+        emBreve: true,
+      },
     ],
   },
   {
     grupo: "Planejamento e insumos",
     itens: [
-      { href: "/compras", rotulo: "Registro de compras", icone: ShoppingCart },
-      { href: "/estoque", rotulo: "Tecidos e aviamentos", icone: Package },
-      { href: "/qualidade", rotulo: "Qualidade e revisão", icone: BadgeCheck },
+      {
+        href: "/compras",
+        rotulo: "Registro de compras",
+        icone: ShoppingCart,
+        descricao: "Pedidos de tecido e aviamento, com fornecedor, nota e previsão.",
+      },
+      // O href nao muda com o rotulo: ele E a chave de permissao (FERRAMENTAS
+      // sai desta lista, e Usuario.ferramentas guarda hrefs), entao trocar o
+      // endereco orfanaria o acesso ja concedido a cada pessoa.
+      {
+        href: "/estoque",
+        rotulo: "Controle de Entrada e Avarias",
+        icone: Package,
+        descricao: "Revisão do rolo que chegou: metragem conferida e avaria apontada.",
+      },
+      {
+        href: "/qualidade",
+        rotulo: "Qualidade e revisão",
+        icone: BadgeCheck,
+        descricao: "A peça pronta conferida antes de sair da casa.",
+        emBreve: true,
+      },
     ],
   },
   {
     grupo: "Sistema",
     itens: [
-      { href: "/relatorios", rotulo: "Relatórios e custos", icone: BarChart3 },
-      { href: "/configuracoes", rotulo: "Configurações e equipe", icone: Settings },
+      {
+        href: "/relatorios",
+        rotulo: "Relatórios e custos",
+        icone: BarChart3,
+        descricao: "Pré-custo, custo real e o que cada lote consumiu de verdade.",
+        emBreve: true,
+      },
+      {
+        href: "/configuracoes",
+        rotulo: "Configurações e equipe",
+        icone: Settings,
+        descricao: "Quem entra, o que cada pessoa alcança e os padrões da casa.",
+      },
     ],
   },
 ];

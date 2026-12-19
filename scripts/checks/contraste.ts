@@ -2,10 +2,25 @@
 // depois significa repintar todos os usos de uma vez.
 // Texto desabilitado nao entra: a WCAG 1.4.3 isenta controle inativo.
 import { ler } from "../ler";
+import { MINIMO_TEXTO } from "@/lib/cor-livre";
 import { MARCAS } from "@/lib/marcas";
 
-const MINIMO_TEXTO = 4.5;
+// O numero vem da casa e NAO de uma copia local. Com a copia, baixar a regra
+// em `cor-livre.ts` deixava a cor livre do quadro passar a 1:1 enquanto este
+// portao continuava medindo 4,5 e dizendo que estava tudo em AA — os dois
+// numeros divergiam em silencio. Descoberto na bateria de 18/12/2026.
+//
+// E o valor vai conferido logo abaixo, porque importar sozinho nao basta:
+// baixado o minimo, o portao passaria a aprovar tudo em vez de reprovar.
+// 4,5:1 nao e gosto da casa, e o piso da WCAG AA para texto comum.
+const PISO_AA = 4.5;
 const css = ler("src/app/globals.css");
+
+if (MINIMO_TEXTO !== PISO_AA) {
+  console.error(`contraste: 1 falha(s)`);
+  console.error(`  - MINIMO_TEXTO virou ${MINIMO_TEXTO}: abaixo de ${PISO_AA} nao e mais WCAG AA, e este portao passaria a aprovar o que nao se le`);
+  process.exit(1);
+}
 
 function tema(seletor: string): Record<string, string> {
   const m = css.match(new RegExp(`${seletor} \\{\\n([\\s\\S]*?)\\n  \\}`));

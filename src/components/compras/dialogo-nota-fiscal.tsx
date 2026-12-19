@@ -5,7 +5,12 @@ import { FileText, Paperclip, X } from "lucide-react";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { anexarNotaFiscal, enviarNota } from "@/lib/acoes-compras";
-import { formatarNumeroCompra, rotuloDoCampo, type CompraNaTela } from "@/lib/compras";
+import {
+  formatarNumeroCompra,
+  formatarQuantidadeDoPedido,
+  rotuloDoCampo,
+  type CompraNaTela,
+} from "@/lib/compras";
 import { cn } from "@/lib/utils";
 
 /**
@@ -32,6 +37,12 @@ export function DialogoNotaFiscal({
   const dialogo = useRef<HTMLDialogElement>(null);
   const [numero, setNumero] = useState(compra.notaFiscal);
   const [url, setUrl] = useState(compra.notaFiscalUrl);
+  // As posicoes que a doca marcou. Comeca no que o banco ja tem, e nao vazio:
+  // reabrir o modal para corrigir o numero da nota nao pode desmarcar o que
+  // ja foi conferido.
+  const [chegaram, setChegaram] = useState<number[]>(() =>
+    compra.cores.filter((c) => c.chegou).map((c) => c.posicao),
+  );
   const [enviando, setEnviando] = useState(false);
   const [gravando, setGravando] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
@@ -57,7 +68,7 @@ export function DialogoNotaFiscal({
   const gravar = async () => {
     setGravando(true);
     setErros([]);
-    const r = await anexarNotaFiscal(compra.id, { notaFiscal: numero, notaFiscalUrl: url });
+    const r = await anexarNotaFiscal(compra.id, { notaFiscal: numero, notaFiscalUrl: url, chegaram });
     setGravando(false);
     if (r.ok) {
       aoGravar();
@@ -128,8 +139,71 @@ export function DialogoNotaFiscal({
               }}
             />
           </label>
+          {url === "" ? null : (
+            // Trocar cobre quem anexou o arquivo errado; isto cobre quem
+            // anexou no PEDIDO errado, que nao tinha saida nenhuma. So solta
+            // a referencia: o arquivo fica no cofre, endereçado pelo conteudo
+            // como o croqui, e apaga-lo daqui derrubaria a nota de qualquer
+            // outro pedido que tenha subido o mesmo documento.
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-fit text-error"
+              disabled={enviando}
+              onClick={() => setUrl("")}
+            >
+              Tirar o arquivo
+            </Button>
+          )}
           <p className="font-body text-label-sm text-on-surface-variant">Imagem ou PDF, até 12 MB.</p>
         </div>
+
+        {/* O que chegou de fato, marcado item a item.
+            Anexar a nota e receber a mercadoria sao o mesmo momento na doca, e
+            antes disto nao havia onde dizer que chegaram 2 das 3 cores: o
+            pedido so virava recebido pela folha de edicao, que apaga e recria
+            as cores. Vale para tecido e para aviamento — a mesma linha, o que
+            muda e so a unidade. */}
+        <fieldset className="flex flex-col gap-gutter-sm">
+          <legend className="font-body text-label-sm text-on-surface-variant">
+            {compra.tipo === "aviamento" ? "Aviamentos que chegaram" : "Cores que chegaram"}
+          </legend>
+          {compra.cores.length === 0 ? (
+            <p className="font-body text-body-md text-on-surface-variant">Este pedido não tem linhas.</p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-xs">
+              {compra.cores.map((cor) => {
+                const marcada = chegaram.includes(cor.posicao);
+                return (
+                  <li key={cor.posicao}>
+                    <label className="flex items-center gap-gutter-sm min-h-touch cursor-pointer rounded-md border border-outline-variant px-gutter-sm py-gutter-xs hover:bg-surface-container-low">
+                      <input
+                        type="checkbox"
+                        checked={marcada}
+                        onChange={() =>
+                          setChegaram((atual) =>
+                            marcada ? atual.filter((p) => p !== cor.posicao) : [...atual, cor.posicao],
+                          )
+                        }
+                        className="size-4 shrink-0 accent-primary"
+                      />
+                      <span className="flex flex-col min-w-0">
+                        <span className="font-body text-body-md truncate">{cor.corFornecedor}</span>
+                        <span className="font-body text-label-sm text-on-surface-variant truncate">
+                          {cor.corAlpha === "" ? "sem cor no sistema" : cor.corAlpha} ·{" "}
+                          {formatarQuantidadeDoPedido(compra.tipo, cor.quantidade ?? 0)}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="font-body text-label-sm text-on-surface-variant">
+            {chegaram.length} de {compra.cores.length} marcadas. O pedido vira recebido quando todas estiverem.
+          </p>
+        </fieldset>
 
         {erros.length === 0 ? null : (
           <ul

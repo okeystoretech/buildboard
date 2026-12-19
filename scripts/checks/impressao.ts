@@ -90,6 +90,22 @@ if (proporcao !== null) {
   }
 }
 
+// O aspect-ratio acima so vale enquanto nada corta a altura da caixa. Um
+// max-height encolhe a altura sem encolher a largura: a caixa fica mais
+// deitada que 209/135, o desenho se encaixa por object-contain na proporcao
+// nova e a marcacao, que e gravada em % da CAIXA, deixa de cair sobre ele.
+// Foi o que aconteceu com .croqui-prova (max-height: 140mm, caixa de 285mm):
+// medido no navegador, uma nota em 36,47% do desenho na tela saia em 32,24%
+// no papel. Pela largura o desenho sai do mesmo tamanho — some so a faixa
+// vazia dos lados.
+for (const m of css.matchAll(/\.croqui-caixa\s*\{([^}]*)\}/g)) {
+  if (/max-height:/.test(m[1])) {
+    falhas.push(
+      "regra de .croqui-caixa com max-height: corta a altura e quebra o aspect-ratio 209/135 — a marcacao sai de cima do desenho no papel. Limite a largura (max-width: calc(Xmm * 209 / 135)).",
+    );
+  }
+}
+
 // O encaixe da moldura e o mesmo do object-contain: ela encolhe num dos lados e
 // nunca passa de 100% da caixa. Passar de 100% e exatamente o que esticaria a
 // folha, entao vale a pena medir, e nao so ler.
@@ -140,9 +156,12 @@ if (!/<svg[\s\S]{0,600}absolute inset-0 w-full h-full/.test(croquiTsx)) {
 // folha que tinha ~24mm de folga), e manter o quadro vazio da Combinacao
 // impresso somaria a altura dele por cima. Qualquer um dos dois empurra a Base
 // para a folha 2 — que e exatamente o que o pedido de uma folha so proibe.
-const teto = css.match(/\.ficha \.croqui-largo \.croqui-caixa \{\s*\n\s*max-height: (\d+)mm;/);
+// O teto e escrito como largura (max-width: calc(Xmm * 209 / 135)) e nao como
+// altura: max-height quebraria o aspect-ratio e tiraria a marcacao de cima do
+// desenho. O X capturado continua sendo a altura que a caixa passa a ter.
+const teto = css.match(/\.ficha \.croqui-largo \.croqui-caixa \{\s*\n\s*max-width: calc\((\d+)mm \* 209 \/ 135\);/);
 if (teto === null) {
-  falhas.push("globals.css sem teto de altura para .croqui-largo: o croqui de largura inteira estoura a folha");
+  falhas.push("globals.css sem teto para .croqui-largo: o croqui de largura inteira estoura a folha");
 } else if (Number(teto[1]) > 70) {
   falhas.push(`croqui-largo com teto de ${teto[1]}mm: acima dos 70mm que a folga medida da folha aguenta`);
 }
@@ -344,8 +363,8 @@ for (const [parte, regra] of [
 }
 // O teto existe mesmo, e e o medido: a Base pula para a pagina 2 a partir de
 // 153mm nesta folha.
-const tetoProva = /\.ficha \.croqui-prova \.croqui-caixa \{\s*\n\s*max-height: (\d+)mm;/.exec(print);
-if (tetoProva === null) falhas.push("croqui-prova sem teto de altura: a Base cai na pagina 2 da folha de prova");
+const tetoProva = /\.ficha \.croqui-prova \.croqui-caixa \{\s*\n\s*max-width: calc\((\d+)mm \* 209 \/ 135\);/.exec(print);
+if (tetoProva === null) falhas.push("croqui-prova sem teto: a Base cai na pagina 2 da folha de prova");
 else if (Number(tetoProva[1]) > 145) {
   falhas.push(`teto do croqui-prova em ${tetoProva[1]}mm: medido, a Base cai na pagina 2 a partir de 153mm`);
 }
@@ -610,10 +629,52 @@ if (!compacta.slice(0, compacta.indexOf("}")).includes(".ficha .valor-impresso")
   falhas.push("o gemeo impresso fica fora da regra que compacta o papel: a folha volta a crescer");
 }
 
+// Todo valor da folha tem de entrar na regra de impressao, ou leva o alvo de
+// toque de 44px para o papel: numa grade de 10 celulas sao tres fileiras com
+// ~1,5cm cada, e o cabecalho da Ficha Tecnica sozinho comia um quinto da
+// folha. A regra em globals.css pega `label`, `input`, `textarea` e
+// `.valor-impresso` — entao todo elemento que veste ENTRADA e fica no papel
+// precisa de uma dessas marcas. Foi o CampoLido que escapou (18/12/2026):
+// `<span>` so de leitura, sem <input> para esconder, sem a classe.
+const folhaBase = ler("src/components/ficha/folha.tsx");
+
+// O rotulo da celula e <label> quando ha campo dentro e <div> quando nao ha
+// (CampoLido: <label> apontando para nada e anunciado solto pelo leitor de
+// tela). A regra de impressao lista `label`, entao a metade <div> escapava e
+// levava os 16px de respiro de tela para o papel: o cabecalho da Ficha Tecnica
+// media 24,1mm e passou a medir 8,7mm quando a classe entrou na regra
+// (18/12/2026). Por isso a marca e a classe, e nao a tag.
+const REGRA_DO_PAPEL = /\.ficha label,[\s\S]*?\{\s*min-height: 0/;
+const regra = REGRA_DO_PAPEL.exec(css)?.[0] ?? "";
+if (regra === "") {
+  falhas.push("globals.css: nao achei a regra que tira o respiro de tela da folha no papel");
+} else {
+  if (!regra.includes(".ficha .rotulo-celula")) {
+    falhas.push(
+      "a regra de impressao nao alcanca .rotulo-celula: o rotulo que sai como <div> leva 16px de respiro de tela por fileira para o papel",
+    );
+  }
+  if (!regra.includes(".ficha .valor-impresso")) {
+    falhas.push("a regra de impressao nao alcanca .valor-impresso: o valor leva o alvo de toque de 44px para o papel");
+  }
+}
+if (!/Rotulo\n?\s+htmlFor=\{id\}\n?\s+className="rotulo-celula/.test(folhaBase)) {
+  falhas.push("a Celula perdeu a classe rotulo-celula: a regra de impressao deixa de alcancar o rotulo");
+}
+for (const m of folhaBase.matchAll(/cn\(ENTRADA,([^)]*)\)/g)) {
+  const resto = m[1];
+  const ehCampoDeDigitar = resto.includes("print:hidden") || resto.includes("resize-y");
+  if (!ehCampoDeDigitar && !resto.includes("valor-impresso")) {
+    falhas.push(
+      `folha.tsx: cn(ENTRADA,${resto.trim()}) nao e print:hidden nem .valor-impresso — no papel esta celula fica com os 44px do alvo de toque.`,
+    );
+  }
+}
+
 if (falhas.length) {
   console.error(`impressao: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias (letra e traco da marcacao medidos no quadro, rotulo que quebra linha e desliza para dentro da borda), valor de texto saindo como texto e quebrando linha, Base sem celula vazia, quadro em branco fora do papel, uma pagina, e a Ficha Tecnica com os 10 campos de identificacao no alto (9 so de leitura e a data de liberacao editavel).");
+console.log("impressao: A4 deitado, cores do sistema, noturno fora do papel, croqui inteiro dentro do quadro e na mesma proporcao nas duas midias (letra e traco da marcacao medidos no quadro, rotulo que quebra linha e desliza para dentro da borda), valor de texto saindo como texto e quebrando linha, Base sem celula vazia, quadro em branco fora do papel, uma pagina, a Ficha Tecnica com os 10 campos de identificacao no alto (9 so de leitura e a data de liberacao editavel), e a regra que tira o respiro de tela no papel alcancando as duas pontas da celula — o rotulo (que sai como <div> quando nao ha campo dentro) e o valor —, que e o que levou o cabecalho da Ficha Tecnica de 24,1mm para 8,7mm.");
 process.exit(0);

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 // Mesma forma das colunas: pilula com o ponto da cor, em grade que quebra a
 // linha. Duas listas da mesma natureza desenhadas de jeitos diferentes na
 // mesma tela pareceriam duas coisas diferentes.
-const PILULA = "flex items-center gap-2 rounded-full px-3 py-1.5 font-body text-label-sm";
+const PILULA = "flex items-center gap-2 rounded-sm px-3 py-1.5 font-body text-label-sm";
 const ANEL = "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2";
 const ESCOLHIDA = "ring-2 ring-primary ring-offset-2";
 
@@ -95,7 +95,7 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
           <h2 className="font-headline text-title-md">Tags do quadro</h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             O rótulo livre que se cola no lote — &ldquo;urgente&rdquo;, &ldquo;refazer&rdquo;. Quem aplica num lote é o
-            próprio card. A dificuldade é outra coisa: escala fechada, uma por lote.
+            próprio card.
           </p>
         </div>
 
@@ -124,6 +124,7 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
                   setRenome(tag.nome);
                   setEscolhida((atual) => (atual === tag.id ? null : tag.id));
                 }}
+                style={corDaEtapa(tag.cor).style}
                 className={cn(PILULA, ANEL, corDaEtapa(tag.cor).pilula, escolhida === tag.id && ESCOLHIDA)}
               >
                 <span aria-hidden className={cn("size-2 rounded-full", corDaEtapa(tag.cor).ponto)} />

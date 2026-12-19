@@ -408,11 +408,11 @@ model Usuario {
   precisaTrocarSenha Boolean  @default(true)
   criadoEm           DateTime @default(now())
 
-  sessoes       Sessao[]
-  eventosOrdem  EventoOrdem[]
-  comentarios   ComentarioOrdem[]
-  anexos        AnexoOrdem[]
-  movimentacoes MovimentacaoRolo[]
+  sessoes        Sessao[]
+  eventosOrdem   EventoOrdem[]
+  eventosRevisao EventoRevisao[]
+  comentarios  ComentarioOrdem[]
+  anexos       AnexoOrdem[]
 }
 
 // A sessao aberta de alguem. Tabela e nao cookie assinado: assim ela se
@@ -476,9 +476,13 @@ model Quadro {
 // As colunas do quadro. Eram constante no codigo e viraram dado no dia em que
 // a casa passou a criar e renomear coluna.
 //
-// O que nao vira dado e a cor: o Tailwind compila as classes no build, entao
-// `cor` guarda a chave de uma paleta fechada (CORES_ETAPA) e nunca um hex —
-// uma cor inventada na tela nao existiria no CSS e a coluna sairia sem cor.
+// `cor` guarda a chave de uma paleta fechada (CORES_ETAPA) ou um hex
+// #RRGGBB digitado na tela. A paleta existe porque o Tailwind compila as
+// classes no build: uma classe montada em runtime nao sairia no CSS. O hex
+// nao passa por classe nenhuma — `corDaEtapa` deriva dele o par claro/noturno
+// e manda por variavel na style, com o contraste do texto conferido em
+// 4.5:1. So estes dois formatos entram: o resto a validacao recusa, porque o
+// valor acaba dentro de uma style inline.
 model EtapaProducao {
   // Estavel e opaco: a OP guarda isto. As cinco primeiras nasceram com as
   // chaves da constante antiga ("modelagem", "em-corte"...) e as novas nascem
@@ -491,15 +495,24 @@ model EtapaProducao {
   quadro   Quadro @relation(fields: [quadroId], references: [id], onDelete: Restrict)
   rotulo   String
   cor      String
-  // A posicao no fluxo, renumerada de uma vez a cada insercao. A ultima
-  // coluna e a que encerra o lote (nela nada atrasa), e coluna nova entra
-  // sempre antes dela.
+  // A posicao no fluxo, renumerada de uma vez a cada insercao e a cada
+  // reordenacao. Coluna nova entra no fim da fila. Quem encerra o lote e a
+  // coluna marcada em `encerra`, nao a ultima: a ordem da fila e o fim do
+  // fluxo sao coisas separadas desde que a casa passou a arrastar coluna.
   posicao  Int
   // A porta de entrada da casa: ficha nova abre o lote nesta coluna. Uma so
   // em todo o sistema — duas, e a ficha nasceria em dois quadros ao mesmo
   // tempo. A regra mora em `editarEtapa`, que apaga a marca das outras antes
   // de pousar esta; indice unico parcial nao cabe no schema do Prisma.
   recebeFicha Boolean @default(false)
+  // Quem encerra o lote: nela nada aparece como atrasado, porque ja saiu da
+  // fabrica. Era a ultima posicao e virou campo proprio quando a casa passou
+  // a reordenar coluna — com o fim derivado da posicao, arrastar uma coluna
+  // para o fim mudava em silencio o que conta como entregue. Uma por quadro
+  // (e nao uma no sistema, como recebeFicha): cada quadro e um fluxo e
+  // termina no seu proprio lugar. A regra mora em `criarEtapa`/`editarEtapa`,
+  // que apagam a marca das outras do mesmo quadro antes de pousar esta.
+  encerra  Boolean @default(false)
 
   // Dois nomes iguais no mesmo quadro seriam duas colunas que ninguem
   // distingue ao mover um lote. Em quadros diferentes sao outro fluxo: todo
@@ -518,7 +531,6 @@ model OrdemProducao {
   // e um onDelete aqui ou levaria OP junto (Cascade) ou travaria a tela com
   // um erro do banco (Restrict) em vez da mensagem que a casa precisa ler.
   etapa           String
-  dificuldade     String    @default("indefinida")
   pecas           Int
   oficina         String    @default("")
   // A descricao e documento rico (texto formatado e imagens), guardado como
@@ -599,9 +611,9 @@ model ComentarioOrdem {
 }
 
 // O rotulo livre que a casa cola no lote: "urgente", "cliente VIP",
-// "refazer". Nao e a dificuldade: aquela e escala fechada, todo lote tem uma
-// e so uma, e e por ela que o quadro ordena. Tag e o contrario — um lote tem
-// nenhuma ou varias, e quem inventa o nome e quem usa.
+// "refazer". Um lote tem nenhuma ou varias, e quem inventa o nome e quem usa.
+// Havia ao lado uma escala fechada de dificuldade, uma por lote; removida a
+// pedido da casa em 18/12/2026.
 //
 // A cor segue a regra da coluna: chave de paleta fechada (CORES_ETAPA),
 // nunca hex. O Tailwind compila as classes no build, entao cor inventada na
@@ -659,6 +671,36 @@ model EventoOrdem {
 // "Alpha" e o outro sistema da casa. As duas colunas que o citam sao
 // referencia cruzada em texto, nao chave: o dia em que o Alpha mudar de
 // numeracao, uma chave de verdade aqui viraria mentira em silencio.
+// As colunas do fluxo de revisao de tecido: o caminho que o rolo faz entre
+// chegar na doca e ter saldo liberado no estoque. Dado e nao constante, pelo
+// mesmo motivo das colunas do quadro de producao — a casa cria e renomeia
+// coluna pela tela.
+//
+// Tabela propria e nao EtapaProducao: aquela e coluna de quadro de LOTE, e os
+// cards de la sao OrdemProducao (chaveada por numero de OP, pendurada na ficha,
+// com pecas e oficina). Um pedido de compra entrando la apareceria
+// no quadro do chao de fabrica, nos filtros e no aviso ao vivo das ordens.
+//
+// O que nao e dado e o setor: SETORES e lista fechada em src/lib/estoque.ts,
+// e e dele que sai a cor da coluna. Em texto livre "Criação" e "Criacao"
+// seriam dois setores e nenhum dos dois somaria.
+model EtapaRevisao {
+  id      String @id @default(uuid())
+  // Unico no fluxo: duas colunas de mesmo nome sao duas colunas que ninguem
+  // distingue na hora de mover o pedido. Nao e por quadro como a EtapaProducao
+  // porque a revisao de tecido e um fluxo so na casa.
+  rotulo  String @unique
+  // A chave de um SETORES, nao o nome escrito: o rotulo do setor muda na tela
+  // sem migracao, e a cor da coluna sai da mesma lista.
+  setor   String
+  // A posicao no fluxo, renumerada a cada insercao. A ultima coluna encerra a
+  // revisao — a mesma regra do quadro de producao —, e coluna nova entra
+  // sempre antes dela.
+  posicao Int
+
+  @@index([posicao])
+}
+
 model Compra {
   id       String   @id @default(uuid())
   // O numero do pedido, como a casa o chama em voz alta. Sequencia do banco e
@@ -678,7 +720,11 @@ model Compra {
   // quantidade e lida: tecido se compra por metro e tem fio para descrever;
   // aviamento se compra por peca e nao tem composicao nenhuma.
   tipo       String   @default("tecido")
-  artigo     String
+  // VarChar(120) e nao String solta: o mesmo teto que o Zod ja cobra na
+  // fronteira. Sem ele, o banco aceitava o que o formulario recusa, e o dia
+  // em que entrar um import ou uma API o texto longo entra por tras da regra
+  // e quebra a tabela de quem le. Medido em 18/12/2026: o maior aqui tem 23.
+  artigo     String   @db.VarChar(120)
   // O codigo do artigo no sistema de onde a casa veio — o mesmo sistema de
   // corAlpha e pedidoAlpha, que a tela agora chama so de "o sistema". Texto e
   // nao numero: o codigo de la tem letra. Default "" e nao nulo, como
@@ -717,8 +763,34 @@ model Compra {
   // para quem le e a mesma ausencia.
   notaFiscalUrl      String    @default("")
 
-  cores CorDaCompra[]
-  rolos RoloTecido[]
+  // O que o almoxarifado contou ao registrar a entrada, perguntado quando o
+  // card chega na coluna "Registrar entrada no sistema". Nulo e "ainda nao
+  // contaram" e nao zero: zero e uma contagem, e diria que chegou vazio.
+  // Metragem so faz sentido em tecido (aviamento se compra por peca), entao o
+  // dialogo pergunta conforme o `tipo` e aqui ela fica nula.
+  metrosRecebidos  Decimal? @db.Decimal(12, 4)
+  volumesRecebidos Int?
+  rolosRecebidos   Int?
+
+  // O id da EtapaRevisao em que o pedido esta, e "" enquanto o almoxarifado
+  // nao registrou a entrada dele — que e justamente o que a primeira coluna
+  // pede. Chave e nao rotulo, como a etapa da OP: renomear a coluna na tela
+  // nao pode mexer em pedido nenhum.
+  //
+  // Sem relacao declarada, pelo mesmo motivo de OrdemProducao.etapa: apagar
+  // uma coluna move os pedidos dela numa transacao propria, e um onDelete aqui
+  // ou levaria o pedido de compra junto (Cascade) ou devolveria erro do banco
+  // (Restrict) no lugar da frase que o almoxarifado precisa ler.
+  etapaRevisao String @default("")
+  // Quando o pedido foi cancelado; nulo e "ativo". Data e nao booleano porque
+  // ocupa a mesma coluna e responde junto "quando" — pedido de compra e papel
+  // que a casa confere meses depois. Os outros tres estados (a caminho,
+  // recebido, atrasado) nao moram aqui: saem das cores e da previsao de
+  // chegada, e guardados seriam um segundo lugar para discordar.
+  canceladaEm DateTime?
+
+  cores    CorDaCompra[]
+  eventos  EventoRevisao[]
 }
 
 // Uma cor do pedido. Tabela e nao Json pelo mesmo motivo da ParteMolde: sao
@@ -733,16 +805,85 @@ model CorDaCompra {
   // duas compras repetem a posicao 1 de proposito.
   posicao  Int
 
-  corFornecedor String
+  corFornecedor String   @db.VarChar(120)
   // Como a casa chama a mesma cor no Alpha. Guardar so a do fornecedor faria
   // a conferencia do pedido depender de quem lembra do de-para.
-  corAlpha      String   @default("")
+  corAlpha      String   @default("") @db.VarChar(120)
   quantidade    Decimal? @db.Decimal(12, 4)
   chegou        Boolean  @default(false)
+
+  // A reprovacao e por cor: um rolo com defeito nao condena os outros do mesmo
+  // pedido, e so com todas as cores reprovadas o pedido inteiro cai. A linha
+  // fica — "removida do pedido" e o que a tela faz, e apagar perderia quanto
+  // foi reprovado e em que etapa, que e o que a aba de devolucao vai ler.
+  reprovadaEm      DateTime?
+  // A coluna da revisao em que o rolo caiu. Texto e nao chave estrangeira pelo
+  // mesmo motivo de Compra.etapaRevisao: a etapa se apaga, o rastro nao.
+  reprovadaNaEtapa String   @default("")
+  // Por que o rolo foi reprovado, escrito por quem conferiu. Teto de 250
+  // caracteres cobrado em estoque.ts: e a "Descricao da Avaria" que a aba de
+  // devolucao vai ler, nao campo de texto livre sem fim. Vazio e "sem
+  // justificativa": nao e exigido, para nao travar quem marcou a cor errada e
+  // so quer desfazer.
+  reprovadaMotivo  String   @default("")
 
   // A amostra do tecido, no mesmo cofre do croqui e do anexo do lote.
   amostraUrl String?
   amostraAlt String?
+
+  devolucao DevolucaoCompra?
+
+  @@id([compraId, posicao])
+}
+
+/**
+ * A papelada da devolucao de uma cor reprovada na conferencia.
+ *
+ * NASCE DA COR, NAO DO PEDIDO: quem volta para o fornecedor e o rolo que foi
+ * reprovado, e um pedido pode ter uma cor reprovada e tres boas. A conferencia
+ * ja grava quando, em que coluna e por que (`reprovadaEm`,
+ * `reprovadaNaEtapa`, `reprovadaMotivo`) — nada disso se repete aqui. Esta
+ * tabela guarda so o que o escritorio sabe depois: nota, datas, valores e com
+ * quem se falou.
+ *
+ * Uma por cor reprovada, e por isso a chave e a da propria cor. Devolucao
+ * partida em duas remessas nao existe na casa hoje; quando existir, a chave
+ * ganha um terceiro campo e nao se inventa tabela nova agora por via das
+ * duvidas.
+ *
+ * `onDelete: Cascade` pela cor: apagado o pedido, a papelada da devolucao vai
+ * junto — ela nao significa nada sem o rolo a que se refere.
+ *
+ * O QUE NAO ESTA AQUI: "Valor Total Devolvido" e "Saldo de Credito". Sao
+ * derivados (metros x valor unitario; e o total enquanto nao houver pagamento)
+ * e a casa nao guarda valor derivado — guardado, ele vira um segundo numero
+ * livre para discordar do primeiro no dia em que alguem corrigir a metragem.
+ */
+model DevolucaoCompra {
+  compraId String
+  posicao  Int
+  cor      CorDaCompra @relation(fields: [compraId, posicao], references: [compraId, posicao], onDelete: Cascade)
+
+  // A nota de DEVOLUCAO, que e outro papel que a nota de entrada do pedido.
+  notaFiscal     String    @default("")
+  devolvidaEm    DateTime?
+  rolosAvariados Int?
+  metros         Decimal?  @db.Decimal(12, 4)
+  // Nasce copiado do `valor` do pedido quando o escritorio abre a ficha, mas
+  // fica digitavel: o fornecedor credita pelo preco que ele quiser creditar, e
+  // amarrar ao preco do pedido faria a tela mentir quando os dois diferem.
+  valorUnitario  Decimal?  @db.Decimal(12, 4)
+  representante  String    @default("")
+  pagoEm         DateTime?
+  // 50 a 53. Numero e nao lista com nome: os quatro codigos nao tem nome na
+  // casa, e inventar quatro rotulos poria rotulo errado em devolucao gravada.
+  codigoOperacional Int?
+  // Um de STATUS_DEVOLUCAO, em `src/lib/devolucao.ts`. Texto e nao enum do
+  // Postgres, como todo o resto da casa: enum no banco pede migration para
+  // ganhar um estado.
+  status       String   @default("pendente")
+  criadaEm     DateTime @default(now())
+  atualizadaEm DateTime @updatedAt
 
   @@id([compraId, posicao])
 }
@@ -751,6 +892,32 @@ model CorDaCompra {
  * De quem a casa compra. Nasce sozinho quando um pedido cita nome que ainda
  * nao existe, e a aba de fornecedores o edita depois.
  */
+// Cada movimentacao do pedido na revisao: de qual coluna para qual, por quem e
+// quando. Molde do EventoOrdem, com uma diferenca — nao tem `tipo` nem `campo`,
+// porque aqui todo evento e a mesma coisa: o card andou.
+//
+// O TEMPO EM CADA ETAPA SAI DAQUI, derivado, e nao de um campo
+// `entrouNaEtapaEm` como no quadro de producao: duas colunas guardando a mesma
+// data acabam discordando no primeiro desfazer. O preco e que pedido movido
+// antes de 18/12/2026 nao tem evento nenhum, e a tela escreve "—" em vez de um
+// tempo inventado.
+model EventoRevisao {
+  id        String   @id @default(uuid())
+  compraId  String
+  compra    Compra   @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  // Nulo e "o sistema": carga de teste e portao gravam sem pessoa por tras.
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  quando    DateTime @default(now())
+  // Ids de EtapaRevisao, ou "" para fora do fluxo. Texto e nao chave
+  // estrangeira pelo mesmo motivo de Compra.etapaRevisao: a coluna se apaga, o
+  // rastro nao.
+  de        String   @default("")
+  para      String   @default("")
+
+  @@index([compraId, quando])
+}
+
 model Fornecedor {
   id       String   @id @default(uuid())
   nome     String   @unique
