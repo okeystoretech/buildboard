@@ -7,8 +7,9 @@ import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/field";
 import { SearchInput } from "@/components/ui/search-input";
-import { aplicarAjusteBalanco, registrarContagemBalanco } from "@/lib/acoes-estoque";
+import { aplicarAjusteBalanco, registrarContagemBalanco } from "@/lib/acoes-rolos";
 import { filtrarRolos } from "@/lib/busca";
 import {
   ehRoloAtivo,
@@ -16,7 +17,7 @@ import {
   saldoDoRolo,
   type EstadoBalanco,
   type RoloNaTela,
-} from "@/lib/estoque";
+} from "@/lib/rolos";
 import { formatarMetros, textoOuTraco } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ const BADGE_BALANCO: Record<EstadoBalanco, { texto: string; classe: string }> = 
   aguardando_2a: { texto: "Aguardando 2ª", classe: "bg-ambar-container text-on-ambar-container" },
   verificar: { texto: "Verificar (1ª ≠ 2ª)", classe: "bg-error-container text-on-error-container" },
   ok: { texto: "OK", classe: "bg-concluido-container text-on-concluido-container" },
-  ajustar: { texto: "Ajustar saldo", classe: "bg-atrasado-container text-on-atrasado-container" },
+  ajustar: { texto: "Ajustar saldo", classe: "bg-laranja-container text-on-laranja-container" },
 };
 
 function parseNum(v: string): number | null {
@@ -99,9 +100,9 @@ export function PainelBalanco({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div>
-          <h2 className="font-display text-title-md text-on-surface">Balanço {anoBalanco}</h2>
+          <h2 className="font-headline text-title-md text-on-surface">Balanço {anoBalanco}</h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             Contagem dupla por rolo ativo. Quando a 1ª e a 2ª contagem coincidem e divergem do sistema, aplique o
             ajuste auditado.
@@ -120,7 +121,7 @@ export function PainelBalanco({
       {erro ? (
         <div
           role="alert"
-          className="rounded-lg border border-error bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container"
+          className="rounded-md border border-error bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container"
         >
           {erro}
         </div>
@@ -134,22 +135,63 @@ export function PainelBalanco({
           />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+        <Card>
+          <div className="overflow-x-auto rounded-md border border-outline-variant">
+            <table className="w-full border-collapse font-body text-label-lg tabular text-on-surface">
+              <caption className="sr-only">Balanço {anoBalanco} dos rolos ativos em estoque</caption>
               <thead>
-                <tr className="border-b border-outline-variant bg-surface-container-low font-body text-label-sm text-on-surface-variant">
-                  <th className="px-3 py-3">CPF</th>
-                  <th className="px-3 py-3">Endereço</th>
-                  <th className="px-3 py-3">Tecido / Cor</th>
-                  <th className="px-3 py-3 text-right">Saldo sistema</th>
-                  <th className="px-3 py-3">1ª Contagem (m)</th>
-                  <th className="px-3 py-3">2ª Contagem (m)</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3 text-right">Ações</th>
+                <tr>
+                  <th
+                    scope="col"
+                    className="bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    CPF
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Endereço
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Tecido / Cor
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                  >
+                    Saldo sistema
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    1ª Contagem (m)
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    2ª Contagem (m)
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Status
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                  >
+                    Ações
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+              <tbody>
                 {ativos.map((r) => {
                   const saldo = saldoDoRolo(r);
                   const campos = lerCampos(r);
@@ -158,46 +200,58 @@ export function PainelBalanco({
                   const ocupado = salvandoId === r.id;
 
                   return (
-                    <tr key={r.id}>
-                      <td className="px-3 py-3 font-mono font-semibold text-primary tabular">{r.cpf}</td>
-                      <td className="px-3 py-3 font-mono text-on-surface">{textoOuTraco(r.endereco)}</td>
-                      <td className="px-3 py-3">
-                        <span className="block text-on-surface">{r.artigo}</span>
-                        <span className="block text-label-sm text-on-surface-variant">
+                    <tr
+                      key={r.id}
+                      className="transition-colors duration-state-change hover:bg-surface-container-low"
+                    >
+                      <td className="border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm font-semibold text-primary tabular">
+                        {r.cpf}
+                      </td>
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm text-on-surface">
+                        {textoOuTraco(r.endereco)}
+                      </td>
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <span className="block font-body text-body-sm text-on-surface">{r.artigo}</span>
+                        <span className="block font-body text-label-sm text-on-surface-variant">
                           {textoOuTraco(r.corFornecedor)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono font-semibold text-on-surface tabular">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle font-body font-semibold text-on-surface tabular whitespace-nowrap">
                         {formatarMetros(saldo)}
                       </td>
-                      <td className="px-3 py-3">
-                        <input
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <Input
                           type="text"
                           inputMode="decimal"
                           aria-label={`1ª contagem do rolo ${r.cpf}`}
                           value={campos.c1}
                           onChange={(e) => editar(r, "c1", e.target.value)}
                           placeholder="0,00"
-                          className="w-24 min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-body text-body-sm text-on-surface tabular"
+                          className="w-24 tabular"
                         />
                       </td>
-                      <td className="px-3 py-3">
-                        <input
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <Input
                           type="text"
                           inputMode="decimal"
                           aria-label={`2ª contagem do rolo ${r.cpf}`}
                           value={campos.c2}
                           onChange={(e) => editar(r, "c2", e.target.value)}
                           placeholder="0,00"
-                          className="w-24 min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-body text-body-sm text-on-surface tabular"
+                          className="w-24 tabular"
                         />
                       </td>
-                      <td className="px-3 py-3">
-                        <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-label-sm", badge.classe)}>
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-sm px-2 py-0.5 font-body text-label-sm",
+                            badge.classe,
+                          )}
+                        >
                           {badge.texto}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
                         <div className="inline-flex items-center gap-1.5">
                           <Button
                             variant="secondary"

@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { desmembrarRolo } from "@/lib/acoes-estoque";
+import { Input, Select } from "@/components/ui/field";
+import { desmembrarRolo } from "@/lib/acoes-rolos";
 import {
   QUALIDADES,
   saldoDoRolo,
   type QualidadeRolo,
   type RoloNaTela,
-} from "@/lib/estoque";
+} from "@/lib/rolos";
 import { formatarMetros } from "@/lib/format";
 
 export function DialogoDesmembrar({
@@ -21,6 +22,7 @@ export function DialogoDesmembrar({
   aoFechar: () => void;
   aoSalvar: () => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const saldo = saldoDoRolo(rolo);
   const [quantidade, setQuantidade] = useState("");
   const [qualidade, setQualidade] = useState<QualidadeRolo>("aprovado_restricao");
@@ -28,6 +30,11 @@ export function DialogoDesmembrar({
   const [observacao, setObservacao] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
+
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (d && !d.open) d.showModal();
+  }, []);
 
   const salvar = async () => {
     setErros([]);
@@ -48,117 +55,115 @@ export function DialogoDesmembrar({
 
     if (r.ok) {
       aoSalvar();
-      aoFechar();
+      dialogRef.current?.close();
     } else {
       setErros(r.erros);
     }
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Desmembrar rolo ${rolo.cpf}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-4"
+    <dialog
+      ref={dialogRef}
+      onClose={aoFechar}
+      aria-labelledby="desm-titulo"
+      className="m-auto w-[min(32rem,92vw)] max-h-[90vh] rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
     >
-      <div className="w-full max-w-lg rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl">
-        <div className="flex items-center justify-between border-b border-outline-variant px-6 py-4">
-          <div>
-            <h2 className="font-display text-title-md text-on-surface">
-              Desmembrar rolo · CPF {rolo.cpf}
-            </h2>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Cria um rolo filho (<span className="font-mono">{rolo.numeroBase}-R</span>) herdando NF, fornecedor e
-              artigo, e debita do saldo atual ({formatarMetros(saldo)}).
-            </p>
-          </div>
-          <Button variant="icon" size="icon" onClick={aoFechar} aria-label="Fechar">
-            <X className="size-5" aria-hidden />
-          </Button>
+      <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
+        <div>
+          <h2 id="desm-titulo" className="font-headline text-headline-md text-on-surface">
+            Desmembrar rolo · <span className="font-mono text-mono-md">{rolo.cpf}</span>
+          </h2>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Cria um rolo filho (<span className="font-mono text-mono-sm">{rolo.numeroBase}-R</span>) herdando NF,
+            fornecedor e artigo, e debita do saldo atual ({formatarMetros(saldo)}).
+          </p>
         </div>
+        <Button variant="icon" size="icon" onClick={() => dialogRef.current?.close()} aria-label="Fechar">
+          <X className="size-[18px]" aria-hidden />
+        </Button>
+      </div>
 
-        <div className="space-y-4 px-6 py-5">
-          {erros.length > 0 ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-error bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container"
-            >
-              {erros.join(" · ")}
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="desm-qtd" className="block font-body text-label-sm text-on-surface">
-                Metragem do novo rolo (m) *
-              </label>
-              <input
-                id="desm-qtd"
-                type="text"
-                inputMode="decimal"
-                value={quantidade}
-                onChange={(e) => setQuantidade(e.target.value)}
-                placeholder="Ex.: 8,50"
-                className="mt-1 w-full min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-body-md text-on-surface tabular"
-              />
-            </div>
-            <div>
-              <label htmlFor="desm-end" className="block font-body text-label-sm text-on-surface">
-                Endereço do novo rolo
-              </label>
-              <input
-                id="desm-end"
-                type="text"
-                value={endereco}
-                onChange={(e) => setEndereco(e.target.value)}
-                placeholder="Ex.: G33"
-                className="mt-1 w-full min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono text-body-md text-on-surface"
-              />
-            </div>
+      <div className="space-y-4 overflow-y-auto px-gutter-lg py-gutter-md">
+        {erros.length > 0 ? (
+          <div
+            role="alert"
+            className="rounded-md border border-error bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container"
+          >
+            {erros.join(" · ")}
           </div>
+        ) : null}
 
-          <div>
-            <label htmlFor="desm-qual" className="block font-body text-label-sm text-on-surface">
-              Qualidade do rolo filho
+        <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="desm-qtd" className="font-body text-label-sm text-on-surface-variant">
+              Metragem do novo rolo (m) *
             </label>
-            <select
-              id="desm-qual"
-              value={qualidade}
-              onChange={(e) => setQualidade(e.target.value as QualidadeRolo)}
-              className="mt-1 w-full min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-body-md text-on-surface"
-            >
-              {QUALIDADES.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.nome}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="desm-obs" className="block font-body text-label-sm text-on-surface">
-              Motivo / observação
-            </label>
-            <input
-              id="desm-obs"
+            <Input
+              id="desm-qtd"
               type="text"
-              value={observacao}
-              onChange={(e) => setObservacao(e.target.value)}
-              placeholder="Ex.: Trecho separado com fio puxado"
-              className="mt-1 w-full min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-body-md text-on-surface"
+              inputMode="decimal"
+              value={quantidade}
+              onChange={(e) => setQuantidade(e.target.value)}
+              placeholder="Ex.: 8,50"
+              className="w-full tabular"
+            />
+          </div>
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="desm-end" className="font-body text-label-sm text-on-surface-variant">
+              Endereço do novo rolo
+            </label>
+            <Input
+              id="desm-end"
+              type="text"
+              value={endereco}
+              onChange={(e) => setEndereco(e.target.value)}
+              placeholder="Ex.: G33"
+              className="w-full font-mono text-mono-sm"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-outline-variant px-6 py-4">
-          <Button variant="secondary" onClick={aoFechar} disabled={salvando}>
-            Cancelar
-          </Button>
-          <Button variant="primary" onClick={salvar} carregando={salvando}>
-            Criar rolo filho
-          </Button>
+        <div className="flex flex-col gap-gutter-xs">
+          <label htmlFor="desm-qual" className="font-body text-label-sm text-on-surface-variant">
+            Qualidade do rolo filho
+          </label>
+          <Select
+            id="desm-qual"
+            value={qualidade}
+            onChange={(e) => setQualidade(e.target.value as QualidadeRolo)}
+            className="w-full"
+          >
+            {QUALIDADES.map((q) => (
+              <option key={q.id} value={q.id}>
+                {q.nome}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-gutter-xs">
+          <label htmlFor="desm-obs" className="font-body text-label-sm text-on-surface-variant">
+            Motivo / observação
+          </label>
+          <Input
+            id="desm-obs"
+            type="text"
+            value={observacao}
+            onChange={(e) => setObservacao(e.target.value)}
+            placeholder="Ex.: Trecho separado com fio puxado"
+            className="w-full"
+          />
         </div>
       </div>
-    </div>
+
+      <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant px-gutter-lg py-gutter-md">
+        <Button variant="ghost" onClick={() => dialogRef.current?.close()} disabled={salvando}>
+          Cancelar
+        </Button>
+        <Button variant="primary" onClick={salvar} carregando={salvando}>
+          Criar rolo filho
+        </Button>
+      </div>
+    </dialog>
   );
 }

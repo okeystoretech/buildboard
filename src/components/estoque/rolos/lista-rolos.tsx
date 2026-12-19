@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ClipboardCheck, Plus, Printer } from "lucide-react";
-import { DialogoEntradaRolos } from "@/components/estoque/dialogo-entrada-rolos";
-import { ImpressaoEtiquetas } from "@/components/estoque/impressao-etiquetas";
-import { ImpressaoRomaneio } from "@/components/estoque/impressao-romaneio";
-import { VisorRolo } from "@/components/estoque/visor-rolo";
+import { DialogoEntradaRolos } from "@/components/estoque/rolos/dialogo-entrada-rolos";
+import { ImpressaoEtiquetas } from "@/components/estoque/rolos/impressao-etiquetas";
+import { ImpressaoRomaneio } from "@/components/estoque/rolos/impressao-romaneio";
+import { VisorRolo } from "@/components/estoque/rolos/visor-rolo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/field";
 import { SearchInput } from "@/components/ui/search-input";
 import { filtrarRolos } from "@/lib/busca";
 import {
@@ -25,7 +26,7 @@ import {
   type ResumoCompraParaEntrada,
   type ResumoOrdemParaBaixa,
   type RoloNaTela,
-} from "@/lib/estoque";
+} from "@/lib/rolos";
 import { formatarMetros, formatarReais, textoOuTraco } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -109,29 +110,29 @@ export function ListaRolos({
   return (
     <div className="space-y-4">
       {/* Barra de acoes e totalizadores */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="flex flex-wrap items-center gap-4 rounded-md border border-outline-variant bg-surface-container-low px-4 py-2.5">
           <div>
             <span className="block font-body text-label-sm text-on-surface-variant">Rolos listados</span>
-            <span className="font-display text-title-md text-on-surface tabular">{visiveis.length}</span>
+            <span className="font-headline text-title-md text-on-surface tabular">{visiveis.length}</span>
           </div>
           <div className="h-7 w-px bg-outline-variant" aria-hidden />
           <div>
             <span className="block font-body text-label-sm text-on-surface-variant">Saldo total</span>
-            <span className="font-display text-title-md text-on-surface tabular">
+            <span className="font-headline text-title-md text-on-surface tabular">
               {formatarMetros(totais.metros)}
             </span>
           </div>
           <div className="h-7 w-px bg-outline-variant" aria-hidden />
           <div>
             <span className="block font-body text-label-sm text-on-surface-variant">Valor em saldo</span>
-            <span className="font-display text-title-md text-on-surface tabular">
+            <span className="font-headline text-title-md text-on-surface tabular">
               {formatarReais(totais.valor)}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-gutter-sm">
           {selecionados.length > 0 ? (
             <Button variant="secondary" size="sm" onClick={abrirEtiquetasSelecionadas}>
               <Printer className="size-4" aria-hidden />
@@ -140,17 +141,17 @@ export function ListaRolos({
           ) : null}
 
           {nfsDisponiveis.length > 0 ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center">
               <label htmlFor="seletor-romaneio" className="sr-only">
                 Imprimir romaneio por NF
               </label>
-              <select
+              <Select
                 id="seletor-romaneio"
                 value=""
                 onChange={(e) => {
                   if (e.target.value) setNfRomaneio(e.target.value);
                 }}
-                className="min-h-touch rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-body text-label-lg text-on-surface"
+                className="w-auto"
               >
                 <option value="">Romaneio por NF…</option>
                 {nfsDisponiveis.map((nf) => (
@@ -158,7 +159,7 @@ export function ListaRolos({
                     NF {nf}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           ) : null}
 
@@ -169,84 +170,83 @@ export function ListaRolos({
         </div>
       </div>
 
-      {/* Filtros */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-4">
-            <SearchInput
-              rotulo="Buscar rolos"
-              value={termo}
-              onChange={(e) => setTermo(e.target.value)}
-              placeholder="Buscar CPF, NF, artigo, cor, fornecedor ou endereço…"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label htmlFor="filtro-disp" className="sr-only">
-              Filtrar por disponibilidade
-            </label>
-            <select
-              id="filtro-disp"
-              value={filtroDisp}
-              onChange={(e) => setFiltroDisp(e.target.value)}
-              className="w-full min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-body-sm text-on-surface"
-            >
-              <option value="">Disponibilidade: todas</option>
-              {DISPONIBILIDADES.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nome}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="md:col-span-2">
-            <label htmlFor="filtro-qual" className="sr-only">
-              Filtrar por qualidade
-            </label>
-            <select
-              id="filtro-qual"
-              value={filtroQual}
-              onChange={(e) => setFiltroQual(e.target.value)}
-              className="w-full min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-body-sm text-on-surface"
-            >
-              <option value="">Qualidade: todas</option>
-              {QUALIDADES.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.nome}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="md:col-span-2">
-            <label htmlFor="filtro-loc" className="sr-only">
-              Filtrar por localização
-            </label>
-            <select
-              id="filtro-loc"
-              value={filtroLoc}
-              onChange={(e) => setFiltroLoc(e.target.value)}
-              className="w-full min-h-touch rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-body-sm text-on-surface"
-            >
-              <option value="">Local: todos</option>
-              {LOCALIZACOES.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.nome}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center md:col-span-2">
-            <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 font-body text-body-sm text-on-surface">
-              <input
-                type="checkbox"
-                checked={mostrarFinalizados}
-                onChange={(e) => setMostrarFinalizados(e.target.checked)}
-                className="size-4 accent-primary"
-              />
-              Mostrar finalizados
-            </label>
-          </div>
+      {/* Filtros diretamente sobre surface */}
+      <div className="flex flex-wrap items-center gap-gutter-md">
+        <SearchInput
+          rotulo="Buscar rolos"
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+          placeholder="Buscar CPF, NF, artigo, cor, fornecedor ou endereço…"
+          className="w-full sm:w-[24rem]"
+        />
+
+        <div>
+          <label htmlFor="filtro-disp" className="sr-only">
+            Filtrar por disponibilidade
+          </label>
+          <Select
+            id="filtro-disp"
+            value={filtroDisp}
+            onChange={(e) => setFiltroDisp(e.target.value)}
+            className="w-full sm:w-auto"
+          >
+            <option value="">Disponibilidade: todas</option>
+            {DISPONIBILIDADES.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.nome}
+              </option>
+            ))}
+          </Select>
         </div>
-      </Card>
+
+        <div>
+          <label htmlFor="filtro-qual" className="sr-only">
+            Filtrar por qualidade
+          </label>
+          <Select
+            id="filtro-qual"
+            value={filtroQual}
+            onChange={(e) => setFiltroQual(e.target.value)}
+            className="w-full sm:w-auto"
+          >
+            <option value="">Qualidade: todas</option>
+            {QUALIDADES.map((q) => (
+              <option key={q.id} value={q.id}>
+                {q.nome}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div>
+          <label htmlFor="filtro-loc" className="sr-only">
+            Filtrar por localização
+          </label>
+          <Select
+            id="filtro-loc"
+            value={filtroLoc}
+            onChange={(e) => setFiltroLoc(e.target.value)}
+            className="w-full sm:w-auto"
+          >
+            <option value="">Local: todos</option>
+            {LOCALIZACOES.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.nome}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 font-body text-body-sm text-on-surface">
+          <input
+            type="checkbox"
+            checked={mostrarFinalizados}
+            onChange={(e) => setMostrarFinalizados(e.target.checked)}
+            className="size-4 accent-primary"
+          />
+          Mostrar finalizados
+        </label>
+      </div>
 
       {/* Tabela de rolos */}
       {visiveis.length === 0 ? (
@@ -269,12 +269,16 @@ export function ListaRolos({
           />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+        <Card>
+          <div className="overflow-x-auto rounded-md border border-outline-variant">
+            <table className="w-full border-collapse font-body text-label-lg tabular text-on-surface">
+              <caption className="sr-only">Rolos de tecido em estoque</caption>
               <thead>
-                <tr className="border-b border-outline-variant bg-surface-container-low font-body text-label-sm text-on-surface-variant">
-                  <th className="w-10 px-3 py-3">
+                <tr>
+                  <th
+                    scope="col"
+                    className="w-10 bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
                     <input
                       type="checkbox"
                       aria-label="Selecionar todos os rolos visíveis"
@@ -283,24 +287,67 @@ export function ListaRolos({
                       className="size-4 accent-primary"
                     />
                   </th>
-                  <th className="px-3 py-3">CPF</th>
-                  <th className="px-3 py-3">Tecido / Cor</th>
-                  <th className="px-3 py-3">Fornecedor / NF</th>
-                  <th className="px-3 py-3">Endereço / Local</th>
-                  <th className="px-3 py-3">Disponibilidade</th>
-                  <th className="px-3 py-3">Qualidade</th>
-                  <th className="px-3 py-3 text-right">Saldo</th>
-                  <th className="px-3 py-3 text-right">Ações</th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    CPF
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Tecido / Cor
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Fornecedor / NF
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Endereço / Local
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Disponibilidade
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Qualidade
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                  >
+                    Saldo
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                  >
+                    Ações
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant font-body text-body-sm">
+              <tbody>
                 {visiveis.map((r) => {
                   const disp = infoDisponibilidade(r.disponibilidade);
                   const qual = infoQualidade(r.qualidade);
                   const saldo = saldoDoRolo(r);
                   return (
-                    <tr key={r.id} className="hover:bg-surface-container-low/60">
-                      <td className="px-3 py-3">
+                    <tr
+                      key={r.id}
+                      className="transition-colors duration-state-change hover:bg-surface-container-low"
+                    >
+                      <td className="border-t border-outline-variant px-gutter-md py-3 align-middle">
                         <input
                           type="checkbox"
                           aria-label={`Selecionar rolo CPF ${r.cpf}`}
@@ -309,59 +356,71 @@ export function ListaRolos({
                           className="size-4 accent-primary"
                         />
                       </td>
-                      <td className="px-3 py-3 font-mono font-semibold text-primary tabular">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm font-semibold text-primary tabular">
                         <button
                           type="button"
                           onClick={() => setRoloAbertoId(r.id)}
-                          className="hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                          className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                         >
                           {r.cpf}
                         </button>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
                         <button
                           type="button"
                           onClick={() => setRoloAbertoId(r.id)}
-                          className="text-left hover:underline"
+                          className="rounded-sm text-left hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                         >
-                          <span className="block font-medium text-on-surface">
+                          <span className="block font-body text-body-sm font-medium text-on-surface">
                             {r.artigo}
                             {r.descricao ? ` · ${r.descricao}` : ""}
                           </span>
-                          <span className="block text-label-sm text-on-surface-variant">
+                          <span className="block font-body text-label-sm text-on-surface-variant">
                             {textoOuTraco(r.corFornecedor)}
                             {r.lote ? ` · Lote ${r.lote}` : ""}
                           </span>
                         </button>
                       </td>
-                      <td className="px-3 py-3">
-                        <span className="block text-on-surface">{textoOuTraco(r.fornecedorNome)}</span>
-                        <span className="block font-mono text-label-sm text-on-surface-variant">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <span className="block font-body text-body-sm text-on-surface">
+                          {textoOuTraco(r.fornecedorNome)}
+                        </span>
+                        <span className="block font-mono text-mono-sm text-on-surface-variant">
                           NF {textoOuTraco(r.notaFiscal)}
                         </span>
                       </td>
-                      <td className="px-3 py-3">
-                        <span className="block font-mono font-medium text-on-surface">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <span className="block font-mono text-mono-sm font-medium text-on-surface">
                           {textoOuTraco(r.endereco)}
                         </span>
-                        <span className="block text-label-sm text-on-surface-variant">
+                        <span className="block font-body text-label-sm text-on-surface-variant">
                           {nomeLocalizacao(r.localizacao)}
                         </span>
                       </td>
-                      <td className="px-3 py-3">
-                        <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-label-sm", disp.tom)}>
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-sm px-2 py-0.5 font-body text-label-sm",
+                            disp.tom,
+                          )}
+                        >
                           {disp.nome}
                         </span>
                       </td>
-                      <td className="px-3 py-3">
-                        <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-label-sm", qual.tom)}>
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-sm px-2 py-0.5 font-body text-label-sm",
+                            qual.tom,
+                          )}
+                        >
                           {qual.nome}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono font-semibold text-on-surface tabular">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle font-body font-semibold text-on-surface tabular whitespace-nowrap">
                         {formatarMetros(saldo)}
                       </td>
-                      <td className="px-3 py-3 text-right">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
                         <Button variant="ghost" size="sm" onClick={() => setRoloAbertoId(r.id)}>
                           <ClipboardCheck className="size-4" aria-hidden />
                           Abrir

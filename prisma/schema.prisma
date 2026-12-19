@@ -413,6 +413,7 @@ model Usuario {
   eventosRevisao EventoRevisao[]
   comentarios  ComentarioOrdem[]
   anexos       AnexoOrdem[]
+  movimentacoes MovimentacaoRolo[]
 }
 
 // A sessao aberta de alguem. Tabela e nao cookie assinado: assim ela se
@@ -791,6 +792,7 @@ model Compra {
 
   cores    CorDaCompra[]
   eventos  EventoRevisao[]
+  rolos    RoloTecido[]
 }
 
 // Uma cor do pedido. Tabela e nao Json pelo mesmo motivo da ParteMolde: sao

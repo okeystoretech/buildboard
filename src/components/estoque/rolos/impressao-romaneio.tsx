@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type RoloNaTela } from "@/lib/estoque";
+import { type RoloNaTela } from "@/lib/rolos";
 import { formatarData, formatarMetros, textoOuTraco } from "@/lib/format";
 
 export function ImpressaoRomaneio({
@@ -14,44 +15,55 @@ export function ImpressaoRomaneio({
   rolos: readonly RoloNaTela[];
   aoFechar: () => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const primeiro = rolos[0];
 
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Romaneio de revisão NF ${notaFiscal}`}
-      className="fixed inset-0 z-50 overflow-y-auto bg-surface p-4 print:static print:bg-white print:p-0"
+    <dialog
+      ref={dialogRef}
+      onClose={aoFechar}
+      aria-labelledby="romaneio-titulo"
+      className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 bg-surface p-4 text-on-surface backdrop:bg-inverse-surface/40 open:flex flex-col print:static print:h-auto print:overflow-visible print:bg-surface-container-lowest print:p-0"
     >
-      <div className="nao-imprime mx-auto mb-4 flex max-w-4xl items-center justify-between rounded-xl border border-outline-variant bg-surface-container-lowest px-5 py-3">
+      <div className="nao-imprime mx-auto mb-4 flex w-full max-w-4xl items-center justify-between rounded-md border border-outline-variant bg-surface-container-lowest px-5 py-3">
         <div>
-          <h2 className="font-display text-title-md text-on-surface">
-            Romaneio de revisão · NF {notaFiscal}
+          <h2 id="romaneio-titulo" className="font-headline text-title-md text-on-surface">
+            Romaneio de revisão · NF <span className="font-mono text-mono-md">{notaFiscal}</span>
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             {rolos.length} {rolos.length === 1 ? "rolo vinculado" : "rolos vinculados"} a esta nota fiscal.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-gutter-sm">
           <Button variant="primary" size="sm" onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />
             Imprimir romaneio
           </Button>
-          <Button variant="icon" size="icon" onClick={aoFechar} aria-label="Fechar romaneio">
-            <X className="size-5" aria-hidden />
+          <Button
+            variant="icon"
+            size="icon"
+            onClick={() => dialogRef.current?.close()}
+            aria-label="Fechar romaneio"
+          >
+            <X className="size-[18px]" aria-hidden />
           </Button>
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl rounded-lg border border-outline-variant bg-white p-6 text-on-surface print:max-w-none print:border-0 print:p-0">
-        <header className="border-b-2 border-black pb-3">
-          <h1 className="text-center text-title-md font-bold uppercase tracking-wide">
+      <div className="mx-auto w-full max-w-4xl rounded-md border border-outline-variant bg-surface-container-lowest p-6 text-on-surface print:max-w-none print:border-0 print:p-0">
+        <header className="border-b-2 border-on-surface pb-3">
+          <h1 className="text-center font-headline text-title-md font-bold uppercase tracking-wide">
             Controle de Revisão — Romaneio P12
           </h1>
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-3">
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-body text-body-sm sm:grid-cols-3">
             <div>
               <dt className="text-label-sm uppercase text-on-surface-variant">Nota Fiscal</dt>
-              <dd className="font-mono font-bold">{notaFiscal}</dd>
+              <dd className="font-mono text-mono-sm font-bold">{notaFiscal}</dd>
             </div>
             <div>
               <dt className="text-label-sm uppercase text-on-surface-variant">Fornecedor</dt>
@@ -73,28 +85,29 @@ export function ImpressaoRomaneio({
             </div>
             <div>
               <dt className="text-label-sm uppercase text-on-surface-variant">Cód. Alpha</dt>
-              <dd className="font-mono">{textoOuTraco(primeiro?.codigoTecidoAlpha)}</dd>
+              <dd className="font-mono text-mono-sm">{textoOuTraco(primeiro?.codigoTecidoAlpha)}</dd>
             </div>
           </dl>
         </header>
 
-        <table className="mt-4 w-full border-collapse text-body-sm">
+        <table className="mt-4 w-full border-collapse font-body text-body-sm">
+          <caption className="sr-only">Rolos vinculados à nota fiscal {notaFiscal}</caption>
           <thead>
-            <tr className="border-b-2 border-black text-left">
-              <th className="py-2 pr-2">CPF</th>
-              <th className="py-2 pr-2">Cor</th>
-              <th className="py-2 pr-2">Lote</th>
-              <th className="py-2 pr-2 text-right">Larg. Forn.</th>
-              <th className="py-2 pr-2 text-right">Larg. Rev.</th>
-              <th className="py-2 pr-2 text-right">Comp. Forn.</th>
-              <th className="py-2 pr-2 text-right">Comp. Rev.</th>
-              <th className="py-2">Avaria / Status</th>
+            <tr className="border-b-2 border-on-surface text-left">
+              <th scope="col" className="py-2 pr-2">CPF</th>
+              <th scope="col" className="py-2 pr-2">Cor</th>
+              <th scope="col" className="py-2 pr-2">Lote</th>
+              <th scope="col" className="py-2 pr-2 text-right">Larg. Forn.</th>
+              <th scope="col" className="py-2 pr-2 text-right">Larg. Rev.</th>
+              <th scope="col" className="py-2 pr-2 text-right">Comp. Forn.</th>
+              <th scope="col" className="py-2 pr-2 text-right">Comp. Rev.</th>
+              <th scope="col" className="py-2">Avaria / Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-300">
+          <tbody className="divide-y divide-outline-variant">
             {rolos.map((r) => (
               <tr key={r.id}>
-                <td className="py-2 pr-2 font-mono font-semibold tabular">{r.cpf}</td>
+                <td className="py-2 pr-2 font-mono text-mono-sm font-semibold tabular">{r.cpf}</td>
                 <td className="py-2 pr-2">{textoOuTraco(r.corFornecedor)}</td>
                 <td className="py-2 pr-2">{textoOuTraco(r.lote)}</td>
                 <td className="py-2 pr-2 text-right tabular">{formatarMetros(r.larguraPadraoM)}</td>
@@ -111,6 +124,6 @@ export function ImpressaoRomaneio({
           </tbody>
         </table>
       </div>
-    </div>
+    </dialog>
   );
 }

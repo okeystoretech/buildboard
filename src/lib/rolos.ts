@@ -25,7 +25,7 @@ export const QUALIDADES = [
   { id: "analise", nome: "Análise", tom: "bg-surface-container-high text-on-surface-variant" },
   { id: "revisar", nome: "Revisar", tom: "bg-ambar-container text-on-ambar-container" },
   { id: "aprovado", nome: "Aprovado", tom: "bg-concluido-container text-on-concluido-container" },
-  { id: "aprovado_restricao", nome: "Aprovado c/ restrição", tom: "bg-atrasado-container text-on-atrasado-container" },
+  { id: "aprovado_restricao", nome: "Aprovado c/ restrição", tom: "bg-laranja-container text-on-laranja-container" },
   { id: "reprovado", nome: "Reprovado", tom: "bg-error-container text-on-error-container" },
   { id: "devolvido", nome: "Devolvido", tom: "bg-error-container text-on-error-container" },
   { id: "finalizado", nome: "Finalizado", tom: "bg-surface-container-high text-on-surface-variant" },
@@ -180,6 +180,8 @@ export type ResumoCompraParaEntrada = {
   readonly valor: number | null;
   readonly notaFiscal: string;
   readonly notaFiscalUrl: string;
+  readonly metrosRecebidos: number | null;
+  readonly rolosRecebidos: number | null;
   readonly cores: readonly {
     readonly corFornecedor: string;
     readonly corAlpha: string;

@@ -20,7 +20,7 @@ import {
   totalBaixas,
   valorDaCompra,
   valorDoSaldo,
-} from "@/lib/estoque";
+} from "@/lib/rolos";
 import {
   acharRolo,
   aplicarAjusteBalanco,
@@ -31,7 +31,7 @@ import {
   registrarBaixa,
   registrarContagemBalanco,
   revisarRolo,
-} from "@/lib/estoque-db";
+} from "@/lib/rolos-db";
 import { filtrarRolos } from "@/lib/busca";
 
 const falhas: string[] = [];

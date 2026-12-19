@@ -17,9 +17,8 @@ import {
   type ResumoCompraParaEntrada,
   type ResumoOrdemParaBaixa,
   type RoloNaTela,
-} from "@/lib/estoque";
+} from "@/lib/rolos";
 import { prisma } from "@/lib/db";
-import { normalizar } from "@/lib/busca";
 import type { Prisma } from "@/generated/prisma/client";
 
 type Transacao = Prisma.TransactionClient;
@@ -114,9 +113,10 @@ function errosDoZod(err: { issues: readonly { message: string }[] }): string[] {
 async function resolverFornecedorId(tx: Transacao, nomeBruto: string): Promise<string | null> {
   const nome = nomeBruto.trim();
   if (nome === "") return null;
-  const alvo = normalizar(nome);
-  const todos = await tx.fornecedor.findMany({ select: { id: true, nome: true } });
-  const existente = todos.find((f) => normalizar(f.nome) === alvo);
+  const existente = await tx.fornecedor.findFirst({
+    where: { nome: { equals: nome, mode: "insensitive" } },
+    select: { id: true },
+  });
   if (existente) return existente.id;
   const criado = await tx.fornecedor.create({ data: { nome }, select: { id: true } });
   return criado.id;
@@ -145,8 +145,11 @@ export async function acharRolo(id: string, anoBalanco = ANO_ATUAL()): Promise<R
 /** Pedidos de tecido de /compras disponiveis para puxar dados na entrada de rolos. */
 export async function listarComprasParaEntrada(): Promise<ResumoCompraParaEntrada[]> {
   const compras = await prisma.compra.findMany({
-    where: { tipo: "tecido" },
-    include: { fornecedor: true, cores: { orderBy: { posicao: "asc" } } },
+    where: { tipo: "tecido", canceladaEm: null },
+    include: {
+      fornecedor: true,
+      cores: { where: { reprovadaEm: null }, orderBy: { posicao: "asc" } },
+    },
     orderBy: { numero: "desc" },
     take: 60,
   });
@@ -160,6 +163,8 @@ export async function listarComprasParaEntrada(): Promise<ResumoCompraParaEntrad
     valor: c.valor?.toNumber() ?? null,
     notaFiscal: c.notaFiscal,
     notaFiscalUrl: c.notaFiscalUrl,
+    metrosRecebidos: c.metrosRecebidos?.toNumber() ?? null,
+    rolosRecebidos: c.rolosRecebidos ?? null,
     cores: c.cores.map((cor) => ({
       corFornecedor: cor.corFornecedor,
       corAlpha: cor.corAlpha,

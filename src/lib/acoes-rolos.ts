@@ -11,7 +11,7 @@ import {
   registrarBaixa as gravarBaixa,
   registrarContagemBalanco as gravarContagem,
   revisarRolo as gravarRevisao,
-} from "@/lib/estoque-db";
+} from "@/lib/rolos-db";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
 import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
 
