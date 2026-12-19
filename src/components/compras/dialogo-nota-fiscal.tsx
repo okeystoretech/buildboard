@@ -139,6 +139,22 @@ export function DialogoNotaFiscal({
               }}
             />
           </label>
+          {url === "" ? null : (
+            // Trocar cobre quem anexou o arquivo errado; isto cobre quem
+            // anexou no PEDIDO errado, que nao tinha saida nenhuma. So solta
+            // a referencia: o arquivo fica no cofre, endereçado pelo conteudo
+            // como o croqui, e apaga-lo daqui derrubaria a nota de qualquer
+            // outro pedido que tenha subido o mesmo documento.
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-fit text-error"
+              disabled={enviando}
+              onClick={() => setUrl("")}
+            >
+              Tirar o arquivo
+            </Button>
+          )}
           <p className="font-body text-label-sm text-on-surface-variant">Imagem ou PDF, até 12 MB.</p>
         </div>
 
