@@ -34,6 +34,16 @@ import { cn } from "@/lib/utils";
  * Por isso não existe botão "nova devolução". Uma devolução que nascesse aqui
  * seria papel contra um pedido que ninguém recusou.
  */
+/**
+ * A segunda linha da coluna "Cor do material": de que pedido e aquela avaria.
+ *
+ * Uma funcao e nao duas escritas: o texto visivel e o `title` tem de dizer o
+ * mesmo, e o `title` so existe porque o visivel esta cortado.
+ */
+function subtitulo(d: DevolucaoNaTela): string {
+  return `${d.corAlpha === "" ? "" : `${d.corAlpha} · `}${formatarNumeroCompra(d.numeroPedido)} · ${d.artigo}`;
+}
+
 export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTela[] }) {
   const [termo, setTermo] = useState("");
   const [aberta, setAberta] = useState<DevolucaoNaTela | null>(null);
@@ -59,52 +69,70 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
             .includes(busca),
         );
 
+  // AS NOVE COLUNAS QUE A CASA PEDIU EM 18/12/2026, nesta ordem, e nenhuma
+  // outra. Rolos com avaria, valor unitário, representante e saldo de crédito
+  // saíram da tabela — continuam na ficha, que é onde se preenchem; o saldo
+  // continua derivado lá, não virou coluna de banco por sair daqui.
   const colunas: Coluna<DevolucaoNaTela>[] = [
     {
-      chave: "pedido",
-      titulo: "Pedido",
+      chave: "cor",
+      titulo: "Cor do material",
       celula: (d) => (
-        // A linha inteira abre a ficha, mas só um controle de verdade chega
-        // pelo teclado e se anuncia.
+        // A ficha abre pela cor, que é a primeira coluna desde que o Pedido
+        // saiu: a linha inteira é clicável, mas só um controle de verdade
+        // chega pelo teclado e se anuncia.
+        // O pedido e o artigo descem como subtítulo, e não como coluna: sem
+        // eles duas cores iguais de pedidos diferentes viram duas linhas
+        // idênticas, e nada na tela diria de quem é cada avaria.
         <button
           type="button"
           onClick={() => setAberta(d)}
-          className="flex flex-col text-left rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          // TETO DE LARGURA E CORTE, nao quebra de linha: medido em 18/12/2026
+          // com um codigo de referencia de 120 caracteres SEM ESPACO no nome da
+          // cor. Sem teto, essa linha unica esticava a coluna para 860px e
+          // empurrava "Status do processo" para fora da tela — a coluna que
+          // quem confere usa para triar. O valor inteiro fica no `title` e na
+          // ficha, que e onde se le por extenso.
+          className="flex w-full max-w-[22rem] flex-col text-left rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <span className="font-mono text-mono-sm">{formatarNumeroCompra(d.numeroPedido)}</span>
-          <span className="font-body text-label-sm text-on-surface-variant">
-            {d.artigo} · {d.fornecedor}
+          <span className="w-full truncate" title={d.cor}>
+            {d.cor}
+          </span>
+          {/* O artigo e o MESMO em todas as linhas de um pedido: inteiro, ele
+              se repetia por seis linhas e enchia a coluna de ruido. Cortado, o
+              caso comum ("Linho Misto") aparece todo e o patologico para de
+              mandar na tabela. */}
+          <span className="w-full truncate font-body text-label-sm text-on-surface-variant" title={subtitulo(d)}>
+            {subtitulo(d)}
           </span>
           <span className="sr-only">— abrir a ficha da devolução</span>
         </button>
       ),
     },
     {
-      chave: "cor",
-      titulo: "Cor do material",
-      celula: (d) => (
-        <span className="flex flex-col">
-          <span>{d.cor}</span>
-          {d.corAlpha === "" ? null : (
-            <span className="font-body text-label-sm text-on-surface-variant">{d.corAlpha}</span>
-          )}
-        </span>
-      ),
-    },
-    {
       chave: "notaFiscal",
       titulo: "NF de devolução",
-      celula: (d) => (d.notaFiscal === "" ? SEM_VALOR : <span className="font-mono text-mono-sm">{d.notaFiscal}</span>),
+      // Mesma regua da "Descricao da avaria", que ja cortava: a nota e um
+      // identificador, o comeco distingue, e uma NF de 117 caracteres quebrava
+      // em quatro linhas de mono enquanto a vizinha cortava em uma.
+      celula: (d) =>
+        d.notaFiscal === "" ? (
+          SEM_VALOR
+        ) : (
+          <span className="block max-w-[14rem] truncate font-mono text-mono-sm" title={d.notaFiscal}>
+            {d.notaFiscal}
+          </span>
+        ),
     },
     { chave: "devolvidaEm", titulo: "Data da devolução", celula: (d) => formatarData(d.devolvidaEm) },
     {
-      chave: "rolos",
-      titulo: "Rolos com avaria",
+      chave: "metros",
+      titulo: "Metros",
       numerica: true,
-      celula: (d) => (d.rolosAvariados === null ? SEM_VALOR : d.rolosAvariados),
+      // "99.999.999,00" numa linha e "m" sozinho na outra: a unidade seguia o
+      // numero ate a metragem no teto do schema caber apertada.
+      celula: (d) => <span className="whitespace-nowrap">{formatarMetros(d.metros)}</span>,
     },
-    { chave: "metros", titulo: "Metros", numerica: true, celula: (d) => formatarMetros(d.metros) },
-    { chave: "valorUnitario", titulo: "Valor unitário", numerica: true, celula: (d) => formatarReais(d.valorUnitario) },
     {
       chave: "total",
       titulo: "Valor total devolvido",
@@ -114,25 +142,6 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
       celula: (d) => formatarReais(valorTotalDevolvido(d)),
     },
     { chave: "pagoEm", titulo: "Data do pagamento", celula: (d) => formatarData(d.pagoEm) },
-    {
-      chave: "saldo",
-      titulo: "Saldo de crédito",
-      numerica: true,
-      celula: (d) => {
-        const saldo = saldoDeCredito(d);
-        return (
-          // Em aberto é dinheiro a receber; quitado é zero e não precisa de
-          // destaque. A cor não carrega sozinha: a Data do pagamento ao lado
-          // diz a mesma coisa em palavras.
-          <span className={saldo !== null && saldo > 0 ? "text-secondary" : undefined}>{formatarReais(saldo)}</span>
-        );
-      },
-    },
-    {
-      chave: "representante",
-      titulo: "Representante",
-      celula: (d) => (d.representante === "" ? SEM_VALOR : d.representante),
-    },
     {
       chave: "avaria",
       titulo: "Descrição da avaria",
@@ -150,7 +159,7 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
     },
     {
       chave: "codigo",
-      titulo: "Código op.",
+      titulo: "Código operacional",
       numerica: true,
       celula: (d) => (d.codigoOperacional === null ? SEM_VALOR : d.codigoOperacional),
     },
@@ -179,7 +188,10 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
           placeholder="Pedido, artigo, fornecedor, cor, nota ou avaria"
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          className="w-full sm:w-[22rem]"
+          // 26rem e nao as 22rem do painel ao lado: esta dica e mais longa e
+          // saia cortada em "avar". Medida com a fonte da casa, ela pede 286px
+          // e 22rem deixavam 290px — folga de 4px, que na tela nao e folga.
+          className="w-full sm:w-[26rem]"
         />
       </div>
 
