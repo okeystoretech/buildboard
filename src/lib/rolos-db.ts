@@ -165,6 +165,7 @@ export async function listarComprasParaEntrada(): Promise<ResumoCompraParaEntrad
     notaFiscalUrl: c.notaFiscalUrl,
     metrosRecebidos: c.metrosRecebidos?.toNumber() ?? null,
     rolosRecebidos: c.rolosRecebidos ?? null,
+    volumesRecebidos: c.volumesRecebidos ?? null,
     cores: c.cores.map((cor) => ({
       corFornecedor: cor.corFornecedor,
       corAlpha: cor.corAlpha,

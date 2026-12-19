@@ -182,6 +182,7 @@ export type ResumoCompraParaEntrada = {
   readonly notaFiscalUrl: string;
   readonly metrosRecebidos: number | null;
   readonly rolosRecebidos: number | null;
+  readonly volumesRecebidos: number | null;
   readonly cores: readonly {
     readonly corFornecedor: string;
     readonly corAlpha: string;
@@ -289,6 +290,100 @@ export function ehRoloAtivo(
   rolo: Pick<RoloNaTela, "disponibilidade">,
 ): boolean {
   return rolo.disponibilidade !== "finalizado" && rolo.disponibilidade !== "desabilitado";
+}
+
+export type RoloSugeridoDaConferencia = {
+  readonly metragemFornecedorM: number | null;
+  readonly corFornecedor: string;
+  readonly corAlpha: string;
+};
+
+/**
+ * Gera a lista inicial de rolos a partir da conferencia de pedido feita na doca:
+ * - Se `rolosRecebidos > 0`, cria exatamente essa quantidade de rolos (limitada
+ *   ao teto do lote), distribuindo `metrosRecebidos` (ou a soma das cores) de
+ *   forma exata para fechar o total sem erro de arredondamento, e atribuindo as
+ *   cores proporcionalmente a quantidade de cada cor.
+ * - Sem `rolosRecebidos`, cria 1 rolo por cor ativa ja preenchido com a
+ *   quantidade da cor (ou `metrosRecebidos` quando houver uma unica cor).
+ */
+export function sugerirRolosDaConferencia(
+  compra: Pick<ResumoCompraParaEntrada, "metrosRecebidos" | "rolosRecebidos" | "cores">,
+): RoloSugeridoDaConferencia[] {
+  const qtdRolos =
+    compra.rolosRecebidos !== null && compra.rolosRecebidos > 0
+      ? Math.min(Math.trunc(compra.rolosRecebidos), MAXIMO_ROLOS_POR_LOTE)
+      : null;
+
+  const somaCores = compra.cores.reduce((acc, c) => acc + (c.quantidade ?? 0), 0);
+  const totalMetros =
+    compra.metrosRecebidos !== null && compra.metrosRecebidos > 0
+      ? compra.metrosRecebidos
+      : somaCores > 0
+        ? somaCores
+        : null;
+
+  if (qtdRolos !== null) {
+    // Atribui cores proporcionalmente as quantidades das cores ativas
+    const coresPorSlot: { corFornecedor: string; corAlpha: string }[] = [];
+    if (compra.cores.length === 1) {
+      for (let i = 0; i < qtdRolos; i += 1) {
+        coresPorSlot.push({
+          corFornecedor: compra.cores[0].corFornecedor,
+          corAlpha: compra.cores[0].corAlpha,
+        });
+      }
+    } else if (compra.cores.length > 1) {
+      const pesos = compra.cores.map((c) => (c.quantidade && c.quantidade > 0 ? c.quantidade : 1));
+      const somaPesos = pesos.reduce((a, b) => a + b, 0);
+      let restantes = qtdRolos;
+      for (let idx = 0; idx < compra.cores.length; idx += 1) {
+        const ehUltima = idx === compra.cores.length - 1;
+        const cota = ehUltima
+          ? restantes
+          : Math.max(1, Math.min(restantes - (compra.cores.length - 1 - idx), Math.round((pesos[idx] / somaPesos) * qtdRolos)));
+        for (let k = 0; k < cota && coresPorSlot.length < qtdRolos; k += 1) {
+          coresPorSlot.push({
+            corFornecedor: compra.cores[idx].corFornecedor,
+            corAlpha: compra.cores[idx].corAlpha,
+          });
+        }
+        restantes -= cota;
+      }
+    }
+
+    // Distribui metragem total entre os N rolos fechando exatamente o total
+    let acumulado = 0;
+    const basePorRolo = totalMetros !== null ? Math.floor((totalMetros / qtdRolos) * 100) / 100 : null;
+    return Array.from({ length: qtdRolos }, (_, i) => {
+      const cor = coresPorSlot[i] ?? { corFornecedor: "", corAlpha: "" };
+      let metragem: number | null = null;
+      if (totalMetros !== null && basePorRolo !== null) {
+        metragem = i === qtdRolos - 1 ? Math.round((totalMetros - acumulado) * 100) / 100 : basePorRolo;
+        acumulado = Math.round((acumulado + metragem) * 100) / 100;
+      }
+      return {
+        metragemFornecedorM: metragem,
+        corFornecedor: cor.corFornecedor,
+        corAlpha: cor.corAlpha,
+      };
+    });
+  }
+
+  if (compra.cores.length > 0) {
+    return compra.cores.map((cor) => ({
+      metragemFornecedorM:
+        compra.cores.length === 1 && compra.metrosRecebidos !== null && compra.metrosRecebidos > 0
+          ? compra.metrosRecebidos
+          : cor.quantidade !== null && cor.quantidade > 0
+            ? cor.quantidade
+            : null,
+      corFornecedor: cor.corFornecedor,
+      corAlpha: cor.corAlpha,
+    }));
+  }
+
+  return [{ metragemFornecedorM: totalMetros, corFornecedor: "", corAlpha: "" }];
 }
 
 // ---------------------------------------------------------------------------

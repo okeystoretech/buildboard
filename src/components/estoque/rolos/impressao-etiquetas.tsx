@@ -33,8 +33,8 @@ export function ImpressaoEtiquetas({
             Etiquetas para impressão ({rolos.length})
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Formato preparado para folha A4, com área demarcada para colagem de amostra do tecido e espaço pautado para
-            anotações manuais com caneta.
+            Formato preparado para folha A4, com área demarcada para colagem de amostra do tecido e espaço livre junto à
+            metragem para riscar e atualizar o saldo na etiqueta.
           </p>
         </div>
         <div className="flex items-center gap-gutter-sm">
@@ -92,17 +92,20 @@ export function ImpressaoEtiquetas({
                   <dd>{textoOuTraco(r.composicao)}</dd>
                 </div>
 
-                <div className="col-span-5 border-b border-r border-on-surface px-2.5 py-1.5">
+                {/* Metragem com espaco generoso para riscar e reescrever o saldo apos corte */}
+                <div className="col-span-6 border-b border-r border-on-surface px-2.5 py-2">
                   <dt className="text-label-sm uppercase text-on-surface-variant">Metragem</dt>
-                  <dd className="font-headline text-title-md tabular">{formatarMetros(saldoDoRolo(r))}</dd>
+                  <dd className="mt-0.5 min-h-[28px] font-headline text-title-md tabular">
+                    {formatarMetros(saldoDoRolo(r))}
+                  </dd>
                 </div>
-                <div className="col-span-3 border-b border-r border-on-surface px-2.5 py-1.5">
+                <div className="col-span-3 border-b border-r border-on-surface px-2.5 py-2">
                   <dt className="text-label-sm uppercase text-on-surface-variant">Peso (kg)</dt>
-                  <dd className="min-h-[22px]" aria-label="Espaço em branco para anotar peso em quilogramas" />
+                  <dd className="min-h-[28px]" aria-label="Espaço para anotar peso em quilogramas" />
                 </div>
-                <div className="col-span-4 border-b border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Metros conferidos</dt>
-                  <dd className="min-h-[22px]" aria-label="Espaço em branco para anotar metragem conferida" />
+                <div className="col-span-3 border-b border-on-surface px-2.5 py-2">
+                  <dt className="text-label-sm uppercase text-on-surface-variant">Metros</dt>
+                  <dd className="min-h-[28px]" aria-label="Espaço para anotar metragem conferida" />
                 </div>
 
                 <div className="col-span-4 border-r border-on-surface px-2.5 py-1.5">
@@ -115,40 +118,26 @@ export function ImpressaoEtiquetas({
                 </div>
               </dl>
 
-              {/* Area inferior: identificacao + escrita manual (esquerda) e colagem de tecido (direita) */}
+              {/* Area inferior: identificacao (esquerda) e colagem de amostra do tecido (direita) */}
               <div className="mt-gutter-sm grid grid-cols-12 gap-gutter-sm">
-                <div className="col-span-7 flex flex-col justify-between gap-gutter-sm">
-                  <div className="grid grid-cols-2 border border-on-surface">
-                    <div className="border-r border-on-surface px-2.5 py-1.5">
-                      <span className="block font-body text-label-sm uppercase text-on-surface-variant">
-                        Endereço
-                      </span>
-                      <span className="font-mono text-mono-md font-semibold">{textoOuTraco(r.endereco)}</span>
-                    </div>
-                    <div className="px-2.5 py-1.5">
-                      <span className="block font-body text-label-sm uppercase text-on-surface-variant">
-                        Número do rolo (CPF)
-                      </span>
-                      <span className="font-mono text-headline-md font-bold tabular">{r.cpf}</span>
-                    </div>
-                  </div>
-
-                  {/* Espaco pautado para escrita manual com caneta */}
-                  <div className="border border-on-surface px-2.5 py-1.5">
+                <div className="col-span-6 flex flex-col justify-between gap-gutter-sm border border-on-surface p-2.5">
+                  <div>
                     <span className="block font-body text-label-sm uppercase text-on-surface-variant">
-                      Anotações manuais (caneta)
+                      Endereço
                     </span>
-                    <div className="mt-1.5 space-y-4 pb-1" aria-label="Linhas em branco para escrita manual com caneta">
-                      <div className="border-b border-outline" />
-                      <div className="border-b border-outline" />
-                      <div className="border-b border-outline" />
-                    </div>
+                    <span className="font-mono text-mono-md font-semibold">{textoOuTraco(r.endereco)}</span>
+                  </div>
+                  <div className="border-t border-outline-variant pt-2">
+                    <span className="block font-body text-label-sm uppercase text-on-surface-variant">
+                      Número do rolo (CPF)
+                    </span>
+                    <span className="font-mono text-headline-lg font-bold tabular">{r.cpf}</span>
                   </div>
                 </div>
 
                 {/* Espaco demarcado e vazio para colagem da amostra do tecido */}
                 <div
-                  className="col-span-5 flex min-h-[156px] flex-col justify-end rounded-sm border-2 border-dashed border-outline p-2 text-center"
+                  className="col-span-6 flex min-h-[140px] flex-col justify-end rounded-sm border-2 border-dashed border-outline p-2 text-center"
                   aria-label="Espaço vazio demarcado para colar amostra do tecido"
                 >
                   <span className="font-body text-label-sm text-on-surface-variant">

@@ -17,6 +17,7 @@ import {
   metragemBase,
   proximoCpfFilho,
   saldoDoRolo,
+  sugerirRolosDaConferencia,
   totalBaixas,
   valorDaCompra,
   valorDoSaldo,
@@ -114,6 +115,40 @@ afirmar(filtrarRolos(listaBusca, "bordo").length === 1, "filtrarRolos deve ignor
 afirmar(filtrarRolos(listaBusca, "218172").length === 1, "filtrarRolos deve achar por NF");
 afirmar(filtrarRolos(listaBusca, "g33").length === 1, "filtrarRolos deve achar por endereco");
 afirmar(filtrarRolos(listaBusca, "inexistente").length === 0, "filtrarRolos sem falso positivo");
+
+// Sugestao automatica de rolos a partir da conferencia de pedido
+const sugestaoConferencia = sugerirRolosDaConferencia({
+  rolosRecebidos: 3,
+  metrosRecebidos: 151,
+  cores: [
+    { corFornecedor: "BORDÔ", corAlpha: "WINE", quantidade: 103 },
+    { corFornecedor: "PRETO", corAlpha: "PRETO", quantidade: 48 },
+  ],
+});
+afirmar(sugestaoConferencia.length === 3, `sugerirRolosDaConferencia esperado 3 rolos, obteve ${sugestaoConferencia.length}`);
+const somaSugestao =
+  Math.round(sugestaoConferencia.reduce((acc, r) => acc + (r.metragemFornecedorM ?? 0), 0) * 100) / 100;
+afirmar(somaSugestao === 151, `soma sugerida deve fechar 151 m, obteve ${somaSugestao}`);
+afirmar(
+  sugestaoConferencia.filter((r) => r.corAlpha === "WINE").length === 2 &&
+    sugestaoConferencia.filter((r) => r.corAlpha === "PRETO").length === 1,
+  "cores sugeridas devem seguir proporcao da conferencia (2 WINE, 1 PRETO)",
+);
+
+const sugestaoSemQtdRolos = sugerirRolosDaConferencia({
+  rolosRecebidos: null,
+  metrosRecebidos: null,
+  cores: [
+    { corFornecedor: "AZUL", corAlpha: "NAVY", quantidade: 60 },
+    { corFornecedor: "OFF WHITE", corAlpha: "OFF", quantidade: 40 },
+  ],
+});
+afirmar(
+  sugestaoSemQtdRolos.length === 2 &&
+    sugestaoSemQtdRolos[0].metragemFornecedorM === 60 &&
+    sugestaoSemQtdRolos[1].metragemFornecedorM === 40,
+  "sem rolosRecebidos deve criar 1 rolo por cor com a quantidade da cor",
+);
 
 // ---------------------------------------------------------------------------
 // 2. Integracao com PostgreSQL (cria e limpa ao final)

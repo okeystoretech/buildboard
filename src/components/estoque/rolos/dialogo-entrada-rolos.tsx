@@ -5,9 +5,9 @@ import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { criarRolosEmLote } from "@/lib/acoes-rolos";
-import type { ResumoCompraParaEntrada } from "@/lib/rolos";
+import { sugerirRolosDaConferencia, type ResumoCompraParaEntrada } from "@/lib/rolos";
 import { formatarNumeroCompra } from "@/lib/compras";
-import { formatarReais, paraInputData } from "@/lib/format";
+import { formatarMetros, formatarReais, paraInputData } from "@/lib/format";
 
 type LinhaRolo = {
   metragem: string;
@@ -19,8 +19,8 @@ type LinhaRolo = {
   endereco: string;
 };
 
-const linhaVazia = (corFornecedor = "", corAlpha = ""): LinhaRolo => ({
-  metragem: "",
+const linhaVazia = (corFornecedor = "", corAlpha = "", metragem = ""): LinhaRolo => ({
+  metragem,
   largura: "",
   corFornecedor,
   corAlpha,
@@ -28,6 +28,11 @@ const linhaVazia = (corFornecedor = "", corAlpha = ""): LinhaRolo => ({
   numeroRoloFornecedor: "",
   endereco: "",
 });
+
+function formatarNumeroInput(n: number | null): string {
+  if (n === null || !Number.isFinite(n) || n <= 0) return "";
+  return String(n).replace(".", ",");
+}
 
 function parseNumero(v: string): number | null {
   const limpo = v.trim().replace(",", ".");
@@ -81,10 +86,12 @@ export function DialogoEntradaRolos({
     setNotaFiscalUrl(c.notaFiscalUrl);
     setCodigoTecidoAlpha(c.codigoSistema);
     setPrecoUnitario(c.valor !== null ? String(c.valor).replace(".", ",") : "");
-    if (c.cores.length > 0) {
-      const primeira = c.cores[0];
-      setLinhas([linhaVazia(primeira.corFornecedor, primeira.corAlpha)]);
-    }
+    const sugeridos = sugerirRolosDaConferencia(c);
+    setLinhas(
+      sugeridos.map((r) =>
+        linhaVazia(r.corFornecedor, r.corAlpha, formatarNumeroInput(r.metragemFornecedorM)),
+      ),
+    );
   };
 
   const atualizarLinha = (idx: number, campo: keyof LinhaRolo, valor: string) => {
@@ -143,6 +150,17 @@ export function DialogoEntradaRolos({
   };
 
   const cpfBasePreview = Math.max(1, Math.trunc(parseNumero(primeiroCpf) ?? proximoCpf));
+  const somaMetrosLinhas =
+    Math.round(linhas.reduce((acc, l) => acc + (parseNumero(l.metragem) ?? 0), 0) * 100) / 100;
+  const temDadosConferencia =
+    compraSelecionada !== null &&
+    (compraSelecionada.metrosRecebidos !== null ||
+      compraSelecionada.rolosRecebidos !== null ||
+      compraSelecionada.volumesRecebidos !== null);
+  const diferencaConferenciaM =
+    compraSelecionada?.metrosRecebidos !== null && compraSelecionada?.metrosRecebidos !== undefined
+      ? Math.round((somaMetrosLinhas - compraSelecionada.metrosRecebidos) * 100) / 100
+      : null;
 
   return (
     <dialog
@@ -191,10 +209,50 @@ export function DialogoEntradaRolos({
               <option key={c.id} value={c.id}>
                 {formatarNumeroCompra(c.numero)} — {c.artigo} ({c.fornecedor})
                 {c.notaFiscal ? ` · Nota fiscal ${c.notaFiscal}` : ""}
+                {c.rolosRecebidos !== null
+                  ? ` · ${c.rolosRecebidos} ${c.rolosRecebidos === 1 ? "rolo" : "rolos"}`
+                  : ""}
+                {c.metrosRecebidos !== null ? ` · ${formatarMetros(c.metrosRecebidos)} recebidos` : ""}
                 {c.valor !== null ? ` · ${formatarReais(c.valor)}/m` : ""}
               </option>
             ))}
           </Select>
+          {temDadosConferencia && compraSelecionada ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-body-sm text-on-surface">
+                <span className="font-semibold text-on-surface">Conferência do pedido:</span>
+                {compraSelecionada.rolosRecebidos !== null ? (
+                  <span className="tabular">
+                    {compraSelecionada.rolosRecebidos}{" "}
+                    {compraSelecionada.rolosRecebidos === 1 ? "rolo conferido" : "rolos conferidos"}
+                  </span>
+                ) : null}
+                {compraSelecionada.metrosRecebidos !== null ? (
+                  <span className="tabular">
+                    {formatarMetros(compraSelecionada.metrosRecebidos)} recebidos
+                  </span>
+                ) : null}
+                {compraSelecionada.volumesRecebidos !== null ? (
+                  <span className="tabular">
+                    {compraSelecionada.volumesRecebidos}{" "}
+                    {compraSelecionada.volumesRecebidos === 1 ? "volume" : "volumes"}
+                  </span>
+                ) : null}
+              </div>
+              {diferencaConferenciaM !== null ? (
+                Math.abs(diferencaConferenciaM) <= 0.01 ? (
+                  <span className="rounded-sm bg-concluido-container px-2 py-0.5 font-body text-label-sm text-on-concluido-container">
+                    Bate com a conferência
+                  </span>
+                ) : (
+                  <span className="rounded-sm bg-laranja-container px-2 py-0.5 font-body text-label-sm text-on-laranja-container tabular">
+                    Diferença de {diferencaConferenciaM > 0 ? "+" : ""}
+                    {formatarMetros(diferencaConferenciaM)} na soma dos rolos
+                  </span>
+                )
+              ) : null}
+            </div>
+          ) : null}
           {compraSelecionada && compraSelecionada.cores.length > 0 ? (
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="font-body text-label-sm text-on-surface-variant">Cores do pedido:</span>
@@ -205,13 +263,18 @@ export function DialogoEntradaRolos({
                   onClick={() =>
                     setLinhas((prev) => [
                       ...prev,
-                      linhaVazia(cor.corFornecedor, cor.corAlpha),
+                      linhaVazia(
+                        cor.corFornecedor,
+                        cor.corAlpha,
+                        formatarNumeroInput(cor.quantidade),
+                      ),
                     ])
                   }
                   className="rounded-sm border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-body text-label-sm text-on-surface hover:bg-surface-container"
                 >
                   + {cor.corFornecedor}
                   {cor.corAlpha ? ` (${cor.corAlpha})` : ""}
+                  {cor.quantidade !== null ? ` · ${formatarMetros(cor.quantidade)}` : ""}
                 </button>
               ))}
             </div>
@@ -345,8 +408,8 @@ export function DialogoEntradaRolos({
         {/* Lista de rolos */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="font-headline text-title-md text-on-surface">
-              Rolos recebidos ({linhas.length})
+            <h3 className="font-headline text-title-md text-on-surface tabular">
+              Rolos recebidos ({linhas.length}) · Total {formatarMetros(somaMetrosLinhas)}
             </h3>
             <Button variant="secondary" size="sm" onClick={adicionarLinha}>
               <Plus className="size-4" aria-hidden />
