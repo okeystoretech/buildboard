@@ -299,7 +299,7 @@ export function VisorRolo({
                 setMensagem(null);
               }}
               className={cn(
-                "min-h-touch rounded-t-md border-b-2 px-3 py-2 font-body text-label-lg transition-colors",
+                "min-h-touch border-b-2 px-3 py-2 font-body text-label-lg transition-colors",
                 aba === t.id
                   ? "border-primary text-on-surface"
                   : "border-transparent text-on-surface-variant hover:text-on-surface",
