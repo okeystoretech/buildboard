@@ -3,6 +3,7 @@ import {
   BarChart3,
   ClipboardList,
   Factory,
+  Layers,
   LayoutDashboard,
   Package,
   Scissors,
@@ -86,6 +87,12 @@ export const NAVEGACAO: GrupoNav[] = [
         rotulo: "Controle de Entrada e Avarias",
         icone: Package,
         descricao: "Revisão do rolo que chegou: metragem conferida e avaria apontada.",
+      },
+      {
+        href: "/estoque-tecidos",
+        rotulo: "Gestão de Estoque de Tecidos",
+        icone: Layers,
+        descricao: "Estoque de rolos por CPF, movimentação por setor no Kanban e balanço anual.",
       },
       {
         href: "/qualidade",

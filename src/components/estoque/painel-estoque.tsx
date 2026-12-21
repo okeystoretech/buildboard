@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import { Paperclip } from "lucide-react";
 import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
 import { Devolucoes } from "@/components/estoque/devolucoes";
-import { ListaRolos } from "@/components/estoque/rolos/lista-rolos";
-import { PainelBalanco } from "@/components/estoque/rolos/painel-balanco";
 import { Button } from "@/components/ui/button";
 import { Card, CardLabel, CardValue } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
@@ -41,20 +39,12 @@ import {
   type CompraNaTela,
 } from "@/lib/compras";
 import type { DevolucaoNaTela } from "@/lib/devolucao";
-import {
-  ehRoloAtivo,
-  type ResumoCompraParaEntrada,
-  type ResumoOrdemParaBaixa,
-  type RoloNaTela,
-} from "@/lib/rolos";
 import { formatarData } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const ABAS = [
   { id: "pedidos", nome: "Pedidos" },
   { id: "devolucoes", nome: "Devolução de pedidos" },
-  { id: "rolos", nome: "Rolos de tecido" },
-  { id: "balanco", nome: "Balanço" },
 ] as const;
 
 type Aba = (typeof ABAS)[number]["id"];
@@ -77,11 +67,6 @@ export function PainelEstoque({
   etapas,
   devolucoes,
   agora,
-  rolos = [],
-  comprasParaEntrada = [],
-  ordensParaBaixa = [],
-  proximoCpf = 1,
-  anoBalanco,
 }: {
   compras: readonly CompraNaTela[];
   // As colunas do fluxo descem junto: o kanban do pedido escolhido le desta
@@ -92,11 +77,6 @@ export function PainelEstoque({
   // parecer aba, e nao outra pagina.
   devolucoes: readonly DevolucaoNaTela[];
   agora: string;
-  rolos?: readonly RoloNaTela[];
-  comprasParaEntrada?: readonly ResumoCompraParaEntrada[];
-  ordensParaBaixa?: readonly ResumoOrdemParaBaixa[];
-  proximoCpf?: number;
-  anoBalanco?: number;
 }) {
   const [termo, setTermo] = useState("");
   // Null e "todos". Na tela e nao na URL, como o filtro do quadro: a lista ja
@@ -111,14 +91,7 @@ export function PainelEstoque({
   const router = useRouter();
 
   const momento = new Date(agora);
-  const anoAtualBalanco = anoBalanco ?? momento.getFullYear();
   const contas = contarPorStatus(compras, momento);
-  const contagemAba: Record<Aba, number> = {
-    pedidos: compras.length,
-    devolucoes: devolucoes.length,
-    rolos: rolos.length,
-    balanco: rolos.filter(ehRoloAtivo).length,
-  };
 
   // Setas andam entre as abas e o foco segue a selecao, como nas abas da ficha
   // e nas do Registro de compras: e o que um tablist promete ao leitor de tela.
@@ -334,7 +307,7 @@ export function PainelEstoque({
         role="tablist"
         aria-label="Abas do controle de entrada e avarias"
         onKeyDown={teclado}
-        className="nao-imprime flex flex-wrap gap-1 border-b border-outline-variant"
+        className="flex flex-wrap gap-1 border-b border-outline-variant"
       >
         {ABAS.map((a) => {
           const selecionada = a.id === aba;
@@ -360,7 +333,7 @@ export function PainelEstoque({
             >
               {a.nome}
               <span className="font-body text-label-sm text-on-surface-variant">
-                {contagemAba[a.id]}
+                {a.id === "pedidos" ? compras.length : devolucoes.length}
               </span>
             </button>
           );
@@ -504,31 +477,6 @@ export function PainelEstoque({
         className={cn("flex-col gap-gutter-md", aba === "devolucoes" ? "flex" : "hidden")}
       >
         <Devolucoes devolucoes={devolucoes} />
-      </div>
-
-      <div
-        id="painel-estoque-rolos"
-        role="tabpanel"
-        aria-labelledby="aba-estoque-rolos"
-        hidden={aba !== "rolos"}
-        className={cn("flex-col gap-gutter-md", aba === "rolos" ? "flex" : "hidden")}
-      >
-        <ListaRolos
-          rolos={rolos}
-          compras={comprasParaEntrada}
-          ordens={ordensParaBaixa}
-          proximoCpf={proximoCpf}
-        />
-      </div>
-
-      <div
-        id="painel-estoque-balanco"
-        role="tabpanel"
-        aria-labelledby="aba-estoque-balanco"
-        hidden={aba !== "balanco"}
-        className={cn("flex-col gap-gutter-md", aba === "balanco" ? "flex" : "hidden")}
-      >
-        <PainelBalanco rolos={rolos} anoBalanco={anoAtualBalanco} />
       </div>
     </>
   );
