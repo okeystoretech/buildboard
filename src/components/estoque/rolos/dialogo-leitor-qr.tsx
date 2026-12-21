@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import jsQR from "jsqr";
 import { Camera, CameraOff, QrCode, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { estiloCampo } from "@/components/ui/field";
@@ -26,19 +25,35 @@ function obterBarcodeDetector(): BarcodeDetectorConstructor | null {
   return typeof ctor === "function" ? ctor : null;
 }
 
-const MAX_LARGURA_CANVAS_QR = 640;
+type DecodificadorJsQr = (
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" },
+) => { data: string } | null;
+
+const MAX_LADO_CANVAS_QR = 640;
 
 /**
  * Decodifica um quadro do <video> via Canvas + jsQR.
  * Garante leitura de QR Code por câmera em iPhone (iOS Safari) e Firefox,
  * onde a API nativa BarcodeDetector não está disponível.
+ *
+ * Usa `inversionAttempts: "dontInvert"` porque as etiquetas impressas são
+ * sempre preto-no-branco, cortando ~50% do tempo de CPU na main thread.
  */
-function lerQrNoCanvas(video: HTMLVideoElement, canvas: HTMLCanvasElement): string | null {
+function lerQrNoCanvas(
+  video: HTMLVideoElement,
+  canvas: HTMLCanvasElement,
+  jsQR: DecodificadorJsQr,
+): string | null {
   const vw = video.videoWidth;
   const vh = video.videoHeight;
   if (vw === 0 || vh === 0) return null;
 
-  const escala = vw > MAX_LARGURA_CANVAS_QR ? MAX_LARGURA_CANVAS_QR / vw : 1;
+  // Limita pelo maior lado (importante no iPhone em modo retrato, ex.: 1080x1920 -> 360x640)
+  const maiorLado = Math.max(vw, vh);
+  const escala = maiorLado > MAX_LADO_CANVAS_QR ? MAX_LADO_CANVAS_QR / maiorLado : 1;
   const largura = Math.max(1, Math.round(vw * escala));
   const altura = Math.max(1, Math.round(vh * escala));
   if (canvas.width !== largura) canvas.width = largura;
@@ -68,7 +83,9 @@ export function DialogoLeitorQr({
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const ultimaDeteccaoRef = useRef<number>(0);
+  const ultimoInvalidoRef = useRef<string>("");
   const sessaoCameraRef = useRef<number>(0);
+  const localizarRef = useRef<(valorBruto: string) => boolean>(() => false);
 
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -78,6 +95,8 @@ export function DialogoLeitorQr({
 
   const pararCamera = useCallback(() => {
     sessaoCameraRef.current += 1;
+    ultimaDeteccaoRef.current = 0;
+    ultimoInvalidoRef.current = "";
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -90,6 +109,12 @@ export function DialogoLeitorQr({
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
+    }
+    if (canvasRef.current) {
+      // Libera backing store de GPU no iOS Safari
+      canvasRef.current.width = 0;
+      canvasRef.current.height = 0;
+      canvasRef.current = null;
     }
     setCameraAtiva(false);
     setIniciandoCamera(false);
@@ -128,6 +153,95 @@ export function DialogoLeitorQr({
     [rolos, pararCamera, aoSelecionarRolo],
   );
 
+  useEffect(() => {
+    localizarRef.current = localizarPorTexto;
+  }, [localizarPorTexto]);
+
+  // Acopla o stream ao <video> somente apos o commit do DOM (evita tela preta no React 19 / iOS)
+  useEffect(() => {
+    if (!cameraAtiva) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+
+    const sessaoAtual = sessaoCameraRef.current;
+    video.muted = true;
+    video.setAttribute("playsinline", "true");
+    video.srcObject = stream;
+
+    const iniciarLeitura = async () => {
+      try {
+        await video.play();
+      } catch (e) {
+        if (sessaoCameraRef.current !== sessaoAtual) return;
+        if (!(e instanceof DOMException && e.name === "AbortError")) {
+          setAvisoCamera(
+            "Não foi possível iniciar o vídeo da câmera (verifique se o Modo Pouca Energia está ativo) ou digite o CPF acima.",
+          );
+          return;
+        }
+      }
+      if (sessaoCameraRef.current !== sessaoAtual) return;
+
+      const Detector = obterBarcodeDetector();
+      let detectorNativo: BarcodeDetectorLike | null = null;
+      if (Detector) {
+        try {
+          detectorNativo = new Detector({ formats: ["qr_code"] });
+        } catch {
+          detectorNativo = null;
+        }
+      }
+
+      let jsQrDecodificador: DecodificadorJsQr | null = null;
+      if (!detectorNativo) {
+        const mod = await import("jsqr");
+        if (sessaoCameraRef.current !== sessaoAtual) return;
+        jsQrDecodificador = mod.default;
+        if (!canvasRef.current) {
+          canvasRef.current = document.createElement("canvas");
+        }
+      }
+
+      const processarValorLido = (raw: string): boolean => {
+        const limpo = raw.trim();
+        if (limpo === "" || limpo === ultimoInvalidoRef.current) return false;
+        setCodigo(limpo);
+        if (localizarRef.current(limpo)) return true;
+        ultimoInvalidoRef.current = limpo;
+        return false;
+      };
+
+      const lerQuadro = async (agora: number) => {
+        if (sessaoCameraRef.current !== sessaoAtual || !streamRef.current || !videoRef.current) return;
+        if (agora - ultimaDeteccaoRef.current >= 200 && videoRef.current.readyState >= 2) {
+          ultimaDeteccaoRef.current = agora;
+          try {
+            if (detectorNativo) {
+              const codigos = await detectorNativo.detect(videoRef.current);
+              if (sessaoCameraRef.current !== sessaoAtual) return;
+              for (const item of codigos) {
+                if (item.rawValue && processarValorLido(item.rawValue)) return;
+              }
+            } else if (jsQrDecodificador && canvasRef.current) {
+              const lido = lerQrNoCanvas(videoRef.current, canvasRef.current, jsQrDecodificador);
+              if (lido && processarValorLido(lido)) return;
+            }
+          } catch {
+            // Ignora falhas transitorias de leitura de quadro
+          }
+        }
+        if (sessaoCameraRef.current === sessaoAtual && streamRef.current) {
+          rafRef.current = requestAnimationFrame(lerQuadro);
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(lerQuadro);
+    };
+
+    void iniciarLeitura();
+  }, [cameraAtiva]);
+
   const aoEnviarFormulario = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     localizarPorTexto(codigo);
@@ -136,22 +250,20 @@ export function DialogoLeitorQr({
   const ativarCamera = async () => {
     setErro(null);
     setAvisoCamera(null);
+    ultimoInvalidoRef.current = "";
+
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      setAvisoCamera(
+        "A câmera no celular exige conexão segura (HTTPS). Acesse o sistema por https:// ou digite o CPF do rolo acima.",
+      );
+      return;
+    }
 
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setAvisoCamera(
         "Este navegador ou contexto não permite acesso à câmera. Use um leitor óptico USB ou digite o CPF do rolo acima.",
       );
       return;
-    }
-
-    const Detector = obterBarcodeDetector();
-    let detectorNativo: BarcodeDetectorLike | null = null;
-    if (Detector) {
-      try {
-        detectorNativo = new Detector({ formats: ["qr_code"] });
-      } catch {
-        detectorNativo = null;
-      }
     }
 
     const sessaoAtual = ++sessaoCameraRef.current;
@@ -168,55 +280,8 @@ export function DialogoLeitorQr({
       streamRef.current = stream;
       setCameraAtiva(true);
       setIniciandoCamera(false);
-
-      // Aguarda o elemento <video> montar para acoplar o stream e iniciar a leitura
-      rafRef.current = requestAnimationFrame(async () => {
-        if (sessaoCameraRef.current !== sessaoAtual) return;
-        const video = videoRef.current;
-        if (!video || !streamRef.current) return;
-        video.srcObject = streamRef.current;
-        try {
-          await video.play();
-        } catch {
-          // Alguns navegadores disparam play automaticamente via autoPlay
-        }
-
-        if (!detectorNativo && !canvasRef.current) {
-          canvasRef.current = document.createElement("canvas");
-        }
-
-        const lerQuadro = async (agora: number) => {
-          if (sessaoCameraRef.current !== sessaoAtual || !streamRef.current || !videoRef.current) return;
-          if (agora - ultimaDeteccaoRef.current >= 200 && videoRef.current.readyState >= 2) {
-            ultimaDeteccaoRef.current = agora;
-            try {
-              if (detectorNativo) {
-                const codigos = await detectorNativo.detect(videoRef.current);
-                for (const item of codigos) {
-                  if (item.rawValue && item.rawValue.trim() !== "") {
-                    setCodigo(item.rawValue.trim());
-                    if (localizarPorTexto(item.rawValue)) return;
-                  }
-                }
-              } else if (canvasRef.current) {
-                const lido = lerQrNoCanvas(videoRef.current, canvasRef.current);
-                if (lido) {
-                  setCodigo(lido);
-                  if (localizarPorTexto(lido)) return;
-                }
-              }
-            } catch {
-              // Ignora falhas transitorias de leitura de quadro
-            }
-          }
-          if (sessaoCameraRef.current === sessaoAtual && streamRef.current) {
-            rafRef.current = requestAnimationFrame(lerQuadro);
-          }
-        };
-
-        rafRef.current = requestAnimationFrame(lerQuadro);
-      });
     } catch (e) {
+      if (sessaoCameraRef.current !== sessaoAtual) return;
       pararCamera();
       const mensagem =
         e instanceof DOMException && e.name === "NotAllowedError"

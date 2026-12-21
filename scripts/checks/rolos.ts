@@ -27,6 +27,7 @@ import {
   valorDaCompra,
   valorDoSaldo,
 } from "@/lib/rolos";
+import jsQR from "jsqr";
 import { codigoQrDoRolo, gerarMatrizQr, gerarPathQr } from "@/lib/qrcode";
 import { filtrarRolos } from "@/lib/busca";
 
@@ -340,7 +341,7 @@ afirmar(
 // ---------------------------------------------------------------------------
 // 2. Integracao com PostgreSQL (cria e limpa ao final)
 // ---------------------------------------------------------------------------
-// 1.11 Gerador de QR Code offline (Ponto 10)
+// 1.11 Gerador de QR Code offline + round-trip com jsQR (Ponto 10 / iPhone)
 const matrizQr = gerarMatrizQr(codigoQrDoRolo("6851"));
 afirmar(matrizQr.length === 21, "QR Code de BB-ROLO:6851 deve gerar matriz versao 1 (21x21)");
 afirmar(
@@ -348,6 +349,32 @@ afirmar(
   "QR Code deve conter finder patterns nos 3 cantos",
 );
 afirmar(gerarPathQr(matrizQr).startsWith("M"), "gerarPathQr deve gerar path SVG valido");
+
+for (const cpfTeste of ["6851", "6852", "6851-R", "10042-R2"]) {
+  const m = gerarMatrizQr(codigoQrDoRolo(cpfTeste));
+  const quiet = 4;
+  const escala = 4;
+  const dim = (m.length + quiet * 2) * escala;
+  const rgba = new Uint8ClampedArray(dim * dim * 4);
+  for (let y = 0; y < dim; y += 1) {
+    for (let x = 0; x < dim; x += 1) {
+      const mx = Math.floor(x / escala) - quiet;
+      const my = Math.floor(y / escala) - quiet;
+      const escuro = mx >= 0 && my >= 0 && mx < m.length && my < m.length && m[my][mx];
+      const v = escuro ? 0 : 255;
+      const i = (y * dim + x) * 4;
+      rgba[i] = v;
+      rgba[i + 1] = v;
+      rgba[i + 2] = v;
+      rgba[i + 3] = 255;
+    }
+  }
+  const decodificado = jsQR(rgba, dim, dim, { inversionAttempts: "dontInvert" });
+  afirmar(
+    decodificado !== null && extrairCpfDoQr(decodificado.data) === cpfTeste,
+    `round-trip QR -> jsQR -> extrairCpfDoQr falhou para CPF ${cpfTeste}`,
+  );
+}
 
 async function provarBanco() {
   const { prisma } = await import("@/lib/db");
