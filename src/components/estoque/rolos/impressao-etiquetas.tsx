@@ -3,8 +3,32 @@
 import { useEffect, useRef } from "react";
 import { Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { codigoQrDoRolo, gerarMatrizQr, gerarPathQr } from "@/lib/qrcode";
 import { saldoDoRolo, type RoloNaTela } from "@/lib/rolos";
 import { formatarData, formatarMetros, textoOuTraco } from "@/lib/format";
+
+function QrCodeEtiqueta({ codigo }: { codigo: string }) {
+  const matriz = gerarMatrizQr(codigo);
+  const tamanho = matriz.length;
+  const path = gerarPathQr(matriz);
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-sm border border-on-surface bg-surface-container-lowest p-1.5 text-center sm:p-2 print:p-2">
+      <svg
+        viewBox={`-2 -2 ${tamanho + 4} ${tamanho + 4}`}
+        className="h-20 w-20 shrink-0 sm:h-24 sm:w-24 print:h-[92px] print:w-[92px]"
+        role="img"
+        aria-label={`QR Code ${codigo}`}
+      >
+        <rect x={-2} y={-2} width={tamanho + 4} height={tamanho + 4} fill="#ffffff" />
+        <path d={path} fill="#000000" shapeRendering="crispEdges" />
+      </svg>
+      <span className="mt-1 break-all font-mono text-[10px] font-bold leading-tight tracking-tight text-on-surface">
+        {codigo}
+      </span>
+    </div>
+  );
+}
 
 export function ImpressaoEtiquetas({
   rolos,
@@ -25,24 +49,29 @@ export function ImpressaoEtiquetas({
       ref={dialogRef}
       onClose={aoFechar}
       aria-label="Impressão de etiquetas de rolos"
-      className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 bg-surface p-gutter-md text-on-surface backdrop:bg-inverse-surface/40 open:block print:static print:m-0 print:h-auto print:overflow-visible print:bg-surface-container-lowest print:p-0"
+      className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 bg-surface p-gutter-sm text-on-surface backdrop:bg-inverse-surface/40 open:block sm:p-gutter-md print:static print:m-0 print:h-auto print:overflow-visible print:bg-surface-container-lowest print:p-0"
     >
-      <div className="nao-imprime mx-auto mb-gutter-md flex max-w-5xl items-center justify-between rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-lg py-gutter-md">
-        <div>
+      <div className="nao-imprime mx-auto mb-gutter-md flex max-w-5xl flex-col gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-md sm:flex-row sm:items-center sm:justify-between sm:gap-gutter-md sm:px-gutter-lg sm:py-gutter-md">
+        <div className="min-w-0">
           <h2 className="font-headline text-title-md text-on-surface">
             Etiquetas para impressão ({rolos.length})
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Formato preparado para folha A4, com área demarcada para colagem de amostra do tecido e espaço livre junto à
-            metragem para riscar e atualizar o saldo na etiqueta.
+            Formato preparado para folha A4 (2 colunas), com área demarcada para amostra do tecido e QR Code de
+            identificação rápida na base.
           </p>
         </div>
-        <div className="flex items-center gap-gutter-sm">
-          <Button variant="primary" size="sm" onClick={() => window.print()}>
+        <div className="flex flex-wrap items-center justify-end gap-gutter-sm sm:shrink-0">
+          <Button variant="primary" size="sm" onClick={() => window.print()} className="flex-1 sm:flex-initial">
             <Printer className="size-4" aria-hidden />
             Imprimir
           </Button>
-          <Button variant="icon" size="icon" onClick={aoFechar} aria-label="Fechar visualização">
+          <Button
+            variant="icon"
+            size="icon"
+            onClick={() => dialogRef.current?.close()}
+            aria-label="Fechar visualização"
+          >
             <X className="size-[18px]" aria-hidden />
           </Button>
         </div>
@@ -52,97 +81,129 @@ export function ImpressaoEtiquetas({
         {rolos.map((r) => {
           const largura = r.larguraRevisaoM ?? r.larguraPadraoM;
           const cor = r.corAlpha || r.corFornecedor;
+          const codigoQr = codigoQrDoRolo(r.cpf);
+          const temRomaneio = r.romaneio.trim() !== "";
+          const temEndereco = r.endereco.trim() !== "";
+          const temCodigoTecido = r.codigoTecidoAlpha.trim() !== "";
 
           return (
             <article
               key={r.id}
-              className="break-inside-avoid rounded-md border-2 border-on-surface bg-surface-container-lowest p-gutter-md text-on-surface print:rounded-none"
+              className="flex break-inside-avoid flex-col justify-between gap-2.5 rounded-md border-2 border-on-surface bg-surface-container-lowest p-3 text-on-surface print:rounded-none"
             >
-              {/* Grade principal de identificacao — fiel a ordem da planilha P12 */}
-              <dl className="grid grid-cols-12 border border-on-surface font-body text-body-sm">
-                <div className="col-span-8 border-b border-r border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Fornecedor</dt>
-                  <dd className="font-semibold">{textoOuTraco(r.fornecedorNome)}</dd>
+              {/* Cabecalho: CPF em destaque, Artigo, Codigo do tecido e Romaneio/Endereco */}
+              <header className="flex items-start justify-between gap-2 border-b-2 border-on-surface pb-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="font-body text-label-sm uppercase tracking-wide text-on-surface-variant">
+                      CPF do rolo
+                    </span>
+                    {temCodigoTecido ? (
+                      <span className="font-mono text-mono-sm font-semibold text-on-surface-variant">
+                        Cód. {r.codigoTecidoAlpha.trim()}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="font-mono text-headline-lg font-bold leading-none tabular">{r.cpf}</p>
+                  <p className="mt-1 truncate font-headline text-title-md font-semibold text-on-surface">
+                    {r.artigo}
+                  </p>
                 </div>
-                <div className="col-span-4 border-b border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Data</dt>
+
+                {temRomaneio || temEndereco ? (
+                  <div className="shrink-0 space-y-1 text-right">
+                    {temEndereco ? (
+                      <div className="rounded-sm border border-on-surface px-2 py-0.5">
+                        <span className="block font-body text-[10px] uppercase leading-tight text-on-surface-variant">
+                          Endereço
+                        </span>
+                        <span className="font-mono text-mono-sm font-bold">{r.endereco.trim()}</span>
+                      </div>
+                    ) : null}
+                    {temRomaneio ? (
+                      <div>
+                        <span className="block font-body text-[10px] uppercase leading-tight text-on-surface-variant">
+                          Romaneio
+                        </span>
+                        <span className="font-mono text-mono-sm font-semibold">{r.romaneio.trim()}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </header>
+
+              {/* Corpo: grade organizada com dados do tecido e metragem com espaco para riscar */}
+              <dl className="grid grid-cols-12 border border-on-surface font-body text-body-sm">
+                <div className="col-span-8 border-b border-r border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Fornecedor</dt>
+                  <dd className="truncate font-semibold">{textoOuTraco(r.fornecedorNome)}</dd>
+                </div>
+                <div className="col-span-4 border-b border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Entrada</dt>
                   <dd className="tabular font-semibold">{formatarData(r.dataEntrada)}</dd>
                 </div>
 
-                <div className="col-span-6 border-b border-r border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Artigo</dt>
-                  <dd className="font-semibold">{r.artigo}</dd>
+                <div className="col-span-7 border-b border-r border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Descrição</dt>
+                  <dd className="truncate font-semibold">{textoOuTraco(r.descricao)}</dd>
                 </div>
-                <div className="col-span-6 border-b border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Descrição</dt>
-                  <dd className="font-semibold">{textoOuTraco(r.descricao)}</dd>
+                <div className="col-span-5 border-b border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Cor</dt>
+                  <dd className="truncate font-semibold">{textoOuTraco(cor)}</dd>
                 </div>
 
-                <div className="col-span-7 border-b border-r border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Nota fiscal</dt>
+                <div className="col-span-6 border-b border-r border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Nota fiscal</dt>
                   <dd className="font-mono text-mono-sm font-semibold">{textoOuTraco(r.notaFiscal)}</dd>
                 </div>
-                <div className="col-span-5 border-b border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Lote</dt>
-                  <dd className="font-semibold">{textoOuTraco(r.lote)}</dd>
+                <div className="col-span-6 border-b border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Lote</dt>
+                  <dd className="truncate font-semibold">{textoOuTraco(r.lote)}</dd>
                 </div>
 
-                <div className="col-span-12 border-b border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Composição</dt>
-                  <dd>{textoOuTraco(r.composicao)}</dd>
+                <div className="col-span-8 border-b border-r border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Composição</dt>
+                  <dd className="truncate">{textoOuTraco(r.composicao)}</dd>
+                </div>
+                <div className="col-span-4 border-b border-on-surface px-2 py-1">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Largura</dt>
+                  <dd className="tabular font-semibold">{formatarMetros(largura)}</dd>
                 </div>
 
-                {/* Metragem com espaco generoso para riscar e reescrever o saldo apos corte */}
-                <div className="col-span-6 border-b border-r border-on-surface px-2.5 py-2">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Metragem</dt>
-                  <dd className="mt-0.5 min-h-[28px] font-headline text-title-md tabular">
+                {/* Metragem atual + espaco limpo ao lado para riscar e anotar saldo apos corte */}
+                <div className="col-span-5 border-r border-on-surface px-2 py-1.5">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">Metragem</dt>
+                  <dd className="mt-0.5 font-headline text-title-md font-bold tabular">
                     {formatarMetros(saldoDoRolo(r))}
                   </dd>
                 </div>
-                <div className="col-span-3 border-b border-r border-on-surface px-2.5 py-2">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Peso (kg)</dt>
-                  <dd className="min-h-[28px]" aria-label="Espaço para anotar peso em quilogramas" />
-                </div>
-                <div className="col-span-3 border-b border-on-surface px-2.5 py-2">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Metros</dt>
-                  <dd className="min-h-[28px]" aria-label="Espaço para anotar metragem conferida" />
-                </div>
-
-                <div className="col-span-4 border-r border-on-surface px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Largura</dt>
-                  <dd className="tabular font-semibold">{formatarMetros(largura)}</dd>
-                </div>
-                <div className="col-span-8 px-2.5 py-1.5">
-                  <dt className="text-label-sm uppercase text-on-surface-variant">Cor</dt>
-                  <dd className="font-semibold">{textoOuTraco(cor)}</dd>
+                <div className="col-span-7 px-2 py-1.5">
+                  <dt className="text-[10px] uppercase leading-tight text-on-surface-variant">
+                    Saldo após corte (anotar)
+                  </dt>
+                  <dd
+                    className="mt-0.5 min-h-[26px]"
+                    aria-label="Espaço em branco para riscar e anotar saldo restante após corte"
+                  />
                 </div>
               </dl>
 
-              {/* Area inferior: identificacao (esquerda) e colagem de amostra do tecido (direita) */}
-              <div className="mt-gutter-sm grid grid-cols-12 gap-gutter-sm">
-                <div className="col-span-6 flex flex-col justify-between gap-gutter-sm border border-on-surface p-2.5">
-                  <div>
-                    <span className="block font-body text-label-sm uppercase text-on-surface-variant">
-                      Endereço
-                    </span>
-                    <span className="font-mono text-mono-md font-semibold">{textoOuTraco(r.endereco)}</span>
-                  </div>
-                  <div className="border-t border-outline-variant pt-2">
-                    <span className="block font-body text-label-sm uppercase text-on-surface-variant">
-                      Número do rolo (CPF)
-                    </span>
-                    <span className="font-mono text-headline-lg font-bold tabular">{r.cpf}</span>
-                  </div>
+              {/* Base em destaque: Amostra do tecido (~65%) + QR Code SVG (~35%) lado a lado */}
+              <div className="grid grid-cols-12 items-stretch gap-2.5">
+                <div
+                  className="col-span-8 flex min-h-[124px] flex-col justify-between rounded-sm border-2 border-dashed border-on-surface p-2.5"
+                  aria-label="Área demarcada para amostra do tecido"
+                >
+                  <span className="font-body text-label-sm font-semibold uppercase tracking-wide text-on-surface">
+                    Amostra do tecido
+                  </span>
+                  <span className="text-center font-body text-body-sm text-on-surface-variant">
+                    Colar ou grampear amostra aqui
+                  </span>
                 </div>
 
-                {/* Espaco demarcado e vazio para colagem da amostra do tecido */}
-                <div
-                  className="col-span-6 flex min-h-[140px] flex-col justify-end rounded-sm border-2 border-dashed border-outline p-2 text-center"
-                  aria-label="Espaço vazio demarcado para colar amostra do tecido"
-                >
-                  <span className="font-body text-label-sm text-on-surface-variant">
-                    Colar amostra do tecido aqui
-                  </span>
+                <div className="col-span-4 flex flex-col justify-center">
+                  <QrCodeEtiqueta codigo={codigoQr} />
                 </div>
               </div>
             </article>
