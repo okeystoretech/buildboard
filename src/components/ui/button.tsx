@@ -9,11 +9,16 @@ export const estiloBotao = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-on-primary hover:bg-primary-container",
+        // O par `secondary` e o mesmo verde (#3B5E42) com rotulo branco nos DOIS
+        // temas, que e o que o botao principal precisa. `primary` nao serve:
+        // ele tambem e cor de texto e de fio em ~40 lugares e, escuro, some
+        // sobre a folha do noturno. O hover continua em `primary-container`,
+        // que escurece nos dois temas.
+        primary: "bg-secondary text-on-secondary border border-primary hover:bg-primary-container",
         secondary:
-          "bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low",
+          "bg-surface-container-lowest text-on-surface border border-outline hover:bg-surface-container-low",
         ghost: "text-on-surface hover:bg-surface-container",
-        icon: "bg-surface-container-low text-on-surface border border-transparent hover:bg-surface-container",
+        icon: "bg-surface-container-low text-on-surface border border-outline hover:bg-primary-container hover:text-on-primary-container hover:border-primary-container",
       },
       size: {
         sm: "px-gutter-sm py-1.5 rounded-md min-h-touch",
