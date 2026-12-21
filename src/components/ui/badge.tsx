@@ -1,12 +1,24 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export function BadgeNumeric({ valor, className }: { valor: number; className?: string }) {
+export function BadgeNumeric({
+  valor,
+  ativo,
+  className,
+}: {
+  valor: number;
+  /** Na aba selecionada o contador e massa cheia; nas outras, so um degrau de tom. */
+  ativo?: boolean;
+  className?: string;
+}) {
   return (
     <span
       role="status"
       className={cn(
-        "inline-flex items-center justify-center px-2 py-0.5 rounded-sm bg-surface-container-high text-primary font-body text-label-sm tabular",
+        "inline-flex items-center justify-center px-2 py-0.5 rounded-sm font-body text-label-sm tabular",
+        ativo
+          ? "bg-primary text-surface-container-lowest"
+          : "bg-surface-container-high text-primary",
         className,
       )}
     >
