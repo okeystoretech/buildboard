@@ -74,6 +74,7 @@ function daBase(l: LinhaRolo, anoBalanco: number): RoloNaTela {
     setorRotulo: l.setor?.rotulo ?? "",
     artigo: l.artigo,
     descricao: l.descricao,
+    colecao: l.colecao,
     composicao: l.composicao,
     lote: l.lote,
     numeroRoloFornecedor: l.numeroRoloFornecedor,
@@ -169,6 +170,7 @@ export async function listarComprasParaEntrada(): Promise<ResumoCompraParaEntrad
     id: c.id,
     numero: c.numero,
     artigo: c.artigo,
+    colecao: c.colecao,
     codigoSistema: c.codigoSistema,
     fornecedor: c.fornecedor.nome,
     composicoes: c.composicoes,
@@ -214,6 +216,7 @@ export async function criarRolosEmLote(entrada: unknown): Promise<ResultadoLote>
     const criados = await prisma.$transaction(async (tx) => {
       let fornecedorId: string | null = null;
       let artigo = d.artigo;
+      let colecao = d.colecao;
       let composicao = d.composicao;
       let notaFiscal = d.notaFiscal;
       let notaFiscalUrl = d.notaFiscalUrl;
@@ -230,6 +233,7 @@ export async function criarRolosEmLote(entrada: unknown): Promise<ResultadoLote>
         }
         fornecedorId = compra.fornecedorId;
         if (!artigo) artigo = compra.artigo;
+        if (!colecao && compra.colecao) colecao = compra.colecao;
         if (!composicao && compra.composicoes.length > 0) composicao = compra.composicoes.join(" / ");
         if (!notaFiscal) notaFiscal = compra.notaFiscal;
         if (!notaFiscalUrl) notaFiscalUrl = compra.notaFiscalUrl;
@@ -267,6 +271,7 @@ export async function criarRolosEmLote(entrada: unknown): Promise<ResultadoLote>
             romaneio: "",
             artigo,
             descricao: d.descricao,
+            colecao,
             composicao,
             lote: item.lote,
             numeroRoloFornecedor: item.numeroRoloFornecedor,
@@ -504,6 +509,7 @@ export async function desmembrarRolo(
           romaneio: pai.romaneio,
           artigo: pai.artigo,
           descricao: pai.descricao,
+          colecao: pai.colecao,
           composicao: pai.composicao,
           lote: pai.lote,
           numeroRoloFornecedor: pai.numeroRoloFornecedor,
@@ -865,33 +871,66 @@ export async function moverRoloDeSetor(
   entrada: unknown,
   usuarioId: string | null = null,
 ): Promise<Resultado> {
-  void usuarioId;
   if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
   const parsed = MoverSetorRoloSchema.safeParse(entrada);
   if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
   const d = parsed.data;
 
   try {
-    const [rolo, setor] = await Promise.all([
-      prisma.roloTecido.findUnique({ where: { id: roloId }, select: { id: true, localizacao: true } }),
-      prisma.setorEstoque.findUnique({ where: { id: d.setorId }, select: { id: true, estoquePrincipal: true } }),
-    ]);
-    if (!rolo) return { ok: false, erros: ["Rolo não encontrado."] };
-    if (!setor) return { ok: false, erros: ["Setor de destino não encontrado."] };
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "RoloTecido" WHERE id = ${roloId} FOR UPDATE`;
+      const [rolo, setor] = await Promise.all([
+        tx.roloTecido.findUnique({
+          where: { id: roloId },
+          include: { movimentacoes: { select: { quantidadeM: true } } },
+        }),
+        tx.setorEstoque.findUnique({
+          where: { id: d.setorId },
+          select: { id: true, rotulo: true, estoquePrincipal: true },
+        }),
+      ]);
+      if (!rolo) throw new Error("Rolo não encontrado.");
+      if (!setor) throw new Error("Setor de destino não encontrado.");
 
-    const novaLocalizacao = setor.estoquePrincipal
-      ? "almoxarifado"
-      : rolo.localizacao === "area_espera"
-        ? "almoxarifado"
-        : rolo.localizacao;
+      const saldoAtual = saldoDoRolo({
+        metragemFornecedorM: rolo.metragemFornecedorM.toNumber(),
+        metragemRevisaoM: rolo.metragemRevisaoM?.toNumber() ?? null,
+        movimentacoes: rolo.movimentacoes.map((m) => ({ quantidadeM: m.quantidadeM.toNumber() })),
+      });
 
-    await prisma.roloTecido.update({
-      where: { id: roloId },
-      data: {
-        setorId: setor.id,
-        localizacao: novaLocalizacao,
-        ...(d.endereco !== undefined ? { endereco: d.endereco } : {}),
-      },
+      const zerou = d.metragemAtualM !== undefined && d.metragemAtualM <= 0.0001;
+      const novaLocalizacao = zerou
+        ? "finalizado"
+        : setor.estoquePrincipal
+          ? "almoxarifado"
+          : rolo.localizacao === "area_espera"
+            ? "almoxarifado"
+            : rolo.localizacao;
+
+      await tx.roloTecido.update({
+        where: { id: roloId },
+        data: {
+          setorId: setor.id,
+          localizacao: novaLocalizacao,
+          ...(zerou ? { disponibilidade: "finalizado" } : {}),
+          ...(d.endereco !== undefined ? { endereco: d.endereco } : {}),
+        },
+      });
+
+      if (d.metragemAtualM !== undefined) {
+        const diferenca = Math.round((saldoAtual - d.metragemAtualM) * 10_000) / 10_000;
+        if (Math.abs(diferenca) > 0.001) {
+          await tx.movimentacaoRolo.create({
+            data: {
+              roloId,
+              tipo: "ajuste",
+              quantidadeM: diferenca,
+              observacao: `Atualização de metragem ao mover para ${setor.rotulo}`,
+              usuarioId,
+            },
+          });
+        }
+      }
     });
     return { ok: true, id: roloId };
   } catch (e) {
@@ -981,6 +1020,7 @@ export async function registrarRolosDaConferenciaConcluida(
           notaFiscalUrl: compra.notaFiscalUrl,
           valor: compra.valor?.toNumber() ?? null,
           artigo: compra.artigo,
+          colecao: compra.colecao,
           codigoSistema: compra.codigoSistema,
           composicoes: compra.composicoes,
           metrosRecebidos: compra.metrosRecebidos?.toNumber() ?? null,
@@ -1012,6 +1052,7 @@ export async function registrarRolosDaConferenciaConcluida(
             endereco: "",
             artigo: rolo.artigo,
             descricao: rolo.descricao,
+            colecao: rolo.colecao,
             composicao: rolo.composicao,
             codigoTecidoAlpha: rolo.codigoTecidoAlpha,
             precoUnitario: rolo.precoUnitario,

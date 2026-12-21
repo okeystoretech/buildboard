@@ -60,7 +60,7 @@ export const TIPOS_MOVIMENTACAO = [
   { id: "producao", nome: "Produção (ordem de corte / produção)" },
   { id: "piloto", nome: "Piloto" },
   { id: "devolucao", nome: "Devolução" },
-  { id: "ajuste", nome: "Ajuste de balanço" },
+  { id: "ajuste", nome: "Ajuste de saldo" },
   { id: "desmembramento", nome: "Desmembramento" },
 ] as const;
 
@@ -163,6 +163,7 @@ export type RoloNaTela = {
   readonly setorRotulo: string;
   readonly artigo: string;
   readonly descricao: string;
+  readonly colecao: string;
   readonly composicao: string;
   readonly lote: string;
   readonly numeroRoloFornecedor: string;
@@ -191,6 +192,7 @@ export type ResumoCompraParaEntrada = {
   readonly id: string;
   readonly numero: number;
   readonly artigo: string;
+  readonly colecao: string;
   readonly codigoSistema: string;
   readonly fornecedor: string;
   readonly composicoes: readonly string[];
@@ -444,6 +446,7 @@ export type CompraParaGeracaoRolos = {
   readonly valor: number | null;
   readonly artigo: string;
   readonly descricao?: string;
+  readonly colecao?: string;
   readonly codigoSistema: string;
   readonly composicoes: readonly string[];
   readonly metrosRecebidos: number | null;
@@ -463,6 +466,7 @@ export type RoloGeradoDaCompra = {
   readonly endereco: "";
   readonly artigo: string;
   readonly descricao: string;
+  readonly colecao: string;
   readonly composicao: string;
   readonly codigoTecidoAlpha: string;
   readonly precoUnitario: number | null;
@@ -505,6 +509,7 @@ export function gerarRolosDaCompra(
   const dataEntrada = compra.chegadaEm ?? dataEntradaPadrao;
   const composicao = compra.composicoes.join(" / ");
   const descricao = compra.descricao ?? "";
+  const colecao = compra.colecao ?? "";
 
   return sugeridos.map((item, idx) => {
     const numeroBase = primeiroCpf + idx;
@@ -520,6 +525,7 @@ export function gerarRolosDaCompra(
       endereco: "",
       artigo: compra.artigo,
       descricao,
+      colecao,
       composicao,
       codigoTecidoAlpha: compra.codigoSistema,
       precoUnitario: compra.valor,
@@ -601,6 +607,7 @@ export const EntradaRolosLoteSchema = z.object({
     .default(""),
   artigo: z.string().trim().min(1, "Informe o artigo do tecido").max(160),
   descricao: textoCurto(200).optional().default(""),
+  colecao: textoCurto(120).optional().default(""),
   composicao: textoCurto(200).optional().default(""),
   codigoTecidoAlpha: textoCurto(80).optional().default(""),
   precoUnitario: numeroOpcionalNaoNegativo.optional().default(null),
@@ -716,6 +723,12 @@ export type DadosRomaneioEndereco = z.infer<typeof AtualizarRomaneioEnderecoSche
 export const MoverSetorRoloSchema = z.object({
   setorId: z.string().trim().min(1, "Escolha o setor de destino."),
   endereco: z.string().trim().max(80).optional(),
+  metragemAtualM: z
+    .number()
+    .finite()
+    .min(0, "A metragem atual não pode ser negativa.")
+    .max(100_000, "Metragem atual fora do limite.")
+    .optional(),
 });
 
 export type DadosMoverSetorRolo = z.infer<typeof MoverSetorRoloSchema>;

@@ -86,6 +86,23 @@ afirmar(ehQualidade("aprovado_restricao") && !ehQualidade("invalido"), "ehQualid
 afirmar(ehLocalizacao("almoxarifado") && !ehLocalizacao("invalido"), "ehLocalizacao");
 
 afirmar(!EntradaRolosLoteSchema.safeParse({ artigo: "ALFAIATARIA", rolos: [] }).success, "lote vazio deve falhar");
+const loteComColecao = EntradaRolosLoteSchema.safeParse({
+  artigo: "ALFAIATARIA",
+  colecao: "VERÃO 2027",
+  rolos: [{ metragemFornecedorM: 50 }],
+});
+afirmar(
+  loteComColecao.success && loteComColecao.data.colecao === "VERÃO 2027",
+  "EntradaRolosLoteSchema deve aceitar e preservar colecao",
+);
+const loteSemColecao = EntradaRolosLoteSchema.safeParse({
+  artigo: "ALFAIATARIA",
+  rolos: [{ metragemFornecedorM: 50 }],
+});
+afirmar(
+  loteSemColecao.success && loteSemColecao.data.colecao === "",
+  "EntradaRolosLoteSchema deve padronizar colecao vazia",
+);
 afirmar(!BaixaRoloSchema.safeParse({ tipo: "producao", quantidadeM: -5 }).success, "baixa producao negativa deve falhar");
 afirmar(BaixaRoloSchema.safeParse({ tipo: "ajuste", quantidadeM: -5 }).success, "ajuste negativo deve passar");
 afirmar(
@@ -166,8 +183,20 @@ afirmar(
   "AtualizarRomaneioEnderecoSchema deve recusar romaneio acima de 80 chars",
 );
 afirmar(
-  MoverSetorRoloSchema.safeParse({ setorId: "setor-1", endereco: "B04", observacao: "Para corte" }).success,
-  "MoverSetorRoloSchema deve aceitar dados validos",
+  MoverSetorRoloSchema.safeParse({ setorId: "setor-1", endereco: "B04", metragemAtualM: 25.5 }).success,
+  "MoverSetorRoloSchema deve aceitar dados validos com metragemAtualM positiva",
+);
+afirmar(
+  MoverSetorRoloSchema.safeParse({ setorId: "setor-1", metragemAtualM: 0 }).success,
+  "MoverSetorRoloSchema deve aceitar metragemAtualM igual a 0",
+);
+afirmar(
+  !MoverSetorRoloSchema.safeParse({ setorId: "setor-1", metragemAtualM: -0.5 }).success,
+  "MoverSetorRoloSchema deve recusar metragemAtualM negativa",
+);
+afirmar(
+  !MoverSetorRoloSchema.safeParse({ setorId: "setor-1", metragemAtualM: 100_001 }).success,
+  "MoverSetorRoloSchema deve recusar metragemAtualM acima do limite",
 );
 afirmar(
   !MoverSetorRoloSchema.safeParse({ setorId: "   " }).success,
@@ -207,6 +236,7 @@ const compraBase = {
   valor: 32.5,
   artigo: "LINHO MISTO",
   descricao: "LINHO PREMIUM",
+  colecao: "INVERNO 2027",
   codigoSistema: "ALPHA-99",
   composicoes: ["70% VISCOSE", "30% LINHO"],
 };
@@ -230,6 +260,7 @@ afirmar(
     gerados1Cor[0].fornecedorId === "forn-1" &&
     gerados1Cor[0].precoUnitario === 32.5 &&
     gerados1Cor[0].artigo === "LINHO MISTO" &&
+    gerados1Cor[0].colecao === "INVERNO 2027" &&
     gerados1Cor[0].codigoTecidoAlpha === "ALPHA-99" &&
     gerados1Cor[0].composicao === "70% VISCOSE / 30% LINHO" &&
     gerados1Cor[0].endereco === "" &&
@@ -385,6 +416,8 @@ async function provarBanco() {
     criarRolosEmLote,
     desmembrarRolo,
     excluirRolo,
+    listarSetoresEstoque,
+    moverRoloDeSetor,
     registrarBaixa,
     registrarContagemBalanco,
     revisarRolo,
@@ -398,6 +431,7 @@ async function provarBanco() {
       notaFiscal: "999123",
       artigo: "ALFAIATARIA",
       descricao: "TESTE CHECK P12",
+      colecao: "VERÃO 2027",
       composicao: "97% POLIESTER 3% ELASTANO",
       precoUnitario: 25.5,
       rolos: [
@@ -438,6 +472,7 @@ async function provarBanco() {
       const filho1 = await acharRolo(desm1.id);
       afirmar(filho1?.cpf === "980001-R", `CPF filho 1 esperado 980001-R, obteve ${filho1?.cpf}`);
       afirmar(filho1?.roloPaiId === rolo1Id, "filho deve apontar para roloPaiId");
+      afirmar(filho1?.colecao === "VERÃO 2027", `filho deve herdar colecao VERÃO 2027, obteve ${filho1?.colecao}`);
     }
 
     const desm2 = await desmembrarRolo(rolo1Id, { quantidadeM: 5, qualidade: "aprovado_restricao" });
@@ -519,6 +554,60 @@ async function provarBanco() {
 
     const estorno = await registrarBaixa(rolo2Id, { tipo: "ajuste", quantidadeM: -1.5, observacao: "Estorno teste" });
     afirmar(estorno.ok, "ajuste negativo (estorno) deve ser aceito");
+
+    // 2.8.1 Mover setor com metragemAtualM (Ponto 10): saldo atual de rolo2Id e 40 (38.5 - (-1.5))
+    const setores = await listarSetoresEstoque();
+    const setorDestino = setores.find((s) => !s.estoquePrincipal) ?? setores[0];
+    afirmar(Boolean(setorDestino), "deve existir ao menos um setor de destino");
+    if (setorDestino) {
+      const movSetor = await moverRoloDeSetor(rolo2Id, {
+        setorId: setorDestino.id,
+        endereco: "C12",
+        metragemAtualM: 32.25,
+      });
+      afirmar(movSetor.ok, `moverRoloDeSetor com metragemAtualM falhou: ${!movSetor.ok ? movSetor.erros.join(", ") : ""}`);
+      const rolo2Movido = await acharRolo(rolo2Id);
+      afirmar(
+        rolo2Movido !== null && rolo2Movido.setorId === setorDestino.id && rolo2Movido.endereco === "C12",
+        "moverRoloDeSetor deve atualizar setorId e endereco",
+      );
+      afirmar(
+        rolo2Movido !== null && saldoDoRolo(rolo2Movido) === 32.25,
+        `saldo apos moverRoloDeSetor com metragemAtualM esperado 32.25, obteve ${rolo2Movido ? saldoDoRolo(rolo2Movido) : "null"}`,
+      );
+      const movAjuste = rolo2Movido?.movimentacoes.find(
+        (m) => m.tipo === "ajuste" && m.observacao.includes(`Atualização de metragem ao mover para ${setorDestino.rotulo}`),
+      );
+      afirmar(
+        Boolean(movAjuste) && movAjuste?.quantidadeM === 7.75,
+        `deve gerar MovimentacaoRolo de ajuste com diferenca 7.75, obteve ${movAjuste?.quantidadeM ?? "nenhuma"}`,
+      );
+
+      // Metragem igual ao saldo atual nao deve criar movimentacao espuria
+      const qtdMovAntes = rolo2Movido?.movimentacoes.length ?? 0;
+      const movIgual = await moverRoloDeSetor(rolo2Id, {
+        setorId: setorDestino.id,
+        metragemAtualM: 32.25,
+      });
+      afirmar(movIgual.ok, "moverRoloDeSetor com metragem igual ao saldo deve funcionar");
+      const rolo2AposIgual = await acharRolo(rolo2Id);
+      afirmar(
+        (rolo2AposIgual?.movimentacoes.length ?? 0) === qtdMovAntes,
+        "metragem igual ao saldo atual nao deve criar MovimentacaoRolo extra",
+      );
+
+      // Zerar metragem (metragemAtualM: 0) deve finalizar o rolo automaticamente
+      const movZero = await moverRoloDeSetor(rolo2Id, {
+        setorId: setorDestino.id,
+        metragemAtualM: 0,
+      });
+      afirmar(movZero.ok, "moverRoloDeSetor zerando metragem deve funcionar");
+      const rolo2Zerado = await acharRolo(rolo2Id);
+      afirmar(
+        rolo2Zerado !== null && saldoDoRolo(rolo2Zerado) === 0 && rolo2Zerado.disponibilidade === "finalizado",
+        "zerar metragem em moverRoloDeSetor deve atualizar saldo para 0 e finalizar o rolo",
+      );
+    }
 
     // 2.9 Exclusao fisica de rolo sem movimentacoes (caminho feliz)
     const loteAvulso = await criarRolosEmLote({

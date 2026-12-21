@@ -986,6 +986,7 @@ model RoloTecido {
   setor                SetorEstoque? @relation(fields: [setorId], references: [id], onDelete: SetNull)
   artigo               String
   descricao            String       @default("")
+  colecao              String       @default("")
   composicao           String       @default("")
   lote                 String       @default("")
   numeroRoloFornecedor String       @default("")
