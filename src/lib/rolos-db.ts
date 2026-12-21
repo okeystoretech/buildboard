@@ -1,5 +1,5 @@
-// O banco do estoque de tecidos (P12). Valida pelos schemas de estoque.ts e
-// grava via Prisma; quem fala com o Next e acoes-estoque.ts.
+// O banco do estoque de tecidos (P12). Valida pelos schemas de rolos.ts e
+// grava via Prisma; quem fala com o Next e acoes-rolos.ts.
 import {
   AtualizarRomaneioEnderecoSchema,
   BaixaRoloSchema,
@@ -19,6 +19,7 @@ import {
   gerarRolosDaCompra,
   proximoCpfFilho,
   saldoDoRolo,
+  totalBaixas,
   type ResumoCompraParaEntrada,
   type ResumoOrdemParaBaixa,
   type RoloNaTela,
@@ -302,28 +303,43 @@ export async function revisarRolo(id: unknown, entrada: unknown): Promise<Result
   const d = parsed.data;
 
   try {
-    const existe = await prisma.roloTecido.findUnique({ where: { id }, select: { id: true, localizacao: true } });
-    if (!existe) return { ok: false, erros: ["Rolo não encontrado."] };
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "RoloTecido" WHERE id = ${id} FOR UPDATE`;
+      const rolo = await tx.roloTecido.findUnique({
+        where: { id },
+        select: { localizacao: true, movimentacoes: { select: { quantidadeM: true } } },
+      });
+      if (!rolo) throw new Error("Rolo não encontrado.");
 
-    const novaDisponibilidade =
-      d.qualidade === "devolvido" ? "devolvido" : undefined;
+      // A metragem revisada vira a base do saldo. Aceita-la abaixo do que ja
+      // saiu do rolo deixaria saldo negativo — o mesmo divorcio entre saldo e
+      // baixas que a planilha P12 tinha.
+      const jaBaixado = totalBaixas(
+        rolo.movimentacoes.map((m) => ({ quantidadeM: m.quantidadeM.toNumber() })),
+      );
+      if (d.metragemRevisaoM < jaBaixado - 0.0001) {
+        throw new Error(
+          `A metragem revisada (${d.metragemRevisaoM} m) é menor que os ${jaBaixado} m já baixados deste rolo.`,
+        );
+      }
 
-    await prisma.roloTecido.update({
-      where: { id },
-      data: {
-        metragemRevisaoM: d.metragemRevisaoM,
-        larguraRevisaoM: d.larguraRevisaoM,
-        qualidade: d.qualidade,
-        codigoAvaria: d.codigoAvaria,
-        descricaoAvaria: d.descricaoAvaria,
-        revisor: d.revisor,
-        evidenciaUrl: d.evidenciaUrl,
-        revisadoEm: new Date(),
-        ...(novaDisponibilidade ? { disponibilidade: novaDisponibilidade } : {}),
-        ...(existe.localizacao === "area_espera" && d.qualidade === "aprovado"
-          ? { localizacao: "almoxarifado" }
-          : {}),
-      },
+      await tx.roloTecido.update({
+        where: { id },
+        data: {
+          metragemRevisaoM: d.metragemRevisaoM,
+          larguraRevisaoM: d.larguraRevisaoM,
+          qualidade: d.qualidade,
+          codigoAvaria: d.codigoAvaria,
+          descricaoAvaria: d.descricaoAvaria,
+          revisor: d.revisor,
+          evidenciaUrl: d.evidenciaUrl,
+          revisadoEm: new Date(),
+          ...(d.qualidade === "devolvido" ? { disponibilidade: "devolvido" } : {}),
+          ...(rolo.localizacao === "area_espera" && d.qualidade === "aprovado"
+            ? { localizacao: "almoxarifado" }
+            : {}),
+        },
+      });
     });
     return { ok: true, id };
   } catch (e) {
@@ -356,9 +372,9 @@ export async function atualizarStatusRolo(id: unknown, entrada: unknown): Promis
 }
 
 /**
- * Registra uma movimentacao no ledger do rolo. Valida saldo disponivel
- * (recusando baixa maior que o saldo, exceto tipo "ajuste") e finaliza o rolo
- * automaticamente quando o saldo chega a zero.
+ * Registra uma movimentacao no ledger do rolo. Nenhuma saida passa do saldo,
+ * "ajuste" inclusive — o que o ajuste tem de diferente e poder ser negativo,
+ * para estornar. Finaliza o rolo automaticamente quando o saldo chega a zero.
  */
 export async function registrarBaixa(
   roloId: unknown,

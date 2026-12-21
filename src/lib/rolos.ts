@@ -2,7 +2,7 @@
 // qualidade, baixas ilimitadas em ledger e balanco de inventario.
 //
 // Este arquivo e a regra pura — sem Prisma nem Next — para que o portao
-// scripts/checks/estoque.ts exercite toda conta e validacao sem banco.
+// scripts/checks/rolos.ts exercite toda conta e validacao sem banco.
 import { z } from "zod";
 import { CAMINHO_CROQUI, CAMINHO_NOTA } from "@/lib/croqui-caminho";
 

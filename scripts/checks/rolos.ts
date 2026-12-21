@@ -472,6 +472,16 @@ async function provarBanco() {
       "rolo zerado deve transicionar automaticamente para finalizado",
     );
 
+    // 2.5b Revisao nao pode derrubar a metragem base abaixo do que ja saiu:
+    // isso deixaria o rolo com saldo negativo.
+    const revAbaixo = await revisarRolo(rolo1Id, { metragemRevisaoM: 20, qualidade: "aprovado" });
+    afirmar(!revAbaixo.ok, "revisao abaixo do total ja baixado deve ser recusada");
+    const rolo1PosRevAbaixo = await acharRolo(rolo1Id);
+    afirmar(
+      rolo1PosRevAbaixo !== null && saldoDoRolo(rolo1PosRevAbaixo) === 0,
+      "saldo deve continuar 0 depois da revisao recusada",
+    );
+
     // 2.6 Exclusao fisica de rolo com movimentacoes deve ser recusada
     const exclBloqueada = await excluirRolo(rolo1Id);
     afirmar(!exclBloqueada.ok, "rolo com movimentacoes nao deve permitir exclusao fisica");
