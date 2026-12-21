@@ -26,9 +26,10 @@
  *
  * Ano 2027 para nao gastar numero do pool de 2026, que e o ano de trabalho.
  */
+import { readFileSync } from "node:fs";
 import { CALCADORES, FICHA_EXEMPLO, GABARITOS, type FichaTecnica } from "@/lib/ficha";
 import { gravarFicha } from "@/lib/ficha-db";
-import { proximaReferencia } from "@/lib/pasta-db";
+import { salvarCroqui } from "@/lib/croqui-arquivo";
 import { totalDePaginas } from "@/lib/busca";
 import { anexarNota, criarCompra, proximoNumero } from "@/lib/compras-db";
 import {
@@ -55,27 +56,50 @@ import { prisma } from "@/lib/db";
 
 const PASTA = { marca: "Okey", ano: 2027, nome: "Alto Verão 2027" } as const;
 
+// A segunda marca tem pasta propria porque pasta e (marca, ano, nome): sem
+// ela, a ficha da Lov Club cairia na pasta da Okey e sairia com a faixa da
+// marca errada na folha. Duas pastas tambem poem a tela inicial para
+// funcionar com mais de um card, que e como a casa usa.
+const PASTA_LOV = { marca: "Lov Club", ano: 2027, nome: "Alto Verão 2027" } as const;
+
 /**
- * Pastas que o `limpar` varre. A primeira e a que o `criar` usa; as outras sao
- * nomes que esta carga ja usou em versoes anteriores e que continuam no banco
- * de quem rodou antes. Tirar o nome velho daqui deixaria a pasta antiga orfa,
- * sem comando nenhum que a apague.
+ * Pastas que o `limpar` varre. As duas primeiras sao as que o `criar` usa; as
+ * outras sao nomes que esta carga ja usou em versoes anteriores e que
+ * continuam no banco de quem rodou antes. Tirar o nome velho daqui deixaria a
+ * pasta antiga orfa, sem comando nenhum que a apague.
  */
-const PASTAS_DA_CARGA = [PASTA, { marca: "Okey", ano: 2027, nome: "Carga de teste" }] as const;
+const PASTAS_DA_CARGA = [
+  PASTA,
+  PASTA_LOV,
+  { marca: "Okey", ano: 2027, nome: "Carga de teste" },
+] as const;
 
 /** A marca que liga o pedido a esta carga. E o campo "Coleção" da folha. */
 const COLECAO = "Alto Verão 2027";
 
-const PECAS = [
-  "Vestido Midi Gola Laço", "Blusa Manga Bufante", "Calça Alfaiataria Reta",
-  "Saia Godê Plissada", "Macacão Pantalona", "Blazer Acinturado",
-  "Camisa Linho Manga Longa", "Vestido Tubinho Fenda", "Short Cintura Alta",
-  "Cropped Canelado", "Vestido Longo Frente Única", "Calça Wide Leg",
-  "Kimono Estampado", "Top Drapeado Alças Finas", "Saia Lápis Cós Duplo",
-  "Jaqueta Jeans Oversized", "Vestido Chemise Cinto", "Blusa Ombro a Ombro",
-  "Pantacourt Elástico", "Colete Alfaiataria", "Vestido Envelope Manga Curta",
-  "Regata Gola Alta", "Conjunto Cropped e Saia",
-] as const;
+/**
+ * As pecas vem das fichas tecnicas da casa, nao de nomes inventados:
+ * referencia, descricao, colecao e croqui saidos das planilhas por
+ * scripts/croquis/planilha-para-croqui.py, que gravou a pasta croquis/ ao
+ * lado deste arquivo.
+ *
+ * Dado de verdade na vitrine mostra o sistema como a casa o usa. Nome
+ * inventado mostra o sistema como ele foi programado — e esconde justamente
+ * o que a QA precisa ver, como descricao comprida que quebra o card e croqui
+ * de proporcao estranha.
+ */
+type PecaDaPlanilha = {
+  readonly referencia: string;
+  readonly marca: string;
+  readonly descricao: string | null;
+  readonly colecao: string | null;
+  readonly arquivo: string;
+};
+
+const CROQUIS = new URL("croquis/", import.meta.url);
+const PECAS: readonly PecaDaPlanilha[] = JSON.parse(
+  readFileSync(new URL("fichas.json", CROQUIS), "utf8"),
+);
 
 // Tres tecidos, todos os calcadores e gabaritos, aviamentos em dobro: e a peca
 // mais cheia que a ficha aceita, e e nela que a Ficha Tecnica estoura primeiro.
@@ -116,30 +140,55 @@ function erro(onde: string, r: { ok: false; erros: string[] } | { ok: true }): n
 
 // ---------------------------------------------------------------- fichas
 
-async function pastaDaCarga() {
-  return prisma.pasta.upsert({ where: { marca_ano_nome: PASTA }, create: { ...PASTA }, update: {} });
+async function pastasDaCarga(): Promise<Map<string, string>> {
+  const pastas = new Map<string, string>();
+  for (const chave of [PASTA, PASTA_LOV]) {
+    const p = await prisma.pasta.upsert({ where: { marca_ano_nome: chave }, create: { ...chave }, update: {} });
+    pastas.set(chave.marca, p.id);
+  }
+  return pastas;
 }
 
-async function criarFichas(pastaId: string): Promise<string[]> {
+async function criarFichas(pastas: Map<string, string>): Promise<string[]> {
   const referencias: string[] = [];
 
-  for (const [i, descricao] of PECAS.entries()) {
-    const referencia = await proximaReferencia(PASTA.ano);
-    if (referencia === null) throw new Error(`${PASTA.ano} nao tem mais referencia livre.`);
+  for (const [i, peca] of PECAS.entries()) {
+    const pastaId = pastas.get(peca.marca);
+    if (pastaId === undefined) throw new Error(`${peca.referencia}: a carga nao tem pasta da marca "${peca.marca}".`);
+
+    // A planilha as vezes vem com o rotulo e a celula ao lado em branco; a
+    // referencia, que vem do nome do arquivo, sempre da nome a peca.
+    const descricao = peca.descricao ?? `Peça ${peca.referencia}`;
+
+    // Pelo mesmo caminho do upload da tela: o sharp gira pelo EXIF, corta no
+    // lado maximo, converte para webp e nomeia pelo sha256 do conteudo. Duas
+    // fichas com o mesmo croqui viram um arquivo so no cofre.
+    const { url } = await salvarCroqui(readFileSync(new URL(peca.arquivo, CROQUIS)));
 
     // Uma a cada quatro sai cheia: o resto fica com o peso da peca da planilha.
-    const base: FichaTecnica = { ...FICHA_EXEMPLO, marca: PASTA.marca, colecao: PASTA.nome, referencia, descricao };
+    const base: FichaTecnica = {
+      ...FICHA_EXEMPLO,
+      marca: peca.marca,
+      colecao: peca.colecao ?? PASTA.nome,
+      referencia: peca.referencia,
+      descricao,
+      croqui: { url, alt: `Croqui de ${descricao}` },
+    };
     const r = await gravarFicha(i % 4 === 3 ? cheia(base) : base, null, pastaId);
-    if (!r.ok) throw new Error(`${referencia}: ${r.erros.join("; ")}`);
-    referencias.push(referencia);
-    console.log(`carga: ficha ${referencia} — ${descricao}${i % 4 === 3 ? " (cheia)" : ""}`);
+    if (!r.ok) throw new Error(`${peca.referencia}: ${r.erros.join("; ")}`);
+    referencias.push(peca.referencia);
+    console.log(`carga: ficha ${peca.referencia} — ${descricao}${i % 4 === 3 ? " (cheia)" : ""}`);
   }
 
   // A carga so serve se a paginacao de verdade quebrar em mais de uma pagina.
-  const total = await prisma.ficha.count({ where: { pastaId } });
+  // Conta so a pasta da Okey: e a que recebe quase toda a planilha, e a da
+  // Lov Club tem as duas fichas que a casa fez para a marca.
+  const total = await prisma.ficha.count({
+    where: { pasta: { marca: PASTA.marca, ano: PASTA.ano, nome: PASTA.nome } },
+  });
   const paginas = totalDePaginas(total);
   if (paginas < 2) throw new Error(`${total} fichas dao ${paginas} pagina: a paginacao continua sem ser exercitada.`);
-  console.log(`carga: ${total} fichas em "${PASTA.nome}", ${paginas} paginas de card.\n`);
+  console.log(`carga: ${total} fichas em "${PASTA.marca} / ${PASTA.nome}", ${paginas} paginas de card.\n`);
   return referencias;
 }
 
@@ -469,8 +518,8 @@ async function criarUsuarios() {
 // ------------------------------------------------------------------ vida
 
 async function criar() {
-  const pasta = await pastaDaCarga();
-  const referencias = await criarFichas(pasta.id);
+  const pastas = await pastasDaCarga();
+  const referencias = await criarFichas(pastas);
   const pedidos = await criarCompras();
   await encaminharNoEstoque(pedidos);
   await criarDevolucoes(pedidos);
