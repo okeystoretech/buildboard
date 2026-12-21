@@ -131,6 +131,20 @@ export type ContagemNaTela = {
   readonly ajustadoEm: Date | null;
 };
 
+export type SetorEstoqueNaTela = {
+  readonly id: string;
+  readonly rotulo: string;
+  readonly cor: string;
+  readonly posicao: number;
+  readonly estoquePrincipal: boolean;
+};
+
+export const SETORES_PADRAO_ESTOQUE = [
+  { rotulo: "Estoque Principal", cor: "verde", posicao: 0, estoquePrincipal: true },
+  { rotulo: "Almoxarifado", cor: "azul", posicao: 1, estoquePrincipal: false },
+  { rotulo: "PCP", cor: "ambar", posicao: 2, estoquePrincipal: false },
+] as const;
+
 export type RoloNaTela = {
   readonly id: string;
   readonly cpf: string;
@@ -144,6 +158,9 @@ export type RoloNaTela = {
   readonly dataEntrada: Date;
   readonly notaFiscal: string;
   readonly notaFiscalUrl: string;
+  readonly romaneio: string;
+  readonly setorId: string | null;
+  readonly setorRotulo: string;
   readonly artigo: string;
   readonly descricao: string;
   readonly composicao: string;
@@ -310,9 +327,15 @@ export type RoloSugeridoDaConferencia = {
 export function sugerirRolosDaConferencia(
   compra: Pick<ResumoCompraParaEntrada, "metrosRecebidos" | "rolosRecebidos" | "cores">,
 ): RoloSugeridoDaConferencia[] {
-  const qtdRolos =
+  const rolosInformados =
     compra.rolosRecebidos !== null && compra.rolosRecebidos > 0
       ? Math.min(Math.trunc(compra.rolosRecebidos), MAXIMO_ROLOS_POR_LOTE)
+      : null;
+
+  // Garante pelo menos 1 rolo por cor ativa: nunca colapsa varias cores num unico CPF.
+  const qtdRolos =
+    rolosInformados !== null
+      ? Math.min(Math.max(rolosInformados, compra.cores.length), MAXIMO_ROLOS_POR_LOTE)
       : null;
 
   const somaCores = compra.cores.reduce((acc, c) => acc + (c.quantidade ?? 0), 0);
@@ -323,7 +346,7 @@ export function sugerirRolosDaConferencia(
         ? somaCores
         : null;
 
-  if (qtdRolos !== null) {
+  if (qtdRolos !== null && (compra.cores.length === 0 || qtdRolos > compra.cores.length)) {
     // Atribui cores proporcionalmente as quantidades das cores ativas
     const coresPorSlot: { corFornecedor: string; corAlpha: string }[] = [];
     if (compra.cores.length === 1) {
@@ -371,6 +394,24 @@ export function sugerirRolosDaConferencia(
   }
 
   if (compra.cores.length > 0) {
+    const todasSemQuantidade = compra.cores.every((c) => c.quantidade === null || c.quantidade <= 0);
+    if (todasSemQuantidade && totalMetros !== null) {
+      let acumulado = 0;
+      const basePorCor = Math.floor((totalMetros / compra.cores.length) * 100) / 100;
+      return compra.cores.map((cor, i) => {
+        const metragem =
+          i === compra.cores.length - 1
+            ? Math.round((totalMetros - acumulado) * 100) / 100
+            : basePorCor;
+        acumulado = Math.round((acumulado + metragem) * 100) / 100;
+        return {
+          metragemFornecedorM: metragem,
+          corFornecedor: cor.corFornecedor,
+          corAlpha: cor.corAlpha,
+        };
+      });
+    }
+
     return compra.cores.map((cor) => ({
       metragemFornecedorM:
         compra.cores.length === 1 && compra.metrosRecebidos !== null && compra.metrosRecebidos > 0
@@ -384,6 +425,147 @@ export function sugerirRolosDaConferencia(
   }
 
   return [{ metragemFornecedorM: totalMetros, corFornecedor: "", corAlpha: "" }];
+}
+
+export type CorCompraParaGeracao = {
+  readonly corFornecedor: string;
+  readonly corAlpha: string;
+  readonly quantidade: number | null;
+  readonly chegou?: boolean;
+  readonly reprovadaEm?: Date | null;
+};
+
+export type CompraParaGeracaoRolos = {
+  readonly id: string;
+  readonly fornecedorId: string;
+  readonly chegadaEm?: Date | null;
+  readonly notaFiscal: string;
+  readonly notaFiscalUrl: string;
+  readonly valor: number | null;
+  readonly artigo: string;
+  readonly descricao?: string;
+  readonly codigoSistema: string;
+  readonly composicoes: readonly string[];
+  readonly metrosRecebidos: number | null;
+  readonly rolosRecebidos: number | null;
+  readonly cores: readonly CorCompraParaGeracao[];
+};
+
+export type RoloGeradoDaCompra = {
+  readonly cpf: string;
+  readonly numeroBase: number;
+  readonly compraId: string;
+  readonly fornecedorId: string;
+  readonly dataEntrada: Date;
+  readonly notaFiscal: string;
+  readonly notaFiscalUrl: string;
+  readonly romaneio: "";
+  readonly endereco: "";
+  readonly artigo: string;
+  readonly descricao: string;
+  readonly composicao: string;
+  readonly codigoTecidoAlpha: string;
+  readonly precoUnitario: number | null;
+  readonly corFornecedor: string;
+  readonly corAlpha: string;
+  readonly metragemFornecedorM: number;
+  readonly disponibilidade: "disponivel";
+  readonly qualidade: "aprovado";
+  readonly localizacao: "almoxarifado";
+};
+
+/**
+ * Gera os rolos fisicos prontos para gravacao a partir de uma Compra concluida
+ * na conferencia:
+ * - Reutiliza os campos da Compra sem redigitacao (NF, fornecedor, preco,
+ *   artigo, codigo Alpha, composicao).
+ * - Considera apenas cores ativas (`reprovadaEm === null`). Se houver cores
+ *   com `chegou === true`, usa essas; senao usa todas as ativas.
+ * - Gera pelo menos 1 CPF sequencial por cor (ou distribui `rolosRecebidos`
+ *   quando maior que a quantidade de cores).
+ * - Nasce com `endereco: ""` e `romaneio: ""` para preenchimento manual.
+ */
+export function gerarRolosDaCompra(
+  compra: CompraParaGeracaoRolos,
+  primeiroCpf: number,
+  dataEntradaPadrao = new Date(),
+): RoloGeradoDaCompra[] {
+  const coresAtivas = compra.cores.filter(
+    (c) => c.reprovadaEm === null || c.reprovadaEm === undefined,
+  );
+  const coresChegadas = coresAtivas.filter((c) => c.chegou === true);
+  const coresUsadas = coresChegadas.length > 0 ? coresChegadas : coresAtivas;
+
+  const sugeridos = sugerirRolosDaConferencia({
+    metrosRecebidos: compra.metrosRecebidos,
+    rolosRecebidos: compra.rolosRecebidos,
+    cores: coresUsadas,
+  });
+
+  const dataEntrada = compra.chegadaEm ?? dataEntradaPadrao;
+  const composicao = compra.composicoes.join(" / ");
+  const descricao = compra.descricao ?? "";
+
+  return sugeridos.map((item, idx) => {
+    const numeroBase = primeiroCpf + idx;
+    return {
+      cpf: String(numeroBase),
+      numeroBase,
+      compraId: compra.id,
+      fornecedorId: compra.fornecedorId,
+      dataEntrada,
+      notaFiscal: compra.notaFiscal,
+      notaFiscalUrl: compra.notaFiscalUrl,
+      romaneio: "",
+      endereco: "",
+      artigo: compra.artigo,
+      descricao,
+      composicao,
+      codigoTecidoAlpha: compra.codigoSistema,
+      precoUnitario: compra.valor,
+      corFornecedor: item.corFornecedor,
+      corAlpha: item.corAlpha,
+      metragemFornecedorM: item.metragemFornecedorM ?? 0,
+      disponibilidade: "disponivel",
+      qualidade: "aprovado",
+      localizacao: "almoxarifado",
+    };
+  });
+}
+
+const PADRAO_CPF_ROLO = /^\d+(?:-R\d*)?$/;
+
+/**
+ * Extrai e normaliza o CPF de um rolo a partir de QR Code ou texto digitado:
+ * - "BB-ROLO:6851", "BB-ROLO:6851-R"
+ * - URL com ?qr=6851 ou &qr=6851-R
+ * - CPF direto "6851" ou "6851-R"
+ */
+export function extrairCpfDoQr(valor: string): string | null {
+  if (typeof valor !== "string") return null;
+  const limpo = valor.trim();
+  if (limpo === "") return null;
+
+  let candidato = limpo;
+
+  if (/^bb-rolo:/i.test(candidato)) {
+    candidato = candidato.slice("bb-rolo:".length).trim();
+  } else {
+    const matchQuery = candidato.match(/(?:^|[?&])qr=([^&#]+)/i);
+    if (matchQuery) {
+      try {
+        candidato = decodeURIComponent(matchQuery[1]).trim();
+      } catch {
+        candidato = matchQuery[1].trim();
+      }
+      if (/^bb-rolo:/i.test(candidato)) {
+        candidato = candidato.slice("bb-rolo:".length).trim();
+      }
+    }
+  }
+
+  const normalizado = candidato.trim().toUpperCase();
+  return PADRAO_CPF_ROLO.test(normalizado) ? normalizado : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -516,3 +698,24 @@ export const ContagemBalancoSchema = z.object({
 });
 
 export type DadosContagemBalanco = z.infer<typeof ContagemBalancoSchema>;
+
+export const SetorEstoqueSchema = z.object({
+  rotulo: z.string().trim().min(1, "Informe o nome do setor.").max(60),
+  cor: z.string().trim().min(1).max(20).default("azul"),
+});
+
+export type DadosSetorEstoque = z.infer<typeof SetorEstoqueSchema>;
+
+export const AtualizarRomaneioEnderecoSchema = z.object({
+  romaneio: z.string().trim().max(80).optional(),
+  endereco: z.string().trim().max(80).optional(),
+});
+
+export type DadosRomaneioEndereco = z.infer<typeof AtualizarRomaneioEnderecoSchema>;
+
+export const MoverSetorRoloSchema = z.object({
+  setorId: z.string().trim().min(1, "Escolha o setor de destino."),
+  endereco: z.string().trim().max(80).optional(),
+});
+
+export type DadosMoverSetorRolo = z.infer<typeof MoverSetorRoloSchema>;

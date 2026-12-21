@@ -947,6 +947,18 @@ model Fornecedor {
 // nao existe divergencia entre "Saldo Balanco" e "SALDO" como na planilha.
 // ---------------------------------------------------------------------------
 
+model SetorEstoque {
+  id               String       @id @default(uuid())
+  rotulo           String       @unique
+  cor              String       @default("azul")
+  posicao          Int
+  estoquePrincipal Boolean      @default(false)
+  criadoEm         DateTime     @default(now())
+  rolos            RoloTecido[]
+
+  @@index([posicao])
+}
+
 model RoloTecido {
   id                   String       @id @default(uuid())
   // Identificador unico da fabrica ("6851", ou "6851-R" quando desmembrado).
@@ -969,6 +981,9 @@ model RoloTecido {
   dataEntrada          DateTime     @default(now())
   notaFiscal           String       @default("")
   notaFiscalUrl        String       @default("")
+  romaneio             String       @default("")
+  setorId              String?
+  setor                SetorEstoque? @relation(fields: [setorId], references: [id], onDelete: SetNull)
   artigo               String
   descricao            String       @default("")
   composicao           String       @default("")
@@ -1008,6 +1023,8 @@ model RoloTecido {
   @@index([numeroBase])
   @@index([disponibilidade, qualidade, localizacao])
   @@index([endereco])
+  @@index([setorId])
+  @@index([romaneio])
 }
 
 // Historico imutavel de baixas/ajustes do rolo. Elimina o limite fixo de 5

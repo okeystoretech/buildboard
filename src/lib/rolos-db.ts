@@ -1,23 +1,30 @@
 // O banco do estoque de tecidos (P12). Valida pelos schemas de estoque.ts e
 // grava via Prisma; quem fala com o Next e acoes-estoque.ts.
 import {
+  AtualizarRomaneioEnderecoSchema,
   BaixaRoloSchema,
   ContagemBalancoSchema,
   DesmembrarRoloSchema,
   EntradaRolosLoteSchema,
+  MoverSetorRoloSchema,
   RevisaoRoloSchema,
+  SETORES_PADRAO_ESTOQUE,
+  SetorEstoqueSchema,
   StatusRoloSchema,
   ehDisponibilidade,
   ehLocalizacao,
   ehQualidade,
   ehTipoMovimentacao,
   estadoDoBalanco,
+  gerarRolosDaCompra,
   proximoCpfFilho,
   saldoDoRolo,
   type ResumoCompraParaEntrada,
   type ResumoOrdemParaBaixa,
   type RoloNaTela,
+  type SetorEstoqueNaTela,
 } from "@/lib/rolos";
+import { ehEtapaFinalDaRevisao } from "@/lib/estoque";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -32,6 +39,7 @@ const INCLUIR_ROLO = {
   fornecedor: true,
   compra: { select: { id: true, numero: true } },
   roloPai: { select: { id: true, cpf: true } },
+  setor: { select: { id: true, rotulo: true } },
   movimentacoes: {
     orderBy: { criadaEm: "desc" as const },
     include: { usuario: { select: { nome: true, sobrenome: true } } },
@@ -60,6 +68,9 @@ function daBase(l: LinhaRolo, anoBalanco: number): RoloNaTela {
     dataEntrada: l.dataEntrada,
     notaFiscal: l.notaFiscal,
     notaFiscalUrl: l.notaFiscalUrl,
+    romaneio: l.romaneio,
+    setorId: l.setorId,
+    setorRotulo: l.setor?.rotulo ?? "",
     artigo: l.artigo,
     descricao: l.descricao,
     composicao: l.composicao,
@@ -227,6 +238,8 @@ export async function criarRolosEmLote(entrada: unknown): Promise<ResultadoLote>
         fornecedorId = await resolverFornecedorId(tx, d.fornecedorNome);
       }
 
+      const setores = await garantirSetoresPadrao(tx);
+      const setorPrincipal = setores.find((s) => s.estoquePrincipal) ?? setores[0] ?? null;
       const inicio = d.primeiroCpf ?? (await proximoNumeroCpf(tx));
       const ids: string[] = [];
       const cpfs: string[] = [];
@@ -246,9 +259,11 @@ export async function criarRolosEmLote(entrada: unknown): Promise<ResultadoLote>
             numeroBase,
             compraId: d.compraId,
             fornecedorId,
+            setorId: setorPrincipal?.id ?? null,
             dataEntrada: d.dataEntrada ?? new Date(),
             notaFiscal,
             notaFiscalUrl,
+            romaneio: "",
             artigo,
             descricao: d.descricao,
             composicao,
@@ -466,9 +481,11 @@ export async function desmembrarRolo(
           roloPaiId: pai.id,
           compraId: pai.compraId,
           fornecedorId: pai.fornecedorId,
+          setorId: pai.setorId,
           dataEntrada: pai.dataEntrada,
           notaFiscal: pai.notaFiscal,
           notaFiscalUrl: pai.notaFiscalUrl,
+          romaneio: pai.romaneio,
           artigo: pai.artigo,
           descricao: pai.descricao,
           composicao: pai.composicao,
@@ -650,5 +667,361 @@ export async function excluirRolo(id: unknown): Promise<Resultado> {
     return { ok: true, id };
   } catch (e) {
     return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível excluir o rolo."] };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Setores do Kanban de Estoque de Tecidos (Ponto 11)
+// ---------------------------------------------------------------------------
+
+export async function garantirSetoresPadrao(
+  tx: Transacao | typeof prisma = prisma,
+): Promise<SetorEstoqueNaTela[]> {
+  const qtd = await tx.setorEstoque.count();
+  if (qtd === 0) {
+    await tx.setorEstoque.createMany({
+      data: SETORES_PADRAO_ESTOQUE.map((s) => ({
+        rotulo: s.rotulo,
+        cor: s.cor,
+        posicao: s.posicao,
+        estoquePrincipal: s.estoquePrincipal,
+      })),
+      skipDuplicates: true,
+    });
+  }
+  const linhas = await tx.setorEstoque.findMany({
+    orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
+  });
+  return linhas.map((s) => ({
+    id: s.id,
+    rotulo: s.rotulo,
+    cor: s.cor,
+    posicao: s.posicao,
+    estoquePrincipal: s.estoquePrincipal,
+  }));
+}
+
+export async function listarSetoresEstoque(): Promise<SetorEstoqueNaTela[]> {
+  return garantirSetoresPadrao(prisma);
+}
+
+export async function criarSetorEstoque(entrada: unknown): Promise<Resultado> {
+  const parsed = SetorEstoqueSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const setores = await garantirSetoresPadrao(prisma);
+    if (
+      setores.some(
+        (s) => s.rotulo.toLocaleLowerCase("pt-BR") === d.rotulo.toLocaleLowerCase("pt-BR"),
+      )
+    ) {
+      return { ok: false, erros: [`Já existe um setor chamado "${d.rotulo}".`] };
+    }
+    const criado = await prisma.setorEstoque.create({
+      data: {
+        rotulo: d.rotulo,
+        cor: d.cor,
+        posicao: setores.length,
+        estoquePrincipal: false,
+      },
+      select: { id: true },
+    });
+    return { ok: true, id: criado.id };
+  } catch (e) {
+    if (typeof e === "object" && e !== null && "code" in e && e.code === "P2002") {
+      return { ok: false, erros: [`Já existe um setor chamado "${d.rotulo}".`] };
+    }
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível criar o setor."] };
+  }
+}
+
+export async function renomearSetorEstoque(id: unknown, entrada: unknown): Promise<Resultado> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Setor inválido."] };
+  const parsed = SetorEstoqueSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const setores = await garantirSetoresPadrao(prisma);
+    if (!setores.some((s) => s.id === id)) {
+      return { ok: false, erros: ["Este setor não existe mais."] };
+    }
+    if (
+      setores.some(
+        (s) => s.id !== id && s.rotulo.toLocaleLowerCase("pt-BR") === d.rotulo.toLocaleLowerCase("pt-BR"),
+      )
+    ) {
+      return { ok: false, erros: [`Já existe um setor chamado "${d.rotulo}".`] };
+    }
+    await prisma.setorEstoque.update({
+      where: { id },
+      data: { rotulo: d.rotulo, cor: d.cor },
+    });
+    return { ok: true, id };
+  } catch (e) {
+    if (typeof e === "object" && e !== null && "code" in e && e.code === "P2002") {
+      return { ok: false, erros: [`Já existe um setor chamado "${d.rotulo}".`] };
+    }
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível renomear o setor."] };
+  }
+}
+
+export async function excluirSetorEstoque(id: unknown): Promise<Resultado> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Setor inválido."] };
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const setores = await garantirSetoresPadrao(tx);
+      const alvo = setores.find((s) => s.id === id);
+      if (!alvo) throw new Error("Este setor não existe mais.");
+      if (alvo.estoquePrincipal) {
+        throw new Error("O Estoque Principal não pode ser excluído.");
+      }
+      const principal = setores.find((s) => s.estoquePrincipal) ?? setores.find((s) => s.id !== id);
+      if (!principal) throw new Error("Não há setor principal para receber os rolos.");
+
+      await tx.roloTecido.updateMany({
+        where: { setorId: id },
+        data: { setorId: principal.id },
+      });
+      await tx.setorEstoque.delete({ where: { id } });
+
+      const restantes = setores.filter((s) => s.id !== id);
+      for (const [i, s] of restantes.entries()) {
+        if (s.posicao !== i) {
+          await tx.setorEstoque.update({ where: { id: s.id }, data: { posicao: i } });
+        }
+      }
+    });
+    return { ok: true, id };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível excluir o setor."] };
+  }
+}
+
+/**
+ * Reordena colunas do Kanban de estoque. Aceita tanto o indice numerico de
+ * destino (0..N-1) quanto o id da coluna de destino (como moverEtapa).
+ */
+export async function moverPosicaoSetorEstoque(
+  id: unknown,
+  novaPosicao: unknown,
+): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id.trim() === "") {
+    return { ok: false, erros: ["Setor não informado."] };
+  }
+
+  const setores = await garantirSetoresPadrao(prisma);
+  const de = setores.findIndex((s) => s.id === id);
+  if (de === -1) return { ok: false, erros: ["Este setor não existe mais."] };
+
+  const movido = setores[de];
+  const sem = setores.filter((s) => s.id !== id);
+  let indice: number;
+
+  if (typeof novaPosicao === "number" && Number.isInteger(novaPosicao)) {
+    indice = Math.max(0, Math.min(sem.length, novaPosicao));
+  } else if (typeof novaPosicao === "string" && novaPosicao.trim() !== "") {
+    if (novaPosicao === id) return { ok: true };
+    const para = setores.findIndex((s) => s.id === novaPosicao);
+    if (para === -1) return { ok: false, erros: ["Setor de destino não encontrado."] };
+    const alvo = sem.findIndex((s) => s.id === novaPosicao);
+    indice = de < para ? alvo + 1 : alvo;
+  } else {
+    return { ok: false, erros: ["Posição de destino inválida."] };
+  }
+
+  const nova = [...sem.slice(0, indice), movido, ...sem.slice(indice)];
+  await prisma.$transaction(async (tx) => {
+    for (const [i, s] of nova.entries()) {
+      if (s.posicao !== i) {
+        await tx.setorEstoque.update({ where: { id: s.id }, data: { posicao: i } });
+      }
+    }
+  });
+  return { ok: true };
+}
+
+export async function moverRoloDeSetor(
+  roloId: unknown,
+  entrada: unknown,
+  usuarioId: string | null = null,
+): Promise<Resultado> {
+  void usuarioId;
+  if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = MoverSetorRoloSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const [rolo, setor] = await Promise.all([
+      prisma.roloTecido.findUnique({ where: { id: roloId }, select: { id: true, localizacao: true } }),
+      prisma.setorEstoque.findUnique({ where: { id: d.setorId }, select: { id: true, estoquePrincipal: true } }),
+    ]);
+    if (!rolo) return { ok: false, erros: ["Rolo não encontrado."] };
+    if (!setor) return { ok: false, erros: ["Setor de destino não encontrado."] };
+
+    const novaLocalizacao = setor.estoquePrincipal
+      ? "almoxarifado"
+      : rolo.localizacao === "area_espera"
+        ? "almoxarifado"
+        : rolo.localizacao;
+
+    await prisma.roloTecido.update({
+      where: { id: roloId },
+      data: {
+        setorId: setor.id,
+        localizacao: novaLocalizacao,
+        ...(d.endereco !== undefined ? { endereco: d.endereco } : {}),
+      },
+    });
+    return { ok: true, id: roloId };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível mover o rolo."] };
+  }
+}
+
+export async function atualizarRomaneioEndereco(
+  roloId: unknown,
+  entrada: unknown,
+): Promise<Resultado> {
+  if (typeof roloId !== "string" || roloId.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = AtualizarRomaneioEnderecoSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const d = parsed.data;
+
+  try {
+    const existe = await prisma.roloTecido.findUnique({ where: { id: roloId }, select: { id: true } });
+    if (!existe) return { ok: false, erros: ["Rolo não encontrado."] };
+
+    await prisma.roloTecido.update({
+      where: { id: roloId },
+      data: {
+        ...(d.romaneio !== undefined ? { romaneio: d.romaneio } : {}),
+        ...(d.endereco !== undefined ? { endereco: d.endereco } : {}),
+      },
+    });
+    return { ok: true, id: roloId };
+  } catch (e) {
+    return {
+      ok: false,
+      erros: [e instanceof Error ? e.message : "Não foi possível atualizar romaneio/endereço."],
+    };
+  }
+}
+
+/**
+ * Entrada automatica de rolos ao concluir a conferencia de um pedido (Pontos 4, 6, 7 e 8).
+ * Idempotente por `compraId`: se a compra ja gerou rolos, nao duplica.
+ */
+export async function registrarRolosDaConferenciaConcluida(
+  compraId: string,
+  etapaDestinoId: string,
+): Promise<{ ok: true; criados: number; cpfs?: string[] } | { ok: false; erros: string[] }> {
+  if (typeof compraId !== "string" || compraId.trim() === "") {
+    return { ok: true, criados: 0 };
+  }
+  if (typeof etapaDestinoId !== "string" || etapaDestinoId.trim() === "") {
+    return { ok: true, criados: 0 };
+  }
+
+  try {
+    const etapas = await prisma.etapaRevisao.findMany({
+      orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
+      select: { id: true },
+    });
+    if (!ehEtapaFinalDaRevisao(etapas, etapaDestinoId)) {
+      return { ok: true, criados: 0 };
+    }
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "Compra" WHERE id = ${compraId} FOR UPDATE`;
+      const jaCriados = await tx.roloTecido.count({ where: { compraId } });
+      if (jaCriados > 0) return { criados: 0, cpfs: [] as string[] };
+
+      const compra = await tx.compra.findUnique({
+        where: { id: compraId },
+        include: {
+          fornecedor: true,
+          cores: { orderBy: { posicao: "asc" } },
+        },
+      });
+      if (!compra || compra.canceladaEm !== null || compra.tipo !== "tecido") {
+        return { criados: 0, cpfs: [] as string[] };
+      }
+
+      const setores = await garantirSetoresPadrao(tx);
+      const principal = setores.find((s) => s.estoquePrincipal) ?? setores[0] ?? null;
+      const primeiroCpf = await proximoNumeroCpf(tx);
+
+      const gerados = gerarRolosDaCompra(
+        {
+          id: compra.id,
+          fornecedorId: compra.fornecedorId,
+          chegadaEm: compra.chegadaEm,
+          notaFiscal: compra.notaFiscal,
+          notaFiscalUrl: compra.notaFiscalUrl,
+          valor: compra.valor?.toNumber() ?? null,
+          artigo: compra.artigo,
+          codigoSistema: compra.codigoSistema,
+          composicoes: compra.composicoes,
+          metrosRecebidos: compra.metrosRecebidos?.toNumber() ?? null,
+          rolosRecebidos: compra.rolosRecebidos,
+          cores: compra.cores.map((c) => ({
+            corFornecedor: c.corFornecedor,
+            corAlpha: c.corAlpha,
+            quantidade: c.quantidade?.toNumber() ?? null,
+            chegou: c.chegou,
+            reprovadaEm: c.reprovadaEm,
+          })),
+        },
+        primeiroCpf,
+      );
+
+      const cpfs: string[] = [];
+      for (const rolo of gerados) {
+        await tx.roloTecido.create({
+          data: {
+            cpf: rolo.cpf,
+            numeroBase: rolo.numeroBase,
+            compraId: rolo.compraId,
+            fornecedorId: rolo.fornecedorId,
+            setorId: principal?.id ?? null,
+            dataEntrada: rolo.dataEntrada,
+            notaFiscal: rolo.notaFiscal,
+            notaFiscalUrl: rolo.notaFiscalUrl,
+            romaneio: "",
+            endereco: "",
+            artigo: rolo.artigo,
+            descricao: rolo.descricao,
+            composicao: rolo.composicao,
+            codigoTecidoAlpha: rolo.codigoTecidoAlpha,
+            precoUnitario: rolo.precoUnitario,
+            corFornecedor: rolo.corFornecedor,
+            corAlpha: rolo.corAlpha,
+            metragemFornecedorM: rolo.metragemFornecedorM,
+            disponibilidade: "disponivel",
+            qualidade: "aprovado",
+            localizacao: "almoxarifado",
+          },
+        });
+        cpfs.push(rolo.cpf);
+      }
+
+      return { criados: cpfs.length, cpfs };
+    });
+
+    return { ok: true, criados: resultado.criados, cpfs: resultado.cpfs };
+  } catch (e) {
+    return {
+      ok: false,
+      erros: [
+        e instanceof Error
+          ? e.message
+          : "Não foi possível gerar os rolos da conferência concluída.",
+      ],
+    };
   }
 }

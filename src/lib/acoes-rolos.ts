@@ -3,25 +3,37 @@
 import { revalidatePath } from "next/cache";
 import {
   aplicarAjusteBalanco as gravarAjusteBalanco,
+  atualizarRomaneioEndereco as gravarRomaneioEndereco,
   atualizarStatusRolo as gravarStatus,
   criarRolosEmLote as gravarLote,
+  criarSetorEstoque as gravarNovoSetor,
   desmembrarRolo as gravarDesmembramento,
   excluirRolo as apagarRolo,
+  excluirSetorEstoque as apagarSetor,
   listarRolos as lerRolos,
+  listarSetoresEstoque as lerSetores,
+  moverPosicaoSetorEstoque as gravarPosicaoSetor,
+  moverRoloDeSetor as gravarMovimentoSetor,
   registrarBaixa as gravarBaixa,
   registrarContagemBalanco as gravarContagem,
+  renomearSetorEstoque as gravarNomeSetor,
   revisarRolo as gravarRevisao,
 } from "@/lib/rolos-db";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
 import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
 
 // Fronteira fina, como acoes-compras e acoes-ordens: a validacao e a gravacao
-// vivem em estoque-db, e aqui fica so o que depende do Next e da sessao.
-const ROTA = "/estoque";
+// vivem em rolos-db, e aqui fica so o que depende do Next e da sessao.
+const ROTA = "/estoque-tecidos";
 
 export async function listarRolos() {
   await exigirFerramenta(ROTA);
   return lerRolos();
+}
+
+export async function listarSetoresEstoque() {
+  await exigirFerramenta(ROTA);
+  return lerSetores();
 }
 
 export async function criarRolosEmLote(entrada: unknown) {
@@ -77,6 +89,48 @@ export async function aplicarAjusteBalanco(roloId: unknown, referenciaAno: unkno
 export async function excluirRolo(id: unknown) {
   await exigirExclusao(ROTA);
   const r = await apagarRolo(id);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function atualizarRomaneioEndereco(roloId: unknown, entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarRomaneioEndereco(roloId, entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function moverRoloDeSetor(roloId: unknown, entrada: unknown) {
+  const sessao = await exigirEdicao(ROTA);
+  const r = await gravarMovimentoSetor(roloId, entrada, sessao.usuario.id);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function criarSetorEstoque(entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarNovoSetor(entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function renomearSetorEstoque(id: unknown, entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarNomeSetor(id, entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function excluirSetorEstoque(id: unknown) {
+  await exigirExclusao(ROTA);
+  const r = await apagarSetor(id);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function moverPosicaoSetorEstoque(id: unknown, novaPosicao: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarPosicaoSetor(id, novaPosicao);
   if (r.ok) revalidatePath(ROTA);
   return r;
 }
