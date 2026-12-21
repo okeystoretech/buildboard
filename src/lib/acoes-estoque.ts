@@ -9,6 +9,7 @@ import {
   registrarEntrada as gravarEntrada,
   reprovarCores as gravarReprovacao,
 } from "@/lib/estoque-db";
+import { registrarRolosDaConferenciaConcluida } from "@/lib/rolos-db";
 import { exigirEdicao } from "@/lib/sessao";
 
 // Fronteira fina, como acoes-compras e acoes-ordens: a validacao e a gravacao
@@ -19,6 +20,7 @@ const ROTA = "/estoque";
 // lista de la tambem muda. Revalidar so esta rota deixaria a outra aba
 // mostrando o pedido como se nada tivesse acontecido ate o proximo F5.
 const ROTA_COMPRAS = "/compras";
+const ROTA_ESTOQUE_TECIDOS = "/estoque-tecidos";
 
 /**
  * As guardas ficam FORA do try de quem chama, e cada acao a cobra antes de
@@ -33,6 +35,14 @@ export async function moverPedido(compraId: unknown, destino: unknown) {
   const s = await exigirEdicao(ROTA);
   const r = await gravarMovimento(compraId, destino, s.usuario.id);
   if (r.ok) {
+    if (typeof compraId === "string" && typeof destino === "string") {
+      try {
+        await registrarRolosDaConferenciaConcluida(compraId, destino);
+        revalidatePath(ROTA_ESTOQUE_TECIDOS);
+      } catch (e) {
+        console.error("Erro ao gerar rolos da conferência concluída:", e);
+      }
+    }
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);
   }
@@ -48,6 +58,14 @@ export async function registrarEntrada(compraId: unknown, destino: unknown, cont
   const s = await exigirEdicao(ROTA);
   const r = await gravarEntrada(compraId, destino, contagem, s.usuario.id);
   if (r.ok) {
+    if (typeof compraId === "string" && typeof destino === "string") {
+      try {
+        await registrarRolosDaConferenciaConcluida(compraId, destino);
+        revalidatePath(ROTA_ESTOQUE_TECIDOS);
+      } catch (e) {
+        console.error("Erro ao gerar rolos da conferência concluída:", e);
+      }
+    }
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);
   }

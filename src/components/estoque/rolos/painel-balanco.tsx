@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, RefreshCw } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,7 +10,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/field";
 import { SearchInput } from "@/components/ui/search-input";
 import { aplicarAjusteBalanco, registrarContagemBalanco } from "@/lib/acoes-rolos";
-import { filtrarRolos } from "@/lib/busca";
+import {
+  LINHAS_POR_PAGINA,
+  filtrarRolos,
+  paginar,
+  paginasVisiveis,
+  totalDePaginas,
+} from "@/lib/busca";
 import {
   ehRoloAtivo,
   estadoDoBalanco,
@@ -52,6 +58,7 @@ export function PainelBalanco({
   const router = useRouter();
   const { nome } = useSessao();
   const [termo, setTermo] = useState("");
+  const [pagina, setPagina] = useState(1);
   const [rascunhos, setRascunhos] = useState<Record<string, { c1: string; c2: string }>>({});
   const [salvandoId, setSalvandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -60,6 +67,16 @@ export function PainelBalanco({
     () => filtrarRolos(rolos.filter(ehRoloAtivo), termo),
     [rolos, termo],
   );
+
+  const assinatura = `${ativos.length}|${ativos.length === 0 ? "" : ativos[0].id}`;
+  const [anterior, setAnterior] = useState(assinatura);
+  if (anterior !== assinatura) {
+    setAnterior(assinatura);
+    setPagina(1);
+  }
+  const paginas = totalDePaginas(ativos.length, LINHAS_POR_PAGINA);
+  const atual = Math.min(Math.max(1, pagina), paginas);
+  const visiveis = paginar(ativos, atual, LINHAS_POR_PAGINA);
 
   const lerCampos = (r: RoloNaTela) => {
     const rasc = rascunhos[r.id];
@@ -129,22 +146,22 @@ export function PainelBalanco({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-        <div>
-          <h2 className="font-headline text-title-md text-on-surface">Balanço {anoBalanco}</h2>
-          <p className="font-body text-body-sm text-on-surface-variant">
-            Contagem dupla por rolo ativo. Quando a 1ª e a 2ª contagem coincidem e divergem do sistema, aplique o
-            ajuste auditado.
-          </p>
-        </div>
-        <div className="w-full sm:w-80">
-          <SearchInput
-            rotulo="Filtrar rolos no balanço"
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
-            placeholder="Filtrar por endereço, número do rolo (CPF), artigo ou cor…"
-          />
-        </div>
+      <div className="min-w-0">
+        <h2 className="font-headline text-title-md text-on-surface">Balanço {anoBalanco}</h2>
+        <p className="font-body text-body-sm text-on-surface-variant">
+          Contagem dupla por rolo ativo. Quando a 1ª e a 2ª contagem coincidem e divergem do sistema, aplique o
+          ajuste auditado.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-gutter-md">
+        <SearchInput
+          rotulo="Filtrar rolos no balanço"
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+          placeholder="Filtrar por endereço, número do rolo (CPF), artigo ou cor…"
+          className="w-full sm:w-[28rem]"
+        />
       </div>
 
       {erro ? (
@@ -160,68 +177,68 @@ export function PainelBalanco({
         <Card>
           <EmptyState
             titulo="Nenhum rolo ativo para balanço"
-            descricao="Cadastre rolos na aba Rolos de tecido ou limpe o filtro."
+            descricao="Cadastre rolos na aba Estoque ou limpe o filtro."
           />
         </Card>
       ) : (
-        <Card>
+        <Card className="flex flex-col gap-gutter-md p-gutter-md sm:p-gutter-lg">
           <div className="overflow-x-auto rounded-md border border-outline-variant">
-            <table className="w-full border-collapse font-body text-label-lg tabular text-on-surface">
+            <table className="w-full min-w-[52rem] border-collapse font-body text-label-lg tabular text-on-surface">
               <caption className="sr-only">Balanço {anoBalanco} dos rolos ativos em estoque</caption>
               <thead>
                 <tr>
                   <th
                     scope="col"
-                    className="bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Rolo (CPF)
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Endereço
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Tecido e cor
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
                   >
                     Saldo no sistema
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     1ª contagem (metros)
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     2ª contagem (metros)
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Status
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
                   >
                     Ações
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {ativos.map((r) => {
+                {visiveis.map((r) => {
                   const saldo = saldoDoRolo(r);
                   const campos = lerCampos(r);
                   const temRascunho = r.id in rascunhos;
@@ -239,10 +256,10 @@ export function PainelBalanco({
                       key={r.id}
                       className="transition-colors duration-state-change hover:bg-surface-container-low"
                     >
-                      <td className="border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm font-semibold text-primary tabular">
+                      <td className="whitespace-nowrap border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm font-semibold text-primary tabular">
                         {r.cpf}
                       </td>
-                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm text-on-surface">
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm text-on-surface">
                         {textoOuTraco(r.endereco)}
                       </td>
                       <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
@@ -279,14 +296,14 @@ export function PainelBalanco({
                       <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
                         <span
                           className={cn(
-                            "inline-flex items-center rounded-sm px-2 py-0.5 font-body text-label-sm",
+                            "inline-flex items-center whitespace-nowrap rounded-sm px-2 py-0.5 font-body text-label-sm",
                             badge.classe,
                           )}
                         >
                           {badge.texto}
                         </span>
                       </td>
-                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
                         <div className="inline-flex items-center gap-1.5">
                           <Button
                             variant="secondary"
@@ -316,6 +333,61 @@ export function PainelBalanco({
               </tbody>
             </table>
           </div>
+
+          {paginas > 1 ? (
+            <nav
+              aria-label="Paginação: Balanço de estoque"
+              className="flex items-center justify-center gap-gutter-md"
+            >
+              <Button
+                variant="icon"
+                size="icon"
+                aria-label="Página anterior"
+                disabled={atual === 1}
+                onClick={() => setPagina(atual - 1)}
+              >
+                <ChevronLeft className="size-5" aria-hidden />
+              </Button>
+              <span aria-live="polite" className="sr-only">
+                Página {atual} de {paginas}
+              </span>
+              <ol className="flex items-center gap-1">
+                {paginasVisiveis(atual, paginas).map((n, i) =>
+                  n === null ? (
+                    <li
+                      key={`corte-${i}`}
+                      aria-hidden
+                      className="px-1 font-body text-body-sm text-on-surface-variant"
+                    >
+                      …
+                    </li>
+                  ) : (
+                    <li key={n}>
+                      <Button
+                        variant={n === atual ? "secondary" : "ghost"}
+                        size="sm"
+                        aria-label={`Página ${n}`}
+                        aria-current={n === atual ? "page" : undefined}
+                        onClick={() => setPagina(n)}
+                        className={cn("tabular min-w-touch justify-center", n === atual && "font-medium")}
+                      >
+                        {n}
+                      </Button>
+                    </li>
+                  ),
+                )}
+              </ol>
+              <Button
+                variant="icon"
+                size="icon"
+                aria-label="Próxima página"
+                disabled={atual === paginas}
+                onClick={() => setPagina(atual + 1)}
+              >
+                <ChevronRight className="size-5" aria-hidden />
+              </Button>
+            </nav>
+          ) : null}
         </Card>
       )}
     </div>
