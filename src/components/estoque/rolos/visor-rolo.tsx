@@ -1,116 +1,83 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ArrowDownToLine, Camera, Printer, Scissors, Trash2, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowDownToLine, ExternalLink, Printer, Scissors, Trash2, X } from "lucide-react";
 import { DialogoBaixa } from "@/components/estoque/rolos/dialogo-baixa";
 import { DialogoDesmembrar } from "@/components/estoque/rolos/dialogo-desmembrar";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import {
+  atualizarRomaneioEndereco,
   atualizarStatusRolo,
-  enviarEvidenciaRolo,
   excluirRolo,
-  revisarRolo,
+  moverRoloDeSetor,
 } from "@/lib/acoes-rolos";
+import { sugestoes } from "@/lib/busca";
+import { corDaEtapa } from "@/lib/ordens";
 import {
-  CODIGOS_AVARIA,
   DISPONIBILIDADES,
-  LOCALIZACOES,
-  QUALIDADES,
-  diferencaMetragem,
   infoDisponibilidade,
-  infoQualidade,
   nomeTipoMovimentacao,
-  rotuloAvaria,
   saldoDoRolo,
   totalBaixas,
   valorDoSaldo,
   type DisponibilidadeRolo,
-  type LocalizacaoRolo,
-  type QualidadeRolo,
   type ResumoOrdemParaBaixa,
   type RoloNaTela,
+  type SetorEstoqueNaTela,
 } from "@/lib/rolos";
 import { formatarData, formatarMetros, formatarMomento, formatarReais, textoOuTraco } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-function parseNum(v: string): number | null {
-  const limpo = v.trim().replace(",", ".");
-  if (limpo === "") return null;
-  const n = Number(limpo);
-  return Number.isFinite(n) ? n : null;
-}
-
 export function VisorRolo({
   rolo,
+  setores = [],
   ordens,
+  romaneiosExistentes = [],
+  enderecosExistentes = [],
   aoFechar,
   aoAtualizar,
   aoImprimirEtiqueta,
 }: {
   rolo: RoloNaTela;
+  setores?: readonly SetorEstoqueNaTela[];
   ordens: readonly ResumoOrdemParaBaixa[];
+  romaneiosExistentes?: readonly string[];
+  enderecosExistentes?: readonly string[];
   aoFechar: () => void;
   aoAtualizar: () => void;
   aoImprimirEtiqueta: (rolo: RoloNaTela) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const { podeExcluir, nome } = useSessao();
-  const [aba, setAba] = useState<"resumo" | "revisao" | "movimentacoes">("resumo");
+  const listaRomaneiosId = useId();
+  const listaEnderecosId = useId();
+  const { podeExcluir } = useSessao();
+  const [aba, setAba] = useState<"resumo" | "movimentacoes">("resumo");
   const [abrindoBaixa, setAbrindoBaixa] = useState(false);
   const [abrindoDesmembrar, setAbrindoDesmembrar] = useState(false);
 
-  // Estado da Revisao
-  const [metragemRev, setMetragemRev] = useState(
-    rolo.metragemRevisaoM !== null ? String(rolo.metragemRevisaoM).replace(".", ",") : String(rolo.metragemFornecedorM).replace(".", ","),
-  );
-  const [larguraRev, setLarguraRev] = useState(
-    rolo.larguraRevisaoM !== null
-      ? String(rolo.larguraRevisaoM).replace(".", ",")
-      : rolo.larguraPadraoM !== null
-        ? String(rolo.larguraPadraoM).replace(".", ",")
-        : "",
-  );
-  const [qualidade, setQualidade] = useState<QualidadeRolo>(rolo.qualidade);
-  const [codigoAvaria, setCodigoAvaria] = useState(rolo.codigoAvaria || "06");
-  const [descricaoAvaria, setDescricaoAvaria] = useState(rolo.descricaoAvaria);
-  const [revisor, setRevisor] = useState(rolo.revisor || nome);
-  const [evidenciaUrl, setEvidenciaUrl] = useState(rolo.evidenciaUrl);
-  const [subindoFoto, setSubindoFoto] = useState(false);
-
-  // Estado de Penhora / Localizacao
-  const [disponibilidade, setDisponibilidade] = useState<DisponibilidadeRolo>(rolo.disponibilidade);
-  const [localizacao, setLocalizacao] = useState<LocalizacaoRolo>(rolo.localizacao);
+  // Estado de Romaneio e Endereco
+  const [romaneio, setRomaneio] = useState(rolo.romaneio);
   const [endereco, setEndereco] = useState(rolo.endereco);
 
-  const [salvando, setSalvando] = useState(false);
+  // Estado de Setor e Disponibilidade
+  const [setorId, setSetorId] = useState(rolo.setorId ?? "");
+  const [disponibilidade, setDisponibilidade] = useState<DisponibilidadeRolo>(rolo.disponibilidade);
+
+  const [salvandoLocal, setSalvandoLocal] = useState(false);
+  const [salvandoSetorDisp, setSalvandoSetorDisp] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [ultimoRolo, setUltimoRolo] = useState(rolo);
 
   if (rolo !== ultimoRolo) {
     setUltimoRolo(rolo);
-    setDisponibilidade(rolo.disponibilidade);
-    setLocalizacao(rolo.localizacao);
+    setRomaneio(rolo.romaneio);
     setEndereco(rolo.endereco);
-    setQualidade(rolo.qualidade);
-    setCodigoAvaria(rolo.codigoAvaria || "06");
-    setDescricaoAvaria(rolo.descricaoAvaria);
-    setRevisor(rolo.revisor || nome);
-    setEvidenciaUrl(rolo.evidenciaUrl);
-    setMetragemRev(
-      rolo.metragemRevisaoM !== null
-        ? String(rolo.metragemRevisaoM).replace(".", ",")
-        : String(rolo.metragemFornecedorM).replace(".", ","),
-    );
-    setLarguraRev(
-      rolo.larguraRevisaoM !== null
-        ? String(rolo.larguraRevisaoM).replace(".", ",")
-        : rolo.larguraPadraoM !== null
-          ? String(rolo.larguraPadraoM).replace(".", ",")
-          : "",
-    );
+    setSetorId(rolo.setorId ?? "");
+    setDisponibilidade(rolo.disponibilidade);
   }
 
   useEffect(() => {
@@ -120,63 +87,57 @@ export function VisorRolo({
 
   const saldo = saldoDoRolo(rolo);
   const baixado = totalBaixas(rolo.movimentacoes);
-  const diferenca = diferencaMetragem(rolo);
   const valorSaldo = valorDoSaldo(rolo);
   const dispInfo = infoDisponibilidade(rolo.disponibilidade);
-  const qualInfo = infoQualidade(rolo.qualidade);
+  const setorAtual = setores.find((s) => s.id === rolo.setorId);
+  const corSetorAtual = corDaEtapa(setorAtual?.cor ?? "azul");
+  const rotuloSetorAtual = rolo.setorRotulo || setorAtual?.rotulo || "Sem setor";
 
-  const salvarStatus = async () => {
+  const salvarRomaneioEEndereco = async () => {
     setMensagem(null);
-    setSalvando(true);
-    const r = await atualizarStatusRolo(rolo.id, { disponibilidade, localizacao, endereco });
-    setSalvando(false);
+    setSalvandoLocal(true);
+    const r = await atualizarRomaneioEndereco(rolo.id, { romaneio, endereco });
+    setSalvandoLocal(false);
     if (r.ok) {
-      setMensagem({ tipo: "ok", texto: "Status e localização atualizados." });
+      setMensagem({ tipo: "ok", texto: "Romaneio e endereço atualizados." });
       aoAtualizar();
     } else {
       setMensagem({ tipo: "erro", texto: r.erros.join(" · ") });
     }
   };
 
-  const salvarRevisao = async () => {
+  const salvarSetorEDisponibilidade = async () => {
     setMensagem(null);
-    const m = parseNum(metragemRev);
-    if (m === null || m <= 0) {
-      setMensagem({ tipo: "erro", texto: "Informe a metragem revisada maior que zero." });
+    const mudouSetor = setorId !== "" && setorId !== (rolo.setorId ?? "");
+    const mudouDisp = disponibilidade !== rolo.disponibilidade;
+    if (!mudouSetor && !mudouDisp) {
+      setMensagem({ tipo: "ok", texto: "Nenhuma alteração pendente em setor ou disponibilidade." });
       return;
     }
-    setSalvando(true);
-    const r = await revisarRolo(rolo.id, {
-      metragemRevisaoM: m,
-      larguraRevisaoM: parseNum(larguraRev),
-      qualidade,
-      codigoAvaria,
-      descricaoAvaria,
-      revisor,
-      evidenciaUrl,
-    });
-    setSalvando(false);
-    if (r.ok) {
-      setMensagem({ tipo: "ok", texto: "Revisão de qualidade registrada." });
+
+    setSalvandoSetorDisp(true);
+    const erros: string[] = [];
+
+    if (mudouSetor) {
+      const resSetor = await moverRoloDeSetor(rolo.id, { setorId });
+      if (!resSetor.ok) erros.push(...resSetor.erros);
+    }
+
+    if (mudouDisp) {
+      const resStatus = await atualizarStatusRolo(rolo.id, {
+        disponibilidade,
+        localizacao: rolo.localizacao,
+        endereco: rolo.endereco,
+      });
+      if (!resStatus.ok) erros.push(...resStatus.erros);
+    }
+
+    setSalvandoSetorDisp(false);
+    if (erros.length === 0) {
+      setMensagem({ tipo: "ok", texto: "Setor e disponibilidade atualizados." });
       aoAtualizar();
     } else {
-      setMensagem({ tipo: "erro", texto: r.erros.join(" · ") });
-    }
-  };
-
-  const subirFoto = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setSubindoFoto(true);
-    setMensagem(null);
-    const fd = new FormData();
-    fd.append("imagem", file);
-    const r = await enviarEvidenciaRolo(fd);
-    setSubindoFoto(false);
-    if (r.ok) {
-      setEvidenciaUrl(r.url);
-    } else {
-      setMensagem({ tipo: "erro", texto: r.erro });
+      setMensagem({ tipo: "erro", texto: erros.join(" · ") });
     }
   };
 
@@ -185,9 +146,9 @@ export function VisorRolo({
       setConfirmandoExclusao(true);
       return;
     }
-    setSalvando(true);
+    setExcluindo(true);
     const r = await excluirRolo(rolo.id);
-    setSalvando(false);
+    setExcluindo(false);
     if (r.ok) {
       aoAtualizar();
       dialogRef.current?.close();
@@ -203,11 +164,11 @@ export function VisorRolo({
         ref={dialogRef}
         onClose={aoFechar}
         aria-labelledby="visor-rolo-titulo"
-        className="m-0 ml-auto h-full max-h-none w-full max-w-2xl rounded-none border-l border-outline-variant bg-surface-container-lowest text-on-surface p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
+        className="m-0 ml-auto h-full max-h-none w-full max-w-2xl rounded-none border-l border-outline-variant bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/40 open:flex flex-col"
       >
         {/* Cabecalho */}
-        <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
-          <div>
+        <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-md py-gutter-md sm:px-gutter-lg">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="visor-rolo-titulo" className="font-mono text-headline-md font-semibold text-primary tabular">
                 CPF {rolo.cpf}
@@ -221,12 +182,14 @@ export function VisorRolo({
                 {dispInfo.nome}
               </span>
               <span
+                style={corSetorAtual.style}
                 className={cn(
-                  "inline-flex items-center rounded-sm px-2 py-0.5 font-body text-label-sm",
-                  qualInfo.tom,
+                  "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-body text-label-sm",
+                  corSetorAtual.pilula,
                 )}
               >
-                {qualInfo.nome}
+                <span className={cn("size-1.5 rounded-full", corSetorAtual.ponto)} aria-hidden />
+                {rotuloSetorAtual}
               </span>
             </div>
             <p className="mt-1 font-body text-body-md text-on-surface">
@@ -257,7 +220,7 @@ export function VisorRolo({
         </div>
 
         {/* Metricas rapidas */}
-        <div className="grid grid-cols-2 gap-3 border-b border-outline-variant bg-surface-container-low px-gutter-lg py-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 border-b border-outline-variant bg-surface-container-low px-gutter-md py-3 sm:grid-cols-4 sm:px-gutter-lg">
           <div>
             <span className="block font-body text-label-sm text-on-surface-variant">Saldo atual</span>
             <span className="font-headline text-title-md text-on-surface tabular">{formatarMetros(saldo)}</span>
@@ -267,9 +230,9 @@ export function VisorRolo({
             <span className="font-body text-title-md text-on-surface tabular">{formatarMetros(baixado)}</span>
           </div>
           <div>
-            <span className="block font-body text-label-sm text-on-surface-variant">Diferença na revisão</span>
+            <span className="block font-body text-label-sm text-on-surface-variant">Metragem entrada</span>
             <span className="font-body text-title-md text-on-surface tabular">
-              {diferenca === null ? "Não revisado" : formatarMetros(diferenca)}
+              {formatarMetros(rolo.metragemFornecedorM)}
             </span>
           </div>
           <div>
@@ -279,7 +242,7 @@ export function VisorRolo({
         </div>
 
         {/* Acoes principais */}
-        <div className="flex flex-wrap items-center gap-gutter-sm border-b border-outline-variant px-gutter-lg py-3">
+        <div className="flex flex-wrap items-center gap-gutter-sm border-b border-outline-variant px-gutter-md py-3 sm:px-gutter-lg">
           <Button variant="primary" size="sm" onClick={() => setAbrindoBaixa(true)}>
             <ArrowDownToLine className="size-4" aria-hidden />
             Registrar baixa
@@ -298,7 +261,7 @@ export function VisorRolo({
             Etiqueta
           </Button>
           {podeExcluir ? (
-            <Button variant="ghost" size="sm" onClick={apagar} disabled={salvando} className="ml-auto text-error">
+            <Button variant="ghost" size="sm" onClick={apagar} disabled={excluindo} className="text-error sm:ml-auto">
               <Trash2 className="size-4" aria-hidden />
               {confirmandoExclusao ? "Confirmar exclusão" : "Excluir"}
             </Button>
@@ -306,12 +269,11 @@ export function VisorRolo({
         </div>
 
         {/* Sub-abas internas */}
-        <div role="tablist" aria-label="Seções do rolo" className="flex gap-1 border-b border-outline-variant px-gutter-lg pt-2">
+        <div role="tablist" aria-label="Seções do rolo" className="flex overflow-x-auto gap-1 border-b border-outline-variant px-gutter-md pt-2 sm:px-gutter-lg">
           {(
             [
-              { id: "resumo", nome: "Status e dados" },
-              { id: "revisao", nome: "Revisão de qualidade" },
-              { id: "movimentacoes", nome: `Baixas (${rolo.movimentacoes.length})` },
+              { id: "resumo", nome: "Resumo & Localização" },
+              { id: "movimentacoes", nome: `Movimentações (${rolo.movimentacoes.length})` },
             ] as const
           ).map((t) => (
             <button
@@ -324,7 +286,7 @@ export function VisorRolo({
                 setMensagem(null);
               }}
               className={cn(
-                "min-h-touch border-b-2 px-3 py-2 font-body text-label-lg transition-colors",
+                "shrink-0 whitespace-nowrap min-h-touch border-b-2 px-3 py-2 font-body text-label-lg transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-primary",
                 aba === t.id
                   ? "border-primary text-on-surface"
                   : "border-transparent text-on-surface-variant hover:text-on-surface",
@@ -336,10 +298,10 @@ export function VisorRolo({
         </div>
 
         {/* Conteudo rolavel */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-gutter-lg py-5">
+        <div className="flex-1 space-y-5 overflow-y-auto px-gutter-md py-5 sm:px-gutter-lg">
           {mensagem ? (
             <div
-              role="status"
+              role={mensagem.tipo === "erro" ? "alert" : "status"}
               className={cn(
                 "rounded-md border px-4 py-3 font-body text-body-sm",
                 mensagem.tipo === "ok"
@@ -353,224 +315,186 @@ export function VisorRolo({
 
           {aba === "resumo" ? (
             <div className="space-y-5">
-              <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="visor-disp" className="font-body text-label-sm text-on-surface-variant">
-                    Disponibilidade / Penhora
-                  </label>
-                  <Select
-                    id="visor-disp"
-                    value={disponibilidade}
-                    onChange={(e) => setDisponibilidade(e.target.value as DisponibilidadeRolo)}
-                    className="w-full"
-                  >
-                    {DISPONIBILIDADES.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.nome}
-                      </option>
-                    ))}
-                  </Select>
+              {/* Romaneio e Endereco (edicao manual direta) */}
+              <section aria-labelledby="sec-romaneio-end" className="space-y-3 rounded-md border border-outline-variant bg-surface-container-low p-4">
+                <h3 id="sec-romaneio-end" className="font-body text-label-lg text-on-surface">
+                  Romaneio e local de armazenamento
+                </h3>
+                <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label htmlFor="visor-romaneio" className="font-body text-label-sm text-on-surface-variant">
+                      Romaneio
+                    </label>
+                    <Input
+                      id="visor-romaneio"
+                      type="text"
+                      list={listaRomaneiosId}
+                      value={romaneio}
+                      onChange={(e) => setRomaneio(e.target.value)}
+                      placeholder="Ex.: ROM-2026-041"
+                      className="w-full font-mono text-mono-sm"
+                    />
+                    <datalist id={listaRomaneiosId}>
+                      {sugestoes(romaneiosExistentes, romaneio, (s) => s).map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  </div>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label htmlFor="visor-end" className="font-body text-label-sm text-on-surface-variant">
+                      Endereço (local de armazenamento)
+                    </label>
+                    <Input
+                      id="visor-end"
+                      type="text"
+                      list={listaEnderecosId}
+                      value={endereco}
+                      onChange={(e) => setEndereco(e.target.value)}
+                      placeholder="Ex.: G33, Prateleira B2…"
+                      className="w-full font-mono text-mono-sm"
+                    />
+                    <datalist id={listaEnderecosId}>
+                      {sugestoes(enderecosExistentes, endereco, (s) => s).map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  </div>
                 </div>
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="visor-loc" className="font-body text-label-sm text-on-surface-variant">
-                    Localização física
-                  </label>
-                  <Select
-                    id="visor-loc"
-                    value={localizacao}
-                    onChange={(e) => setLocalizacao(e.target.value as LocalizacaoRolo)}
-                    className="w-full"
-                  >
-                    {LOCALIZACOES.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.nome}
-                      </option>
-                    ))}
-                  </Select>
+                <div className="flex justify-end">
+                  <Button variant="primary" size="sm" onClick={salvarRomaneioEEndereco} carregando={salvandoLocal}>
+                    Salvar romaneio e endereço
+                  </Button>
                 </div>
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="visor-end" className="font-body text-label-sm text-on-surface-variant">
-                    Endereço (prateleira)
-                  </label>
-                  <Input
-                    id="visor-end"
-                    type="text"
-                    value={endereco}
-                    onChange={(e) => setEndereco(e.target.value)}
-                    placeholder="Ex.: G33"
-                    className="w-full font-mono text-mono-sm"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end">
-                <Button variant="primary" size="sm" onClick={salvarStatus} carregando={salvando}>
-                  Salvar status e endereço
-                </Button>
-              </div>
+              </section>
 
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-md border border-outline-variant bg-surface-container-low p-4 font-body text-body-sm">
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Composição</dt>
-                  <dd className="text-on-surface">{textoOuTraco(rolo.composicao)}</dd>
-                </div>
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Lote e número do rolo (fornecedor)</dt>
-                  <dd className="text-on-surface">
-                    {textoOuTraco(rolo.lote)} / {textoOuTraco(rolo.numeroRoloFornecedor)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Metragem fornecedor</dt>
-                  <dd className="tabular text-on-surface">{formatarMetros(rolo.metragemFornecedorM)}</dd>
-                </div>
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Metragem revisada</dt>
-                  <dd className="tabular text-on-surface">{formatarMetros(rolo.metragemRevisaoM)}</dd>
-                </div>
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Largura padrão / revisada</dt>
-                  <dd className="tabular text-on-surface">
-                    {formatarMetros(rolo.larguraPadraoM)} / {formatarMetros(rolo.larguraRevisaoM)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Código e cor no sistema Alpha</dt>
-                  <dd className="font-mono text-mono-sm text-on-surface">
-                    {textoOuTraco(rolo.codigoTecidoAlpha)} · {textoOuTraco(rolo.corAlpha)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Preço unitário</dt>
-                  <dd className="tabular text-on-surface">{formatarReais(rolo.precoUnitario)}</dd>
-                </div>
-                <div>
-                  <dt className="text-label-sm text-on-surface-variant">Avaria registrada</dt>
-                  <dd className="text-on-surface">
-                    {rolo.codigoAvaria ? rotuloAvaria(rolo.codigoAvaria) : "Nenhuma"}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          ) : null}
-
-          {aba === "revisao" ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="rev-metragem" className="font-body text-label-sm text-on-surface-variant">
-                    Metragem revisada (metros) *
-                  </label>
-                  <Input
-                    id="rev-metragem"
-                    type="text"
-                    inputMode="decimal"
-                    value={metragemRev}
-                    onChange={(e) => setMetragemRev(e.target.value)}
-                    className="w-full tabular"
-                  />
-                </div>
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="rev-largura" className="font-body text-label-sm text-on-surface-variant">
-                    Largura revisada (metros)
-                  </label>
-                  <Input
-                    id="rev-largura"
-                    type="text"
-                    inputMode="decimal"
-                    value={larguraRev}
-                    onChange={(e) => setLarguraRev(e.target.value)}
-                    className="w-full tabular"
-                  />
-                </div>
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="rev-qualidade" className="font-body text-label-sm text-on-surface-variant">
-                    Status da qualidade
-                  </label>
-                  <Select
-                    id="rev-qualidade"
-                    value={qualidade}
-                    onChange={(e) => setQualidade(e.target.value as QualidadeRolo)}
-                    className="w-full"
-                  >
-                    {QUALIDADES.map((q) => (
-                      <option key={q.id} value={q.id}>
-                        {q.nome}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="rev-avaria" className="font-body text-label-sm text-on-surface-variant">
-                    Código de avaria
-                  </label>
-                  <Select
-                    id="rev-avaria"
-                    value={codigoAvaria}
-                    onChange={(e) => setCodigoAvaria(e.target.value)}
-                    className="w-full"
-                  >
-                    {CODIGOS_AVARIA.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.rotulo}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-gutter-xs">
-                <label htmlFor="rev-revisor" className="font-body text-label-sm text-on-surface-variant">
-                  Revisor
-                </label>
-                <Input
-                  id="rev-revisor"
-                  type="text"
-                  value={revisor}
-                  onChange={(e) => setRevisor(e.target.value)}
-                  className="w-full"
-                />
-              </div>
-
-              <div className="flex flex-col gap-gutter-xs">
-                <label htmlFor="rev-desc" className="font-body text-label-sm text-on-surface-variant">
-                  Descrição da avaria / observação de revisão
-                </label>
-                <Textarea
-                  id="rev-desc"
-                  rows={3}
-                  value={descricaoAvaria}
-                  onChange={(e) => setDescricaoAvaria(e.target.value)}
-                  placeholder="Ex.: Mancha lateral a 40 cm da ourela entre o metro 5 e o metro 10"
-                  className="w-full"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <span className="block font-body text-label-sm text-on-surface-variant">Foto de evidência</span>
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-md border border-outline-variant bg-surface-container-low px-4 py-2 font-body text-label-lg text-on-surface hover:bg-surface-container">
-                    <Camera className="size-4" aria-hidden />
-                    {subindoFoto ? "Enviando foto…" : "Anexar foto"}
-                    <input type="file" accept="image/*" onChange={subirFoto} className="sr-only" />
-                  </label>
-                  {evidenciaUrl ? (
-                    <a
-                      href={evidenciaUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-body text-body-sm text-primary underline"
-                    >
-                      Abrir foto anexada
-                    </a>
+              {/* Setor e Disponibilidade */}
+              <section aria-labelledby="sec-setor-disp" className="space-y-3 rounded-md border border-outline-variant p-4">
+                <h3 id="sec-setor-disp" className="font-body text-label-lg text-on-surface">
+                  Setor e disponibilidade
+                </h3>
+                <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+                  {setores.length > 0 ? (
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="visor-setor" className="font-body text-label-sm text-on-surface-variant">
+                        Setor atual
+                      </label>
+                      <Select
+                        id="visor-setor"
+                        value={setorId}
+                        onChange={(e) => setSetorId(e.target.value)}
+                        className="w-full"
+                      >
+                        <option value="">Sem setor definido</option>
+                        {setores.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.rotulo}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
                   ) : null}
-                </div>
-              </div>
 
-              <div className="flex justify-end">
-                <Button variant="primary" onClick={salvarRevisao} carregando={salvando}>
-                  Salvar revisão
-                </Button>
-              </div>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label htmlFor="visor-disp" className="font-body text-label-sm text-on-surface-variant">
+                      Disponibilidade / Penhora
+                    </label>
+                    <Select
+                      id="visor-disp"
+                      value={disponibilidade}
+                      onChange={(e) => setDisponibilidade(e.target.value as DisponibilidadeRolo)}
+                      className="w-full"
+                    >
+                      {DISPONIBILIDADES.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.nome}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={salvarSetorEDisponibilidade}
+                    carregando={salvandoSetorDisp}
+                  >
+                    Atualizar setor e disponibilidade
+                  </Button>
+                </div>
+              </section>
+
+              {/* Dados reutilizados do pedido / entrada */}
+              <section aria-labelledby="sec-dados-pedido" className="space-y-2">
+                <h3 id="sec-dados-pedido" className="font-body text-label-lg text-on-surface">
+                  Dados do pedido e tecido
+                </h3>
+                <dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-md border border-outline-variant bg-surface-container-low p-4 font-body text-body-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Data de entrada</dt>
+                    <dd className="tabular text-on-surface">{formatarData(rolo.dataEntrada)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Nota fiscal</dt>
+                    <dd className="flex items-center gap-2 font-mono text-mono-sm text-on-surface">
+                      <span>{textoOuTraco(rolo.notaFiscal)}</span>
+                      {rolo.notaFiscalUrl ? (
+                        <a
+                          href={rolo.notaFiscalUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-body text-label-sm text-primary hover:underline"
+                        >
+                          Ver arquivo
+                          <ExternalLink className="size-3.5" aria-hidden />
+                        </a>
+                      ) : null}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Fornecedor</dt>
+                    <dd className="text-on-surface">{textoOuTraco(rolo.fornecedorNome)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Preço unitário</dt>
+                    <dd className="tabular text-on-surface">{formatarReais(rolo.precoUnitario)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Artigo</dt>
+                    <dd className="font-medium text-on-surface">{textoOuTraco(rolo.artigo)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Descrição</dt>
+                    <dd className="text-on-surface">{textoOuTraco(rolo.descricao)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Código do tecido (Alpha)</dt>
+                    <dd className="font-mono text-mono-sm text-on-surface">
+                      {textoOuTraco(rolo.codigoTecidoAlpha)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Cor (Alpha / Fornecedor)</dt>
+                    <dd className="text-on-surface">
+                      {textoOuTraco(rolo.corAlpha)} / {textoOuTraco(rolo.corFornecedor)}
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-label-sm text-on-surface-variant">Composição</dt>
+                    <dd className="text-on-surface">{textoOuTraco(rolo.composicao)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Lote / Nº rolo (fornecedor)</dt>
+                    <dd className="text-on-surface">
+                      {textoOuTraco(rolo.lote)} / {textoOuTraco(rolo.numeroRoloFornecedor)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Largura padrão</dt>
+                    <dd className="tabular text-on-surface">{formatarMetros(rolo.larguraPadraoM)}</dd>
+                  </div>
+                </dl>
+              </section>
             </div>
           ) : null}
 

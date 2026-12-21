@@ -66,10 +66,10 @@ export function DialogoDesmembrar({
       ref={dialogRef}
       onClose={aoFechar}
       aria-labelledby="desm-titulo"
-      className="m-auto w-[min(32rem,92vw)] max-h-[90vh] rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
+      className="m-auto w-[min(32rem,95vw)] max-h-[92dvh] rounded-md border border-outline-variant bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/40 open:flex flex-col"
     >
-      <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
-        <div>
+      <div className="flex items-start justify-between gap-gutter-sm border-b border-outline-variant px-gutter-md py-gutter-sm sm:items-center sm:gap-gutter-md sm:px-gutter-lg sm:py-gutter-md">
+        <div className="min-w-0">
           <h2 id="desm-titulo" className="font-headline text-headline-md text-on-surface">
             Desmembrar rolo · <span className="font-mono text-mono-md">{rolo.cpf}</span>
           </h2>
@@ -78,12 +78,18 @@ export function DialogoDesmembrar({
             fornecedor e artigo, e desconta do saldo atual ({formatarMetros(saldo)}).
           </p>
         </div>
-        <Button variant="icon" size="icon" onClick={() => dialogRef.current?.close()} aria-label="Fechar">
+        <Button
+          variant="icon"
+          size="icon"
+          onClick={() => dialogRef.current?.close()}
+          aria-label="Fechar"
+          className="shrink-0"
+        >
           <X className="size-[18px]" aria-hidden />
         </Button>
       </div>
 
-      <div className="space-y-4 overflow-y-auto px-gutter-lg py-gutter-md">
+      <div className="space-y-4 overflow-y-auto px-gutter-md py-gutter-md sm:px-gutter-lg">
         {erros.length > 0 ? (
           <div
             role="alert"
@@ -156,7 +162,7 @@ export function DialogoDesmembrar({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant px-gutter-lg py-gutter-md">
+      <div className="flex flex-wrap items-center justify-end gap-gutter-sm border-t border-outline-variant px-gutter-md py-gutter-sm sm:px-gutter-lg sm:py-gutter-md">
         <Button variant="ghost" onClick={() => dialogRef.current?.close()} disabled={salvando}>
           Cancelar
         </Button>

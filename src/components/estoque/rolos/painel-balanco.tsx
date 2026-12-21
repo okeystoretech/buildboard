@@ -130,7 +130,7 @@ export function PainelBalanco({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-headline text-title-md text-on-surface">Balanço {anoBalanco}</h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             Contagem dupla por rolo ativo. Quando a 1ª e a 2ª contagem coincidem e divergem do sistema, aplique o
@@ -160,61 +160,61 @@ export function PainelBalanco({
         <Card>
           <EmptyState
             titulo="Nenhum rolo ativo para balanço"
-            descricao="Cadastre rolos na aba Rolos de tecido ou limpe o filtro."
+            descricao="Cadastre rolos na aba Estoque ou limpe o filtro."
           />
         </Card>
       ) : (
-        <Card>
+        <Card className="p-gutter-md sm:p-gutter-lg">
           <div className="overflow-x-auto rounded-md border border-outline-variant">
-            <table className="w-full border-collapse font-body text-label-lg tabular text-on-surface">
+            <table className="w-full min-w-[52rem] border-collapse font-body text-label-lg tabular text-on-surface">
               <caption className="sr-only">Balanço {anoBalanco} dos rolos ativos em estoque</caption>
               <thead>
                 <tr>
                   <th
                     scope="col"
-                    className="bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Rolo (CPF)
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Endereço
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Tecido e cor
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
                   >
                     Saldo no sistema
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     1ª contagem (metros)
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     2ª contagem (metros)
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Status
                   </th>
                   <th
                     scope="col"
-                    className="border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
                   >
                     Ações
                   </th>
@@ -239,10 +239,10 @@ export function PainelBalanco({
                       key={r.id}
                       className="transition-colors duration-state-change hover:bg-surface-container-low"
                     >
-                      <td className="border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm font-semibold text-primary tabular">
+                      <td className="whitespace-nowrap border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm font-semibold text-primary tabular">
                         {r.cpf}
                       </td>
-                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm text-on-surface">
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 align-middle font-mono text-mono-sm text-on-surface">
                         {textoOuTraco(r.endereco)}
                       </td>
                       <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
@@ -279,14 +279,14 @@ export function PainelBalanco({
                       <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
                         <span
                           className={cn(
-                            "inline-flex items-center rounded-sm px-2 py-0.5 font-body text-label-sm",
+                            "inline-flex items-center whitespace-nowrap rounded-sm px-2 py-0.5 font-body text-label-sm",
                             badge.classe,
                           )}
                         >
                           {badge.texto}
                         </span>
                       </td>
-                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
                         <div className="inline-flex items-center gap-1.5">
                           <Button
                             variant="secondary"

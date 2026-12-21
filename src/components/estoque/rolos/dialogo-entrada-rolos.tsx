@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { criarRolosEmLote } from "@/lib/acoes-rolos";
+import { sugestoes } from "@/lib/busca";
 import { sugerirRolosDaConferencia, type ResumoCompraParaEntrada } from "@/lib/rolos";
 import { formatarNumeroCompra } from "@/lib/compras";
 import { formatarMetros, formatarReais, paraInputData } from "@/lib/format";
@@ -44,15 +45,18 @@ function parseNumero(v: string): number | null {
 export function DialogoEntradaRolos({
   compras,
   proximoCpf,
+  enderecosExistentes = [],
   aoFechar,
   aoSalvar,
 }: {
   compras: readonly ResumoCompraParaEntrada[];
   proximoCpf: number;
+  enderecosExistentes?: readonly string[];
   aoFechar: () => void;
   aoSalvar: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const listaEnderecosBaseId = useId();
   const [compraId, setCompraId] = useState<string>("");
   const [primeiroCpf, setPrimeiroCpf] = useState<string>(String(proximoCpf));
   const [dataEntrada, setDataEntrada] = useState<string>(paraInputData(new Date()));
@@ -172,13 +176,13 @@ export function DialogoEntradaRolos({
       aria-labelledby="entrada-titulo"
       className="m-auto w-[min(56rem,92vw)] max-h-[90vh] rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
     >
-      <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
-        <div>
+      <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-md py-gutter-md sm:px-gutter-lg">
+        <div className="min-w-0">
           <h2 id="entrada-titulo" className="font-headline text-headline-md text-on-surface">
-            Entrada de rolos em lote
+            Entrada manual de rolos (estoque existente)
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Puxe de um pedido de compras ou lance manualmente. Cada rolo recebe um CPF sequencial único.
+            Novos pedidos entram automaticamente ao concluir a conferência. Use esta tela apenas como alternativa manual para rolos que já existem no estoque atualmente.
           </p>
         </div>
         <Button variant="icon" size="icon" onClick={() => dialogRef.current?.close()} aria-label="Fechar">
@@ -186,7 +190,7 @@ export function DialogoEntradaRolos({
         </Button>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto px-gutter-lg py-gutter-md">
+      <div className="flex-1 space-y-5 overflow-y-auto px-gutter-md py-gutter-md sm:px-gutter-lg">
         {erros.length > 0 ? (
           <div
             role="alert"
@@ -196,10 +200,10 @@ export function DialogoEntradaRolos({
           </div>
         ) : null}
 
-        {/* Vinculo opcional com /compras */}
+        {/* Vinculo opcional com /compras para pedidos antigos */}
         <div className="flex flex-col gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low p-4">
           <label htmlFor="entrada-compra" className="font-body text-label-sm text-on-surface-variant">
-            Vincular a pedido de compras (opcional)
+            Vincular a um pedido antigo de compras (opcional)
           </label>
           <Select
             id="entrada-compra"
@@ -207,7 +211,7 @@ export function DialogoEntradaRolos({
             onChange={(e) => selecionarCompra(e.target.value)}
             className="w-full"
           >
-            <option value="">Entrada avulsa (sem pedido vinculado)</option>
+            <option value="">Entrada manual avulsa (sem pedido vinculado)</option>
             {compras.map((c) => (
               <option key={c.id} value={c.id}>
                 {formatarNumeroCompra(c.numero)} — {c.artigo} ({c.fornecedor})
@@ -410,7 +414,7 @@ export function DialogoEntradaRolos({
 
         {/* Lista de rolos */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-headline text-title-md text-on-surface tabular">
               Rolos recebidos ({linhas.length}) · Total {formatarMetros(somaMetrosLinhas)}
             </h3>
@@ -421,22 +425,25 @@ export function DialogoEntradaRolos({
           </div>
 
           <div className="space-y-2">
-            {linhas.map((l, idx) => (
+            {linhas.map((l, idx) => {
+              const listaEnderecoId = `${listaEnderecosBaseId}-${idx}`;
+              return (
               <div
                 key={idx}
-                className="grid grid-cols-2 items-end gap-2 rounded-md border border-outline-variant bg-surface-container-low p-3 sm:grid-cols-12"
+                className="grid grid-cols-2 items-end gap-2 rounded-md border border-outline-variant bg-surface-container-low p-3 md:grid-cols-12"
               >
-                <div className="col-span-2 sm:col-span-1">
+                <div className="col-span-2 md:col-span-1">
                   <span className="block font-body text-label-sm text-on-surface-variant">CPF</span>
                   <span className="inline-flex min-h-touch items-center font-mono text-mono-sm font-semibold text-primary tabular">
                     {cpfBasePreview + idx}
                   </span>
                 </div>
-                <div className="flex flex-col gap-gutter-xs sm:col-span-2">
-                  <label className="font-body text-label-sm text-on-surface-variant">
+                <div className="flex flex-col gap-gutter-xs md:col-span-2">
+                  <label htmlFor={`rolo-metragem-${idx}`} className="font-body text-label-sm text-on-surface-variant">
                     Metragem (metros) *
                   </label>
                   <Input
+                    id={`rolo-metragem-${idx}`}
                     type="text"
                     inputMode="decimal"
                     value={l.metragem}
@@ -445,11 +452,12 @@ export function DialogoEntradaRolos({
                     className="w-full tabular"
                   />
                 </div>
-                <div className="flex flex-col gap-gutter-xs sm:col-span-2">
-                  <label className="font-body text-label-sm text-on-surface-variant">
+                <div className="flex flex-col gap-gutter-xs md:col-span-2">
+                  <label htmlFor={`rolo-largura-${idx}`} className="font-body text-label-sm text-on-surface-variant">
                     Largura (metros)
                   </label>
                   <Input
+                    id={`rolo-largura-${idx}`}
                     type="text"
                     inputMode="decimal"
                     value={l.largura}
@@ -458,11 +466,12 @@ export function DialogoEntradaRolos({
                     className="w-full tabular"
                   />
                 </div>
-                <div className="flex flex-col gap-gutter-xs sm:col-span-3">
-                  <label className="font-body text-label-sm text-on-surface-variant">
+                <div className="flex flex-col gap-gutter-xs md:col-span-3">
+                  <label htmlFor={`rolo-cor-${idx}`} className="font-body text-label-sm text-on-surface-variant">
                     Cor
                   </label>
                   <Input
+                    id={`rolo-cor-${idx}`}
                     type="text"
                     value={l.corFornecedor}
                     onChange={(e) => atualizarLinha(idx, "corFornecedor", e.target.value)}
@@ -470,11 +479,12 @@ export function DialogoEntradaRolos({
                     className="w-full"
                   />
                 </div>
-                <div className="flex flex-col gap-gutter-xs sm:col-span-2">
-                  <label className="font-body text-label-sm text-on-surface-variant">
+                <div className="flex flex-col gap-gutter-xs md:col-span-2">
+                  <label htmlFor={`rolo-lote-${idx}`} className="font-body text-label-sm text-on-surface-variant">
                     Lote
                   </label>
                   <Input
+                    id={`rolo-lote-${idx}`}
                     type="text"
                     value={l.lote}
                     onChange={(e) => atualizarLinha(idx, "lote", e.target.value)}
@@ -482,19 +492,26 @@ export function DialogoEntradaRolos({
                     className="w-full"
                   />
                 </div>
-                <div className="flex flex-col gap-gutter-xs sm:col-span-1">
-                  <label className="font-body text-label-sm text-on-surface-variant">
+                <div className="flex flex-col gap-gutter-xs md:col-span-1">
+                  <label htmlFor={`rolo-endereco-${idx}`} className="font-body text-label-sm text-on-surface-variant">
                     Endereço
                   </label>
                   <Input
+                    id={`rolo-endereco-${idx}`}
                     type="text"
+                    list={listaEnderecoId}
                     value={l.endereco}
                     onChange={(e) => atualizarLinha(idx, "endereco", e.target.value)}
                     placeholder="G33"
                     className="w-full px-2 font-mono text-mono-sm"
                   />
+                  <datalist id={listaEnderecoId}>
+                    {sugestoes(enderecosExistentes, l.endereco, (s) => s).map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
                 </div>
-                <div className="flex justify-end sm:col-span-1">
+                <div className="flex justify-end md:col-span-1">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -506,12 +523,13 @@ export function DialogoEntradaRolos({
                   </Button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-gutter-sm border-t border-outline-variant px-gutter-lg py-gutter-md">
+      <div className="flex flex-wrap items-center justify-end gap-gutter-sm border-t border-outline-variant px-gutter-md py-gutter-md sm:px-gutter-lg">
         <Button variant="ghost" onClick={() => dialogRef.current?.close()} disabled={salvando}>
           Cancelar
         </Button>
