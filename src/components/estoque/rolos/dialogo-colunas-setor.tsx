@@ -172,9 +172,9 @@ export function DialogoColunasSetor({
     >
       <div className="flex items-start justify-between gap-gutter-sm">
         <div className="flex min-w-0 flex-col gap-gutter-xs">
-          <h2 className="font-headline text-title-md">Colunas e setores</h2>
+          <h2 className="font-headline text-title-md">Nova coluna e setores</h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Crie setores para acompanhar onde cada rolo está fisicamente (ex.: Almoxarifado, PCP, Corte, Oficina).
+            Crie ou gerencie colunas para acompanhar onde cada rolo está fisicamente (ex.: Almoxarifado, PCP, Corte, Oficina).
           </p>
         </div>
         <Button variant="icon" size="icon" onClick={fechar} aria-label="Fechar">
@@ -193,10 +193,10 @@ export function DialogoColunasSetor({
         </ul>
       )}
 
-      {/* Criar novo setor */}
+      {/* Criar nova coluna / setor */}
       <div className="flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-low p-gutter-sm sm:p-gutter-md">
-        <h3 className="font-headline text-title-md text-on-surface">Novo setor</h3>
-        <Field label="Nome do setor">
+        <h3 className="font-headline text-title-md text-on-surface">Nova coluna</h3>
+        <Field label="Nome da coluna">
           {(props) => (
             <Input
               {...props}
@@ -217,7 +217,7 @@ export function DialogoColunasSetor({
         <div className="flex items-center gap-gutter-xs pt-gutter-xs">
           <Button disabled={ocupado || novoRotulo.trim() === ""} onClick={() => void criar()}>
             <Plus className="size-[18px]" aria-hidden />
-            Criar setor
+            Criar coluna
           </Button>
         </div>
       </div>

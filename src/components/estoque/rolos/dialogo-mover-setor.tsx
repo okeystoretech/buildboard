@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, Check, Home, MapPin, X } from "lucide-react";
+import { ArrowRightLeft, Check, Home, MapPin, Ruler, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { moverRoloDeSetor } from "@/lib/acoes-rolos";
@@ -11,37 +11,57 @@ import { corDaEtapa } from "@/lib/ordens";
 import { saldoDoRolo, type RoloNaTela, type SetorEstoqueNaTela } from "@/lib/rolos";
 import { cn } from "@/lib/utils";
 
+function parseMetragem(valor: string): number | null {
+  const limpo = valor.trim().replace(",", ".");
+  if (limpo === "") return null;
+  const n = Number(limpo);
+  if (!Number.isFinite(n) || n < 0 || n > 100_000) return null;
+  return n;
+}
+
 export function DialogoMoverSetor({
   rolo,
   setores,
+  setorDestinoInicial,
   enderecosExistentes = [],
   aoFechar,
   aoMover,
 }: {
   rolo: RoloNaTela;
   setores: readonly SetorEstoqueNaTela[];
+  setorDestinoInicial?: string;
   enderecosExistentes?: readonly string[];
   aoFechar: () => void;
   aoMover: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const listaEnderecosId = useId();
+  const saldo = saldoDoRolo(rolo);
 
   const setoresOrdenados = useMemo(
     () => [...setores].sort((a, b) => a.posicao - b.posicao),
     [setores],
   );
 
-  // Sugestao inicial: se o rolo esta fora do Estoque Principal, facilita a volta;
-  // caso contrario, seleciona o primeiro setor diferente do atual (ou o primeiro disponivel).
+  // Sugestao inicial: usa setorDestinoInicial se valido; senao facilita a volta
+  // ao Estoque Principal ou seleciona o primeiro setor diferente do atual.
   const setorInicialId = useMemo(() => {
+    if (
+      setorDestinoInicial &&
+      setoresOrdenados.some((s) => s.id === setorDestinoInicial)
+    ) {
+      return setorDestinoInicial;
+    }
     const principal = setoresOrdenados.find((s) => s.estoquePrincipal);
     if (principal && rolo.setorId !== principal.id) return principal.id;
     const outro = setoresOrdenados.find((s) => s.id !== rolo.setorId);
     return outro?.id ?? setoresOrdenados[0]?.id ?? "";
-  }, [setoresOrdenados, rolo.setorId]);
+  }, [setorDestinoInicial, setoresOrdenados, rolo.setorId]);
 
   const [setorDestinoId, setSetorDestinoId] = useState(setorInicialId);
+  const [metragemTexto, setMetragemTexto] = useState(() =>
+    String(Math.max(0, saldo)).replace(".", ","),
+  );
   const [endereco, setEndereco] = useState(rolo.endereco);
   const [salvando, setSalvando] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
@@ -53,7 +73,6 @@ export function DialogoMoverSetor({
 
   const setorDestino = setoresOrdenados.find((s) => s.id === setorDestinoId) ?? null;
   const destinoEhPrincipal = setorDestino?.estoquePrincipal === true;
-  const saldo = saldoDoRolo(rolo);
   const corTecido = rolo.corAlpha || rolo.corFornecedor;
 
   const confirmar = async () => {
@@ -63,10 +82,17 @@ export function DialogoMoverSetor({
       return;
     }
 
+    const metragemAtualM = parseMetragem(metragemTexto);
+    if (metragemAtualM === null) {
+      setErros(["Informe uma metragem atual válida (número igual ou maior que zero)."]);
+      return;
+    }
+
     setSalvando(true);
     const r = await moverRoloDeSetor(rolo.id, {
       setorId: setorDestinoId,
       endereco: destinoEhPrincipal ? endereco.trim() : undefined,
+      metragemAtualM,
     });
     setSalvando(false);
 
@@ -231,6 +257,29 @@ export function DialogoMoverSetor({
               })}
             </div>
           )}
+        </div>
+
+        {/* Metragem atual do rolo (atualiza o saldo automaticamente se mudou) */}
+        <div className="flex flex-col gap-gutter-xs rounded-md border border-primary/30 bg-surface-container-low p-3.5">
+          <label
+            htmlFor="mover-setor-metragem"
+            className="inline-flex items-center gap-1.5 font-body text-label-lg text-on-surface"
+          >
+            <Ruler className="size-4 text-primary" aria-hidden />
+            Metragem atual (m)
+          </label>
+          <Input
+            id="mover-setor-metragem"
+            type="text"
+            inputMode="decimal"
+            value={metragemTexto}
+            onChange={(e) => setMetragemTexto(e.target.value)}
+            placeholder={String(Math.max(0, saldo)).replace(".", ",")}
+            className="w-full font-mono text-title-md font-semibold tabular"
+          />
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Informe a metragem restante do rolo neste momento. Se mudou, o estoque é atualizado automaticamente.
+          </p>
         </div>
 
         {/* Endereco de armazenamento ao guardar no Estoque Principal */}

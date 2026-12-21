@@ -3,8 +3,8 @@ import { PainelGestaoEstoque } from "@/components/estoque/rolos/painel-gestao-es
 import { PageHeader } from "@/components/shell/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { listarFornecedores } from "@/lib/compras-db";
 import {
-  listarComprasParaEntrada,
   listarOrdensParaBaixa,
   listarRolos,
   listarSetoresEstoque,
@@ -15,19 +15,20 @@ import { exigirFerramentaNaPagina } from "@/lib/sessao";
 async function Conteudo() {
   await exigirFerramentaNaPagina("/estoque-tecidos");
   const anoBalanco = new Date().getFullYear();
-  const [rolos, setores, comprasParaEntrada, ordensParaBaixa, proximoCpf] = await Promise.all([
+  const [rolos, setores, fornecedoresCadastro, ordensParaBaixa, proximoCpf] = await Promise.all([
     listarRolos(anoBalanco),
     listarSetoresEstoque(),
-    listarComprasParaEntrada(),
+    listarFornecedores(),
     listarOrdensParaBaixa(),
     proximoNumeroCpf(),
   ]);
+  const fornecedores = fornecedoresCadastro.map((f) => f.nome);
 
   return (
     <PainelGestaoEstoque
       rolos={rolos}
       setores={setores}
-      comprasParaEntrada={comprasParaEntrada}
+      fornecedores={fornecedores}
       ordensParaBaixa={ordensParaBaixa}
       proximoCpf={proximoCpf}
       anoBalanco={anoBalanco}

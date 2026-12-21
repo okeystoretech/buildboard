@@ -10,7 +10,6 @@ import { PainelBalanco } from "@/components/estoque/rolos/painel-balanco";
 import {
   ehRoloAtivo,
   extrairCpfDoQr,
-  type ResumoCompraParaEntrada,
   type ResumoOrdemParaBaixa,
   type RoloNaTela,
   type SetorEstoqueNaTela,
@@ -19,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 const ABAS = [
   { id: "estoque", nome: "Estoque" },
-  { id: "setores", nome: "Setores" },
+  { id: "acompanhamento", nome: "Acompanhamento de Tecidos" },
   { id: "balanco", nome: "Balanço" },
 ] as const;
 
@@ -28,14 +27,14 @@ type Aba = (typeof ABAS)[number]["id"];
 export function PainelGestaoEstoque({
   rolos,
   setores,
-  comprasParaEntrada,
+  fornecedores,
   ordensParaBaixa,
   proximoCpf,
   anoBalanco,
 }: {
   rolos: readonly RoloNaTela[];
   setores: readonly SetorEstoqueNaTela[];
-  comprasParaEntrada: readonly ResumoCompraParaEntrada[];
+  fornecedores?: readonly string[];
   ordensParaBaixa: readonly ResumoOrdemParaBaixa[];
   proximoCpf: number;
   anoBalanco: number;
@@ -43,7 +42,10 @@ export function PainelGestaoEstoque({
   const router = useRouter();
   const [aba, setAba] = useState<Aba>("estoque");
   const [lendoQr, setLendoQr] = useState(false);
-  const [roloMovendo, setRoloMovendo] = useState<RoloNaTela | null>(null);
+  const [movimentacao, setMovimentacao] = useState<{
+    rolo: RoloNaTela;
+    setorDestinoInicial?: string;
+  } | null>(null);
   const qrInicialProcessadoRef = useRef(false);
 
   const ativosCount = useMemo(() => rolos.filter(ehRoloAtivo).length, [rolos]);
@@ -57,18 +59,9 @@ export function PainelGestaoEstoque({
     return Array.from(set).sort();
   }, [rolos]);
 
-  const romaneiosExistentes = useMemo(() => {
-    const set = new Set<string>();
-    for (const r of rolos) {
-      const v = r.romaneio.trim();
-      if (v !== "") set.add(v);
-    }
-    return Array.from(set).sort();
-  }, [rolos]);
-
   const contagemAba: Record<Aba, number> = {
     estoque: rolos.length,
-    setores: ativosCount,
+    acompanhamento: ativosCount,
     balanco: ativosCount,
   };
 
@@ -83,7 +76,7 @@ export function PainelGestaoEstoque({
     if (!encontrado) return;
     let ativo = true;
     queueMicrotask(() => {
-      if (ativo) setRoloMovendo(encontrado);
+      if (ativo) setMovimentacao({ rolo: encontrado });
     });
     return () => {
       ativo = false;
@@ -106,7 +99,7 @@ export function PainelGestaoEstoque({
         role="tablist"
         aria-label="Abas da gestão de estoque de tecidos"
         onKeyDown={teclado}
-        className="nao-imprime flex flex-nowrap overflow-x-auto gap-1 border-b border-outline-variant"
+        className="nao-imprime flex flex-wrap gap-1 border-b border-outline-variant"
       >
         {ABAS.map((a) => {
           const selecionada = a.id === aba;
@@ -121,8 +114,8 @@ export function PainelGestaoEstoque({
               tabIndex={selecionada ? 0 : -1}
               onClick={() => setAba(a.id)}
               className={cn(
-                "flex shrink-0 whitespace-nowrap items-center gap-gutter-sm px-3 sm:px-gutter-md py-2 -mb-px min-h-touch",
-                "font-body text-label-lg border-b-2 transition-colors duration-state-change ease-state-change",
+                "flex items-center gap-gutter-sm px-gutter-md py-2 -mb-px min-h-touch",
+                "font-body text-label-lg border-b-2 rounded-t-md transition-colors duration-state-change ease-state-change",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                 selecionada
                   ? "border-primary text-on-surface bg-surface-container-lowest"
@@ -148,29 +141,29 @@ export function PainelGestaoEstoque({
         <ListaRolos
           rolos={rolos}
           setores={setores}
-          compras={comprasParaEntrada}
+          fornecedores={fornecedores}
           ordens={ordensParaBaixa}
           proximoCpf={proximoCpf}
           enderecosExistentes={enderecosExistentes}
-          romaneiosExistentes={romaneiosExistentes}
           aoAbrirLeitorQr={() => setLendoQr(true)}
-          aoMoverSetor={(r) => setRoloMovendo(r)}
+          aoMoverSetor={(r) => setMovimentacao({ rolo: r })}
         />
       </div>
 
       <div
-        id="painel-gestao-estoque-setores"
+        id="painel-gestao-estoque-acompanhamento"
         role="tabpanel"
-        aria-labelledby="aba-gestao-estoque-setores"
-        hidden={aba !== "setores"}
-        className={cn("flex-col gap-gutter-md", aba === "setores" ? "flex" : "hidden")}
+        aria-labelledby="aba-gestao-estoque-acompanhamento"
+        hidden={aba !== "acompanhamento"}
+        className={cn("flex-col gap-gutter-md", aba === "acompanhamento" ? "flex" : "hidden")}
       >
         <KanbanSetores
           rolos={rolos}
           setores={setores}
           ordens={ordensParaBaixa}
+          enderecosExistentes={enderecosExistentes}
           aoAbrirLeitorQr={() => setLendoQr(true)}
-          aoMoverSetor={(r) => setRoloMovendo(r)}
+          aoMoverSetor={(r, dest) => setMovimentacao({ rolo: r, setorDestinoInicial: dest })}
         />
       </div>
 
@@ -190,19 +183,20 @@ export function PainelGestaoEstoque({
           aoFechar={() => setLendoQr(false)}
           aoSelecionarRolo={(r) => {
             setLendoQr(false);
-            setRoloMovendo(r);
+            setMovimentacao({ rolo: r });
           }}
         />
       ) : null}
 
-      {roloMovendo ? (
+      {movimentacao ? (
         <DialogoMoverSetor
-          rolo={roloMovendo}
+          rolo={movimentacao.rolo}
           setores={setores}
+          setorDestinoInicial={movimentacao.setorDestinoInicial}
           enderecosExistentes={enderecosExistentes}
-          aoFechar={() => setRoloMovendo(null)}
+          aoFechar={() => setMovimentacao(null)}
           aoMover={() => {
-            setRoloMovendo(null);
+            setMovimentacao(null);
             router.refresh();
           }}
         />

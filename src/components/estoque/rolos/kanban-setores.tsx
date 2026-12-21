@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRightLeft, Columns3, FileText, MapPin, QrCode } from "lucide-react";
+import { ArrowRightLeft, MapPin, Maximize2, Minimize2, Plus, QrCode } from "lucide-react";
 import { BotaoEditarColunaSetor, DialogoColunasSetor } from "@/components/estoque/rolos/dialogo-colunas-setor";
 import { ImpressaoEtiquetas } from "@/components/estoque/rolos/impressao-etiquetas";
 import { VisorRolo } from "@/components/estoque/rolos/visor-rolo";
@@ -27,34 +27,51 @@ export function KanbanSetores({
   rolos,
   setores,
   ordens,
+  enderecosExistentes = [],
   aoAbrirLeitorQr,
   aoMoverSetor,
 }: {
   rolos: readonly RoloNaTela[];
   setores: readonly SetorEstoqueNaTela[];
   ordens: readonly ResumoOrdemParaBaixa[];
+  enderecosExistentes?: readonly string[];
   aoAbrirLeitorQr?: () => void;
-  aoMoverSetor?: (rolo: RoloNaTela) => void;
+  aoMoverSetor?: (rolo: RoloNaTela, setorDestinoPreSelecionado?: string) => void;
 }) {
   const router = useRouter();
+  const involucro = useRef<HTMLDivElement>(null);
   const [termo, setTermo] = useState("");
   const [arrastandoRoloId, setArrastandoRoloId] = useState<string | null>(null);
   const [colunaArrastadaId, setColunaArrastadaId] = useState<string | null>(null);
   const [sobreColunaId, setSobreColunaId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [cheia, setCheia] = useState(false);
   const [gerenciandoColunas, setGerenciandoColunas] = useState(false);
   const [roloAbertoId, setRoloAbertoId] = useState<string | null>(null);
   const [imprimindoEtiquetas, setImprimindoEtiquetas] = useState<readonly RoloNaTela[] | null>(null);
+
+  useEffect(() => {
+    const aoTrocar = () => setCheia(document.fullscreenElement === involucro.current);
+    document.addEventListener("fullscreenchange", aoTrocar);
+    return () => document.removeEventListener("fullscreenchange", aoTrocar);
+  }, []);
+
+  const alternarCheia = () => {
+    if (document.fullscreenElement !== null) {
+      void document.exitFullscreen();
+      return;
+    }
+    const el = involucro.current;
+    if (el === null) return;
+    void el.requestFullscreen().catch(() => setErro("O navegador não permitiu abrir em tela cheia."));
+  };
 
   const rolosAtivos = useMemo(() => rolos.filter(ehRoloAtivo), [rolos]);
 
   const rolosFiltrados = useMemo(() => {
     const alvo = normalizar(termo);
     if (alvo === "") return rolosAtivos;
-    const porCamposPadrao = new Set(filtrarRolos(rolosAtivos, termo).map((r) => r.id));
-    return rolosAtivos.filter(
-      (r) => porCamposPadrao.has(r.id) || normalizar(r.romaneio).includes(alvo),
-    );
+    return filtrarRolos(rolosAtivos, termo);
   }, [rolosAtivos, termo]);
 
   const setorPrincipalId = useMemo(() => {
@@ -95,6 +112,10 @@ export function KanbanSetores({
           ? rolo.setorId
           : setorPrincipalId;
       if (setorAtual === destinoSetorId) return;
+      if (aoMoverSetor) {
+        aoMoverSetor(rolo, destinoSetorId);
+        return;
+      }
     }
     const r = await moverRoloDeSetor(roloId, { setorId: destinoSetorId });
     if (!r.ok) {
@@ -121,21 +142,31 @@ export function KanbanSetores({
   const roloAberto = roloAbertoId ? rolos.find((r) => r.id === roloAbertoId) ?? null : null;
 
   return (
-    <div className="flex min-h-0 flex-col gap-gutter-md">
+    <div
+      ref={involucro}
+      className={cn(
+        "flex min-h-0 flex-col gap-gutter-md",
+        cheia && "h-screen overflow-hidden bg-surface p-gutter-md",
+      )}
+    >
       {/* Barra superior do Kanban */}
       <div className="flex flex-col gap-gutter-sm sm:flex-row sm:flex-wrap sm:items-center">
         <SearchInput
           rotulo="Buscar rolos no quadro"
-          placeholder="Buscar por CPF, artigo, cor, fornecedor, romaneio ou endereço..."
+          placeholder="Buscar por CPF, artigo, cor ou endereço"
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1"
+          className="w-full sm:w-[20rem]"
         />
 
-        <span className="font-body text-body-sm tabular-nums text-on-surface-variant">
-          {rolosFiltrados.length} {rolosFiltrados.length === 1 ? "rolo ativo" : "rolos ativos"} ·{" "}
-          {formatarMetros(totalMetrosVisiveis)}
-        </span>
+        <Button
+          variant="secondary"
+          onClick={() => setGerenciandoColunas(true)}
+          className="w-full sm:w-auto"
+        >
+          <Plus className="size-[18px]" aria-hidden />
+          Nova coluna
+        </Button>
 
         {aoAbrirLeitorQr ? (
           <Button variant="primary" onClick={aoAbrirLeitorQr} className="w-full sm:w-auto">
@@ -146,12 +177,25 @@ export function KanbanSetores({
 
         <Button
           variant="secondary"
-          onClick={() => setGerenciandoColunas(true)}
+          aria-pressed={cheia}
+          onClick={alternarCheia}
           className="w-full sm:w-auto"
         >
-          <Columns3 className="size-[18px]" aria-hidden />
-          Colunas / Setores
+          {cheia ? (
+            <Minimize2 className="size-[18px]" aria-hidden />
+          ) : (
+            <Maximize2 className="size-[18px]" aria-hidden />
+          )}
+          {cheia ? "Sair da tela cheia" : "Tela cheia"}
         </Button>
+
+        <span
+          aria-live="polite"
+          className="font-body text-body-sm tabular-nums text-on-surface-variant sm:ml-auto"
+        >
+          {rolosFiltrados.length} {rolosFiltrados.length === 1 ? "rolo ativo" : "rolos ativos"} ·{" "}
+          {formatarMetros(totalMetrosVisiveis)}
+        </span>
       </div>
 
       {erro === null ? null : (
@@ -167,7 +211,7 @@ export function KanbanSetores({
         <Card>
           <EmptyState
             titulo="Nenhum rolo encontrado"
-            descricao={`Nada corresponde a "${termo}". A busca procura por CPF, artigo, cor, fornecedor, romaneio e endereço.`}
+            descricao={`Nada corresponde a "${termo}". A busca procura por CPF, artigo, cor, fornecedor e endereço.`}
           />
         </Card>
       ) : (
@@ -178,6 +222,7 @@ export function KanbanSetores({
               setor={setor}
               setores={setores}
               rolos={rolosPorSetor.get(setor.id) ?? []}
+              cheia={cheia}
               alvo={
                 sobreColunaId === setor.id &&
                 (arrastandoRoloId !== null ||
@@ -210,6 +255,7 @@ export function KanbanSetores({
           rolo={roloAberto}
           setores={setores}
           ordens={ordens}
+          enderecosExistentes={enderecosExistentes}
           aoFechar={() => setRoloAbertoId(null)}
           aoAtualizar={() => router.refresh()}
           aoImprimirEtiqueta={(r) => {
@@ -233,6 +279,7 @@ function ColunaSetor({
   setor,
   setores,
   rolos,
+  cheia,
   alvo,
   arrastada,
   aoEntrar,
@@ -246,6 +293,7 @@ function ColunaSetor({
   setor: SetorEstoqueNaTela;
   setores: readonly SetorEstoqueNaTela[];
   rolos: readonly RoloNaTela[];
+  cheia: boolean;
   alvo: boolean;
   arrastada: boolean;
   aoEntrar: () => void;
@@ -254,7 +302,7 @@ function ColunaSetor({
   aoArrastarRolo: (roloId: string | null) => void;
   aoArrastarColuna: (setorId: string | null) => void;
   aoAbrirRolo: (roloId: string) => void;
-  aoMoverSetor?: (rolo: RoloNaTela) => void;
+  aoMoverSetor?: (rolo: RoloNaTela, setorDestinoPreSelecionado?: string) => void;
 }) {
   const cor = corDaEtapa(setor.cor);
 
@@ -310,7 +358,12 @@ function ColunaSetor({
           Nenhum rolo neste setor.
         </p>
       ) : (
-        <ul className="flex max-h-[calc(100dvh-19rem)] min-h-0 flex-col gap-gutter-sm overflow-y-auto pr-gutter-xs sm:max-h-[calc(100vh-19rem)]">
+        <ul
+          className={cn(
+            "flex min-h-0 flex-col gap-gutter-sm overflow-y-auto pr-gutter-xs",
+            cheia ? "flex-1" : "max-h-[calc(100dvh-19rem)] sm:max-h-[calc(100vh-19rem)]",
+          )}
+        >
           {rolos.map((r) => (
             <li
               key={r.id}
@@ -343,7 +396,7 @@ function CartaoRoloKanban({
 }: {
   rolo: RoloNaTela;
   aoAbrir: () => void;
-  aoMoverSetor?: (rolo: RoloNaTela) => void;
+  aoMoverSetor?: (rolo: RoloNaTela, setorDestinoPreSelecionado?: string) => void;
 }) {
   const saldo = saldoDoRolo(r);
   const corTecido = r.corAlpha || r.corFornecedor;
@@ -381,20 +434,12 @@ function CartaoRoloKanban({
           </p>
         ) : null}
 
-        {r.endereco.trim() !== "" || r.romaneio.trim() !== "" ? (
+        {r.endereco.trim() !== "" ? (
           <div className="flex flex-wrap items-center gap-x-gutter-sm gap-y-1 pt-0.5 font-body text-label-sm text-on-surface-variant">
-            {r.endereco.trim() !== "" ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5 shrink-0" aria-hidden />
-                {r.endereco}
-              </span>
-            ) : null}
-            {r.romaneio.trim() !== "" ? (
-              <span className="inline-flex items-center gap-1">
-                <FileText className="size-3.5 shrink-0" aria-hidden />
-                Rom. {r.romaneio}
-              </span>
-            ) : null}
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3.5 shrink-0" aria-hidden />
+              {r.endereco}
+            </span>
           </div>
         ) : null}
       </button>

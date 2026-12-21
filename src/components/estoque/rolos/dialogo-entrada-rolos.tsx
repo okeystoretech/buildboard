@@ -3,37 +3,24 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
 import { criarRolosEmLote } from "@/lib/acoes-rolos";
 import { sugestoes } from "@/lib/busca";
-import { sugerirRolosDaConferencia, type ResumoCompraParaEntrada } from "@/lib/rolos";
-import { formatarNumeroCompra } from "@/lib/compras";
-import { formatarMetros, formatarReais, paraInputData } from "@/lib/format";
+import { formatarMetros, paraInputData } from "@/lib/format";
 
 type LinhaRolo = {
-  metragem: string;
-  largura: string;
   corFornecedor: string;
   corAlpha: string;
-  lote: string;
-  numeroRoloFornecedor: string;
+  metragem: string;
   endereco: string;
 };
 
 const linhaVazia = (corFornecedor = "", corAlpha = "", metragem = ""): LinhaRolo => ({
-  metragem,
-  largura: "",
   corFornecedor,
   corAlpha,
-  lote: "",
-  numeroRoloFornecedor: "",
+  metragem,
   endereco: "",
 });
-
-function formatarNumeroInput(n: number | null): string {
-  if (n === null || !Number.isFinite(n) || n <= 0) return "";
-  return String(n).replace(".", ",");
-}
 
 function parseNumero(v: string): number | null {
   const limpo = v.trim().replace(",", ".");
@@ -43,31 +30,29 @@ function parseNumero(v: string): number | null {
 }
 
 export function DialogoEntradaRolos({
-  compras,
+  fornecedores = [],
   proximoCpf,
   enderecosExistentes = [],
   aoFechar,
   aoSalvar,
 }: {
-  compras: readonly ResumoCompraParaEntrada[];
+  fornecedores?: readonly string[];
   proximoCpf: number;
   enderecosExistentes?: readonly string[];
   aoFechar: () => void;
   aoSalvar: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const listaFornecedoresId = useId();
   const listaEnderecosBaseId = useId();
-  const [compraId, setCompraId] = useState<string>("");
   const [primeiroCpf, setPrimeiroCpf] = useState<string>(String(proximoCpf));
   const [dataEntrada, setDataEntrada] = useState<string>(paraInputData(new Date()));
-  const [fornecedorNome, setFornecedorNome] = useState("");
   const [notaFiscal, setNotaFiscal] = useState("");
-  const [notaFiscalUrl, setNotaFiscalUrl] = useState("");
   const [artigo, setArtigo] = useState("");
-  const [descricao, setDescricao] = useState("");
-  const [composicao, setComposicao] = useState("");
   const [codigoTecidoAlpha, setCodigoTecidoAlpha] = useState("");
-  const [precoUnitario, setPrecoUnitario] = useState("");
+  const [colecao, setColecao] = useState("");
+  const [fornecedorNome, setFornecedorNome] = useState("");
+  const [composicao, setComposicao] = useState("");
   const [linhas, setLinhas] = useState<LinhaRolo[]>([linhaVazia()]);
   const [salvando, setSalvando] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
@@ -76,30 +61,6 @@ export function DialogoEntradaRolos({
     const d = dialogRef.current;
     if (d && !d.open) d.showModal();
   }, []);
-
-  const compraSelecionada = compras.find((c) => c.id === compraId) ?? null;
-
-  const selecionarCompra = (id: string) => {
-    setCompraId(id);
-    const c = compras.find((item) => item.id === id);
-    if (!c) {
-      setNotaFiscalUrl("");
-      return;
-    }
-    setFornecedorNome(c.fornecedor);
-    setArtigo(c.artigo);
-    setComposicao(c.composicoes.join(" / "));
-    setNotaFiscal(c.notaFiscal);
-    setNotaFiscalUrl(c.notaFiscalUrl);
-    setCodigoTecidoAlpha(c.codigoSistema);
-    setPrecoUnitario(c.valor !== null ? String(c.valor).replace(".", ",") : "");
-    const sugeridos = sugerirRolosDaConferencia(c);
-    setLinhas(
-      sugeridos.map((r) =>
-        linhaVazia(r.corFornecedor, r.corAlpha, formatarNumeroInput(r.metragemFornecedorM)),
-      ),
-    );
-  };
 
   const atualizarLinha = (idx: number, campo: keyof LinhaRolo, valor: string) => {
     setLinhas((prev) => prev.map((l, i) => (i === idx ? { ...l, [campo]: valor } : l)));
@@ -122,28 +83,22 @@ export function DialogoEntradaRolos({
     setErros([]);
     const cpfNum = parseNumero(primeiroCpf);
     const rolos = linhas.map((l) => ({
-      metragemFornecedorM: parseNumero(l.metragem) ?? 0,
-      larguraPadraoM: parseNumero(l.largura),
       corFornecedor: l.corFornecedor,
       corAlpha: l.corAlpha,
-      lote: l.lote,
-      numeroRoloFornecedor: l.numeroRoloFornecedor,
+      metragemFornecedorM: parseNumero(l.metragem) ?? 0,
       endereco: l.endereco,
     }));
 
     setSalvando(true);
     const r = await criarRolosEmLote({
       primeiroCpf: cpfNum !== null ? Math.trunc(cpfNum) : undefined,
-      compraId: compraId || null,
-      fornecedorNome,
       dataEntrada: dataEntrada ? new Date(`${dataEntrada}T12:00:00Z`) : undefined,
       notaFiscal,
-      notaFiscalUrl,
       artigo,
-      descricao,
-      composicao,
       codigoTecidoAlpha,
-      precoUnitario: parseNumero(precoUnitario),
+      colecao,
+      fornecedorNome,
+      composicao,
       rolos,
     });
     setSalvando(false);
@@ -159,15 +114,6 @@ export function DialogoEntradaRolos({
   const cpfBasePreview = Math.max(1, Math.trunc(parseNumero(primeiroCpf) ?? proximoCpf));
   const somaMetrosLinhas =
     Math.round(linhas.reduce((acc, l) => acc + (parseNumero(l.metragem) ?? 0), 0) * 100) / 100;
-  const temDadosConferencia =
-    compraSelecionada !== null &&
-    (compraSelecionada.metrosRecebidos !== null ||
-      compraSelecionada.rolosRecebidos !== null ||
-      compraSelecionada.volumesRecebidos !== null);
-  const diferencaConferenciaM =
-    compraSelecionada?.metrosRecebidos !== null && compraSelecionada?.metrosRecebidos !== undefined
-      ? Math.round((somaMetrosLinhas - compraSelecionada.metrosRecebidos) * 100) / 100
-      : null;
 
   return (
     <dialog
@@ -179,10 +125,10 @@ export function DialogoEntradaRolos({
       <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-md py-gutter-md sm:px-gutter-lg">
         <div className="min-w-0">
           <h2 id="entrada-titulo" className="font-headline text-headline-md text-on-surface">
-            Entrada manual de rolos (estoque existente)
+            Entrada Manual
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Novos pedidos entram automaticamente ao concluir a conferência. Use esta tela apenas como alternativa manual para rolos que já existem no estoque atualmente.
+            Novos pedidos entram automaticamente ao concluir a conferência. Use esta tela para lançar rolos manualmente no estoque.
           </p>
         </div>
         <Button variant="icon" size="icon" onClick={() => dialogRef.current?.close()} aria-label="Fechar">
@@ -200,99 +146,12 @@ export function DialogoEntradaRolos({
           </div>
         ) : null}
 
-        {/* Vinculo opcional com /compras para pedidos antigos */}
-        <div className="flex flex-col gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low p-4">
-          <label htmlFor="entrada-compra" className="font-body text-label-sm text-on-surface-variant">
-            Vincular a um pedido antigo de compras (opcional)
-          </label>
-          <Select
-            id="entrada-compra"
-            value={compraId}
-            onChange={(e) => selecionarCompra(e.target.value)}
-            className="w-full"
-          >
-            <option value="">Entrada manual avulsa (sem pedido vinculado)</option>
-            {compras.map((c) => (
-              <option key={c.id} value={c.id}>
-                {formatarNumeroCompra(c.numero)} — {c.artigo} ({c.fornecedor})
-                {c.notaFiscal ? ` · Nota fiscal ${c.notaFiscal}` : ""}
-                {c.rolosRecebidos !== null
-                  ? ` · ${c.rolosRecebidos} ${c.rolosRecebidos === 1 ? "rolo" : "rolos"}`
-                  : ""}
-                {c.metrosRecebidos !== null ? ` · ${formatarMetros(c.metrosRecebidos)} recebidos` : ""}
-                {c.valor !== null ? ` · ${formatarReais(c.valor)}/m` : ""}
-              </option>
-            ))}
-          </Select>
-          {temDadosConferencia && compraSelecionada ? (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-3 py-2.5">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-body-sm text-on-surface">
-                <span className="font-semibold text-on-surface">Conferência do pedido:</span>
-                {compraSelecionada.rolosRecebidos !== null ? (
-                  <span className="tabular">
-                    {compraSelecionada.rolosRecebidos}{" "}
-                    {compraSelecionada.rolosRecebidos === 1 ? "rolo conferido" : "rolos conferidos"}
-                  </span>
-                ) : null}
-                {compraSelecionada.metrosRecebidos !== null ? (
-                  <span className="tabular">
-                    {formatarMetros(compraSelecionada.metrosRecebidos)} recebidos
-                  </span>
-                ) : null}
-                {compraSelecionada.volumesRecebidos !== null ? (
-                  <span className="tabular">
-                    {compraSelecionada.volumesRecebidos}{" "}
-                    {compraSelecionada.volumesRecebidos === 1 ? "volume" : "volumes"}
-                  </span>
-                ) : null}
-              </div>
-              {diferencaConferenciaM !== null ? (
-                Math.abs(diferencaConferenciaM) <= 0.01 ? (
-                  <span className="rounded-sm bg-concluido-container px-2 py-0.5 font-body text-label-sm text-on-concluido-container">
-                    Bate com a conferência
-                  </span>
-                ) : (
-                  <span className="rounded-sm bg-laranja-container px-2 py-0.5 font-body text-label-sm text-on-laranja-container tabular">
-                    Diferença de {diferencaConferenciaM > 0 ? "+" : ""}
-                    {formatarMetros(diferencaConferenciaM)} na soma dos rolos
-                  </span>
-                )
-              ) : null}
-            </div>
-          ) : null}
-          {compraSelecionada && compraSelecionada.cores.length > 0 ? (
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="font-body text-label-sm text-on-surface-variant">Cores do pedido:</span>
-              {compraSelecionada.cores.map((cor, i) => (
-                <button
-                  key={`${cor.corFornecedor}-${i}`}
-                  type="button"
-                  onClick={() =>
-                    setLinhas((prev) => [
-                      ...prev,
-                      linhaVazia(
-                        cor.corFornecedor,
-                        cor.corAlpha,
-                        formatarNumeroInput(cor.quantidade),
-                      ),
-                    ])
-                  }
-                  className="rounded-sm border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-body text-label-sm text-on-surface hover:bg-surface-container"
-                >
-                  + {cor.corFornecedor}
-                  {cor.corAlpha ? ` (${cor.corAlpha})` : ""}
-                  {cor.quantidade !== null ? ` · ${formatarMetros(cor.quantidade)}` : ""}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Cabecalho compartilhado da NF / Lote */}
+        {/* Cabecalho compartilhado — 8 campos na ordem exata */}
         <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
+          {/* 1. Numero do CPF */}
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="entrada-cpf" className="font-body text-label-sm text-on-surface-variant">
-              Número do primeiro rolo (CPF) *
+              Número do CPF *
             </label>
             <Input
               id="entrada-cpf"
@@ -303,9 +162,11 @@ export function DialogoEntradaRolos({
               className="w-full font-mono text-mono-sm tabular"
             />
           </div>
+
+          {/* 2. Data de Entrada */}
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="entrada-data" className="font-body text-label-sm text-on-surface-variant">
-              Data de entrada
+              Data de Entrada
             </label>
             <Input
               id="entrada-data"
@@ -315,9 +176,11 @@ export function DialogoEntradaRolos({
               className="w-full"
             />
           </div>
+
+          {/* 3. Nota Fiscal */}
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="entrada-nf" className="font-body text-label-sm text-on-surface-variant">
-              Nota fiscal
+              Nota Fiscal
             </label>
             <Input
               id="entrada-nf"
@@ -329,34 +192,7 @@ export function DialogoEntradaRolos({
             />
           </div>
 
-          <div className="flex flex-col gap-gutter-xs sm:col-span-2">
-            <label htmlFor="entrada-fornecedor" className="font-body text-label-sm text-on-surface-variant">
-              Fornecedor
-            </label>
-            <Input
-              id="entrada-fornecedor"
-              type="text"
-              value={fornecedorNome}
-              onChange={(e) => setFornecedorNome(e.target.value)}
-              placeholder="Ex.: MEGA RAITEX TECIDOS"
-              className="w-full"
-            />
-          </div>
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="entrada-preco" className="font-body text-label-sm text-on-surface-variant">
-              Preço unitário (R$/m)
-            </label>
-            <Input
-              id="entrada-preco"
-              type="text"
-              inputMode="decimal"
-              value={precoUnitario}
-              onChange={(e) => setPrecoUnitario(e.target.value)}
-              placeholder="Ex.: 24,90"
-              className="w-full tabular"
-            />
-          </div>
-
+          {/* 4. Artigo */}
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="entrada-artigo" className="font-body text-label-sm text-on-surface-variant">
               Artigo *
@@ -370,22 +206,11 @@ export function DialogoEntradaRolos({
               className="w-full"
             />
           </div>
-          <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="entrada-descricao" className="font-body text-label-sm text-on-surface-variant">
-              Descrição do tecido
-            </label>
-            <Input
-              id="entrada-descricao"
-              type="text"
-              value={descricao}
-              onChange={(e) => setDescricao(e.target.value)}
-              placeholder="Ex.: LONDON LOV"
-              className="w-full"
-            />
-          </div>
+
+          {/* 5. Codigo do Tecido no Alpha */}
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="entrada-alpha" className="font-body text-label-sm text-on-surface-variant">
-              Código do tecido no sistema Alpha
+              Código do Tecido no Alpha
             </label>
             <Input
               id="entrada-alpha"
@@ -397,9 +222,46 @@ export function DialogoEntradaRolos({
             />
           </div>
 
-          <div className="flex flex-col gap-gutter-xs sm:col-span-3">
+          {/* 6. Colecao */}
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="entrada-colecao" className="font-body text-label-sm text-on-surface-variant">
+              Coleção
+            </label>
+            <Input
+              id="entrada-colecao"
+              type="text"
+              value={colecao}
+              onChange={(e) => setColecao(e.target.value)}
+              placeholder="Ex.: Verão 2026"
+              className="w-full"
+            />
+          </div>
+
+          {/* 7. Fornecedor */}
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="entrada-fornecedor" className="font-body text-label-sm text-on-surface-variant">
+              Fornecedor
+            </label>
+            <Input
+              id="entrada-fornecedor"
+              type="text"
+              list={listaFornecedoresId}
+              value={fornecedorNome}
+              onChange={(e) => setFornecedorNome(e.target.value)}
+              placeholder="Ex.: MEGA RAITEX TECIDOS"
+              className="w-full"
+            />
+            <datalist id={listaFornecedoresId}>
+              {sugestoes(fornecedores, fornecedorNome, (s) => s).map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          </div>
+
+          {/* 8. Composicoes */}
+          <div className="flex flex-col gap-gutter-xs sm:col-span-2">
             <label htmlFor="entrada-composicao" className="font-body text-label-sm text-on-surface-variant">
-              Composição
+              Composições
             </label>
             <Input
               id="entrada-composicao"
@@ -428,101 +290,108 @@ export function DialogoEntradaRolos({
             {linhas.map((l, idx) => {
               const listaEnderecoId = `${listaEnderecosBaseId}-${idx}`;
               return (
-              <div
-                key={idx}
-                className="grid grid-cols-2 items-end gap-2 rounded-md border border-outline-variant bg-surface-container-low p-3 md:grid-cols-12"
-              >
-                <div className="col-span-2 md:col-span-1">
-                  <span className="block font-body text-label-sm text-on-surface-variant">CPF</span>
-                  <span className="inline-flex min-h-touch items-center font-mono text-mono-sm font-semibold text-primary tabular">
-                    {cpfBasePreview + idx}
-                  </span>
+                <div
+                  key={idx}
+                  className="grid grid-cols-2 items-end gap-2 rounded-md border border-outline-variant bg-surface-container-low p-3 md:grid-cols-12"
+                >
+                  <div className="col-span-2 md:col-span-1">
+                    <span className="block font-body text-label-sm text-on-surface-variant">CPF</span>
+                    <span className="inline-flex min-h-touch items-center font-mono text-mono-sm font-semibold text-primary tabular">
+                      {cpfBasePreview + idx}
+                    </span>
+                  </div>
+
+                  {/* 1. Cor no fornecedor */}
+                  <div className="flex flex-col gap-gutter-xs md:col-span-3">
+                    <label
+                      htmlFor={`rolo-cor-fornecedor-${idx}`}
+                      className="font-body text-label-sm text-on-surface-variant"
+                    >
+                      Cor no fornecedor
+                    </label>
+                    <Input
+                      id={`rolo-cor-fornecedor-${idx}`}
+                      type="text"
+                      value={l.corFornecedor}
+                      onChange={(e) => atualizarLinha(idx, "corFornecedor", e.target.value)}
+                      placeholder="Ex.: PRETO"
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* 2. Cor no sistema */}
+                  <div className="flex flex-col gap-gutter-xs md:col-span-3">
+                    <label
+                      htmlFor={`rolo-cor-alpha-${idx}`}
+                      className="font-body text-label-sm text-on-surface-variant"
+                    >
+                      Cor no sistema
+                    </label>
+                    <Input
+                      id={`rolo-cor-alpha-${idx}`}
+                      type="text"
+                      value={l.corAlpha}
+                      onChange={(e) => atualizarLinha(idx, "corAlpha", e.target.value)}
+                      placeholder="Ex.: PRETO 01"
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* 3. Quantidade */}
+                  <div className="flex flex-col gap-gutter-xs md:col-span-2">
+                    <label
+                      htmlFor={`rolo-metragem-${idx}`}
+                      className="font-body text-label-sm text-on-surface-variant"
+                    >
+                      Quantidade (m) *
+                    </label>
+                    <Input
+                      id={`rolo-metragem-${idx}`}
+                      type="text"
+                      inputMode="decimal"
+                      value={l.metragem}
+                      onChange={(e) => atualizarLinha(idx, "metragem", e.target.value)}
+                      placeholder="51,00"
+                      className="w-full tabular"
+                    />
+                  </div>
+
+                  {/* 4. Endereco */}
+                  <div className="flex flex-col gap-gutter-xs md:col-span-2">
+                    <label
+                      htmlFor={`rolo-endereco-${idx}`}
+                      className="font-body text-label-sm text-on-surface-variant"
+                    >
+                      Endereço
+                    </label>
+                    <Input
+                      id={`rolo-endereco-${idx}`}
+                      type="text"
+                      list={listaEnderecoId}
+                      value={l.endereco}
+                      onChange={(e) => atualizarLinha(idx, "endereco", e.target.value)}
+                      placeholder="G33"
+                      className="w-full font-mono text-mono-sm"
+                    />
+                    <datalist id={listaEnderecoId}>
+                      {sugestoes(enderecosExistentes, l.endereco, (s) => s).map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <div className="flex justify-end md:col-span-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={linhas.length <= 1}
+                      onClick={() => removerLinha(idx)}
+                      aria-label={`Remover rolo ${idx + 1}`}
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex flex-col gap-gutter-xs md:col-span-2">
-                  <label htmlFor={`rolo-metragem-${idx}`} className="font-body text-label-sm text-on-surface-variant">
-                    Metragem (metros) *
-                  </label>
-                  <Input
-                    id={`rolo-metragem-${idx}`}
-                    type="text"
-                    inputMode="decimal"
-                    value={l.metragem}
-                    onChange={(e) => atualizarLinha(idx, "metragem", e.target.value)}
-                    placeholder="51,00"
-                    className="w-full tabular"
-                  />
-                </div>
-                <div className="flex flex-col gap-gutter-xs md:col-span-2">
-                  <label htmlFor={`rolo-largura-${idx}`} className="font-body text-label-sm text-on-surface-variant">
-                    Largura (metros)
-                  </label>
-                  <Input
-                    id={`rolo-largura-${idx}`}
-                    type="text"
-                    inputMode="decimal"
-                    value={l.largura}
-                    onChange={(e) => atualizarLinha(idx, "largura", e.target.value)}
-                    placeholder="1,50"
-                    className="w-full tabular"
-                  />
-                </div>
-                <div className="flex flex-col gap-gutter-xs md:col-span-3">
-                  <label htmlFor={`rolo-cor-${idx}`} className="font-body text-label-sm text-on-surface-variant">
-                    Cor
-                  </label>
-                  <Input
-                    id={`rolo-cor-${idx}`}
-                    type="text"
-                    value={l.corFornecedor}
-                    onChange={(e) => atualizarLinha(idx, "corFornecedor", e.target.value)}
-                    placeholder="Ex.: PRETO"
-                    className="w-full"
-                  />
-                </div>
-                <div className="flex flex-col gap-gutter-xs md:col-span-2">
-                  <label htmlFor={`rolo-lote-${idx}`} className="font-body text-label-sm text-on-surface-variant">
-                    Lote
-                  </label>
-                  <Input
-                    id={`rolo-lote-${idx}`}
-                    type="text"
-                    value={l.lote}
-                    onChange={(e) => atualizarLinha(idx, "lote", e.target.value)}
-                    placeholder="1"
-                    className="w-full"
-                  />
-                </div>
-                <div className="flex flex-col gap-gutter-xs md:col-span-1">
-                  <label htmlFor={`rolo-endereco-${idx}`} className="font-body text-label-sm text-on-surface-variant">
-                    Endereço
-                  </label>
-                  <Input
-                    id={`rolo-endereco-${idx}`}
-                    type="text"
-                    list={listaEnderecoId}
-                    value={l.endereco}
-                    onChange={(e) => atualizarLinha(idx, "endereco", e.target.value)}
-                    placeholder="G33"
-                    className="w-full px-2 font-mono text-mono-sm"
-                  />
-                  <datalist id={listaEnderecoId}>
-                    {sugestoes(enderecosExistentes, l.endereco, (s) => s).map((s) => (
-                      <option key={s} value={s} />
-                    ))}
-                  </datalist>
-                </div>
-                <div className="flex justify-end md:col-span-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={linhas.length <= 1}
-                    onClick={() => removerLinha(idx)}
-                    aria-label={`Remover rolo ${idx + 1}`}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </Button>
-                </div>
-              </div>
               );
             })}
           </div>
