@@ -34,6 +34,31 @@ export const SETORES = [
   { id: "lavanderia", nome: "Lavanderia", cor: "turquesa" },
 ] as const satisfies readonly { id: string; nome: string; cor: (typeof CORES_ETAPA)[number]["id"] }[];
 
+/**
+ * O fluxo da revisao de tecido como a casa o roda, para um banco vazio ja
+ * abrir com ele.
+ *
+ * Esta lista existe porque a `EtapaRevisao` nao nascia de lugar nenhum: nem o
+ * seed nem a carga criavam coluna, e quem abria a Conferencia do pedido num
+ * banco novo via um kanban sem coluna alguma — sem onde pousar o pedido, e sem
+ * pista de que faltava montar o fluxo a mao. Mesma forma de
+ * SETORES_PADRAO_ESTOQUE no Kanban de Estoque.
+ *
+ * A ordem e a posicao: o rolo entra em 0 e sai na ultima, que encerra a
+ * revisao. O `setor` e chave de SETORES, nao nome escrito.
+ */
+export const ETAPAS_PADRAO_REVISAO = [
+  { rotulo: "Registrar entrada no sistema", setor: "almoxarifado" },
+  { rotulo: "Separar amostras para teste de cor", setor: "almoxarifado" },
+  { rotulo: "Validar cor das amostras", setor: "criacao" },
+  { rotulo: "Separar tecido para o Corte", setor: "almoxarifado" },
+  { rotulo: "Cortar amostras para teste de encolhimento", setor: "corte" },
+  { rotulo: "Lavar amostras", setor: "lavanderia" },
+  { rotulo: "Avaliar amostras após lavagem", setor: "criacao" },
+  { rotulo: "Revisar tecido", setor: "almoxarifado" },
+  { rotulo: "Liberar saldo no estoque", setor: "almoxarifado" },
+] as const satisfies readonly { rotulo: string; setor: (typeof SETORES)[number]["id"] }[];
+
 export type Setor = (typeof SETORES)[number]["id"];
 
 export function ehSetor(valor: unknown): valor is Setor {

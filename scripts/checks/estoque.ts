@@ -39,6 +39,7 @@ import {
   type EtapaRevisaoNaTela,
   type EventoRevisaoNaTela,
   type PedidoComEstado,
+  ETAPAS_PADRAO_REVISAO,
 } from "@/lib/estoque";
 import { CORES_ETAPA } from "@/lib/ordens";
 import { CompraSchema, chegadaDoPedido } from "@/lib/compras";
@@ -371,6 +372,19 @@ igual(linhas[linhas.length - 1]?.[1], "Liberar saldo no estoque", `${SQL}: a rev
 if (!sql.includes('ON CONFLICT ("rotulo") DO NOTHING')) {
   falhas.push(`${SQL}: sem ON CONFLICT, um banco que ja tenha a coluna derruba o deploy inteiro no entrypoint`);
 }
+
+// E a lista viva diz o MESMO que a migracao congelada.
+//
+// O fluxo nasce em dois lugares de proposito: a migracao o instala, e
+// ETAPAS_PADRAO_REVISAO o refaz quando a tabela esta vazia — que e o caso
+// depois de um TRUNCATE, porque `_prisma_migrations` sobrevive e a migracao
+// nunca mais roda. Dois lugares que podem discordar: se discordarem, a casa
+// instala um fluxo e se recupera com outro, e ninguem percebe ate comparar.
+igual(
+  ETAPAS_PADRAO_REVISAO.map((e) => [e.rotulo, e.setor]),
+  linhas.map((m) => [m[1], m[2]]),
+  `${SQL}: ETAPAS_PADRAO_REVISAO fora de sincronia com a migracao — a casa se recuperaria com um fluxo diferente do que instala`,
+);
 
 // --- a regra cara: o estoque nao entra no CompraSchema ---
 

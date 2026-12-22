@@ -8,6 +8,7 @@
 import { prisma } from "@/lib/db";
 import {
   EntradaContadaSchema,
+  ETAPAS_PADRAO_REVISAO,
   EtapaRevisaoSchema,
   MAXIMO_MOTIVO_REPROVACAO,
   MotivoReprovacaoSchema,
@@ -31,6 +32,17 @@ function id(valor: unknown): string | null {
  * forma sem ninguem ter mexido nele.
  */
 export async function listarEtapasRevisao(): Promise<EtapaRevisaoNaTela[]> {
+  // Fluxo da casa num banco que ainda nao tem coluna nenhuma. Na leitura, e
+  // nao no seed: a Conferencia do pedido abre direto deste `listar`, e banco
+  // novo (ou zerado) chegava nela com o kanban vazio. `skipDuplicates` com o
+  // `rotulo` unico segura duas abas carregando a pagina ao mesmo tempo.
+  // Mesma forma de `garantirSetoresPadrao` no Kanban de Estoque.
+  if ((await prisma.etapaRevisao.count()) === 0) {
+    await prisma.etapaRevisao.createMany({
+      data: ETAPAS_PADRAO_REVISAO.map((e, i) => ({ rotulo: e.rotulo, setor: e.setor, posicao: i })),
+      skipDuplicates: true,
+    });
+  }
   const etapas = await prisma.etapaRevisao.findMany({
     orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
   });
