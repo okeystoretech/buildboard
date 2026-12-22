@@ -112,7 +112,7 @@ for (const f of fontes) {
 }
 
 // A marca do cliente sai na folha que vai para a faccao: a grafia e a dele, e
-// em 22/12/2026 a casa ditou OKEY e LOV CLUB, exatamente assim, em caixa alta.
+// em 21/12/2026 a casa ditou OKEY e LOV CLUB, exatamente assim, em caixa alta.
 const GRAFIA_DA_CASA = ["OKEY", "LOV CLUB"];
 const grafias = MARCAS.map((m) => m.nome as string);
 if (grafias.join("|") !== GRAFIA_DA_CASA.join("|")) {
