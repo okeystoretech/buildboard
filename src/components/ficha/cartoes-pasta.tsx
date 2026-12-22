@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Folder } from "lucide-react";
 import { useBusca } from "@/components/shell/contexto-busca";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { filtrarPastas } from "@/lib/busca";
 import { MARCAS, marcaPorNome } from "@/lib/marcas";
+import { PAPEL_KRAFT } from "@/lib/pastas";
 import type { ResumoPasta } from "@/lib/pasta-db";
 
 // Na ordem de MARCAS, nao alfabetica: e a ordem em que a casa lista as marcas.
@@ -66,27 +66,15 @@ export function CartoesPasta({ pastas }: { pastas: readonly ResumoPasta[] }) {
               </span>
             </h2>
 
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-gutter-md">
+            <ul className="grid grid-cols-[repeat(auto-fill,7.5rem)] gap-gutter-md">
               {suas.map((p) => (
                 <li key={p.id} className="flex">
-                  <Link
+                  <PastaKraft
                     href={`/ficha-tecnica/pasta/${p.id}`}
-                    className="flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  >
-                    <Card className="h-full p-gutter-md flex flex-col items-center text-center gap-gutter-xs hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change ease-state-change">
-                      {/* O icone e o cartao: o traco segue o tema e o miolo
-                          leva a cor da marca, a mesma faixa da ficha. */}
-                      <Folder
-                        className="size-14 shrink-0 text-on-surface-variant"
-                        style={cor ? { fill: cor.faixa } : undefined}
-                        aria-hidden
-                      />
-                      <CardTitle className="text-label-lg text-balance">{p.nome}</CardTitle>
-                      <span className="font-body text-body-sm text-on-surface-variant">
-                        {p.ano} · {p.fichas} ficha{p.fichas === 1 ? "" : "s"}
-                      </span>
-                    </Card>
-                  </Link>
+                    nome={p.nome}
+                    detalhe={`${p.ano} · ${p.fichas} ficha${p.fichas === 1 ? "" : "s"}`}
+                    corAba={cor?.faixa ?? null}
+                  />
                 </li>
               ))}
             </ul>
@@ -94,5 +82,50 @@ export function CartoesPasta({ pastas }: { pastas: readonly ResumoPasta[] }) {
         );
       })}
     </div>
+  );
+}
+
+// A pasta de papel kraft, minimalista: corpo, etiqueta com o nome e a aba
+// lateral na cor da marca, como a faixa da ficha.
+function PastaKraft({
+  href,
+  nome,
+  detalhe,
+  corAba,
+}: {
+  href: string;
+  nome: string;
+  detalhe: string;
+  corAba: string | null;
+}) {
+  return (
+    <Link
+      href={href}
+      title={nome}
+      className="group relative flex-1 rounded-md pr-[10%] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+    >
+      {/* A aba sai de tras do corpo: so a ponta colorida aparece. */}
+      <span
+        aria-hidden
+        className="absolute right-0 top-[14%] h-[26%] w-[13%] rounded-r-sm"
+        style={{ backgroundColor: corAba ?? PAPEL_KRAFT.dobra }}
+      />
+      <span
+        className="relative z-10 flex aspect-[4/5] flex-col gap-1.5 rounded-sm p-2 transition-transform duration-state-change ease-state-change group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+        style={{
+          backgroundColor: PAPEL_KRAFT.corpo,
+          boxShadow: `inset -2px 0 0 ${PAPEL_KRAFT.dobra}`,
+          color: PAPEL_KRAFT.tinta,
+        }}
+      >
+        <span
+          className="line-clamp-2 break-words rounded-[2px] px-1.5 py-1 font-body text-label-sm font-semibold"
+          style={{ backgroundColor: PAPEL_KRAFT.etiqueta }}
+        >
+          {nome}
+        </span>
+        <span className="mt-auto font-body text-label-sm">{detalhe}</span>
+      </span>
+    </Link>
   );
 }

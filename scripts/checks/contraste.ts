@@ -4,6 +4,7 @@
 import { ler } from "../ler";
 import { MINIMO_TEXTO } from "@/lib/cor-livre";
 import { MARCAS } from "@/lib/marcas";
+import { PAPEL_KRAFT } from "@/lib/pastas";
 
 // O numero vem da casa e NAO de uma copia local. Com a copia, baixar a regra
 // em `cor-livre.ts` deixava a cor livre do quadro passar a 1:1 enquanto este
@@ -105,6 +106,15 @@ for (const m of MARCAS) {
     falhas.push(`marca ${m.nome}: faixa ${m.faixa} + tinta ${m.tinta} = ${r.toFixed(2)}:1, minimo ${MINIMO_TEXTO}:1`);
   }
   marcasConferidas++;
+}
+
+// A pasta kraft da Ficha Tecnica tem cor de objeto, fora dos tokens: o nome
+// vai na etiqueta e o ano/fichas direto no kraft.
+for (const fundo of ["etiqueta", "corpo"] as const) {
+  const r = razao(PAPEL_KRAFT[fundo], PAPEL_KRAFT.tinta);
+  if (r < MINIMO_TEXTO) {
+    falhas.push(`pasta kraft: ${fundo} ${PAPEL_KRAFT[fundo]} + tinta ${PAPEL_KRAFT.tinta} = ${r.toFixed(2)}:1, minimo ${MINIMO_TEXTO}:1`);
+  }
 }
 
 // A tinta da faixa e da marca. Cor propria em filho da faixa escapa dela e,

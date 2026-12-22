@@ -5,6 +5,16 @@
 import { z } from "zod";
 import { marcaPorNome } from "@/lib/marcas";
 
+// A pasta de papel kraft da tela de Ficha Tecnica. E objeto, nao tema: o mesmo
+// tom no claro e no noturno, como a faixa da marca. A tinta e conferida contra
+// a etiqueta e contra o kraft no portao de contraste.
+export const PAPEL_KRAFT = {
+  corpo: "#C9A26B",
+  dobra: "#9C7444",
+  etiqueta: "#F3EBD9",
+  tinta: "#2B1D10",
+} as const;
+
 /** O ultimo numero do pool de uma pasta. A planilha nunca passou de 500. */
 export const SEQUENCIA_MAXIMA = 500;
 
