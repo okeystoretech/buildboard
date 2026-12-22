@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { ListaCompras } from "@/components/compras/lista-compras";
 import { ListaFornecedores } from "@/components/compras/lista-fornecedores";
+import { BadgeNumeric } from "@/components/ui/badge";
 import { pedidoRecebido, type CompraNaTela, type FornecedorNaTela } from "@/lib/compras";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +85,7 @@ export function PainelCompras({
               )}
             >
               {aba.nome}
-              <span className="font-body text-label-sm text-on-surface-variant">{quantas[aba.id]}</span>
+              <BadgeNumeric valor={quantas[aba.id]} ativo={selecionada} />
             </button>
           );
         })}

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardLabel, CardValue } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { SearchInput } from "@/components/ui/search-input";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeNumeric } from "@/components/ui/badge";
 import { filtrarCompras } from "@/lib/busca";
 import {
   STATUS,
@@ -332,9 +332,7 @@ export function PainelEstoque({
               )}
             >
               {a.nome}
-              <span className="font-body text-label-sm text-on-surface-variant">
-                {a.id === "pedidos" ? compras.length : devolucoes.length}
-              </span>
+              <BadgeNumeric valor={a.id === "pedidos" ? compras.length : devolucoes.length} ativo={selecionada} />
             </button>
           );
         })}

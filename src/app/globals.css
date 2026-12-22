@@ -51,7 +51,8 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* Terra & Salvia (claro) e Ardosia & Salvia (noturno leve).
+/* Terra & Salvia (claro) e Salvia Noturna (noturno leve). Valores transcritos
+   de docs/referencias/mockups/painel_geral_noturno_leve.html (light-* e dark-*).
    Os dois blocos declaram EXATAMENTE os mesmos nomes: um token presente em so
    um tema compila, passa no build e sai sem cor na tela. Verificado por
    scripts/checks/tokens.ts. Valores normativos: DESIGN.md (claro) e
@@ -59,62 +60,60 @@
 
 @layer base {
   :root {
-    --primary: 21.9 76.3% 38%; /* #AB4D17 */
-    --on-primary: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --primary-container: 39 30.3% 87.1%; /* #E8E1D4 */
-    --on-primary-container: 24 9.8% 10%; /* #1C1917 */
-    --on-primary-container-variant: 36.9 15.9% 32.2%; /* #5F5545 */
-    --secondary: 215.6 27.8% 38%; /* #465C7C */
-    --on-secondary: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --secondary-container: 218.2 24.4% 91.2%; /* #E3E7EE */
-    --on-secondary-container: 215.6 28.6% 22%; /* #283548 */
-    --tertiary: 147.8 31% 34.1%; /* #3C7255 */
-    --on-tertiary: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --tertiary-container: 147.3 24.4% 91.2%; /* #E3EEE8 */
-    --on-tertiary-container: 150 30.4% 22%; /* #274938 */
-    --error: 3.9 72.2% 38%; /* #A7241B */
-    --on-error: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --error-container: 3.8 34.8% 91%; /* #F0E1E0 */
-    --on-error-container: 3.8 41.6% 22.2%; /* #502421 */
-    --surface: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --on-surface: 24 9.8% 10%; /* #1C1917 */
-    --on-surface-variant: 40 9.2% 32%; /* #59544A */
-    --surface-dim: 39 30.3% 87.1%; /* #E8E1D4 */
-    --surface-bright: 0 0% 100%; /* #FFFFFF */
-    --surface-container-lowest: 0 0% 100%; /* #FFFFFF */
-    --surface-container-low: 40 37.5% 96.9%; /* #FAF8F4 */
-    --surface-container: 37.5 34.8% 91%; /* #F0EAE0 */
-    --surface-container-high: 39 30.3% 87.1%; /* #E8E1D4 */
-    --surface-container-highest: 38.4 25.8% 81%; /* #DBD2C2 */
-    --outline: 38.6 12% 45.9%; /* #837967 */
-    --outline-variant: 38.2 20.2% 68%; /* #BEB29D */
+    --primary: 141.3 33.3% 26.5%; /* #2D5A3D */
+    --on-primary: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --primary-container: 141.7 37.5% 18.8%; /* #1E422B */
+    --on-primary-container: 135.0 25.8% 87.8%; /* #D8E8DC */
+    --secondary: 132.0 22.9% 30.0%; /* #3B5E42 */
+    --on-secondary: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --secondary-container: 126.7 22.0% 92.0%; /* #E6EFE7 */
+    --on-secondary-container: 136.0 36.6% 16.1%; /* #1A3822 */
+    --tertiary: 25.0 75.9% 31.0%; /* #8B4513 */
+    --on-tertiary: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --on-tertiary-container: 24.7 52.6% 19.0%; /* #4A2C17 */
+    --error: 3.2 70.6% 41.4%; /* #B4271F */
+    --on-error: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --error-container: 7.1 100.0% 91.8%; /* #FFDAD5 */
+    --on-error-container: 358.3 100.0% 20.6%; /* #690003 */
+    --surface: 36.0 23.8% 95.9%; /* #F7F5F2 */
+    --on-surface: 18.8 44.4% 7.1%; /* #1A0F0A */
+    --on-surface-variant: 24.7 52.6% 19.0%; /* #4A2C17 */
+    --surface-dim: 36.9 20.0% 87.3%; /* #E5E0D8 */
+    --surface-bright: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --surface-container-lowest: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --surface-container-low: 37.5 22.2% 92.9%; /* #F1EEE9 */
+    --surface-container: 40.0 20.0% 91.2%; /* #EDEAE4 */
+    --surface-container-high: 36.0 16.7% 88.2%; /* #E6E2DC */
+    --surface-container-highest: 32.0 18.1% 83.7%; /* #DDD6CE */
+    --outline: 23.5 11.1% 40.6%; /* #73655C */
+    --outline-variant: 32.0 18.1% 83.7%; /* #DDD6CE */
     --preenchido: 4.2 80.4% 42%; /* #C12115 */
-    --inverse-surface: 24 9.8% 10%; /* #1C1917 */
-    --inverse-on-surface: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --modelagem: 264.3 21.6% 38%; /* #5D4C76 */
-    --on-modelagem: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --modelagem-container: 261.8 24.4% 91.2%; /* #E7E3EE */
-    --on-modelagem-container: 265 21.4% 22%; /* #362C44 */
-    --em-corte: 202.3 36.1% 38%; /* #3E6A84 */
-    --on-em-corte: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --em-corte-container: 201.8 24.4% 91.2%; /* #E3EAEE */
-    --on-em-corte-container: 202.5 35.7% 22%; /* #243D4C */
-    --em-costura: 215.5 34% 38%; /* #405B82 */
-    --on-em-costura: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --em-costura-container: 218.2 24.4% 91.2%; /* #E3E7EE */
-    --on-em-costura-container: 214.7 33.9% 22%; /* #25354B */
-    --acabamento: 180.9 39% 32.2%; /* #327172 */
-    --on-acabamento: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --acabamento-container: 185.5 24.4% 91.2%; /* #E3EDEE */
-    --on-acabamento-container: 182.9 37.5% 22%; /* #234B4D */
-    --concluido: 147.9 33.3% 34.1%; /* #3A7455 */
-    --on-concluido: 38.6 38.9% 92.9%; /* #F4EFE6 */
-    --concluido-container: 147.3 24.4% 91.2%; /* #E3EEE8 */
-    --on-concluido-container: 150 32.1% 22%; /* #264A38 */
-    --atrasado: 31.9 87.9% 42%; /* #C9710D */
-    --on-atrasado: 32 29.4% 10%; /* #211A12 */
-    --atrasado-container: 32 86% 58%; /* #F09A38 */
-    --marcador: 21.9 76.3% 38%; /* #AB4D17 */
+    --inverse-surface: 18.8 44.4% 7.1%; /* #1A0F0A */
+    --inverse-on-surface: 36.0 23.8% 95.9%; /* #F7F5F2 */
+    --modelagem: 26.9 46.0% 37.1%; /* #8A5A33 */
+    --on-modelagem: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --modelagem-container: 27.9 53.8% 89.8%; /* #F3E4D7 */
+    --on-modelagem-container: 26.0 65.4% 15.9%; /* #43250E */
+    --em-corte: 38.5 49.5% 36.5%; /* #8B6A2F */
+    --on-em-corte: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --em-corte-container: 45.0 50.0% 85.9%; /* #EDE4C9 */
+    --on-em-corte-container: 44.2 74.0% 15.1%; /* #43340A */
+    --em-costura: 88.1 35.6% 35.3%; /* #5C7A3A */
+    --on-em-costura: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --em-costura-container: 80.0 45.5% 87.1%; /* #E3EDCF */
+    --on-em-costura-container: 85.0 45.0% 15.7%; /* #2B3A16 */
+    --acabamento: 171.0 41.6% 31.6%; /* #2F7268 */
+    --on-acabamento: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --acabamento-container: 165.0 36.4% 87.1%; /* #D2EAE4 */
+    --on-acabamento-container: 172.5 63.2% 14.9%; /* #0E3E38 */
+    --concluido: 141.3 33.3% 26.5%; /* #2D5A3D */
+    --on-concluido: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --concluido-container: 139.2 33.3% 85.3%; /* #CDE6D5 */
+    --on-concluido-container: 140.5 51.4% 14.5%; /* #12381F */
+    --atrasado: 31.9 87.9% 42.0%; /* #C9710D */
+    --on-atrasado: 32.0 29.4% 10.0%; /* #211A12 */
+    --atrasado-container: 32.0 86.0% 58.0%; /* #F09A38 */
     --on-atrasado-container: 32.7 40.7% 15.9%; /* #392A18 */
     --coral: 357.9 72.2% 38%; /* #A71B20 */
     --on-coral: 38.6 38.9% 92.9%; /* #F4EFE6 */
@@ -165,63 +164,61 @@
      como esta — tokens.ts e contraste.ts leem o bloco por ela. */
   @media screen {
   .dark {
-    --primary: 21.2 100% 77.8%; /* #FFB68E */
-    --on-primary: 24.6 100% 16.3%; /* #532200 */
-    --primary-container: 33.3 13.8% 87.3%; /* #E3DFDA */
-    --on-primary-container: 240 8.8% 11.2%; /* #1A1A1F */
-    --on-primary-container-variant: 240 5.4% 36.5%; /* #585862 */
-    --secondary: 214.9 28.1% 70%; /* #9DAFC8 */
-    --on-secondary: 216 29.4% 10%; /* #121821 */
-    --secondary-container: 215.5 19.6% 22%; /* #2D3643 */
-    --on-secondary-container: 215.3 27.9% 88%; /* #D8DFE9 */
-    --tertiary: 150.7 29.4% 70%; /* #9CC9B3 */
-    --on-tertiary: 152 29.4% 10%; /* #12211A */
-    --tertiary-container: 150 19.6% 22%; /* #2D4338 */
-    --on-tertiary-container: 148.4 31.1% 88%; /* #D7EAE0 */
-    --error: 4.3 72.5% 70%; /* #EA837B */
-    --on-error: 4 29.4% 10%; /* #211312 */
-    --error-container: 3.3 32.1% 22%; /* #4A2826 */
-    --on-error-container: 2.4 41% 88%; /* #EDD5D4 */
-    --surface: 240 7% 8.4%; /* #141417 */
-    --on-surface: 240 4.8% 95.9%; /* #F4F4F5 */
-    --on-surface-variant: 240 6.9% 71.8%; /* #B2B2BC */
-    --surface-dim: 240 9.1% 6.5%; /* #0F0F12 */
-    --surface-bright: 240 7.6% 25.9%; /* #3D3D47 */
-    --surface-container-lowest: 240 7.7% 10.2%; /* #18181C */
-    --surface-container-low: 240 8.2% 12%; /* #1C1C21 */
-    --surface-container: 240 9.6% 14.3%; /* #212128 */
-    --surface-container-high: 240 7.9% 17.5%; /* #292930 */
-    --surface-container-highest: 240 7.3% 21.6%; /* #33333B */
-    --outline: 240 3.8% 46.1%; /* #71717A */
-    --outline-variant: 240 9.4% 20.8%; /* #30303A */
+    --primary: 130.2 22.4% 64.1%; /* #8FB896 */
+    --on-primary: 140.8 46.4% 11.0%; /* #0F2918 */
+    --primary-container: 141.3 33.3% 26.5%; /* #2D5A3D */
+    --on-primary-container: 126.7 22.0% 92.0%; /* #E6EFE7 */
+    --secondary: 132.0 22.9% 30.0%; /* #3B5E42 */
+    --on-secondary: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --secondary-container: 133.6 18.3% 23.5%; /* #314736 */
+    --on-secondary-container: 126.7 22.0% 92.0%; /* #E6EFE7 */
+    --tertiary: 27.0 53.4% 73.9%; /* #E0B999 */
+    --on-tertiary: 27.6 56.9% 12.7%; /* #331F0E */
+    --tertiary-container: 27.8 42.9% 24.7%; /* #5A3D24 */
+    --on-tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --error: 7.1 100.0% 83.3%; /* #FFB4AA */
+    --on-error: 358.3 100.0% 20.6%; /* #690003 */
+    --error-container: 359.6 89.5% 30.0%; /* #910809 */
+    --on-error-container: 7.1 100.0% 91.8%; /* #FFDAD5 */
+    --surface: 160.0 4.2% 13.9%; /* #222524 */
+    --on-surface: 150.0 8.3% 95.3%; /* #F2F4F3 */
+    --on-surface-variant: 145.7 6.1% 77.5%; /* #C2C9C5 */
+    --surface-dim: 160.0 5.3% 11.2%; /* #1B1E1D */
+    --surface-bright: 144.0 4.6% 21.4%; /* #343936 */
+    --surface-container-lowest: 150.0 4.4% 17.6%; /* #2B2F2D */
+    --surface-container-low: 150.0 4.8% 16.5%; /* #282C2A */
+    --surface-container: 156.0 4.8% 20.6%; /* #323735 */
+    --surface-container-high: 150.0 4.8% 24.3%; /* #3B413E */
+    --surface-container-highest: 154.3 4.8% 28.4%; /* #454C49 */
+    --outline: 150.0 4.5% 56.9%; /* #8C9691 */
+    --outline-variant: 154.3 4.8% 28.8%; /* #464D4A */
     --preenchido: 4 78.8% 74.1%; /* #F19089 */
-    --inverse-surface: 240 7.3% 21.6%; /* #33333B */
-    --inverse-on-surface: 240 7% 8.4%; /* #141417 */
-    --modelagem: 265.5 21.6% 70%; /* #B0A2C3 */
-    --on-modelagem: 267.3 21.6% 10%; /* #19141F */
-    --modelagem-container: 266.7 13.6% 25.9%; /* #41394B */
-    --on-modelagem-container: 261.8 21.6% 90%; /* #E4E0EB */
-    --em-corte: 201.8 35.9% 70%; /* #97BACE */
-    --on-em-corte: 200 29.4% 10%; /* #121C21 */
-    --em-corte-container: 202 22.7% 25.9%; /* #334651 */
-    --on-em-corte-container: 202.1 37.3% 90%; /* #DCE8EF */
-    --em-costura: 215.1 34.6% 70%; /* #98AECD */
-    --on-em-costura: 216 29.4% 10%; /* #121821 */
-    --em-costura-container: 214.3 21.2% 25.9%; /* #344050 */
-    --on-em-costura-container: 215.3 33.3% 90%; /* #DDE4EE */
-    --acabamento: 183.1 38.6% 70%; /* #95CDD0 */
-    --on-acabamento: 184 29.4% 10%; /* #122021 */
-    --acabamento-container: 180 24.2% 25.9%; /* #325252 */
-    --on-acabamento-container: 180 37.3% 90%; /* #DCEFEF */
-    --concluido: 150.6 32% 70%; /* #9ACBB3 */
-    --on-concluido: 152 29.4% 10%; /* #12211A */
-    --concluido-container: 146.7 20.3% 26.1%; /* #355041 */
-    --on-concluido-container: 148.2 33.3% 90%; /* #DDEEE5 */
+    --inverse-surface: 150.0 8.3% 95.3%; /* #F2F4F3 */
+    --inverse-on-surface: 160.0 4.2% 13.9%; /* #222524 */
+    --modelagem: 30.0 49.3% 70.6%; /* #D9B48F */
+    --on-modelagem: 29.4 73.1% 13.1%; /* #3A2109 */
+    --modelagem-container: 24.3 33.3% 21.8%; /* #4A3425 */
+    --on-modelagem-container: 27.9 53.8% 89.8%; /* #F3E4D7 */
+    --em-corte: 44.5 49.7% 66.5%; /* #D4BE7F */
+    --on-em-corte: 46.2 82.8% 11.4%; /* #352A05 */
+    --em-corte-container: 41.1 34.0% 20.2%; /* #453A22 */
+    --on-em-corte-container: 45.0 50.0% 85.9%; /* #EDE4C9 */
+    --em-costura: 84.6 35.3% 66.1%; /* #AEC78A */
+    --on-em-costura: 83.2 49.2% 12.4%; /* #232F10 */
+    --em-costura-container: 88.0 27.8% 21.2%; /* #374527 */
+    --on-em-costura-container: 80.0 45.5% 87.1%; /* #E3EDCF */
+    --acabamento: 169.2 35.3% 66.1%; /* #8AC7BC */
+    --on-acabamento: 171.4 77.8% 10.6%; /* #06302A */
+    --acabamento-container: 166.5 28.4% 21.4%; /* #27463F */
+    --on-acabamento-container: 165.0 36.4% 87.1%; /* #D2EAE4 */
+    --concluido: 130.2 22.4% 64.1%; /* #8FB896 */
+    --on-concluido: 140.8 46.4% 11.0%; /* #0F2918 */
+    --concluido-container: 138.6 24.4% 23.3%; /* #2D4A36 */
+    --on-concluido-container: 139.2 33.3% 85.3%; /* #CDE6D5 */
     --atrasado: 31.7 82.4% 62.2%; /* #EEA34F */
-    --on-atrasado: 32 29.4% 10%; /* #211A12 */
-    --atrasado-container: 31.9 72.2% 48%; /* #D38022 */
-    --marcador: 33.2 91.7% 28.2%; /* #8A4F06 */
-    --on-atrasado-container: 31.8 41.5% 8%; /* #1D150C */
+    --on-atrasado: 32.0 29.4% 10.0%; /* #211A12 */
+    --atrasado-container: 31.9 72.2% 48.0%; /* #D38022 */
+    --on-atrasado-container: 31.8 41.5% 8.0%; /* #1D150C */
     --coral: 357.8 72.5% 70%; /* #EA7B7F */
     --on-coral: 0 29.4% 10%; /* #211212 */
     --coral-container: 358 44.4% 26.1%; /* #602527 */
@@ -351,21 +348,6 @@
     background-position: top;
   }
 
-  /* O pesponto de dentro do carimbo. O fio comum e tirado de `outline`, que
-     pareia com a FOLHA; sobre o papel gasto do painel ele cai para 2,74:1 no
-     noturno, abaixo do piso de 3 de elemento grafico. Este sai do par do
-     proprio bloco e passa nos dois temas. */
-  .costura-topo-carimbo {
-    background-image: repeating-linear-gradient(
-      to right,
-      hsl(var(--on-primary-container-variant)) 0 2px,
-      transparent 2px 4px
-    );
-    background-size: 100% 1px;
-    background-repeat: no-repeat;
-    background-position: top;
-  }
-
   /* A BORDA DA FOLHA: o corte do papel que separa a casca do trabalho.
      De dia e tinta. De noite vira o tom mais fundo da escala — a mesma
      inversao do carimbo, pela mesma razao: no escuro o que marca limite e a
@@ -375,6 +357,14 @@
   }
   .dark .borda-folha {
     border-bottom-color: hsl(var(--surface-dim));
+  }
+
+  /* O fio do painel que desce do menu. Um unico 1px em outline-variant nos
+     dois temas: na referencia o painel e cartao de papel sobre a mesa, nao um
+     bloco colorido — quem diz "este esta aberto" e a barra em primary na
+     beirada do item, nao a cor do painel inteiro. */
+  .fio-painel {
+    border: 1px solid hsl(var(--outline-variant));
   }
 
   /* O CARIMBO. Sombra dura, sem desfoque: o objeto nao flutua, ele esta
@@ -403,12 +393,13 @@
     box-shadow: 6px 6px 0 0 hsl(var(--surface-dim));
   }
 
-  /* O carimbo do MODULO ATIVO e o unico em ferrugem, e nos dois temas. O
-     bloco dele e de papel gasto, a 1,3:1 da barra branca: ali a massa quase
-     nao existe, entao quem diz "este esta aberto" e o deslocamento de cor.
-     A marca e o menu nao precisam disso — os dois ja tem fio proprio. */
+  /* O carimbo do MODULO ATIVO e do painel que ele abre. Uma regra so, porque
+     `on-surface` ja inverte com o tema: tinta sobre a barra branca no claro,
+     quase-branco sobre a barra escura no noturno. O `.carimbo` comum nao serve
+     aqui — no noturno ele vai para `surface-dim`, que fica a 1,24:1 da barra e
+     simplesmente nao aparece. No claro as duas regras dao o mesmo resultado. */
   .carimbo-ativo {
-    box-shadow: 3px 3px 0 0 hsl(var(--primary));
+    box-shadow: 3px 3px 0 0 hsl(var(--on-surface));
   }
 
   /* As pecas que o navegador desenha sozinho tambem vestem o tema. Sem isto a

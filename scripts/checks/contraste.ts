@@ -64,8 +64,6 @@ for (const papel of ["primary", "secondary", "tertiary", "error", ...ETAPAS, ...
   pares.push([papel, `on-${papel}`]);
   pares.push([`${papel}-container`, `on-${papel}-container`]);
 }
-// Rotulo de grupo no trilho de navegacao: texto de verdade, entra no portao.
-pares.push(["primary-container", "on-primary-container-variant"]);
 // O valor preenchido da ficha e vermelho sobre a celula branca: e o texto que
 // a faccao mais precisa ler, entao nao fica de fora do portao.
 pares.push(["surface-container-lowest", "preenchido"]);

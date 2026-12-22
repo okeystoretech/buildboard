@@ -7,6 +7,7 @@ import { DialogoMoverSetor } from "@/components/estoque/rolos/dialogo-mover-seto
 import { KanbanSetores } from "@/components/estoque/rolos/kanban-setores";
 import { ListaRolos } from "@/components/estoque/rolos/lista-rolos";
 import { PainelBalanco } from "@/components/estoque/rolos/painel-balanco";
+import { BadgeNumeric } from "@/components/ui/badge";
 import {
   ehRoloAtivo,
   extrairCpfDoQr,
@@ -123,9 +124,7 @@ export function PainelGestaoEstoque({
               )}
             >
               {a.nome}
-              <span className="font-body text-label-sm tabular-nums text-on-surface-variant">
-                {contagemAba[a.id]}
-              </span>
+              <BadgeNumeric valor={contagemAba[a.id]} ativo={selecionada} />
             </button>
           );
         })}

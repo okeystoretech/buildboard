@@ -42,12 +42,13 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
         // tinta media: numa barra de papel, a caixa em repouso seria sujeira.
         // O ponto e o furo de alfinete do carimbo: so no ativo, e a unica
         // coisa que o distingue a dois metros da tela, quando o bloco inteiro
-        // ja virou uma mancha. Cor propria (`marcador`), porque o bloco
-        // inverte entre os temas e levaria junto qualquer tom tirado dele.
+        // ja virou uma mancha. A cor sai do par do BLOCO
+        // (`on-secondary`), justamente porque o bloco inverte entre os temas: com
+        // um tom fixo o ponto sumia dentro do chip claro do noturno.
         const gatilho = cn(
           "flex items-center gap-gutter-sm px-gutter-md py-2 rounded-sm min-h-touch font-body text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change",
           ativo
-            ? "carimbo-ativo bg-primary-container text-on-primary-container"
+            ? "carimbo-ativo bg-secondary text-on-secondary"
             : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container",
         );
 
@@ -64,7 +65,7 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
               onPointerEnter={(e) => e.pointerType === "mouse" && setAberto(null)}
               className={gatilho}
             >
-              {ativo ? <span className="size-1.5 shrink-0 rounded-full bg-marcador" aria-hidden /> : null}
+              {ativo ? <span className="size-1.5 shrink-0 rounded-full bg-on-secondary" aria-hidden /> : null}
               {item.rotulo}
             </Link>
           );
@@ -93,19 +94,17 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
               onFocus={() => setAberto((g) => (g === grupo.grupo ? g : null))}
               className={gatilho}
             >
-              {ativo ? <span className="size-1.5 shrink-0 rounded-full bg-marcador" aria-hidden /> : null}
+              {ativo ? <span className="size-1.5 shrink-0 rounded-full bg-on-secondary" aria-hidden /> : null}
               {grupo.grupo}
               {contador === undefined ? null : (
                 <BadgeNumeric
                   valor={contador}
-                  className={ativo ? "bg-on-primary-container text-primary-container" : undefined}
+                  className={ativo ? "bg-on-secondary text-secondary" : undefined}
                 />
               )}
               <ChevronDown
                 className={cn(
                   "size-4 shrink-0 transition-transform duration-state-change",
-                  // Secundaria ao rotulo: no carimbo ela anda um tom atras.
-                  ativo && "text-on-primary-container-variant",
                   estaAberto && "rotate-180",
                 )}
                 aria-hidden
@@ -125,16 +124,17 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
               // fixo da esquerda, e o painel do ultimo modulo abria a 600px do
               // botao que o abriu.
               <div className="absolute top-full left-0 z-20 pt-gutter-xs">
-                {/* O painel veste as MESMAS cores do botao que o abriu —
-                    papel gasto, tinta e a sombra de ferrugem. Aberto, o
-                    gatilho e o menu leem como um objeto so, que e o que eles
-                    sao. A borda de 2px e a unica coisa que o botao nao tem:
-                    ele assenta na barra lisa, o painel cobre conteudo que
-                    rola e precisa do proprio fio. Opaco sempre — nunca
-                    transparencia por cima do quadro. */}
+                {/* O painel e FOLHA, nao o bloco do botao: lista longa com
+                    descricao pede fundo de leitura, e um bloco de tinta de
+                    23rem por quatro itens vira uma mancha. O vinculo com o
+                    gatilho fica na sombra de ambar, que os dois tem. A borda
+                    de 2px e a unica coisa que o botao nao tem: ele assenta na
+                    barra lisa, o painel cobre conteudo que rola e precisa do
+                    proprio fio. Opaco sempre — nunca transparencia por cima
+                    do quadro. */}
                 <div
                   id={idMenu}
-                  className="carimbo-ativo w-[23rem] max-w-[calc(100vw-3rem)] flex flex-col rounded-lg border-2 border-on-surface bg-primary-container text-on-primary-container overflow-hidden"
+                  className="carimbo-ativo w-[23rem] max-w-[calc(100vw-3rem)] flex flex-col rounded-lg fio-painel bg-surface-container-lowest text-on-surface overflow-hidden"
                 >
                   {grupo.itens.map((item, i) => {
                     const itemAtivo = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -149,12 +149,16 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
                           "flex items-start gap-gutter-sm px-gutter-md py-gutter-sm font-body transition-colors duration-state-change ease-state-change",
                           // O pesponto costura um item ao seguinte. No
                           // primeiro nao ha costura: ali e a borda da folha.
-                          i > 0 && "costura-topo-carimbo",
-                          // Dentro do carimbo tudo sai do par do BLOCO, nao do
-                          // par da folha: `on-surface` e quase branco no
-                          // noturno e sumiria sobre o papel gasto do painel.
-                          "text-on-primary-container",
-                          itemAtivo ? "bg-on-primary-container/15" : "hover:bg-on-primary-container/10",
+                          i > 0 && "costura-topo",
+                          // Quem marca o item ativo e a barra de ambar na
+                          // beirada, nao o fundo: numa lista com descricao, o
+                          // fundo tingido compete com o texto que ele deveria
+                          // destacar. Os inativos levam a mesma barra em
+                          // transparente para o rotulo nao escorregar 4px.
+                          "border-l-4",
+                          itemAtivo
+                            ? "border-primary bg-surface-container-high"
+                            : "border-transparent hover:bg-surface-container-low",
                         )}
                       >
                         <Icone className="size-5 shrink-0 mt-0.5" aria-hidden />
@@ -165,7 +169,7 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
                               // A pagina abre, mas ainda e placeholder. Dizer
                               // isto antes do clique custa uma etiqueta e
                               // poupa a viagem de quem procurava a ferramenta.
-                              <span className="shrink-0 rounded-sm border border-on-primary-container-variant px-1.5 py-px text-label-sm text-on-primary-container-variant">
+                              <span className="shrink-0 rounded-sm border border-on-surface-variant px-1.5 py-px text-label-sm text-on-surface-variant">
                                 em breve
                               </span>
                             ) : null}
@@ -173,7 +177,7 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
                               <BadgeNumeric valor={item.contador} className="ml-auto shrink-0" />
                             )}
                           </span>
-                          <span className="text-body-sm text-pretty text-on-primary-container-variant">
+                          <span className="text-body-sm text-pretty text-on-surface-variant">
                             {item.descricao}
                           </span>
                         </span>
@@ -229,7 +233,7 @@ function NavConteudo({ pathname, onNavegar }: { pathname: string; onNavegar?: ()
                 className={cn(
                   "flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded-sm min-h-touch font-body transition-colors duration-state-change ease-state-change",
                   ativo
-                    ? "carimbo-ativo bg-primary-container text-on-primary-container text-label-lg"
+                    ? "carimbo-ativo bg-secondary text-on-secondary text-label-lg"
                     : "text-on-surface-variant text-body-md hover:bg-surface-container",
                 )}
               >
