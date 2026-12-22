@@ -253,7 +253,7 @@ export function FolhaDescritivo({
                     aoMudar={(v) => trocar(parte.numero, { nome: v })}
                   />
                   <Button
-                    variant="icon"
+                    variant="danger"
                     size="icon"
                     className="nao-imprime absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8"
                     onClick={() => remover(parte.numero)}

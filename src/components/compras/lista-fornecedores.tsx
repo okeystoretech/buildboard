@@ -95,18 +95,17 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
       titulo: "Ações",
       celula: (f) => (
         <span className="flex items-center gap-gutter-xs">
-          <Button variant="icon" size="icon" onClick={() => setEditando(f)} aria-label={`Abrir o fornecedor ${f.nome}`}>
+          <Button variant="edit" size="icon" onClick={() => setEditando(f)} aria-label={`Abrir o fornecedor ${f.nome}`}>
             <Pencil className="size-[16px]" aria-hidden />
           </Button>
           {!podeExcluir ? null : confirmando === f.id ? (
             <>
               <Button
-                variant="icon"
+                variant="danger"
                 size="icon"
                 carregando={apagando === f.id}
                 onClick={() => apagar(f)}
                 aria-label={`Confirmar a exclusão do fornecedor ${f.nome}, sem volta`}
-                className="bg-error-container text-on-error-container hover:bg-error-container"
               >
                 <Trash2 className="size-[16px]" aria-hidden />
               </Button>
@@ -115,7 +114,7 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
               </Button>
             </>
           ) : (
-            <Button variant="icon" size="icon" onClick={() => apagar(f)} aria-label={`Excluir o fornecedor ${f.nome}`}>
+            <Button variant="danger" size="icon" onClick={() => apagar(f)} aria-label={`Excluir o fornecedor ${f.nome}`}>
               <Trash2 className="size-[16px]" aria-hidden />
             </Button>
           )}

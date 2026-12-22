@@ -19,6 +19,16 @@ export const estiloBotao = cva(
           "bg-surface-container-lowest text-on-surface border border-outline hover:bg-surface-container-low",
         ghost: "text-on-surface hover:bg-surface-container",
         icon: "bg-surface-container-low text-on-surface border border-outline hover:bg-primary-container hover:text-on-primary-container hover:border-primary-container",
+        // As tres acoes de linha de tabela vestem a cor do que FAZEM, e nao a
+        // neutra de `icon`: numa lista de 50 linhas o lixo e o disquete ficam
+        // lado a lado e so o desenho do icone os separava. O tom de repouso e
+        // o `-container`, suave; o hover vai para a cor cheia. Todos os pares
+        // usados aqui ja passam no portao de contraste nos dois temas.
+        danger:
+          "bg-error-container text-on-error-container border border-error hover:bg-error hover:text-on-error",
+        confirm:
+          "bg-secondary-container text-on-secondary-container border border-secondary hover:bg-secondary hover:text-on-secondary",
+        edit: "bg-tertiary-container text-on-tertiary-container border border-tertiary hover:bg-tertiary hover:text-on-tertiary",
       },
       size: {
         sm: "px-gutter-sm py-1.5 rounded-md min-h-touch",
@@ -28,6 +38,20 @@ export const estiloBotao = cva(
     },
     defaultVariants: { variant: "primary", size: "md" },
   },
+);
+
+/**
+ * A acao miuda no cabecalho de uma coluna de Kanban: so o icone, sem caixa.
+ *
+ * Nao e um `size` do `estiloBotao` porque nao e um botao da casa encolhido —
+ * nao tem fundo, nem fio, nem altura de alvo de toque. E a forma que o lapis
+ * da coluna ja tinha; o "+" ao lado dele passou a usar a mesma, para as duas
+ * acoes do cabecalho pesarem igual.
+ */
+export const estiloAcaoColuna = cn(
+  "flex size-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant",
+  "hover:bg-surface-container-lowest/60 hover:text-on-surface",
+  "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2",
 );
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> &

@@ -98,7 +98,7 @@ export function TabelaCatalogo({
     if (editando === id) {
       return (
         <>
-          <Button variant="icon" size="icon" aria-label="Salvar linha" onClick={salvar} carregando={ocupado}>
+          <Button variant="confirm" size="icon" aria-label="Salvar linha" onClick={salvar} carregando={ocupado}>
             {ocupado ? null : <Check className="size-[18px]" aria-hidden />}
           </Button>
           <Button variant="icon" size="icon" aria-label="Cancelar edição" onClick={parar}>
@@ -127,7 +127,7 @@ export function TabelaCatalogo({
     }
     return (
       <>
-        <Button variant="icon" size="icon" aria-label="Editar linha" onClick={() => comecar(id, valores)}>
+        <Button variant="edit" size="icon" aria-label="Editar linha" onClick={() => comecar(id, valores)}>
           <Pencil className="size-[18px]" aria-hidden />
         </Button>
         {/* Quem nao exclui nao recebe o botao: a Server Action recusa de
@@ -135,7 +135,7 @@ export function TabelaCatalogo({
             Editar fica, que os tres perfis editam. */}
         {!podeExcluir ? null : (
           <Button
-            variant="icon"
+            variant="danger"
             size="icon"
             aria-label="Excluir linha"
             className="text-error"

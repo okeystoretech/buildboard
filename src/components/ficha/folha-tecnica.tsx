@@ -274,7 +274,7 @@ function SecaoAviamentos({
                   </td>
                   <td className="nao-imprime border border-outline-variant">
                     <Button
-                      variant="icon"
+                      variant="danger"
                       size="icon"
                       className="w-8 h-8"
                       onClick={() =>
@@ -629,7 +629,7 @@ export function FolhaTecnica({
                       </td>
                       <td className="nao-imprime border border-outline-variant">
                         <Button
-                          variant="icon"
+                          variant="danger"
                           size="icon"
                           className="w-8 h-8"
                           onClick={() =>
@@ -744,7 +744,7 @@ export function FolhaTecnica({
                           </td>
                           <td className="nao-imprime border border-outline-variant">
                             <Button
-                              variant="icon"
+                              variant="danger"
                               size="icon"
                               className="w-8 h-8"
                               onClick={() =>

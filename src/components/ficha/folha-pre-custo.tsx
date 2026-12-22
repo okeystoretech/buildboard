@@ -192,7 +192,7 @@ export function FolhaPreCusto({
                     </td>
                     <td className="nao-imprime border border-outline-variant text-center">
                       <Button
-                        variant="icon"
+                        variant="danger"
                         size="icon"
                         className="w-8 h-8"
                         onClick={() => remover(i)}

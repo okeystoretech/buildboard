@@ -400,7 +400,7 @@ export function VisorRolo({
                   </h3>
                   {editandoDados ? null : (
                     <Button
-                      variant="icon"
+                      variant="edit"
                       size="icon"
                       onClick={() => {
                         setMensagem(null);

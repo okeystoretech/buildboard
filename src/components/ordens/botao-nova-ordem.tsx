@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, estiloAcaoColuna } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { criarOrdem } from "@/lib/acoes-ordens";
 import { conteudoComTitulo } from "@/lib/conteudo";
@@ -83,10 +83,17 @@ export function BotaoNovaOrdem({
     <>
       {/* Redondo e so o sinal, sem rotulo: ele se repete em toda coluna, e o
           nome da coluna ao lado ja diz onde o lote vai cair. O que ele faz
-          fica no aria-label, para quem ouve a tela. */}
-      <Button variant="icon" size="icon" onClick={abrir} aria-label={`Nova ordem em ${rotulo}`}>
-        <Plus className="size-[18px]" aria-hidden />
-      </Button>
+          fica no aria-label, para quem ouve a tela. Mesma forma do lapis ao
+          lado: duas acoes de cabecalho nao podem pesar diferente. */}
+      <button
+        type="button"
+        onClick={abrir}
+        aria-label={`Nova ordem em ${rotulo}`}
+        title={`Nova ordem em ${rotulo}`}
+        className={estiloAcaoColuna}
+      >
+        <Plus className="size-[16px]" aria-hidden />
+      </button>
 
       {aberto ? (
         <dialog

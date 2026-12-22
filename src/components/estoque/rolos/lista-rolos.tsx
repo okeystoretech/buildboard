@@ -463,7 +463,7 @@ export function ListaRolos({
                               <Printer className="size-4" aria-hidden />
                             </Button>
                             <Button
-                              variant="icon"
+                              variant="edit"
                               size="icon"
                               onClick={() => setRoloAbertoId(r.id)}
                               aria-label={`Abrir o rolo CPF ${r.cpf}`}
@@ -511,11 +511,11 @@ export function ListaRolos({
                       <li key={n}>
                         <Button
                           variant={n === atual ? "secondary" : "ghost"}
-                          size="sm"
+                          size="icon"
                           aria-label={`Página ${n}`}
                           aria-current={n === atual ? "page" : undefined}
                           onClick={() => setPagina(n)}
-                          className={cn("tabular min-w-touch justify-center", n === atual && "font-medium")}
+                          className={cn("tabular w-auto min-w-10 px-gutter-sm justify-center", n === atual && "font-medium")}
                         >
                           {n}
                         </Button>
@@ -665,7 +665,7 @@ function CelulaEndereco({
               onClick={() => void gravar(valor)}
               aria-label={`Salvar endereço do rolo CPF ${cpf}`}
               title="Salvar"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary text-on-primary transition-colors duration-state-change hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-secondary-container text-on-secondary-container transition-colors duration-state-change hover:bg-secondary hover:text-on-secondary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
             >
               {salvando ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden />

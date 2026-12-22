@@ -135,7 +135,7 @@ function LinhasDoArtigo({
             </Button>
           ) : (
             <Button
-              variant="icon"
+              variant="danger"
               size="icon"
               onClick={() => aoMudar(mostradas.filter((_, j) => j !== i))}
               aria-label={`Tirar a ${singular} ${i + 1}`}
@@ -523,7 +523,7 @@ export function DialogoCompra({
                           className="absolute inset-0 w-full h-full object-cover rounded-sm"
                         />
                         <Button
-                          variant="icon"
+                          variant="danger"
                           size="icon"
                           onClick={() => mudarCor(i, { amostraUrl: null })}
                           aria-label={`Tirar a amostra da cor ${i + 1}`}
@@ -558,7 +558,7 @@ export function DialogoCompra({
                     </Field>
 
                     <Button
-                      variant="icon"
+                      variant="danger"
                       size="icon"
                       // A ultima nao se tira: pedido sem cor nenhuma o servidor
                       // recusa, e e melhor o botao nao existir do que a recusa

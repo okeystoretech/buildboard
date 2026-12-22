@@ -188,7 +188,7 @@ export function ListaCompras({
           >
             <Paperclip className={cn("size-[16px]", c.notaFiscalUrl === "" ? "" : "text-primary")} aria-hidden />
           </Button>
-          <Button variant="icon" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
+          <Button variant="edit" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
             <Pencil className="size-[16px]" aria-hidden />
           </Button>
           {/* O X do cancelamento. Mora aqui desde 18/12/2026, e nao mais na
@@ -215,12 +215,11 @@ export function ListaCompras({
               {/* O aviso vai escrito, nao so na cor do botao: cor sozinha nao
                   diz que o proximo clique nao tem volta. */}
               <Button
-                variant="icon"
+                variant="danger"
                 size="icon"
                 carregando={apagando === c.id}
                 onClick={() => apagar(c)}
                 aria-label={`Confirmar a exclusão do pedido ${formatarNumeroCompra(c.numero)}, sem volta`}
-                className="bg-error-container text-on-error-container hover:bg-error-container"
               >
                 <Trash2 className="size-[16px]" aria-hidden />
               </Button>
@@ -230,7 +229,7 @@ export function ListaCompras({
             </>
           ) : (
             <Button
-              variant="icon"
+              variant="danger"
               size="icon"
               onClick={() => apagar(c)}
               aria-label={`Excluir o pedido ${formatarNumeroCompra(c.numero)}`}

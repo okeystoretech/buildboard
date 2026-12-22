@@ -319,7 +319,7 @@ export function DialogoColunasSetor({
                         <ArrowRight className="size-4" aria-hidden />
                       </Button>
                       <Button
-                        variant="icon"
+                        variant="edit"
                         size="icon"
                         disabled={ocupado}
                         aria-label={`Editar setor ${setor.rotulo}`}
@@ -330,7 +330,7 @@ export function DialogoColunasSetor({
                       </Button>
                       {!setor.estoquePrincipal && podeExcluir ? (
                         <Button
-                          variant="icon"
+                          variant="danger"
                           size="icon"
                           disabled={ocupado}
                           className="text-error hover:bg-error-container hover:text-on-error-container"

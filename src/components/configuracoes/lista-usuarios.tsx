@@ -95,7 +95,7 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
                   {redefinindo === u.id ? "Confirmar nova senha" : "Redefinir senha"}
                 </Button>
                 <Button
-                  variant={armado === u.id ? "primary" : "secondary"}
+                  variant={armado === u.id ? "danger" : "secondary"}
                   size="sm"
                   onClick={() => void excluir(u.id)}
                   onBlur={() => setArmado(null)}

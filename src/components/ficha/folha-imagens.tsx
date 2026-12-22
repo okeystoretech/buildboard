@@ -60,7 +60,7 @@ export function FolhaImagens({
                 <span className="flex items-center justify-between gap-gutter-sm">
                   <span>Imagem {i + 1}</span>
                   <Button
-                    variant="icon"
+                    variant="danger"
                     size="icon"
                     className="nao-imprime w-7 h-7"
                     onClick={() =>

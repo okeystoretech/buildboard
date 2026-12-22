@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Pencil, Trash2 } from "lucide-react";
 import { useSessao } from "@/components/shell/contexto-sessao";
-import { Button } from "@/components/ui/button";
+import { Button, estiloAcaoColuna } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { apagarEtapa, editarEtapa, moverEtapa } from "@/lib/acoes-ordens";
 import { Paleta } from "@/components/ordens/paleta";
@@ -120,11 +120,7 @@ export function BotaoEditarColuna({ etapa, etapas }: { etapa: EtapaOrdem; etapas
         onClick={abrir}
         aria-label={`Editar a coluna ${etapa.rotulo}`}
         title={`Editar a coluna ${etapa.rotulo}`}
-        className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant",
-          "hover:bg-surface-container-lowest/60 hover:text-on-surface",
-          "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2",
-        )}
+        className={estiloAcaoColuna}
       >
         <Pencil className="size-[16px]" aria-hidden />
       </button>

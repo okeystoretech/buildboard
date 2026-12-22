@@ -266,7 +266,7 @@ export function FolhaOperacional({
                           <ArrowDown className="size-[16px]" aria-hidden />
                         </Button>
                         <Button
-                          variant="icon"
+                          variant="danger"
                           size="icon"
                           className="w-8 h-8"
                           onClick={() =>

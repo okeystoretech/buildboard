@@ -257,7 +257,7 @@ export function FolhaPrototipo({
                     isso todo tecido alem do primeiro tem como sair. */}
                   {i === 0 ? null : (
                     <Button
-                      variant="icon"
+                      variant="danger"
                       size="icon"
                       className="nao-imprime absolute right-1 top-1 w-8 h-8"
                       onClick={() => removerTecido(i)}
