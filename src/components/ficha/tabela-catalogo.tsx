@@ -66,8 +66,9 @@ export function TabelaCatalogo({
       executar: (senha) => apagarLinhaCatalogo(vista.id, id, senha),
     });
     setOcupado(false);
-    setAExcluir(null);
+    // Desistir da senha volta ao passo de confirmar, onde a pessoa estava (e o foco, ao botao).
     if (r === null) return;
+    setAExcluir(null);
     if (!r.ok) {
       setErros(r.erros);
       return;

@@ -81,8 +81,9 @@ export function ListaCompras({
       executar: (senha) => excluirCompra(c.id, senha),
     });
     setApagando(null);
-    setConfirmando(null);
+    // Desistir da senha volta ao passo de confirmar, onde a pessoa estava (e o foco, ao botao).
     if (r === null) return;
+    setConfirmando(null);
     // A recusa do servidor manda: a tela so desenha. Sem o refresh a linha
     // some do olho e volta no proximo carregamento, que e pior que nao sumir.
     if (r.ok) router.refresh();

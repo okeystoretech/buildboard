@@ -101,6 +101,11 @@ for (const folha of readdirSync("src/components/ficha").filter((f) => f.startsWi
     }
   }
 }
+// Clicar na aba de agora limpava a lista sem trocar de vista: o efeito que
+// carrega nao rodava e a gaveta ficava em "Carregando…" para sempre (22/12/2026).
+if (!/if \(v\.id === vistaId\) return;\s*setLinhas\(null\)/.test(ler("src/components/ficha/gaveta-catalogo.tsx"))) {
+  falhas.push("gaveta: clicar na aba de agora limpa a lista e ela nao volta (Carregando para sempre)");
+}
 /**
  * Toda chamada de `sugerir` da folha esta dentro de um <datalist>?
  *

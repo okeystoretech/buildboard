@@ -120,6 +120,9 @@ export function GavetaCatalogo() {
               type="button"
               aria-current={v.id === vistaId ? "true" : undefined}
               onClick={() => {
+                // A aba de agora nao recarrega: limpar a lista sem trocar de
+                // vista deixava "Carregando…" para sempre (o efeito nao roda).
+                if (v.id === vistaId) return;
                 setLinhas(null);
                 setFalhou(false);
                 setVistaId(v.id);

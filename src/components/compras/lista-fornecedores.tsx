@@ -77,8 +77,9 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
       executar: (senha) => excluirFornecedor(f.id, senha),
     });
     setApagando(null);
-    setConfirmando(null);
+    // Desistir da senha volta ao passo de confirmar, onde a pessoa estava (e o foco, ao botao).
     if (r === null) return;
+    setConfirmando(null);
     if (r.ok) router.refresh();
     else setErro(r.erros.join(" "));
   };

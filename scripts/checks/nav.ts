@@ -74,6 +74,27 @@ const shell = ler("src/components/shell/app-shell.tsx");
 if (!/<FecharDialogosEscondidos \/>/.test(shell) || !/d\.open && !d\.checkVisibility\(\)\) d\.close\(\)/.test(shell)) {
   falhas.push("app-shell: trocar de rota deixou de fechar o dialogo modal da pagina escondida");
 }
+// A senha de admin mora no layout, sempre visivel, e a regra acima nao a pega:
+// sem isto ela seguia o Voltar do navegador e apagava o item da pagina deixada.
+const senhaAdmin = ler("src/components/shell/contexto-senha-admin.tsx");
+if (!/<CancelarNaTrocaDeRota dialogo=\{dialogo\} \/>/.test(senhaAdmin) || !/useEffect\(\(\) => dialogo\.current\?\.close\(\), \[dialogo, caminho\]\)/.test(senhaAdmin)) {
+  falhas.push("senha de admin: trocar de rota deixou de cancelar o pedido de senha da pagina deixada");
+}
+// Desistir da senha devolve o foco a quem pediu: a tela costuma desligar o botao
+// enquanto espera, e o foco caia no <body>, fora ate do dialogo aberto.
+if (!/if \(r === null && resolver\.current !== null\) devolverFoco\(origem\.current\)/.test(senhaAdmin)) {
+  falhas.push("senha de admin: desistir deixou de devolver o foco ao botao que pediu");
+}
+// E a tela fica no passo de confirmar: sumir com o botao confirmado perdia o foco.
+for (const [arquivo, estado] of [
+  ["src/components/compras/lista-compras.tsx", "setConfirmando"],
+  ["src/components/compras/lista-fornecedores.tsx", "setConfirmando"],
+  ["src/components/ficha/tabela-catalogo.tsx", "setAExcluir"],
+]) {
+  if (new RegExp(`${estado}\\(null\\);\\s*if \\(r === null\\) return;`).test(ler(arquivo))) {
+    falhas.push(`${arquivo}: desistir da senha some com o botao de confirmar e o foco cai na pagina`);
+  }
+}
 
 if (falhas.length) {
   console.error(`nav: ${falhas.length} falha(s)`);

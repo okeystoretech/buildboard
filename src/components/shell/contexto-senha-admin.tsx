@@ -1,9 +1,50 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { usePathname } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+
+// O pedido e da pagina que o fez. Este dialogo mora no layout e continua
+// visivel na troca de rota (o Voltar do navegador passa pelo modal): sem isto,
+// a senha digitada na pagina nova apagava o item da pagina deixada. close()
+// cai no onClose, que responde "desistiu" a quem pediu. Componente proprio,
+// dentro de <Suspense>, porque usePathname no provedor travava o prerender.
+function CancelarNaTrocaDeRota({ dialogo }: { dialogo: RefObject<HTMLDialogElement | null> }) {
+  const caminho = usePathname();
+  useEffect(() => dialogo.current?.close(), [dialogo, caminho]);
+  return null;
+}
+
+// Na desistencia o foco volta ao botao que pediu a senha. O close() do
+// navegador ja tenta, mas quase toda tela desliga esse botao enquanto espera
+// (ocupado) e o foco caia no <body>, fora ate do dialogo que segue aberto.
+// Espera alguns quadros pelo re-render de quem pediu; se a tela ja moveu o
+// foco, ou tirou o botao, nao mexe.
+function devolverFoco(origem: Element | null) {
+  let quadros = 10;
+  const tentar = () => {
+    // Foco num elemento visivel e escolha da tela. No primeiro quadro ele ainda
+    // esta no "Cancelar" do dialogo ja fechado, que o navegador so solta depois.
+    const agora = document.activeElement;
+    if (agora !== null && agora !== document.body && agora.checkVisibility()) return;
+    if (!(origem instanceof HTMLElement) || !origem.isConnected) return;
+    if (!origem.matches(":disabled")) origem.focus();
+    else if (--quadros > 0) requestAnimationFrame(tentar);
+  };
+  requestAnimationFrame(tentar);
+}
 
 type Resposta = { ok: boolean; erros?: string[] };
 
@@ -33,6 +74,7 @@ export function ProvedorSenhaAdmin({ children }: { children: ReactNode }) {
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const resolver = useRef<((r: Resposta | null) => void) | null>(null);
+  const origem = useRef<Element | null>(null);
 
   const pedir = useCallback<PedirSenha>(
     (p) =>
@@ -40,6 +82,7 @@ export function ProvedorSenhaAdmin({ children }: { children: ReactNode }) {
         // Um pedido anterior que ficou aberto e desistencia, nao promessa presa.
         resolver.current?.(null);
         resolver.current = ok as (r: Resposta | null) => void;
+        origem.current = document.activeElement;
         setSenha("");
         setErros([]);
         setPedido(p as Pedido<Resposta>);
@@ -62,6 +105,8 @@ export function ProvedorSenhaAdmin({ children }: { children: ReactNode }) {
     // efeito, o foco voltava ao botao do item ja apagado e caia na pagina.
     dialogo.current?.close();
     resolver.current?.(r);
+    // So com pedido em aberto: o close() acima dispara o onClose, que chega aqui de novo sem pedido.
+    if (r === null && resolver.current !== null) devolverFoco(origem.current);
     resolver.current = null;
     setPedido(null);
   };
@@ -82,6 +127,9 @@ export function ProvedorSenhaAdmin({ children }: { children: ReactNode }) {
   return (
     <Contexto.Provider value={pedir}>
       {children}
+      <Suspense fallback={null}>
+        <CancelarNaTrocaDeRota dialogo={dialogo} />
+      </Suspense>
       <dialog
         ref={dialogo}
         onClose={() => terminar(null)}
