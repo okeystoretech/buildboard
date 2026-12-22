@@ -46,8 +46,8 @@ async function main() {
 
   // Duas pastas de marcas diferentes: uma onde a ficha nasce e outra para onde
   // ela e movida, que e como a marca de uma referencia muda.
-  const pasta = await prisma.pasta.create({ data: { nome: PASTA, marca: "Okey", ano: 2026 } });
-  const outra = await prisma.pasta.create({ data: { nome: PASTA_2, marca: "Lov Club", ano: 2026 } });
+  const pasta = await prisma.pasta.create({ data: { nome: PASTA, marca: "OKEY", ano: 2026 } });
+  const outra = await prisma.pasta.create({ data: { nome: PASTA_2, marca: "LOV CLUB", ano: 2026 } });
 
   // 0. Ficha nova sem pasta e recusada: ficha fora de pasta nao existe, e um
   // create sem pastaId morreria na chave estrangeira em vez de avisar.
@@ -117,7 +117,7 @@ async function main() {
   const movidaDePasta = await moverFicha(B, outra.id);
   if (!movidaDePasta.ok) falhas.push(`mover recusado: ${movidaDePasta.erros.join("; ")}`);
   const depois = await acharFicha(B);
-  if (depois?.marca !== "Lov Club") falhas.push(`apos mover, a marca ficou ${depois?.marca}`);
+  if (depois?.marca !== "LOV CLUB") falhas.push(`apos mover, a marca ficou ${depois?.marca}`);
   if (depois?.referencia !== B) falhas.push("mover trocou a referencia da ficha");
 
   // 10. Excluir leva a ficha e os filhos, e nao derruba a pasta.
@@ -137,14 +137,14 @@ async function main() {
   //     de toda ficha dentro dela — e isso que significa a marca ser da pasta.
   const novaRef = `${A}2`;
   await gravarFicha(ficha(novaRef, { tecidos: umSo }), null, pasta.id);
-  const renomear = await editarPasta(pasta.id, { nome: `${PASTA}_r`, marca: "Lov Club", ano: 2026 });
+  const renomear = await editarPasta(pasta.id, { nome: `${PASTA}_r`, marca: "LOV CLUB", ano: 2026 });
   if (!renomear.ok) falhas.push(`editarPasta recusou edicao valida: ${renomear.erros.join("; ")}`);
   const depoisDaEdicao = await acharFicha(novaRef);
-  if (depoisDaEdicao?.marca !== "Lov Club") falhas.push(`editar a pasta nao mudou a marca da ficha: ${depoisDaEdicao?.marca}`);
+  if (depoisDaEdicao?.marca !== "LOV CLUB") falhas.push(`editar a pasta nao mudou a marca da ficha: ${depoisDaEdicao?.marca}`);
 
   // 12. O ano da pasta vale para as proximas referencias: a que ja existe
   //     guarda o numero com que nasceu, que e por onde a faccao acha a peca.
-  await editarPasta(pasta.id, { nome: `${PASTA}_r`, marca: "Lov Club", ano: 2027 });
+  await editarPasta(pasta.id, { nome: `${PASTA}_r`, marca: "LOV CLUB", ano: 2027 });
   if ((await acharFicha(novaRef))?.referencia !== novaRef) falhas.push("mudar o ano da pasta renumerou ficha que ja existia");
 
   // 13. Pasta e endpoint publico tambem: marca fora da lista nao entra, e
@@ -152,10 +152,10 @@ async function main() {
   if ((await editarPasta(pasta.id, { nome: "x", marca: "Pirata", ano: 2026 })).ok) {
     falhas.push("editarPasta aceitou marca fora da lista");
   }
-  if ((await editarPasta(outra.id, { nome: `${PASTA}_r`, marca: "Lov Club", ano: 2027 })).ok) {
+  if ((await editarPasta(outra.id, { nome: `${PASTA}_r`, marca: "LOV CLUB", ano: 2027 })).ok) {
     falhas.push("editarPasta aceitou duas pastas iguais de mesma marca e ano");
   }
-  if ((await editarPasta("00000000-0000-0000-0000-000000000000", { nome: "x", marca: "Okey", ano: 2026 })).ok) {
+  if ((await editarPasta("00000000-0000-0000-0000-000000000000", { nome: "x", marca: "OKEY", ano: 2026 })).ok) {
     falhas.push("editarPasta disse ok para pasta que nao existe");
   }
 

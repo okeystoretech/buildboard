@@ -138,11 +138,11 @@ export const VISTAS_CATALOGO = [
   },
   {
     id: "preco-okey",
-    nome: "Preço Okey",
+    nome: "Preço OKEY",
     descricao: "Preço de venda por categoria e porte.",
     tabela: "precoVenda",
     obrigatorio: "categoria",
-    fixo: { marca: "Okey" },
+    fixo: { marca: "OKEY" },
     colunas: [
       col("categoria", "Categoria"),
       col("porte", "Porte", "p"),
@@ -155,11 +155,11 @@ export const VISTAS_CATALOGO = [
   },
   {
     id: "preco-lov",
-    nome: "Preço Lov Club",
+    nome: "Preço LOV CLUB",
     descricao: "Preço de venda por categoria e porte.",
     tabela: "precoVenda",
     obrigatorio: "categoria",
-    fixo: { marca: "Lov Club" },
+    fixo: { marca: "LOV CLUB" },
     colunas: [
       col("categoria", "Categoria"),
       col("porte", "Porte", "p"),

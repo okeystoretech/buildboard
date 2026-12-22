@@ -58,7 +58,7 @@ const filtro = (p: Partial<FiltroOrdens>): FiltroOrdens => ({ ...FILTRO_VAZIO, .
 
 // 1. A busca. Sem acento e sem caixa dos dois lados: quem digita "macacao"
 // tem de achar "Macacão", senao a barra so serve para quem lembra do til.
-const macacao = op("OP-2055", { peca: "Macacão Pantalona", oficina: "Mesa 01", referencia: "0012027", marca: "Okey" });
+const macacao = op("OP-2055", { peca: "Macacão Pantalona", oficina: "Mesa 01", referencia: "0012027", marca: "OKEY" });
 for (const termo of ["macacao", "MACACÃO", "  pantalona  ", "OP-2055", "op-2055", "mesa 01", "0012027", "okey", ""]) {
   if (!combinaBusca(macacao, termo)) falhas.push(`a busca nao achou o lote por "${termo}"`);
 }
@@ -83,7 +83,7 @@ const comoAntes = (o: OrdemNoQuadro, termo: string) => {
 };
 const amostra = [
   macacao,
-  op("OP-2060", { peca: "Vestido Flacon", oficina: "Mesa 02", referencia: "0022027", marca: "Lov Club" }),
+  op("OP-2060", { peca: "Vestido Flacon", oficina: "Mesa 02", referencia: "0022027", marca: "LOV CLUB" }),
   op("OP-2061"),
 ];
 // "010012027" e o termo que atravessa dois campos: a oficina "Mesa 01" termina

@@ -227,8 +227,8 @@ if ("ordem" in PASSO_VAZIO || "numero" in PASSO_VAZIO) {
 // 2. A marca e a referencia ja vem da pasta quando a ficha nasce — a marca e
 // dela, a referencia e a proxima livre do ano — e conta-las como preenchimento
 // deixaria toda ficha nova em amarelo no primeiro segundo.
-esperar("prototipo", { ...RASCUNHO_VAZIO, marca: "Lov Club" }, "vazia", "so a marca trocada");
-esperar("prototipo", { ...RASCUNHO_VAZIO, marca: "Okey", referencia: "0012027" }, "vazia", "so o que a pasta deu");
+esperar("prototipo", { ...RASCUNHO_VAZIO, marca: "LOV CLUB" }, "vazia", "so a marca trocada");
+esperar("prototipo", { ...RASCUNHO_VAZIO, marca: "OKEY", referencia: "0012027" }, "vazia", "so o que a pasta deu");
 
 // 3. Verde e o schema passando, nao "todo campo tem alguma coisa": com o
 // tamanho piloto fora da grade a ficha nao e contrato, e a aba nao fecha.

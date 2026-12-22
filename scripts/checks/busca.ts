@@ -141,8 +141,8 @@ for (const n of colunas) if (n > 5) falhas.push(`cartoes-ficha: ${n} colunas pas
 // A mesma barra procura pasta na pagina inicial e ficha dentro da pasta. Sem
 // isto a caixa de busca ficaria na tela sem fazer nada na primeira pagina.
 const pastas = [
-  { nome: "1º Dezembro", marca: "Okey", ano: 2026 },
-  { nome: "Verão", marca: "Lov Club", ano: 2027 },
+  { nome: "1º Dezembro", marca: "OKEY", ano: 2026 },
+  { nome: "Verão", marca: "LOV CLUB", ano: 2027 },
 ];
 if (filtrarPastas(pastas, "").length !== 2) falhas.push("termo vazio devia devolver todas as pastas");
 if (filtrarPastas(pastas, "verao")[0]?.nome !== "Verão") falhas.push("a busca de pasta nao ignora o acento");

@@ -100,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             width={36}
             height={36}
             priority
-            className="carimbo size-9 border border-on-surface shrink-0"
+            className="carimbo-marca size-9 border border-on-surface shrink-0"
           />
           {/* "Planejamento e insumos" e rotulo longo: a 1024px o nome da
               marca e a primeira coisa que sobra, porque o logo ja identifica. */}

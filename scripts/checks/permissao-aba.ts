@@ -146,7 +146,7 @@ async function main() {
 
   // 4. Contra o banco: o caminho inteiro, com o schema e o Postgres no meio.
   await limpar();
-  const pasta = await prisma.pasta.create({ data: { nome: PASTA, marca: "Okey", ano: 2026 } });
+  const pasta = await prisma.pasta.create({ data: { nome: PASTA, marca: "OKEY", ano: 2026 } });
   const criada = await gravarFicha(ficha({ materiasPrimas: [{ nome: "Tecido", quantidade: 2, valor: 10 }] }), null, pasta.id);
   if (!criada.ok) falhas.push(`gravarFicha recusou a ficha do portao: ${criada.erros.join("; ")}`);
   else {

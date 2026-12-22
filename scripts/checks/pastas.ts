@@ -50,15 +50,15 @@ if (proximaSequencia(["abc", "0012027"]) !== 2) falhas.push("referencia fora do 
 
 // 8. A pasta e endpoint publico: nome vazio, marca fora da lista e ano absurdo
 // nao abrem pasta. Marca errada na pasta e marca errada na folha da faccao.
-const valida = PastaSchema.safeParse({ nome: "  1º Dezembro  ", marca: "Okey", ano: 2026 });
+const valida = PastaSchema.safeParse({ nome: "  1º Dezembro  ", marca: "OKEY", ano: 2026 });
 if (!valida.success) falhas.push(`PastaSchema recusou pasta valida: ${valida.error.issues[0]?.message}`);
 if (valida.success && valida.data.nome !== "1º Dezembro") falhas.push("PastaSchema nao aparou o nome");
 for (const [caso, entrada] of [
-  ["nome vazio", { nome: "   ", marca: "Okey", ano: 2026 }],
+  ["nome vazio", { nome: "   ", marca: "OKEY", ano: 2026 }],
   ["marca fora da lista", { nome: "Verão", marca: "Pirata", ano: 2026 }],
   ["marca pelo slug", { nome: "Verão", marca: "lov-club", ano: 2026 }],
-  ["ano absurdo", { nome: "Verão", marca: "Okey", ano: 26 }],
-  ["ano com casas", { nome: "Verão", marca: "Okey", ano: 2026.5 }],
+  ["ano absurdo", { nome: "Verão", marca: "OKEY", ano: 26 }],
+  ["ano com casas", { nome: "Verão", marca: "OKEY", ano: 2026.5 }],
 ] as const) {
   if (PastaSchema.safeParse(entrada).success) falhas.push(`PastaSchema aceitou ${caso}`);
 }

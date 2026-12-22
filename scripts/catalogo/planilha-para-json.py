@@ -120,8 +120,8 @@ def costura(ws):
     linhas = celulas(ws)
     saida = []
     blocos = [
-        ("Lov Club", 4, 17, {"N1": (3, None), "N2": (5, None), "N3": (7, None)}),
-        ("Okey", 22, 41, {"N1": (3, 4), "N2": (6, 7), "N3": (9, 10), "N4": (12, 13), "N5": (15, 16)}),
+        ("LOV CLUB", 4, 17, {"N1": (3, None), "N2": (5, None), "N3": (7, None)}),
+        ("OKEY", 22, 41, {"N1": (3, 4), "N2": (6, 7), "N3": (9, 10), "N4": (12, 13), "N5": (15, 16)}),
     ]
     for marca, ini, fim, niveis in blocos:
         for linha in linhas[ini:fim]:
@@ -192,9 +192,9 @@ def main(caminho):
         "tecidos": tecidos(wb["PREÇO TECIDOS"]),
         "costura": costura(wb["COSTURA"]),
         "precoVenda": (
-            preco_venda(wb["NOVO PREÇO OKEY"], "Okey", (0, 8),
+            preco_venda(wb["NOVO PREÇO OKEY"], "OKEY", (0, 8),
                         {"maximo": 2, "atacado": 3, "varejo": 4, "especialAtacado": 5, "especialVarejo": 6})
-            + preco_venda(wb["NOVO PREÇO LOV"], "Lov Club", (0,),
+            + preco_venda(wb["NOVO PREÇO LOV"], "LOV CLUB", (0,),
                           {"maximo": 2, "atacado": 3, "varejo": 4, "especialAtacado": 99, "especialVarejo": 99})
         ),
         "medidasBase": medidas_base(wb["TABELA DE MEDIDAS"]),

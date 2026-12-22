@@ -388,6 +388,17 @@
     box-shadow: 3px 3px 0 0 hsl(var(--surface-dim));
   }
 
+  /* O carimbo da LOGO. No claro e o carimbo comum; no noturno o tom mais fundo
+     some contra a topbar escura e a marca perdia o realce. Vai para a salvia
+     do `primary`: o verde de "Board" ao lado e o mesmo carimbo da logo no
+     login. Creme nao: repetia o fundo da logo e lia como um segundo cartao. */
+  .carimbo-marca {
+    box-shadow: 3px 3px 0 0 hsl(var(--on-surface));
+  }
+  .dark .carimbo-marca {
+    box-shadow: 3px 3px 0 0 hsl(var(--primary));
+  }
+
   /* A PORTA e a quarta e ultima excecao, e o dobro de deslocamento. A regra
      acima protege o turno de oito horas: carimbo em tudo vira barulho. Na
      tela de login nao ha turno nem concorrencia — e um objeto so, visto uma

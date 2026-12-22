@@ -1,6 +1,6 @@
 // Lista fixa ate existir a pagina de cadastro de marcas. Uma marca fora dela
 // nao abre ficha: marca errada no cabecalho e ficha errada na faccao.
-// O slug existe porque a marca e segmento de rota — "Lov Club" na URL viraria
+// O slug existe porque a marca e segmento de rota — "LOV CLUB" na URL viraria
 // "Lov%20Club", e searchParams bloquearia o prerender (cacheComponents).
 // faixa/tinta: a cor dos blocos da ficha e da marca, nao do tema — a mesma
 // ficha sai no tom da marca no claro, no noturno e no papel. Por isso a tinta
@@ -20,8 +20,8 @@ export type Marca = {
 };
 
 export const MARCAS = [
-  { nome: "Okey", slug: "okey", faixa: "#F0E6A8", tinta: "#1F1C10", atacado: 3.3, varejo: 7.2 },
-  { nome: "Lov Club", slug: "lov-club", faixa: "#F8B4C4", tinta: "#2A1118", atacado: 2.84, varejo: 5.5 },
+  { nome: "OKEY", slug: "okey", faixa: "#F0E6A8", tinta: "#1F1C10", atacado: 3.3, varejo: 7.2 },
+  { nome: "LOV CLUB", slug: "lov-club", faixa: "#F8B4C4", tinta: "#2A1118", atacado: 2.84, varejo: 5.5 },
 ] as const satisfies readonly Marca[];
 
 /**

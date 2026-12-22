@@ -50,7 +50,7 @@ MINIMO_CROQUI = 20_000
 PASSOS_A_DIREITA = 14
 PASSOS_ABAIXO = 2
 
-MARCAS = {"OKEY": "Okey", "LOV": "Lov Club"}
+MARCAS = {"OKEY": "OKEY", "LOV": "LOV CLUB"}
 
 
 def sem_acento(texto: str) -> str:

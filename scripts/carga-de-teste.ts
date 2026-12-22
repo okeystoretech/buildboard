@@ -54,13 +54,13 @@ import {
 import { criarUsuario } from "@/lib/usuarios-db";
 import { prisma } from "@/lib/db";
 
-const PASTA = { marca: "Okey", ano: 2027, nome: "Alto Verão 2027" } as const;
+const PASTA = { marca: "OKEY", ano: 2027, nome: "Alto Verão 2027" } as const;
 
 // A segunda marca tem pasta propria porque pasta e (marca, ano, nome): sem
 // ela, a ficha da Lov Club cairia na pasta da Okey e sairia com a faixa da
 // marca errada na folha. Duas pastas tambem poem a tela inicial para
 // funcionar com mais de um card, que e como a casa usa.
-const PASTA_LOV = { marca: "Lov Club", ano: 2027, nome: "Alto Verão 2027" } as const;
+const PASTA_LOV = { marca: "LOV CLUB", ano: 2027, nome: "Alto Verão 2027" } as const;
 
 /**
  * Pastas que o `limpar` varre. As duas primeiras sao as que o `criar` usa; as
@@ -71,7 +71,7 @@ const PASTA_LOV = { marca: "Lov Club", ano: 2027, nome: "Alto Verão 2027" } as 
 const PASTAS_DA_CARGA = [
   PASTA,
   PASTA_LOV,
-  { marca: "Okey", ano: 2027, nome: "Carga de teste" },
+  { marca: "OKEY", ano: 2027, nome: "Carga de teste" },
 ] as const;
 
 /** A marca que liga o pedido a esta carga. E o campo "Coleção" da folha. */
