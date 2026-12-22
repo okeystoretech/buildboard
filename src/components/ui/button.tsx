@@ -28,7 +28,12 @@ export const estiloBotao = cva(
           "bg-error-container text-on-error-container border border-error hover:bg-error hover:text-on-error",
         confirm:
           "bg-secondary-container text-on-secondary-container border border-secondary hover:bg-secondary hover:text-on-secondary",
-        edit: "bg-tertiary-container text-on-tertiary-container border border-tertiary hover:bg-tertiary hover:text-on-tertiary",
+        // `azul` e nao `tertiary`: nesta paleta terciario e terracota (#8B4513
+        // claro, #E0B999 noturno), que nao diz "editar" a ninguem e no noturno
+        // pesa quase tanto quanto o vermelho ao lado. O azul vem da paleta de
+        // coluna, que tambem passa no portao de contraste — e nao colide com o
+        // Kanban, porque esta cor so aparece em botao de linha de tabela.
+        edit: "bg-azul-container text-on-azul-container border border-azul hover:bg-azul hover:text-on-azul",
       },
       size: {
         sm: "px-gutter-sm py-1.5 rounded-md min-h-touch",
