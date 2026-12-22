@@ -72,6 +72,10 @@
     --on-tertiary: 0.0 0.0% 100.0%; /* #FFFFFF */
     --tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
     --on-tertiary-container: 24.7 52.6% 19.0%; /* #4A2C17 */
+    --catalogo: 147.8 31% 34.1%; /* #3C7255 */
+    --on-catalogo: 38.6 38.9% 92.9%; /* #F4EFE6 */
+    --catalogo-container: 147.3 24.4% 91.2%; /* #E3EEE8 */
+    --on-catalogo-container: 150 30.4% 22%; /* #274938 */
     --error: 3.2 70.6% 41.4%; /* #B4271F */
     --on-error: 0.0 0.0% 100.0%; /* #FFFFFF */
     --error-container: 7.1 100.0% 91.8%; /* #FFDAD5 */
@@ -176,6 +180,10 @@
     --on-tertiary: 27.6 56.9% 12.7%; /* #331F0E */
     --tertiary-container: 27.8 42.9% 24.7%; /* #5A3D24 */
     --on-tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --catalogo: 150.7 29.4% 70%; /* #9CC9B3 */
+    --on-catalogo: 152 29.4% 10%; /* #12211A */
+    --catalogo-container: 150 19.6% 22%; /* #2D4338 */
+    --on-catalogo-container: 148.4 31.1% 88%; /* #D7EAE0 */
     --error: 7.1 100.0% 83.3%; /* #FFB4AA */
     --on-error: 358.3 100.0% 20.6%; /* #690003 */
     --error-container: 359.6 89.5% 30.0%; /* #910809 */

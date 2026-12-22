@@ -68,7 +68,7 @@ export function GavetaCatalogo() {
 
   return (
     <>
-      {/* Cor propria, do token terciario: o botao nao e uma aba da ficha e nao
+      {/* Token proprio (catalogo), verde fora da paleta terra: o botao nao e uma aba da ficha e nao
           pode se passar por uma. */}
       <Button
         onClick={() => {
@@ -77,7 +77,7 @@ export function GavetaCatalogo() {
           setAberta(true);
         }}
         size="sm"
-        className="bg-tertiary-container text-on-tertiary-container hover:bg-tertiary hover:text-on-tertiary"
+        className="bg-catalogo-container text-on-catalogo-container hover:bg-catalogo hover:text-on-catalogo"
       >
         <Database className="size-[18px]" aria-hidden />
         Banco de Dados

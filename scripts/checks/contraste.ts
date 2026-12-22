@@ -60,7 +60,7 @@ const SUPERFICIES = [
 
 const pares: [string, string][] = [];
 for (const s of SUPERFICIES) for (const t of ["on-surface", "on-surface-variant"]) pares.push([s, t]);
-for (const papel of ["primary", "secondary", "tertiary", "error", ...ETAPAS, ...CORES_LIVRES]) {
+for (const papel of ["primary", "secondary", "tertiary", "catalogo", "error", ...ETAPAS, ...CORES_LIVRES]) {
   pares.push([papel, `on-${papel}`]);
   pares.push([`${papel}-container`, `on-${papel}-container`]);
 }
