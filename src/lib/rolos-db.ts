@@ -4,6 +4,7 @@ import {
   AtualizarRomaneioEnderecoSchema,
   BaixaRoloSchema,
   ContagemBalancoSchema,
+  DadosRoloSchema,
   DesmembrarRoloSchema,
   EntradaRolosLoteSchema,
   MoverSetorRoloSchema,
@@ -349,6 +350,27 @@ export async function revisarRolo(id: unknown, entrada: unknown): Promise<Result
     return { ok: true, id };
   } catch (e) {
     return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível salvar a revisão."] };
+  }
+}
+
+export async function atualizarDadosRolo(id: unknown, entrada: unknown): Promise<Resultado> {
+  if (typeof id !== "string" || id.trim() === "") return { ok: false, erros: ["Rolo inválido."] };
+  const parsed = DadosRoloSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  const { fornecedorNome, ...d } = parsed.data;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const existe = await tx.roloTecido.findUnique({ where: { id }, select: { id: true } });
+      if (!existe) throw new Error("Rolo não encontrado.");
+      await tx.roloTecido.update({
+        where: { id },
+        data: { ...d, fornecedorId: await resolverFornecedorId(tx, fornecedorNome) },
+      });
+    });
+    return { ok: true, id };
+  } catch (e) {
+    return { ok: false, erros: [e instanceof Error ? e.message : "Não foi possível salvar os dados do rolo."] };
   }
 }
 
@@ -799,7 +821,7 @@ export async function excluirSetorEstoque(id: unknown): Promise<Resultado> {
       const alvo = setores.find((s) => s.id === id);
       if (!alvo) throw new Error("Este setor não existe mais.");
       if (alvo.estoquePrincipal) {
-        throw new Error("O Estoque Principal não pode ser excluído.");
+        throw new Error("O Almoxarifado não pode ser excluído.");
       }
       const principal = setores.find((s) => s.estoquePrincipal) ?? setores.find((s) => s.id !== id);
       if (!principal) throw new Error("Não há setor principal para receber os rolos.");

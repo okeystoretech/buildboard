@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   aplicarAjusteBalanco as gravarAjusteBalanco,
+  atualizarDadosRolo as gravarDadosRolo,
   atualizarRomaneioEndereco as gravarRomaneioEndereco,
   atualizarStatusRolo as gravarStatus,
   criarRolosEmLote as gravarLote,
@@ -46,6 +47,13 @@ export async function criarRolosEmLote(entrada: unknown) {
 export async function revisarRolo(id: unknown, entrada: unknown) {
   await exigirEdicao(ROTA);
   const r = await gravarRevisao(id, entrada);
+  if (r.ok) revalidatePath(ROTA);
+  return r;
+}
+
+export async function atualizarDadosRolo(id: unknown, entrada: unknown) {
+  await exigirEdicao(ROTA);
+  const r = await gravarDadosRolo(id, entrada);
   if (r.ok) revalidatePath(ROTA);
   return r;
 }

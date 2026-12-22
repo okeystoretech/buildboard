@@ -140,9 +140,8 @@ export type SetorEstoqueNaTela = {
 };
 
 export const SETORES_PADRAO_ESTOQUE = [
-  { rotulo: "Estoque Principal", cor: "verde", posicao: 0, estoquePrincipal: true },
-  { rotulo: "Almoxarifado", cor: "azul", posicao: 1, estoquePrincipal: false },
-  { rotulo: "PCP", cor: "ambar", posicao: 2, estoquePrincipal: false },
+  { rotulo: "Almoxarifado", cor: "verde", posicao: 0, estoquePrincipal: true },
+  { rotulo: "PCP", cor: "ambar", posicao: 1, estoquePrincipal: false },
 ] as const;
 
 export type RoloNaTela = {
@@ -618,6 +617,28 @@ export const EntradaRolosLoteSchema = z.object({
 });
 
 export type DadosEntradaLote = z.infer<typeof EntradaRolosLoteSchema>;
+
+// Os dados do pedido e do tecido editados no visor do rolo: os mesmos campos e
+// limites da entrada, para a edicao nao aceitar o que a entrada recusaria.
+export const DadosRoloSchema = EntradaRolosLoteSchema.pick({
+  fornecedorNome: true,
+  notaFiscal: true,
+  artigo: true,
+  descricao: true,
+  colecao: true,
+  composicao: true,
+  codigoTecidoAlpha: true,
+  precoUnitario: true,
+}).extend({
+  ...ItemEntradaRoloSchema.pick({
+    larguraPadraoM: true,
+    lote: true,
+    numeroRoloFornecedor: true,
+    corFornecedor: true,
+    corAlpha: true,
+  }).shape,
+  dataEntrada: z.coerce.date(),
+});
 
 export const RevisaoRoloSchema = z.object({
   metragemRevisaoM: numeroPositivo,

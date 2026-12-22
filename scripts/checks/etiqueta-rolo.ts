@@ -43,7 +43,7 @@ const etiqueta = fonte.slice(inicio, fim);
 // Uma varredura so, senao os rotulos do <Campo> viriam todos antes dos
 // escritos a mao e a ordem lida nao seria a ordem do papel.
 const achados: string[] = [];
-const RE = /rotulo="([^"]+)"|text-\[5\.5pt\][^>]*>\s*([^<]+?)\s*<\/span>/g;
+const RE = /rotulo="([^"]+)"|text-\[6pt\][^>]*>\s*([^<]+?)\s*<\/span>/g;
 for (const m of etiqueta.matchAll(RE)) achados.push((m[1] ?? m[2]).trim());
 
 // Ordem de leitura = ordem no codigo, porque a etiqueta e uma coluna de linhas

@@ -5,6 +5,7 @@ import {
   AtualizarRomaneioEnderecoSchema,
   BaixaRoloSchema,
   CODIGOS_AVARIA,
+  DadosRoloSchema,
   DesmembrarRoloSchema,
   EntradaRolosLoteSchema,
   MoverSetorRoloSchema,
@@ -165,8 +166,27 @@ afirmar(
 
 // Setores padrao e schemas de setor/romaneio/movimentacao
 afirmar(
-  SETORES_PADRAO_ESTOQUE.length === 3 && SETORES_PADRAO_ESTOQUE[0].estoquePrincipal === true,
-  "SETORES_PADRAO_ESTOQUE deve ter 3 setores com Estoque Principal em posicao 0",
+  SETORES_PADRAO_ESTOQUE.length === 2 &&
+    SETORES_PADRAO_ESTOQUE[0].estoquePrincipal === true &&
+    SETORES_PADRAO_ESTOQUE[0].rotulo === "Almoxarifado",
+  "SETORES_PADRAO_ESTOQUE deve ter 2 setores com o Almoxarifado como principal em posicao 0",
+);
+// Edicao dos dados do rolo no visor: mesmos limites da entrada.
+const dadosRolo = {
+  artigo: "Viscose",
+  dataEntrada: "2026-12-21T12:00:00Z",
+  precoUnitario: 12.5,
+  larguraPadraoM: 1.5,
+};
+const dadosOk = DadosRoloSchema.safeParse(dadosRolo);
+afirmar(
+  dadosOk.success && dadosOk.data.dataEntrada instanceof Date && dadosOk.data.lote === "",
+  "DadosRoloSchema deve aceitar o minimo (artigo + data) e completar os textos com vazio",
+);
+afirmar(!DadosRoloSchema.safeParse({ ...dadosRolo, artigo: " " }).success, "DadosRoloSchema deve recusar artigo vazio");
+afirmar(
+  !DadosRoloSchema.safeParse({ ...dadosRolo, precoUnitario: Number.NaN }).success,
+  "DadosRoloSchema deve recusar preco que nao e numero, em vez de apagar o preco",
 );
 const setorValido = SetorEstoqueSchema.safeParse({ rotulo: "Corte" });
 afirmar(

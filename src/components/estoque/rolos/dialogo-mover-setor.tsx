@@ -44,7 +44,7 @@ export function DialogoMoverSetor({
   );
 
   // Sugestao inicial: usa setorDestinoInicial se valido; senao facilita a volta
-  // ao Estoque Principal ou seleciona o primeiro setor diferente do atual.
+  // ao Almoxarifado ou seleciona o primeiro setor diferente do atual.
   const setorInicialId = useMemo(() => {
     if (
       setorDestinoInicial &&
@@ -237,12 +237,12 @@ export function DialogoMoverSetor({
                       {voltarAoPrincipal ? (
                         <span className="inline-flex items-center gap-1 font-medium text-primary">
                           <Home className="size-3.5" aria-hidden />
-                          Voltar ao Estoque Principal
+                          Voltar ao Almoxarifado
                         </span>
                       ) : setor.estoquePrincipal ? (
                         <span className="inline-flex items-center gap-1 text-on-surface-variant">
                           <Home className="size-3.5" aria-hidden />
-                          Estoque principal
+                          Estoque padrão
                         </span>
                       ) : null}
 
@@ -282,7 +282,7 @@ export function DialogoMoverSetor({
           </p>
         </div>
 
-        {/* Endereco de armazenamento ao guardar no Estoque Principal */}
+        {/* Endereco de armazenamento ao guardar no Almoxarifado */}
         {destinoEhPrincipal ? (
           <div className="flex flex-col gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low p-3">
             <label
@@ -308,7 +308,7 @@ export function DialogoMoverSetor({
               ))}
             </datalist>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Atualize o endereço onde o rolo será guardado ao retornar ao Estoque Principal.
+              Atualize o endereço onde o rolo será guardado ao retornar ao Almoxarifado.
             </p>
           </div>
         ) : null}
@@ -325,7 +325,7 @@ export function DialogoMoverSetor({
           disabled={!setorDestinoId}
         >
           {destinoEhPrincipal && rolo.setorId !== setorDestinoId
-            ? "Voltar ao Estoque Principal"
+            ? "Voltar ao Almoxarifado"
             : "Confirmar movimentação"}
         </Button>
       </div>

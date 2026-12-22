@@ -34,23 +34,15 @@ function QrCodeEtiqueta({ codigo }: { codigo: string }) {
 // assim, e sao 12 campos — repetir a marcacao doze vezes e que seria o erro.
 // `truncate` com `min-w-0` em todos: nenhum campo do rolo tem tamanho maximo,
 // e um valor comprido empurrando o vizinho ja quebrou esta etiqueta uma vez.
-function Campo({
-  rotulo,
-  valor,
-  className = "",
-  corpo = "text-[8pt]",
-}: {
-  rotulo: string;
-  valor: string;
-  className?: string;
-  corpo?: string;
-}) {
+// Tres degraus de letra e uma fonte so: rotulo 6pt, valor 8pt, destaque 12pt
+// (numero do rolo, metragem e endereco, o que se le de longe na prateleira).
+function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className={`min-w-0 px-[0.8mm] py-[0.4mm] ${className}`}>
-      <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+    <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
+      <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
         {rotulo}
       </span>
-      <span title={valor} className={`block truncate font-mono font-bold leading-tight ${corpo}`}>
+      <span title={valor} className="block truncate font-mono text-[8pt] font-bold leading-tight">
         {valor}
       </span>
     </div>
@@ -125,10 +117,10 @@ export function ImpressaoEtiquetas({
                   quatorze campos viram um borrao. */}
               <div className="flex min-w-0 flex-1 flex-col divide-y divide-on-surface">
                 <header className="min-w-0 px-[0.8mm] pb-[0.8mm]">
-                  <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                  <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
                     Nº do rolo
                   </span>
-                  <p className="font-mono text-[17pt] font-bold leading-none tabular">{r.cpf}</p>
+                  <p className="font-mono text-[12pt] font-bold leading-none tabular">{r.cpf}</p>
                 </header>
 
                 <div className="grid grid-cols-2 divide-x divide-on-surface">
@@ -141,13 +133,13 @@ export function ImpressaoEtiquetas({
                   <Campo rotulo="Data de entrada" valor={formatarData(r.dataEntrada)} />
                 </div>
 
-                <Campo rotulo="Artigo" valor={textoOuTraco(r.artigo)} corpo="text-[9pt]" />
-                <Campo rotulo="Descrição" valor={textoOuTraco(r.descricao)} corpo="text-[7.5pt]" />
-                <Campo rotulo="Composição" valor={textoOuTraco(r.composicao)} corpo="text-[7pt]" />
+                <Campo rotulo="Artigo" valor={textoOuTraco(r.artigo)} />
+                <Campo rotulo="Descrição" valor={textoOuTraco(r.descricao)} />
+                <Campo rotulo="Composição" valor={textoOuTraco(r.composicao)} />
 
                 <div className="grid grid-cols-2 divide-x divide-on-surface">
-                  <Campo rotulo="Cor" valor={textoOuTraco(r.corAlpha)} corpo="text-[7.5pt]" />
-                  <Campo rotulo="Cód. cor" valor={textoOuTraco(r.codigoTecidoAlpha)} corpo="text-[7.5pt]" />
+                  <Campo rotulo="Cor" valor={textoOuTraco(r.corAlpha)} />
+                  <Campo rotulo="Cód. cor" valor={textoOuTraco(r.codigoTecidoAlpha)} />
                 </div>
 
                 {/* Peso sai em BRANCO para preencher a mao: o schema guarda
@@ -160,10 +152,9 @@ export function ImpressaoEtiquetas({
                   <Campo
                     rotulo="Largura (m)"
                     valor={largura !== null && largura > 0 ? formatarMetros(largura) : textoOuTraco("")}
-                    corpo="text-[9pt]"
                   />
                   <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
-                    <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                    <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
                       Peso (kg)
                     </span>
                     <span
@@ -172,10 +163,10 @@ export function ImpressaoEtiquetas({
                     />
                   </div>
                   <div className="min-w-0 px-[0.8mm] py-[0.4mm] text-right">
-                    <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                    <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
                       Metragem (m)
                     </span>
-                    <span className="block whitespace-nowrap font-headline text-[15pt] font-bold leading-none tabular">
+                    <span className="block whitespace-nowrap font-mono text-[12pt] font-bold leading-none tabular">
                       {formatarMetros(saldoDoRolo(r))}
                     </span>
                   </div>
@@ -185,12 +176,12 @@ export function ImpressaoEtiquetas({
                     dividindo a faixa com ela sobravam 8 caracteres, e endereco
                     de corredor/prateleira/nivel passa de trinta. */}
                 <div className="flex min-w-0 items-baseline gap-[1.5mm] px-[0.8mm] py-[0.4mm]">
-                  <span className="shrink-0 font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                  <span className="shrink-0 font-body text-[6pt] uppercase leading-none tracking-wide">
                     Endereço
                   </span>
                   <span
                     title={textoOuTraco(r.endereco)}
-                    className="min-w-0 flex-1 truncate font-mono text-[11pt] font-bold leading-none"
+                    className="min-w-0 flex-1 truncate font-mono text-[12pt] font-bold leading-none"
                   >
                     {textoOuTraco(r.endereco)}
                   </span>
@@ -208,7 +199,7 @@ export function ImpressaoEtiquetas({
                     role="img"
                     aria-label="Círculo em branco para colar a amostra do tecido"
                   />
-                  <span className="mt-[0.5mm] font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                  <span className="mt-[0.5mm] font-body text-[6pt] uppercase leading-none tracking-wide">
                     Amostra
                   </span>
                 </div>

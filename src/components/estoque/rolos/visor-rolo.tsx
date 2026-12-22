@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowDownToLine, ExternalLink, Printer, Scissors, Trash2, X } from "lucide-react";
+import { ArrowDownToLine, ExternalLink, Pencil, Printer, Scissors, Trash2, X } from "lucide-react";
 import { DialogoBaixa } from "@/components/estoque/rolos/dialogo-baixa";
 import { DialogoDesmembrar } from "@/components/estoque/rolos/dialogo-desmembrar";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import {
+  atualizarDadosRolo,
   atualizarRomaneioEndereco,
   atualizarStatusRolo,
   excluirRolo,
@@ -27,7 +28,15 @@ import {
   type RoloNaTela,
   type SetorEstoqueNaTela,
 } from "@/lib/rolos";
-import { formatarData, formatarMetros, formatarMomento, formatarReais, textoOuTraco } from "@/lib/format";
+import {
+  deInputData,
+  formatarData,
+  formatarMetros,
+  formatarMomento,
+  formatarReais,
+  paraInputData,
+  textoOuTraco,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function VisorRolo({
@@ -53,6 +62,7 @@ export function VisorRolo({
   const [aba, setAba] = useState<"resumo" | "movimentacoes">("resumo");
   const [abrindoBaixa, setAbrindoBaixa] = useState(false);
   const [abrindoDesmembrar, setAbrindoDesmembrar] = useState(false);
+  const [editandoDados, setEditandoDados] = useState(false);
 
   // Estado de Endereco, Setor e Disponibilidade
   const [endereco, setEndereco] = useState(rolo.endereco);
@@ -384,9 +394,36 @@ export function VisorRolo({
 
               {/* Dados completos do rolo e tecido */}
               <section aria-labelledby="sec-dados-pedido" className="space-y-2">
-                <h3 id="sec-dados-pedido" className="font-body text-label-lg text-on-surface">
-                  Dados do pedido e tecido
-                </h3>
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <h3 id="sec-dados-pedido" className="font-body text-label-lg text-on-surface">
+                    Dados do pedido e tecido
+                  </h3>
+                  {editandoDados ? null : (
+                    <Button
+                      variant="icon"
+                      size="icon"
+                      onClick={() => {
+                        setMensagem(null);
+                        setEditandoDados(true);
+                      }}
+                      aria-label="Editar dados do pedido e tecido"
+                      title="Editar dados do pedido e tecido"
+                    >
+                      <Pencil className="size-[18px]" aria-hidden />
+                    </Button>
+                  )}
+                </div>
+                {editandoDados ? (
+                  <EdicaoDadosRolo
+                    rolo={rolo}
+                    aoCancelar={() => setEditandoDados(false)}
+                    aoSalvar={() => {
+                      setEditandoDados(false);
+                      setMensagem({ tipo: "ok", texto: "Dados do pedido e tecido atualizados." });
+                      aoAtualizar();
+                    }}
+                  />
+                ) : (
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-md border border-outline-variant bg-surface-container-low p-4 font-body text-body-sm sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <dt className="text-label-sm text-on-surface-variant">CPF</dt>
@@ -478,6 +515,7 @@ export function VisorRolo({
                     <dd className="text-on-surface">{textoOuTraco(rolo.composicao)}</dd>
                   </div>
                 </dl>
+                )}
               </section>
             </div>
           ) : null}
@@ -540,5 +578,156 @@ export function VisorRolo({
         />
       ) : null}
     </>
+  );
+}
+
+// O campo vazio e "sem valor"; o que nao e numero vira NaN para o schema recusar,
+// em vez de apagar em silencio o preco ou a largura que estavam la.
+function paraNumero(v: string): number | null {
+  const limpo = v.trim().replace(",", ".");
+  return limpo === "" ? null : Number(limpo);
+}
+
+const deNumero = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+
+const CAMPOS_TEXTO = [
+  { chave: "artigo", rotulo: "Artigo", obrigatorio: true },
+  { chave: "colecao", rotulo: "Coleção" },
+  { chave: "corAlpha", rotulo: "Cor no sistema (Alpha)" },
+  { chave: "corFornecedor", rotulo: "Cor do fornecedor" },
+  { chave: "codigoTecidoAlpha", rotulo: "Código do tecido (Alpha)", mono: true },
+  { chave: "fornecedorNome", rotulo: "Fornecedor" },
+  { chave: "notaFiscal", rotulo: "Nota fiscal", mono: true },
+  { chave: "lote", rotulo: "Lote" },
+  { chave: "numeroRoloFornecedor", rotulo: "Nº rolo (fornecedor)" },
+] as const;
+
+function EdicaoDadosRolo({
+  rolo,
+  aoCancelar,
+  aoSalvar,
+}: {
+  rolo: RoloNaTela;
+  aoCancelar: () => void;
+  aoSalvar: () => void;
+}) {
+  const [texto, setTexto] = useState<Record<(typeof CAMPOS_TEXTO)[number]["chave"] | "descricao" | "composicao", string>>({
+    artigo: rolo.artigo,
+    colecao: rolo.colecao,
+    corAlpha: rolo.corAlpha,
+    corFornecedor: rolo.corFornecedor,
+    codigoTecidoAlpha: rolo.codigoTecidoAlpha,
+    fornecedorNome: rolo.fornecedorNome,
+    notaFiscal: rolo.notaFiscal,
+    lote: rolo.lote,
+    numeroRoloFornecedor: rolo.numeroRoloFornecedor,
+    descricao: rolo.descricao,
+    composicao: rolo.composicao,
+  });
+  const [dataEntrada, setDataEntrada] = useState(paraInputData(rolo.dataEntrada));
+  const [preco, setPreco] = useState(deNumero(rolo.precoUnitario));
+  const [largura, setLargura] = useState(deNumero(rolo.larguraPadraoM));
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  const salvar = async () => {
+    setErro("");
+    const data = deInputData(dataEntrada);
+    if (!data) {
+      setErro("Informe a data de entrada.");
+      return;
+    }
+    setSalvando(true);
+    const r = await atualizarDadosRolo(rolo.id, {
+      ...texto,
+      dataEntrada: data,
+      precoUnitario: paraNumero(preco),
+      larguraPadraoM: paraNumero(largura),
+    });
+    setSalvando(false);
+    if (r.ok) aoSalvar();
+    else setErro(r.erros.join(" · "));
+  };
+
+  const campoTexto = (chave: keyof typeof texto, mono = false) => (props: object) => (
+    <Input
+      {...props}
+      type="text"
+      value={texto[chave]}
+      onChange={(e) => setTexto((t) => ({ ...t, [chave]: e.target.value }))}
+      className={cn("w-full", mono && "font-mono text-mono-sm")}
+    />
+  );
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void salvar();
+      }}
+      className="space-y-4 rounded-md border border-outline-variant bg-surface-container-low p-4"
+    >
+      <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-3">
+        {CAMPOS_TEXTO.map((c) => (
+          <Field key={c.chave} label={c.rotulo} obrigatorio={"obrigatorio" in c}>
+            {campoTexto(c.chave, "mono" in c)}
+          </Field>
+        ))}
+        <Field label="Data de entrada" obrigatorio>
+          {(props) => (
+            <Input
+              {...props}
+              type="date"
+              value={dataEntrada}
+              onChange={(e) => setDataEntrada(e.target.value)}
+              className="w-full"
+            />
+          )}
+        </Field>
+        <Field label="Preço unitário (R$)">
+          {(props) => (
+            <Input
+              {...props}
+              type="text"
+              inputMode="decimal"
+              value={preco}
+              onChange={(e) => setPreco(e.target.value)}
+              className="w-full tabular"
+            />
+          )}
+        </Field>
+        <Field label="Largura padrão (m)">
+          {(props) => (
+            <Input
+              {...props}
+              type="text"
+              inputMode="decimal"
+              value={largura}
+              onChange={(e) => setLargura(e.target.value)}
+              className="w-full tabular"
+            />
+          )}
+        </Field>
+        <Field label="Descrição" className="sm:col-span-2 lg:col-span-3">
+          {campoTexto("descricao")}
+        </Field>
+        <Field label="Composição" className="sm:col-span-2 lg:col-span-3">
+          {campoTexto("composicao")}
+        </Field>
+      </div>
+      {erro ? (
+        <p role="alert" className="font-body text-body-sm text-error">
+          {erro}
+        </p>
+      ) : null}
+      <div className="flex justify-end gap-gutter-sm">
+        <Button type="button" variant="ghost" size="sm" onClick={aoCancelar} disabled={salvando}>
+          Cancelar
+        </Button>
+        <Button type="submit" variant="primary" size="sm" carregando={salvando}>
+          Salvar dados
+        </Button>
+      </div>
+    </form>
   );
 }

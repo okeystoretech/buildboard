@@ -59,7 +59,7 @@ function SeletorCorSetor({
 /**
  * Dialogo completo de gerenciamento de colunas/setores do Kanban de estoque:
  * criar novo setor, editar nome e cor dos existentes, reordenar e excluir
- * (exceto o Estoque Principal).
+ * (exceto o Almoxarifado).
  */
 export function DialogoColunasSetor({
   aberto,
@@ -351,7 +351,7 @@ export function DialogoColunasSetor({
                 {confirmando ? (
                   <div className="flex flex-wrap items-center justify-between gap-gutter-xs rounded-sm bg-error-container/40 px-gutter-sm py-gutter-xs">
                     <p className="font-body text-body-sm text-on-surface">
-                      Excluir <strong>{setor.rotulo}</strong>? Os rolos dele voltam para o Estoque Principal.
+                      Excluir <strong>{setor.rotulo}</strong>? Os rolos dele voltam para o Almoxarifado.
                     </p>
                     <div className="flex flex-wrap items-center gap-gutter-xs">
                       <Button
@@ -515,7 +515,7 @@ export function BotaoEditarColunaSetor({
           <div className="flex flex-col gap-gutter-sm">
             <p className="font-body text-body-sm text-on-surface-variant">
               Excluir <strong className="text-on-surface">{setor.rotulo}</strong>? Todos os rolos que estiverem neste
-              setor serão movidos automaticamente para o Estoque Principal.
+              setor serão movidos automaticamente para o Almoxarifado.
             </p>
             <div className="flex flex-wrap items-center gap-gutter-xs">
               <Button
@@ -587,7 +587,7 @@ export function BotaoEditarColunaSetor({
 
             {setor.estoquePrincipal ? (
               <p className="font-body text-body-sm text-on-surface-variant">
-                O Estoque Principal recebe novos rolos e não pode ser excluído.
+                O Almoxarifado recebe novos rolos e não pode ser excluído.
               </p>
             ) : podeExcluir ? (
               <Button
