@@ -5,6 +5,7 @@ import { Porta } from "@/components/shell/porta";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
+  garantirQuadroPadrao,
   listarEtapas,
   listarOrdens,
   listarQuadros,
@@ -23,6 +24,9 @@ type Busca = Promise<{ [chave: string]: string | string[] | undefined }>;
  * em "Ordens de produção".
  */
 async function escolherQuadro(busca: Busca): Promise<{ quadros: QuadroNaTela[]; atual: QuadroNaTela | null }> {
+  // Antes das duas leituras, e nao dentro delas: a pagina as roda em
+  // paralelo, e a garantia dentro de cada uma correria contra a outra.
+  await garantirQuadroPadrao();
   const [quadros, padrao] = await Promise.all([listarQuadros(), quadroPadrao()]);
   const pedido = (await busca).quadro;
   const id = typeof pedido === "string" ? pedido : null;
@@ -31,8 +35,12 @@ async function escolherQuadro(busca: Busca): Promise<{ quadros: QuadroNaTela[]; 
 
 async function Quadro({ busca }: { busca: Busca }) {
   const { quadros, atual } = await escolherQuadro(busca);
-  // So acontece com o banco sem quadro nenhum, que a migracao nao deixa: e a
-  // saida honesta em vez de um `!` que estoura no primeiro acesso.
+  // Praticamente inalcancavel desde que `garantirQuadroPadrao` passou a rodar
+  // acima: o banco sem quadro nenhum ganha um antes de chegar aqui. Fica como
+  // saida honesta se a criacao falhar, em vez de um `!` que estoura.
+  //
+  // Dizia "que a migracao nao deixa", e nao era verdade: a migracao semeia o
+  // quadro uma vez e um TRUNCATE apaga a semente sem fazer a migracao voltar.
   if (atual === null) {
     return (
       <Card>

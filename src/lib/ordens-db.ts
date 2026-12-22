@@ -4,8 +4,11 @@ import type { Prisma } from "@/generated/prisma/client";
 import { conteudoComCroqui, limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { prisma } from "@/lib/db";
+
+type Transacao = Prisma.TransactionClient;
 import {
   COLUNAS_DO_QUADRO_NOVO,
+  NOME_DO_QUADRO_PADRAO,
   ComentarioSchema,
   EdicaoOrdemSchema,
   EtapaSchema,
@@ -123,6 +126,39 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     recados: o._count.comentarios,
     anexos: o._count.anexos,
   }));
+}
+
+/**
+ * O quadro com que um banco sem quadro nenhum nasce.
+ *
+ * A migracao `20261214210000_quadros` semeia "Produção" com um INSERT, e por
+ * um tempo isso bastou. Semente nao e garantia: um TRUNCATE apaga a linha e a
+ * migracao nao roda de novo, porque `_prisma_migrations` continua dizendo que
+ * ela ja passou. Producao ficou assim em 21/12/2026 — e sem quadro `/ordens`
+ * cai no "Nenhum quadro", que nao oferece criar um. Sem saida pela tela.
+ *
+ * Daí a garantia ter saido da migracao, que roda uma vez, para ca, que roda a
+ * cada leitura: a mesma forma de `garantirSetoresPadrao` no Kanban de
+ * estoque, que ja nascia assim e por isso atravessou o TRUNCATE inteira.
+ *
+ * Nao toca em banco que ja tem quadro: o nome e as colunas passam a ser da
+ * casa no instante em que alguem os renomeia pela tela.
+ */
+export async function garantirQuadroPadrao(tx: Transacao | typeof prisma = prisma): Promise<void> {
+  if ((await tx.quadro.count()) > 0) return;
+  await tx.quadro.create({
+    data: {
+      nome: NOME_DO_QUADRO_PADRAO,
+      etapas: {
+        create: COLUNAS_DO_QUADRO_NOVO.map((c, i) => ({
+          rotulo: c.rotulo,
+          cor: c.cor,
+          posicao: i,
+          encerra: c.encerra,
+        })),
+      },
+    },
+  });
 }
 
 /** Os quadros do sistema, em ordem de nome: a lista do seletor. */

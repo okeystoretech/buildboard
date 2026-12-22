@@ -31,6 +31,15 @@ export const NomeQuadroSchema = z.string().trim().min(1).max(40);
  * tambem o comeco. Tres e o fluxo mais curto que ainda e um fluxo; o resto
  * se cria e se renomeia pela tela, como nas outras colunas.
  */
+/**
+ * O nome do quadro que um banco vazio recebe.
+ *
+ * O mesmo que a migracao `20261214210000_quadros` semeou, para que o banco
+ * que perdeu a semente volte com o quadro que a casa ja conhecia, e nao com
+ * um nome novo.
+ */
+export const NOME_DO_QUADRO_PADRAO = "Produção";
+
 export const COLUNAS_DO_QUADRO_NOVO = [
   { rotulo: "A fazer", cor: "azul", encerra: false },
   { rotulo: "Em produção", cor: "ambar", encerra: false },
