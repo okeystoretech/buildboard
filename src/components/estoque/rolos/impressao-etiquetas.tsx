@@ -8,7 +8,7 @@ import { saldoDoRolo, type RoloNaTela } from "@/lib/rolos";
 import { formatarData, formatarMetros, textoOuTraco } from "@/lib/format";
 
 // O QR mede em MILIMETRO e nao em pixel: o adesivo tem 105x70mm e o lado do
-// codigo e o que decide se o leitor pega de longe. 20mm e o menor que a
+// codigo e o que decide se o leitor pega de longe. 18mm e o menor que a
 // Zebra imprime com modulo cheio nesta densidade.
 function QrCodeEtiqueta({ codigo }: { codigo: string }) {
   const matriz = gerarMatrizQr(codigo);
@@ -16,18 +16,45 @@ function QrCodeEtiqueta({ codigo }: { codigo: string }) {
   const path = gerarPathQr(matriz);
 
   return (
-    <div className="flex shrink-0 flex-col items-center justify-start text-center">
+    <div className="flex shrink-0 flex-col items-center text-center">
       <svg
         viewBox={`-2 -2 ${tamanho + 4} ${tamanho + 4}`}
-        className="h-[20mm] w-[20mm] shrink-0"
+        className="h-[18mm] w-[18mm] shrink-0"
         role="img"
         aria-label={`QR Code ${codigo}`}
       >
         <rect x={-2} y={-2} width={tamanho + 4} height={tamanho + 4} fill="#ffffff" />
         <path d={path} fill="#000000" shapeRendering="crispEdges" />
       </svg>
-      <span className="mt-[0.5mm] break-all font-mono text-[5pt] font-bold leading-none tracking-tight">
+      <span className="mt-[0.4mm] break-all font-mono text-[5pt] font-bold leading-none tracking-tight">
         {codigo}
+      </span>
+    </div>
+  );
+}
+
+// Rotulo em cima, valor embaixo: a etiqueta de papel que a casa ja usava le
+// assim, e sao 12 campos — repetir a marcacao doze vezes e que seria o erro.
+// `truncate` com `min-w-0` em todos: nenhum campo do rolo tem tamanho maximo,
+// e um valor comprido empurrando o vizinho ja quebrou esta etiqueta uma vez.
+function Campo({
+  rotulo,
+  valor,
+  className = "",
+  corpo = "text-[8pt]",
+}: {
+  rotulo: string;
+  valor: string;
+  className?: string;
+  corpo?: string;
+}) {
+  return (
+    <div className={`min-w-0 px-[0.8mm] py-[0.4mm] ${className}`}>
+      <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+        {rotulo}
+      </span>
+      <span title={valor} className={`block truncate font-mono font-bold leading-tight ${corpo}`}>
+        {valor}
       </span>
     </div>
   );
@@ -61,7 +88,9 @@ export function ImpressaoEtiquetas({
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             Papel adesivo de 105 × 70 mm na Zebra, uma etiqueta por adesivo. A pré-visualização está no
-            tamanho real. Na janela de impressão, escolha a Zebra e deixe a escala em 100%.
+            tamanho real. Na janela de impressão, escolha a Zebra e deixe a escala em 100%. O círculo e o
+            campo <strong className="font-semibold">KG</strong> ficam em branco para a oficina preencher à
+            mão.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-gutter-sm sm:shrink-0">
@@ -86,89 +115,117 @@ export function ImpressaoEtiquetas({
       <div className="etiqueta-zebra mx-auto flex flex-wrap justify-center gap-gutter-md print:block print:gap-0">
         {rolos.map((r) => {
           const largura = r.larguraRevisaoM ?? r.larguraPadraoM;
-          const cor = r.corAlpha || r.corFornecedor;
           const codigoQr = codigoQrDoRolo(r.cpf);
-          const temEndereco = r.endereco.trim() !== "";
-          const temRomaneio = r.romaneio.trim() !== "";
 
           return (
             <article
               key={r.id}
-              className="flex h-[70mm] w-[105mm] shrink-0 flex-col justify-between gap-[1mm] overflow-hidden border-2 border-on-surface bg-surface-container-lowest p-[2mm] text-on-surface print:h-[66mm] print:w-[101mm] print:border-0 print:p-0"
+              className="flex h-[70mm] w-[105mm] shrink-0 gap-[1.5mm] overflow-hidden border-2 border-on-surface bg-surface-container-lowest p-[2mm] text-on-surface print:h-[66mm] print:w-[101mm] print:border-0 print:p-0"
             >
-              {/* Identidade: o que a pessoa le de perto para saber QUAL rolo e. */}
-              <header className="flex min-h-0 items-start gap-[2mm]">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-body text-[6pt] uppercase leading-none tracking-wide">
-                    CPF do rolo
+              {/* Coluna de dados: a mesma ordem de leitura da etiqueta de papel
+                  que a casa ja usava, de cima para baixo. */}
+              <div className="flex min-w-0 flex-1 flex-col divide-y divide-on-surface">
+                <header className="min-w-0 px-[0.8mm] pb-[0.8mm]">
+                  <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                    Nº do rolo (CPF)
                   </span>
-                  <p className="font-mono text-[19pt] font-bold leading-none tabular">{r.cpf}</p>
-                  <p className="mt-[0.8mm] truncate font-headline text-[10pt] font-bold leading-tight">
-                    {r.artigo}
+                  <p className="font-mono text-[17pt] font-bold leading-none tabular">{r.cpf}</p>
+                  <p className="mt-[0.5mm] truncate font-headline text-[9pt] font-bold uppercase leading-tight">
+                    {textoOuTraco(r.artigo)}
                   </p>
-                  <p className="truncate font-body text-[7.5pt] leading-tight">
-                    {textoOuTraco(cor)}
-                    {largura !== null && largura > 0 ? ` · ${formatarMetros(largura)} de largura` : ""}
-                  </p>
-                </div>
-                <QrCodeEtiqueta codigo={codigoQr} />
-              </header>
+                </header>
 
-              {/* A metragem e o endereco: os dois numeros que o chao de fabrica
-                  age sobre. Maiores que todo o resto de proposito. */}
-              <div className="flex items-stretch gap-[1.5mm] border-y-2 border-on-surface py-[1mm]">
-                {/* A metragem nao cede e nao quebra: ela e limitada por
-                    natureza (um rolo nao passa de centenas de metros) e e o
-                    numero que a oficina le de longe. */}
-                <div className="min-w-0 flex-1">
-                  <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
-                    Metragem
-                  </span>
-                  <span className="block whitespace-nowrap font-headline text-[17pt] font-bold leading-none tabular">
-                    {formatarMetros(saldoDoRolo(r))}
-                  </span>
+                <div className="grid grid-cols-2 divide-x divide-on-surface">
+                  <Campo rotulo="Fornecedor" valor={textoOuTraco(r.fornecedorNome)} />
+                  <Campo rotulo="Data" valor={formatarData(r.dataEntrada)} />
                 </div>
-                {temEndereco ? (
-                  // Quem cede e o endereco: o campo aceita ate 40 caracteres, e
-                  // com `shrink-0` um endereco longo subia POR CIMA da
-                  // metragem — os dois numeros que mais importam, ilegiveis um
-                  // sobre o outro. Teto de 45% da etiqueta e corte com
-                  // reticencia: endereco cortado ainda se confere pelo QR,
-                  // metragem encoberta nao se confere de jeito nenhum.
-                  <div className="flex min-w-0 max-w-[45%] shrink flex-col items-end border-l-2 border-on-surface pl-[1.5mm] text-right">
-                    <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
+
+                <div className="grid grid-cols-3 divide-x divide-on-surface">
+                  <Campo rotulo="Nota fiscal" valor={textoOuTraco(r.notaFiscal)} />
+                  <Campo rotulo="Lote" valor={textoOuTraco(r.lote)} />
+                  <Campo rotulo="Romaneio" valor={textoOuTraco(r.romaneio)} />
+                </div>
+
+                <Campo rotulo="Descrição" valor={textoOuTraco(r.descricao)} corpo="text-[7.5pt]" />
+                <Campo rotulo="Composição" valor={textoOuTraco(r.composicao)} corpo="text-[7pt]" />
+                <div className="grid grid-cols-2 divide-x divide-on-surface">
+                  <Campo rotulo="Cor (Okey)" valor={textoOuTraco(r.corAlpha)} corpo="text-[7.5pt]" />
+                  <Campo
+                    rotulo="Cor do fornecedor"
+                    valor={textoOuTraco(r.corFornecedor)}
+                    corpo="text-[7.5pt]"
+                  />
+                </div>
+
+                {/* Os numeros que o chao de fabrica AGE sobre, maiores que todo
+                    o resto de proposito e na ultima linha, onde a mao chega.
+                    MTS leva o valor do sistema porque o schema guarda metro
+                    (`metragemFornecedorM`, `larguraPadraoM`); KG sai em branco
+                    porque nao existe campo de unidade no rolo, e inventar o
+                    numero seria pior que a oficina escrever o dela.
+                    shortcut: sem campo de peso no rolo, KG e preenchido a mao;
+                    quando o cadastro ganhar peso, trocar a caixa pelo valor. */}
+                <div className="mt-auto border-t border-on-surface">
+                  <div className="grid grid-cols-[1fr_auto_auto] items-end divide-x divide-on-surface">
+                    <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
+                      <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                        Metragem (mts)
+                      </span>
+                      <span className="block whitespace-nowrap font-headline text-[15pt] font-bold leading-none tabular">
+                        {formatarMetros(saldoDoRolo(r))}
+                      </span>
+                    </div>
+                    <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
+                      <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                        KG
+                      </span>
+                      <span
+                        className="block h-[4.5mm] w-[13mm] border-b border-on-surface"
+                        aria-label="Espaço em branco para anotar o peso em quilos"
+                      />
+                    </div>
+                    <Campo
+                      rotulo="Largura"
+                      valor={largura !== null && largura > 0 ? formatarMetros(largura) : textoOuTraco("")}
+                      corpo="text-[9pt]"
+                      className="text-right"
+                    />
+                  </div>
+                  {/* O endereco fica na linha INTEIRA e nao ao lado da
+                      metragem: dividindo a faixa com ela sobravam 8
+                      caracteres, e endereco de corredor/prateleira/nivel
+                      passa de trinta. Os dois numeros que o chao de fabrica
+                      age sobre sao estes, e nenhum pode encolher o outro. */}
+                  <div className="flex min-w-0 items-baseline gap-[1.5mm] border-t border-on-surface px-[0.8mm] py-[0.4mm]">
+                    <span className="shrink-0 font-body text-[5.5pt] uppercase leading-none tracking-wide">
                       Endereço
                     </span>
                     <span
-                      title={r.endereco.trim()}
-                      className="block w-full truncate font-mono text-[13pt] font-bold leading-none"
+                      title={textoOuTraco(r.endereco)}
+                      className="min-w-0 flex-1 truncate font-mono text-[11pt] font-bold leading-none"
                     >
-                      {r.endereco.trim()}
+                      {textoOuTraco(r.endereco)}
                     </span>
                   </div>
-                ) : null}
+                </div>
               </div>
 
-              {/* Linha para escrever: no adesivo a caneta e o jeito de a
-                  oficina corrigir o saldo sem voltar ao sistema. */}
-              <div className="flex items-end gap-[1.5mm]">
-                <span className="shrink-0 font-body text-[6pt] uppercase leading-none tracking-wide">
-                  Saldo após corte
-                </span>
-                <span
-                  className="min-h-[5mm] flex-1 border-b border-on-surface"
-                  aria-label="Espaço em branco para anotar o saldo restante após o corte"
-                />
+              {/* Trilho direito: as duas coisas que nao sao texto. O circulo
+                  fica VAZIO e sem nada impresso dentro — e onde a pessoa cola
+                  o retalho do tecido com a propria mao. */}
+              <div className="flex w-[21mm] shrink-0 flex-col items-center justify-between border-l-2 border-on-surface pl-[1.5mm]">
+                <QrCodeEtiqueta codigo={codigoQr} />
+                <div className="flex flex-col items-center">
+                  <span
+                    className="size-[17mm] shrink-0 rounded-full border-2 border-dashed border-on-surface"
+                    role="img"
+                    aria-label="Círculo em branco para colar a amostra do tecido"
+                  />
+                  <span className="mt-[0.5mm] font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                    Amostra
+                  </span>
+                </div>
               </div>
-
-              {/* Papelada, no menor corpo: existe para rastrear, nao para ler
-                  de longe. */}
-              <footer className="truncate font-mono text-[6.5pt] leading-none">
-                Lote {textoOuTraco(r.lote)}
-                {temRomaneio ? ` · Rom. ${r.romaneio.trim()}` : ""}
-                {` · NF ${textoOuTraco(r.notaFiscal)}`}
-                {` · ${formatarData(r.dataEntrada)}`}
-              </footer>
             </article>
           );
         })}
