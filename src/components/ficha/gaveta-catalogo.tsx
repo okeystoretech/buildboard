@@ -129,7 +129,7 @@ export function GavetaCatalogo() {
                 "px-gutter-md py-2 min-h-touch rounded-t-md border-b-2 font-body text-label-lg",
                 "transition-colors duration-state-change ease-state-change",
                 v.id === vistaId
-                  ? "border-tertiary bg-tertiary-container text-on-tertiary-container"
+                  ? "border-catalogo bg-catalogo-container text-on-catalogo-container"
                   : "border-transparent text-on-surface-variant hover:bg-surface-container-low",
               )}
             >
