@@ -6,7 +6,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
+  Eye,
   Loader2,
   Pencil,
   Plus,
@@ -188,7 +188,10 @@ export function ListaRolos({
             id="filtro-setor"
             value={filtroSetor}
             onChange={(e) => setFiltroSetor(e.target.value)}
-            className="w-full sm:w-auto"
+            // A largura segue a opcao escolhida e nao a mais comprida: e o que
+            // deixa a seta encostada no texto. Navegador sem field-sizing so
+            // fica como era.
+            className="w-full sm:w-auto sm:[field-sizing:content]"
           >
             <option value="">Setor: todos</option>
             {setores.map((s) => (
@@ -207,7 +210,7 @@ export function ListaRolos({
             id="filtro-disp"
             value={filtroDisp}
             onChange={(e) => setFiltroDisp(e.target.value)}
-            className="w-full sm:w-auto"
+            className="w-full sm:w-auto sm:[field-sizing:content]"
           >
             <option value="">Disponibilidade: todas</option>
             {DISPONIBILIDADES.map((d) => (
@@ -459,9 +462,14 @@ export function ListaRolos({
                             >
                               <Printer className="size-4" aria-hidden />
                             </Button>
-                            <Button variant="ghost" size="sm" onClick={() => setRoloAbertoId(r.id)}>
-                              <ClipboardCheck className="size-4" aria-hidden />
-                              Abrir
+                            <Button
+                              variant="icon"
+                              size="icon"
+                              onClick={() => setRoloAbertoId(r.id)}
+                              aria-label={`Abrir o rolo CPF ${r.cpf}`}
+                              title="Abrir rolo"
+                            >
+                              <Eye className="size-4" aria-hidden />
                             </Button>
                           </div>
                         </td>

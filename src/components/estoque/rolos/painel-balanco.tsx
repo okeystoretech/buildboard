@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Printer, RefreshCw } from "lucide-react";
+import { ImpressaoBalanco } from "@/components/estoque/rolos/impressao-balanco";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -62,6 +63,7 @@ export function PainelBalanco({
   const [rascunhos, setRascunhos] = useState<Record<string, { c1: string; c2: string }>>({});
   const [salvandoId, setSalvandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [imprimindo, setImprimindo] = useState(false);
 
   const ativos = useMemo(
     () => filtrarRolos(rolos.filter(ehRoloAtivo), termo),
@@ -159,10 +161,29 @@ export function PainelBalanco({
           rotulo="Filtrar rolos no balanço"
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="Filtrar por endereço, número do rolo (CPF), artigo ou cor…"
+          placeholder="Buscar por CPF, artigo, cor, fornecedor, NF ou endereço"
           className="w-full sm:w-[28rem]"
         />
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={() => setImprimindo(true)}
+          disabled={ativos.length === 0}
+          className="w-full sm:w-auto"
+        >
+          <Printer className="size-4" aria-hidden />
+          Imprimir lista de conferência
+        </Button>
       </div>
+
+      {imprimindo ? (
+        <ImpressaoBalanco
+          anoBalanco={anoBalanco}
+          termo={termo}
+          rolos={ativos}
+          aoFechar={() => setImprimindo(false)}
+        />
+      ) : null}
 
       {erro ? (
         <div

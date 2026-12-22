@@ -2,6 +2,10 @@
 
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
+// Import estatico e nao caminho em public/: a URL leva o hash do conteudo, e
+// trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
+// marca antiga ficava presa no navegador depois da troca.
+import marca from "@/components/shell/marca-buildboard.png";
 import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { Nav, NavSemAtivo, NavTopo, NavTopoSemAtivo } from "@/components/shell/nav";
 import { useBusca } from "@/components/shell/contexto-busca";
@@ -91,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               PNG e quadrado, e o raio cortava as quinas deixando a folha
               aparecer por baixo. */}
           <Image
-            src="/marca-buildboard.png"
+            src={marca}
             alt="Build.Board"
             width={36}
             height={36}

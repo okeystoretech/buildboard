@@ -71,13 +71,15 @@ if (classesPrefixo !== null && classesDestaque !== null) {
   }
 }
 
-// O logo e arquivo, nao mais icone de biblioteca: caminho errado ou arquivo
-// apagado nao quebram o build, so deixam a marca como imagem quebrada.
-const logo = shell.match(/<Image\s[^>]*src="(\/[^"]+)"/);
+// O logo e import estatico: a URL carrega o hash do conteudo. Caminho fixo em
+// public/ deixou a marca antiga presa no cache do navegador depois da troca.
+const logo = shell.match(/import (\w+) from "@\/(components\/shell\/[\w-]+\.png)";/);
 if (logo === null) {
-  falhas.push("a topbar nao desenha a marca com <Image>");
-} else if (!existsSync(`public${logo[1]}`)) {
-  falhas.push(`a topbar aponta para ${logo[1]}, que nao existe em public/`);
+  falhas.push("a topbar nao importa a marca estaticamente: caminho em public/ prende a logo antiga no cache");
+} else if (!existsSync(`src/${logo[2]}`)) {
+  falhas.push(`a topbar importa src/${logo[2]}, que nao existe`);
+} else if (!new RegExp(`<Image\\s[^>]*src=\\{${logo[1]}\\}`).test(shell)) {
+  falhas.push("a topbar importa a marca mas o <Image> nao a usa");
 }
 
 // A documentacao do Next descreve favicon.ico e icon.png como convencoes

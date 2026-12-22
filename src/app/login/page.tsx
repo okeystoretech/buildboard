@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Image from "next/image";
+import marca from "@/components/shell/marca-buildboard.png";
 import { FormularioLogin } from "@/components/login/formulario-login";
 import { Oficina } from "@/components/login/oficina";
 import { contarUsuarios, sessaoAtual } from "@/lib/sessao";
@@ -40,7 +41,7 @@ export default function Pagina() {
             {/* O emblema pousado sobre o papel, com o seu proprio carimbo em
                 ferrugem: e a marca, que e um dos tres donos do dispositivo. */}
             <Image
-              src="/marca-buildboard.png"
+              src={marca}
               alt=""
               width={40}
               height={40}
@@ -79,7 +80,7 @@ export default function Pagina() {
                 telefone, sem ela, a porta nao diria de que casa e. */}
             <div className="flex items-center gap-gutter-sm lg:hidden">
               <Image
-                src="/marca-buildboard.png"
+                src={marca}
                 alt=""
                 width={40}
                 height={40}

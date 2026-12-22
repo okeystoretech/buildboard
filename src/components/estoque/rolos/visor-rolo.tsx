@@ -649,7 +649,7 @@ function EdicaoDadosRolo({
     else setErro(r.erros.join(" · "));
   };
 
-  const campoTexto = (chave: keyof typeof texto, mono = false) => (props: object) => (
+  const campoTexto = (props: object, chave: keyof typeof texto, mono = false) => (
     <Input
       {...props}
       type="text"
@@ -670,7 +670,7 @@ function EdicaoDadosRolo({
       <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-3">
         {CAMPOS_TEXTO.map((c) => (
           <Field key={c.chave} label={c.rotulo} obrigatorio={"obrigatorio" in c}>
-            {campoTexto(c.chave, "mono" in c)}
+            {(props) => campoTexto(props, c.chave, "mono" in c)}
           </Field>
         ))}
         <Field label="Data de entrada" obrigatorio>
@@ -709,10 +709,10 @@ function EdicaoDadosRolo({
           )}
         </Field>
         <Field label="Descrição" className="sm:col-span-2 lg:col-span-3">
-          {campoTexto("descricao")}
+          {(props) => campoTexto(props, "descricao")}
         </Field>
         <Field label="Composição" className="sm:col-span-2 lg:col-span-3">
-          {campoTexto("composicao")}
+          {(props) => campoTexto(props, "composicao")}
         </Field>
       </div>
       {erro ? (

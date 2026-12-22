@@ -153,10 +153,10 @@ export function KanbanSetores({
       <div className="flex flex-col gap-gutter-sm sm:flex-row sm:flex-wrap sm:items-center">
         <SearchInput
           rotulo="Buscar rolos no quadro"
-          placeholder="Buscar por CPF, artigo, cor ou endereço"
+          placeholder="Buscar por CPF, artigo, cor, fornecedor, NF ou endereço"
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          className="w-full sm:w-[20rem]"
+          className="w-full sm:w-[28rem]"
         />
 
         <Button
@@ -211,7 +211,7 @@ export function KanbanSetores({
         <Card>
           <EmptyState
             titulo="Nenhum rolo encontrado"
-            descricao={`Nada corresponde a "${termo}". A busca procura por CPF, artigo, cor, fornecedor e endereço.`}
+            descricao={`Nada corresponde a "${termo}". A busca procura por CPF, artigo, descrição, cor, lote, fornecedor, nota fiscal e endereço.`}
           />
         </Card>
       ) : (
