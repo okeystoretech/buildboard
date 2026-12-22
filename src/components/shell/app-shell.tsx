@@ -44,7 +44,7 @@ function Perfil() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [aberta, setAberta] = useState(false);
   const gaveta = useRef<HTMLDialogElement>(null);
-  const { tema, alternar } = useTema();
+  const { alternar } = useTema();
   const { termo, definirTermo } = useBusca();
 
   // A mesma barra em dois lugares: ao lado do perfil no desktop e numa faixa
@@ -142,14 +142,31 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="ml-auto flex items-center gap-gutter-sm lg:gap-gutter-md">
           {barraBusca("hidden md:flex w-full max-w-80")}
 
+          {/* Dois botoes trocados por CSS, e nao um que escolhe o icone pelo
+              estado: o tema mora no localStorage, que o servidor nao le, entao
+              o botao unico descia do servidor com a lua e "Ativar modo
+              noturno" por cima de uma tela que o script anti-flash ja ia
+              pintar NOTURNA — icone e rotulo errados ate a hidratacao, e
+              errados para sempre se o JS nao subir. `display: none` tira o
+              escondido da arvore de acessibilidade, entao quem ouve a tela
+              continua encontrando um botao so. */}
           <Button
             variant="ghost"
             size="icon"
             onClick={alternar}
-            aria-label={tema === "claro" ? "Ativar modo noturno" : "Ativar modo claro"}
-            className="border border-outline text-on-surface hover:bg-surface-container shrink-0"
+            aria-label="Ativar modo noturno"
+            className="border border-outline text-on-surface hover:bg-surface-container shrink-0 dark:hidden"
           >
-            {tema === "claro" ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
+            <Moon className="size-5" aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={alternar}
+            aria-label="Ativar modo claro"
+            className="border border-outline text-on-surface hover:bg-surface-container shrink-0 hidden dark:inline-flex"
+          >
+            <Sun className="size-5" aria-hidden />
           </Button>
 
           {/* O perfil espera a sessao, entao mora atras de sua propria

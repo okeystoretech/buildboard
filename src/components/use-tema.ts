@@ -1,22 +1,17 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback } from "react";
 import { CHAVE_TEMA, type Tema } from "@/lib/tema";
 
-// O tema mora na classe do <html>, posta pelo script anti-flash antes da
-// pintura. O React le esse sistema externo em vez de guardar uma segunda copia.
-function assinar(aoMudar: () => void) {
-  const obs = new MutationObserver(aoMudar);
-  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  return () => obs.disconnect();
-}
-
-const ler = (): Tema => (document.documentElement.classList.contains("dark") ? "noturno" : "claro");
-const lerNoServidor = (): Tema => "claro";
-
+/**
+ * Alterna o tema. So isso.
+ *
+ * Nao devolve qual e o tema atual de proposito: ele mora na classe do <html>,
+ * posta pelo script anti-flash antes da pintura, e o servidor nao o conhece.
+ * Quem quiser desenhar diferente nos dois temas usa `dark:` no CSS, que acerta
+ * ja na primeira pintura — ler o tema em JS so acertava depois da hidratacao.
+ */
 export function useTema() {
-  const tema = useSyncExternalStore(assinar, ler, lerNoServidor);
-
   const alternar = useCallback(() => {
     const proximo: Tema = document.documentElement.classList.contains("dark") ? "claro" : "noturno";
     document.documentElement.classList.toggle("dark", proximo === "noturno");
@@ -27,5 +22,5 @@ export function useTema() {
     }
   }, []);
 
-  return { tema, alternar };
+  return { alternar };
 }
