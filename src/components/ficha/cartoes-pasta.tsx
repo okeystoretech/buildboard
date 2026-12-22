@@ -44,7 +44,7 @@ export function CartoesPasta({ pastas }: { pastas: readonly ResumoPasta[] }) {
     // de colunas porque MARCAS ainda vai crescer — com tres marcas a terceira
     // entra sozinha, sem mexer aqui. items-start para que a coluna curta nao
     // estique ate a altura da maior.
-    <div className="grid grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(22rem,1fr))] gap-gutter-lg items-start">
+    <div className="grid grid-cols-1 gap-gutter-lg items-start">
       {porMarca(encontradas).map(([marca, suas]) => {
         const cor = marcaPorNome(marca);
         return (

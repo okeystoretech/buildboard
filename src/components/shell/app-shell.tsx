@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             gira — o costura comum corre na horizontal. */}
         <span
           aria-hidden
-          className="hidden lg:block self-stretch w-px my-gutter-xs shrink-0 bg-[repeating-linear-gradient(to_bottom,hsl(var(--outline))_0_6px,transparent_6px_11px)]"
+          className="hidden lg:block self-stretch w-px my-gutter-xs shrink-0 bg-[repeating-linear-gradient(to_bottom,hsl(var(--outline))_0_2px,transparent_2px_4px)]"
         />
 
         <Suspense fallback={<NavTopoSemAtivo />}>

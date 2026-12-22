@@ -330,7 +330,7 @@
      que separa duas regioes da tela: topo da pagina, rodape de barra, divisa
      de secao. Nao e `border-dashed` — ali o tracejado e escolhido pelo
      navegador e sai com cara de linha pontilhada de formulario. Aqui o ponto
-     tem medida: 6px de linha, 5px de vao, 1px de altura, sempre na borda de
+     tem medida: 2px de ponto, 2px de vao, 1px de altura, sempre na borda de
      baixo (`costura-topo` inverte). O fio e `outline`, nao `outline-variant`:
      tracejado tem menos tinta no papel que fio cheio e precisa de mais
      contraste para se ler na mesma distancia. */
@@ -338,8 +338,8 @@
   .costura-topo {
     background-image: repeating-linear-gradient(
       to right,
-      hsl(var(--outline)) 0 6px,
-      transparent 6px 11px
+      hsl(var(--outline)) 0 2px,
+      transparent 2px 4px
     );
     background-size: 100% 1px;
     background-repeat: no-repeat;
@@ -358,8 +358,8 @@
   .costura-topo-carimbo {
     background-image: repeating-linear-gradient(
       to right,
-      hsl(var(--on-primary-container-variant)) 0 6px,
-      transparent 6px 11px
+      hsl(var(--on-primary-container-variant)) 0 2px,
+      transparent 2px 4px
     );
     background-size: 100% 1px;
     background-repeat: no-repeat;

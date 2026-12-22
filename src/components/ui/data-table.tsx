@@ -146,7 +146,7 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                     aria-label={`Página ${n}`}
                     aria-current={n === atual ? "page" : undefined}
                     onClick={() => setPagina(n)}
-                    className={cn("tabular min-w-touch justify-center", n === atual && "font-medium")}
+                    className={cn("tabular min-w-touch justify-center min-h-0 h-10", n === atual && "font-medium")}
                   >
                     {n}
                   </Button>

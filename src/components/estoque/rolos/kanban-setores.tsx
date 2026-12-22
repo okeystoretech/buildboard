@@ -435,7 +435,7 @@ function CartaoRoloKanban({
         ) : null}
 
         {r.endereco.trim() !== "" ? (
-          <div className="flex flex-wrap items-center gap-x-gutter-sm gap-y-1 pt-0.5 font-body text-label-sm text-on-surface-variant">
+          <div className="flex flex-wrap items-center justify-end gap-x-gutter-sm gap-y-1 pt-0.5 font-body text-label-sm text-on-surface-variant">
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5 shrink-0" aria-hidden />
               {r.endereco}

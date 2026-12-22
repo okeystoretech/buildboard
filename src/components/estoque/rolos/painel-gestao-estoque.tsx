@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 const ABAS = [
   { id: "estoque", nome: "Estoque" },
-  { id: "acompanhamento", nome: "Acompanhamento de Tecidos" },
+  { id: "acompanhamento", nome: "Controle de Rolos" },
   { id: "balanco", nome: "Balanço" },
 ] as const;
 
