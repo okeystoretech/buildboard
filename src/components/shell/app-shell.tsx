@@ -84,17 +84,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Button>
 
         <span className="flex items-center gap-gutter-sm shrink-0">
-          {/* A marca traz o proprio creme de fundo e nao segue o tema: bordo e
-              dourado saem iguais no claro e no noturno, como ja vale para a cor
+          {/* A marca traz o proprio fundo escuro e nao segue o tema: a tinta e
+              o verde saem iguais no claro e no noturno, como ja vale para a cor
               das marcas na ficha. O carimbo e o primeiro dos tres: a marca
-              fica POUSADA na folha, nao impressa nela. */}
+              fica POUSADA na folha, nao impressa nela. Sem arredondamento: o
+              PNG e quadrado, e o raio cortava as quinas deixando a folha
+              aparecer por baixo. */}
           <Image
             src="/marca-buildboard.png"
             alt="Build.Board"
             width={36}
             height={36}
             priority
-            className="carimbo size-9 rounded-sm border border-on-surface shrink-0"
+            className="carimbo size-9 border border-on-surface shrink-0"
           />
           {/* "Planejamento e insumos" e rotulo longo: a 1024px o nome da
               marca e a primeira coisa que sobra, porque o logo ja identifica. */}

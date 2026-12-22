@@ -45,7 +45,7 @@ export default function Pagina() {
               width={40}
               height={40}
               aria-hidden
-              className="size-10 shrink-0 rounded-sm border border-on-surface shadow-[2px_2px_0_0_hsl(var(--primary))]"
+              className="size-10 shrink-0 border border-on-surface shadow-[2px_2px_0_0_hsl(var(--primary))]"
             />
             <span className="flex flex-col gap-gutter-xs leading-none">
               <span className="flex items-center gap-gutter-xs">
@@ -84,7 +84,7 @@ export default function Pagina() {
                 width={40}
                 height={40}
                 aria-hidden
-                className="size-10 shrink-0 rounded-sm border border-on-surface shadow-[2px_2px_0_0_hsl(var(--primary))]"
+                className="size-10 shrink-0 border border-on-surface shadow-[2px_2px_0_0_hsl(var(--primary))]"
               />
               <span className="flex flex-col leading-none">
                 <span className="font-headline text-headline-md">
