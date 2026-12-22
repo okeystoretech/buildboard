@@ -117,20 +117,32 @@ export function ImpressaoEtiquetas({
               {/* A metragem e o endereco: os dois numeros que o chao de fabrica
                   age sobre. Maiores que todo o resto de proposito. */}
               <div className="flex items-stretch gap-[1.5mm] border-y-2 border-on-surface py-[1mm]">
+                {/* A metragem nao cede e nao quebra: ela e limitada por
+                    natureza (um rolo nao passa de centenas de metros) e e o
+                    numero que a oficina le de longe. */}
                 <div className="min-w-0 flex-1">
                   <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
                     Metragem
                   </span>
-                  <span className="font-headline text-[17pt] font-bold leading-none tabular">
+                  <span className="block whitespace-nowrap font-headline text-[17pt] font-bold leading-none tabular">
                     {formatarMetros(saldoDoRolo(r))}
                   </span>
                 </div>
                 {temEndereco ? (
-                  <div className="min-w-0 shrink-0 border-l-2 border-on-surface pl-[1.5mm] text-right">
+                  // Quem cede e o endereco: o campo aceita ate 40 caracteres, e
+                  // com `shrink-0` um endereco longo subia POR CIMA da
+                  // metragem — os dois numeros que mais importam, ilegiveis um
+                  // sobre o outro. Teto de 45% da etiqueta e corte com
+                  // reticencia: endereco cortado ainda se confere pelo QR,
+                  // metragem encoberta nao se confere de jeito nenhum.
+                  <div className="flex min-w-0 max-w-[45%] shrink flex-col items-end border-l-2 border-on-surface pl-[1.5mm] text-right">
                     <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
                       Endereço
                     </span>
-                    <span className="font-mono text-[13pt] font-bold leading-none">
+                    <span
+                      title={r.endereco.trim()}
+                      className="block w-full truncate font-mono text-[13pt] font-bold leading-none"
+                    >
                       {r.endereco.trim()}
                     </span>
                   </div>
