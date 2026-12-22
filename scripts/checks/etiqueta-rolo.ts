@@ -3,6 +3,8 @@
 // mais duas vezes (romaneio, cor do fornecedor) e a ordem saiu trocada uma.
 // Campo e ordem de etiqueta nao se defendem sozinhos — quem imprime 500
 // adesivos so descobre no rolo colado. Esbarra aqui antes.
+// Em 22/12/2026 "Cód. cor" saiu: a Cor da etiqueta JA E o codigo da cor no
+// sistema (corAlpha, o "Cor no sistema" do Registro de compras).
 import { ler } from "../ler";
 
 const CAMPOS = [
@@ -15,7 +17,6 @@ const CAMPOS = [
   "Descrição",
   "Composição",
   "Cor",
-  "Cód. cor",
   "Largura (m)",
   "Peso (kg)",
   "Metragem (m)",
@@ -50,6 +51,11 @@ for (const m of etiqueta.matchAll(RE)) achados.push((m[1] ?? m[2]).trim());
 // e os pares lado a lado tambem saem na ordem da esquerda para a direita.
 const ordem: string[] = [];
 for (const r of achados) if (!ordem.includes(r)) ordem.push(r);
+
+// O valor tambem, nao so o rotulo: a cor do fornecedor ja entrou aqui por engano.
+if (!/rotulo="Cor" valor=\{textoOuTraco\(r\.corAlpha\)\}/.test(etiqueta)) {
+  falhas.push('o campo "Cor" deve mostrar a cor no sistema (r.corAlpha)');
+}
 
 const sobrando = ordem.filter((r) => !CAMPOS.includes(r));
 const faltando = CAMPOS.filter((r) => !ordem.includes(r));

@@ -42,9 +42,9 @@ import {
 import { salvarDevolucao } from "@/lib/devolucao-db";
 import {
   criarOrdem,
-  criarQuadro,
   criarTag,
   editarOrdem,
+  garantirQuadroPadrao,
   gravarComentario,
   listarEtapas,
   listarTags,
@@ -416,13 +416,9 @@ const TAGS = [
 ] as const;
 
 async function criarOrdens(referencias: readonly string[]) {
-  let quadro = await quadroPadrao();
-  if (quadro === null) {
-    const r = await criarQuadro({ nome: "Produção 2027" });
-    if (!r.ok) throw new Error(`quadro: ${r.erros.join("; ")}`);
-    quadro = await quadroPadrao();
-    if (quadro === null) throw new Error("o quadro nao apareceu depois de criado.");
-  }
+  await garantirQuadroPadrao();
+  const quadro = await quadroPadrao();
+  if (quadro === null) throw new Error("o banco ficou sem quadro depois de garantir o padrao.");
   const etapas = await listarEtapas(quadro.id);
   if (etapas.length === 0) throw new Error(`o quadro "${quadro.nome}" esta sem coluna nenhuma.`);
 
@@ -450,6 +446,16 @@ async function criarOrdens(referencias: readonly string[]) {
       ),
       entregaEm: i % 3 === 0 ? null : diaDaEntrega(7 + i),
     };
+    // A ficha ja abriu o proprio lote na porta de entrada: preenche esse, em
+    // vez de dar a ela um segundo. Sem porta no sistema ela nasceu sem lote, e
+    // ai sim a carga cria um.
+    const aberto = await prisma.ordemProducao.findFirst({ where: { referencia: referencias[i] }, select: { numero: true } });
+    if (aberto !== null) {
+      erro(`preencher o lote da ficha ${referencias[i]}`, await editarOrdem(aberto.numero, dados));
+      erro(`levar o lote da ficha ${referencias[i]}`, await moverOrdem(aberto.numero, etapa.id));
+      criadas.push({ numero: aberto.numero, dados });
+      continue;
+    }
     const r = await criarOrdem(dados);
     if (!r.ok) throw new Error(`ordem da ficha ${referencias[i]}: ${r.erros.join("; ")}`);
     criadas.push({ numero: r.numero, dados });

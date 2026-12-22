@@ -19,7 +19,7 @@
 // verdade pode ficar assim depois.
 import { prisma } from "@/lib/db";
 import { COLUNAS_DO_QUADRO_NOVO } from "@/lib/ordens";
-import { garantirQuadroPadrao } from "@/lib/ordens-db";
+import { colunasDoQuadroNovo, garantirQuadroPadrao } from "@/lib/ordens-db";
 
 const falhas: string[] = [];
 // A transacao reverte por excecao: e o jeito do Prisma de desfazer tudo sem
@@ -29,9 +29,9 @@ const REVERTER = "__portao_quadro_padrao__";
 async function conferir() {
   try {
     await prisma.$transaction(async (tx) => {
-      // Etapas antes de quadros: `EtapaProducao.quadroId` e Restrict. O lote
-      // nao entra na conta — `OrdemProducao.etapa` guarda o id como texto,
-      // sem relacao declarada, de proposito.
+      // Lotes, depois etapas, depois quadros: `OrdemProducao.etapa` e
+      // `EtapaProducao.quadroId` sao Restrict desde 22/12/2026.
+      await tx.ordemProducao.deleteMany({});
       await tx.etapaProducao.deleteMany({});
       await tx.quadro.deleteMany({});
 
@@ -82,6 +82,19 @@ async function conferir() {
         falhas.push(`quem encerra devia ser a ultima coluna, e a de posicao ${encerram[0].posicao}`);
       }
 
+      // Banco zerado sem porta de entrada e ficha nova sem lote: o quadro que
+      // nasce num sistema sem porta traz a dele, na primeira coluna.
+      const portas = etapas.filter((e) => e.recebeFicha);
+      if (portas.length !== 1 || portas[0].posicao !== 0) {
+        falhas.push(
+          `o quadro padrao devia nascer com a porta de entrada na 1a coluna, nasceu com ${portas.length} em ${portas.map((p) => p.posicao).join(",") || "nenhuma"}`,
+        );
+      }
+      // Ja havendo porta, o quadro seguinte nao a rouba: a marca e uma so.
+      if ((await colunasDoQuadroNovo(tx)).some((c) => c.recebeFicha)) {
+        falhas.push("um quadro novo levaria a porta de entrada, com outra ja marcada no sistema");
+      }
+
       // Chamada a cada leitura da pagina: se nao for idempotente, um refresh
       // enche o banco de quadros iguais.
       await garantirQuadroPadrao(tx);
@@ -118,7 +131,7 @@ conferir()
       process.exit(1);
     }
     console.log(
-      `quadro-padrao: banco sem quadro nenhum nasce com 1 quadro e as ${COLUNAS_DO_QUADRO_NOVO.length} colunas da casa, uma so encerrando e na ultima posicao; chamar de novo nao duplica nem renomeia o que a casa ja mudou. Conferido contra o banco, numa transacao que reverte.`,
+      `quadro-padrao: banco sem quadro nenhum nasce com 1 quadro e as ${COLUNAS_DO_QUADRO_NOVO.length} colunas da casa, uma so encerrando e na ultima posicao, a porta de entrada na primeira (sem roubar a de outro quadro); chamar de novo nao duplica nem renomeia o que a casa ja mudou. Conferido contra o banco, numa transacao que reverte.`,
     );
   })
   .catch(async (erro) => {

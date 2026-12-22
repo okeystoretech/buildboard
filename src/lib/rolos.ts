@@ -174,6 +174,7 @@ export type RoloNaTela = {
   readonly metragemFornecedorM: number;
   readonly metragemRevisaoM: number | null;
   readonly precoUnitario: number | null;
+  readonly pesoKg: number | null;
   readonly disponibilidade: DisponibilidadeRolo;
   readonly qualidade: QualidadeRolo;
   readonly localizacao: LocalizacaoRolo;
@@ -585,6 +586,8 @@ const numeroOpcionalNaoNegativo = z.number().finite().min(0, "O valor não pode 
 export const ItemEntradaRoloSchema = z.object({
   metragemFornecedorM: numeroPositivo,
   larguraPadraoM: numeroOpcionalPositivo.optional().default(null),
+  // Teto de 9999,999: o Decimal(8,3) do banco. Acima disso a gravacao estouraria.
+  pesoKg: z.number().finite().positive("Informe um valor maior que zero").max(9999.999, "Peso acima de 9999,999 kg").nullable().optional().default(null),
   lote: textoCurto(80).optional().default(""),
   numeroRoloFornecedor: textoCurto(80).optional().default(""),
   corFornecedor: textoCurto(120).optional().default(""),
@@ -632,6 +635,7 @@ export const DadosRoloSchema = EntradaRolosLoteSchema.pick({
 }).extend({
   ...ItemEntradaRoloSchema.pick({
     larguraPadraoM: true,
+    pesoKg: true,
     lote: true,
     numeroRoloFornecedor: true,
     corFornecedor: true,

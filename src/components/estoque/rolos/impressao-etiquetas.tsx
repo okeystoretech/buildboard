@@ -5,7 +5,7 @@ import { Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { codigoQrDoRolo, gerarMatrizQr, gerarPathQr } from "@/lib/qrcode";
 import { saldoDoRolo, type RoloNaTela } from "@/lib/rolos";
-import { formatarData, formatarMetros, textoOuTraco } from "@/lib/format";
+import { formatarData, formatarMetros, formatarQuilos, textoOuTraco } from "@/lib/format";
 
 // O QR mede em MILIMETRO e nao em pixel: o adesivo tem 105x70mm e o lado do
 // codigo e o que decide se o leitor pega de longe. 18mm e o menor que a
@@ -77,9 +77,9 @@ export function ImpressaoEtiquetas({
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             Papel adesivo de 105 × 70 mm na Zebra, uma etiqueta por adesivo. A pré-visualização está no
-            tamanho real. Na janela de impressão, escolha a Zebra e deixe a escala em 100%. O círculo e o
-            campo <strong className="font-semibold">Peso (kg)</strong> ficam em branco para a oficina
-            preencher à mão.
+            tamanho real. Na janela de impressão, escolha a Zebra e deixe a escala em 100%. O círculo fica em
+            branco para a oficina preencher à mão, e o campo <strong className="font-semibold">Peso (kg)</strong>{" "}
+            também, quando o rolo ainda não foi pesado.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-gutter-sm sm:shrink-0">
@@ -137,31 +137,31 @@ export function ImpressaoEtiquetas({
                 <Campo rotulo="Descrição" valor={textoOuTraco(r.descricao)} />
                 <Campo rotulo="Composição" valor={textoOuTraco(r.composicao)} />
 
-                <div className="grid grid-cols-2 divide-x divide-on-surface">
-                  <Campo rotulo="Cor" valor={textoOuTraco(r.corAlpha)} />
-                  <Campo rotulo="Cód. cor" valor={textoOuTraco(r.codigoTecidoAlpha)} />
-                </div>
+                {/* A cor da etiqueta e o codigo da cor no sistema (corAlpha), o
+                    mesmo "Cor no sistema" do Registro de compras. */}
+                <Campo rotulo="Cor" valor={textoOuTraco(r.corAlpha)} />
 
-                {/* Peso sai em BRANCO para preencher a mao: o schema guarda
-                    metro (`metragemFornecedorM`, `larguraPadraoM`) e nao tem
-                    campo de peso nenhum. Imprimir um numero que o sistema nao
-                    sabe seria pior que a oficina escrever o dela.
-                    shortcut: sem campo de peso no rolo, kg vai a mao; quando o
-                    cadastro ganhar peso, trocar a caixa pelo valor. */}
+                {/* Sem peso gravado, a linha sai em BRANCO para a oficina
+                    escrever o dela: imprimir um numero que o sistema nao sabe
+                    seria pior que a mao. */}
                 <div className="mt-auto grid grid-cols-[auto_auto_1fr] items-end divide-x divide-on-surface border-t border-on-surface">
                   <Campo
                     rotulo="Largura (m)"
                     valor={largura !== null && largura > 0 ? formatarMetros(largura) : textoOuTraco("")}
                   />
-                  <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
-                    <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
-                      Peso (kg)
-                    </span>
-                    <span
-                      className="block h-[4.5mm] w-[13mm] border-b border-on-surface"
-                      aria-label="Espaço em branco para anotar o peso em quilos"
-                    />
-                  </div>
+                  {r.pesoKg !== null ? (
+                    <Campo rotulo="Peso (kg)" valor={formatarQuilos(r.pesoKg)} />
+                  ) : (
+                    <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
+                      <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
+                        Peso (kg)
+                      </span>
+                      <span
+                        className="block h-[4.5mm] w-[13mm] border-b border-on-surface"
+                        aria-label="Espaço em branco para anotar o peso em quilos"
+                      />
+                    </div>
+                  )}
                   <div className="min-w-0 px-[0.8mm] py-[0.4mm] text-right">
                     <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
                       Metragem (m)

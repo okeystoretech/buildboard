@@ -12,6 +12,7 @@ type LinhaRolo = {
   corFornecedor: string;
   corAlpha: string;
   metragem: string;
+  peso: string;
   endereco: string;
 };
 
@@ -19,6 +20,7 @@ const linhaVazia = (corFornecedor = "", corAlpha = "", metragem = ""): LinhaRolo
   corFornecedor,
   corAlpha,
   metragem,
+  peso: "",
   endereco: "",
 });
 
@@ -86,6 +88,7 @@ export function DialogoEntradaRolos({
       corFornecedor: l.corFornecedor,
       corAlpha: l.corAlpha,
       metragemFornecedorM: parseNumero(l.metragem) ?? 0,
+      pesoKg: parseNumero(l.peso),
       endereco: l.endereco,
     }));
 
@@ -302,7 +305,7 @@ export function DialogoEntradaRolos({
                   </div>
 
                   {/* 1. Cor no fornecedor */}
-                  <div className="flex flex-col gap-gutter-xs md:col-span-3">
+                  <div className="flex flex-col gap-gutter-xs md:col-span-2">
                     <label
                       htmlFor={`rolo-cor-fornecedor-${idx}`}
                       className="font-body text-label-sm text-on-surface-variant"
@@ -320,7 +323,7 @@ export function DialogoEntradaRolos({
                   </div>
 
                   {/* 2. Cor no sistema */}
-                  <div className="flex flex-col gap-gutter-xs md:col-span-3">
+                  <div className="flex flex-col gap-gutter-xs md:col-span-2">
                     <label
                       htmlFor={`rolo-cor-alpha-${idx}`}
                       className="font-body text-label-sm text-on-surface-variant"
@@ -356,7 +359,26 @@ export function DialogoEntradaRolos({
                     />
                   </div>
 
-                  {/* 4. Endereco */}
+                  {/* 4. Peso: em branco quando o rolo nao passou pela balanca */}
+                  <div className="flex flex-col gap-gutter-xs md:col-span-2">
+                    <label
+                      htmlFor={`rolo-peso-${idx}`}
+                      className="font-body text-label-sm text-on-surface-variant"
+                    >
+                      Peso (kg)
+                    </label>
+                    <Input
+                      id={`rolo-peso-${idx}`}
+                      type="text"
+                      inputMode="decimal"
+                      value={l.peso}
+                      onChange={(e) => atualizarLinha(idx, "peso", e.target.value)}
+                      placeholder="18,5"
+                      className="w-full tabular"
+                    />
+                  </div>
+
+                  {/* 5. Endereco */}
                   <div className="flex flex-col gap-gutter-xs md:col-span-2">
                     <label
                       htmlFor={`rolo-endereco-${idx}`}

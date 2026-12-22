@@ -30,6 +30,10 @@ import {
   type TagNaTela,
 } from "@/lib/ordens";
 
+/** O codigo do erro do Prisma: P2002 e chave unica, P2003 e chave estrangeira. */
+const codigoPrisma = (erro: unknown) =>
+  typeof erro === "object" && erro !== null && "code" in erro ? erro.code : undefined;
+
 export type ResumoOrdem = {
   readonly numero: string;
   readonly referencia: string | null;
@@ -146,19 +150,40 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
  */
 export async function garantirQuadroPadrao(tx: Transacao | typeof prisma = prisma): Promise<void> {
   if ((await tx.quadro.count()) > 0) return;
-  await tx.quadro.create({
-    data: {
-      nome: NOME_DO_QUADRO_PADRAO,
-      etapas: {
-        create: COLUNAS_DO_QUADRO_NOVO.map((c, i) => ({
-          rotulo: c.rotulo,
-          cor: c.cor,
-          posicao: i,
-          encerra: c.encerra,
-        })),
-      },
-    },
-  });
+  try {
+    await tx.quadro.create({
+      data: { nome: NOME_DO_QUADRO_PADRAO, etapas: { create: await colunasDoQuadroNovo(tx) } },
+    });
+  } catch (erro) {
+    // Duas abas abrindo o banco vazio juntas: a outra criou primeiro (nome ou
+    // porta repetidos), e o quadro que se queria ja existe. Dentro de transacao
+    // nao: la o Postgres ja abortou tudo, e engolir o erro esconderia isso.
+    if (codigoPrisma(erro) === "P2002" && tx === prisma) return;
+    throw erro;
+  }
+}
+
+/**
+ * As colunas de partida de um quadro que vai nascer.
+ *
+ * A primeira ja vem como porta de entrada quando o sistema nao tem nenhuma:
+ * sem porta a ficha nova e gravada sem lote e some do quadro, e era isso que
+ * obrigava, depois de zerar o banco, a marcar a coluna a mao. Havendo porta
+ * noutro quadro, ela fica onde esta — a marca e uma so no sistema inteiro.
+ *
+ * Dois quadros criados no mesmo instante num sistema sem porta contam zero os
+ * dois; o indice `uma_porta_de_entrada` recusa o segundo, e `criarQuadro` o
+ * refaz ja sem a marca.
+ */
+export async function colunasDoQuadroNovo(tx: Transacao | typeof prisma = prisma) {
+  const semPorta = (await tx.etapaProducao.count({ where: { recebeFicha: true } })) === 0;
+  return COLUNAS_DO_QUADRO_NOVO.map((c, i) => ({
+    rotulo: c.rotulo,
+    cor: c.cor,
+    posicao: i,
+    encerra: c.encerra,
+    recebeFicha: semPorta && i === 0,
+  }));
 }
 
 /** Os quadros do sistema, em ordem de nome: a lista do seletor. */
@@ -200,27 +225,22 @@ export async function criarQuadro(nome: unknown): Promise<{ ok: true; id: string
     return { ok: false, erros: [`O sistema comporta ${LIMITE_QUADROS} quadros, e já tem ${quadros.length}.`] };
   }
 
-  try {
-    const criado = await prisma.quadro.create({
-      data: {
-        nome: r.data,
-        etapas: {
-          create: COLUNAS_DO_QUADRO_NOVO.map((c, i) => ({
-            rotulo: c.rotulo,
-            cor: c.cor,
-            posicao: i,
-            encerra: c.encerra,
-          })),
-        },
-      },
-    });
-    return { ok: true, id: criado.id };
-  } catch (erro) {
-    // P2002: outra pessoa levou o mesmo nome entre a leitura e o insert.
-    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
-      return { ok: false, erros: [`Já existe um quadro chamado "${r.data}".`] };
+  // Duas voltas no maximo: a primeira pode perder a porta de entrada para um
+  // quadro criado no mesmo instante, e a segunda ja nasce sem ela.
+  for (let volta = 0; ; volta++) {
+    try {
+      const criado = await prisma.quadro.create({
+        data: { nome: r.data, etapas: { create: await colunasDoQuadroNovo() } },
+      });
+      return { ok: true, id: criado.id };
+    } catch (erro) {
+      if (codigoPrisma(erro) !== "P2002") throw erro;
+      // P2002 e o nome levado por outra pessoa entre a leitura e o insert, ou
+      // a porta levada por outro quadro. So o nome volta como recusa.
+      if (volta > 0 || (await prisma.quadro.count({ where: { nome: r.data } })) > 0) {
+        return { ok: false, erros: [`Já existe um quadro chamado "${r.data}".`] };
+      }
     }
-    throw erro;
   }
 }
 
@@ -289,10 +309,18 @@ export async function apagarQuadro(id: unknown): Promise<{ ok: true } | { ok: fa
 
   // As colunas saem antes do quadro, na mesma transacao: a chave e Restrict,
   // e apagar so o quadro morreria no banco em vez de avisar na tela.
-  await prisma.$transaction([
-    prisma.etapaProducao.deleteMany({ where: { quadroId: id } }),
-    prisma.quadro.delete({ where: { id } }),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.etapaProducao.deleteMany({ where: { quadroId: id } }),
+      prisma.quadro.delete({ where: { id } }),
+    ]);
+  } catch (erro) {
+    // P2003: um lote entrou numa coluna deste quadro depois da contagem acima.
+    if (codigoPrisma(erro) === "P2003") {
+      return { ok: false, erros: [`Um lote acabou de entrar em "${quadro.nome}". Mova-o para outro quadro antes de apagá-lo.`] };
+    }
+    throw erro;
+  }
   return { ok: true };
 }
 
@@ -394,11 +422,28 @@ export async function criarEtapa(
     });
     return { ok: true, id: criada.id };
   } catch (erro) {
-    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
-      return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
-    }
+    if (codigoPrisma(erro) === "P2002") return recusaDeChaveUnica(quadroId, r.data.rotulo);
     throw erro;
   }
+}
+
+/**
+ * O P2002 de criar ou editar coluna tem duas causas: o nome levado por outra
+ * coluna do quadro, ou a porta de entrada marcada noutra coluna no mesmo
+ * instante (indice `uma_porta_de_entrada`). A frase tem de dizer qual.
+ */
+async function recusaDeChaveUnica(quadroId: string, rotulo: string): Promise<{ ok: false; erros: string[] }> {
+  const nomeLevado = (await listarEtapas(quadroId)).some(
+    (e) => e.rotulo.toLocaleLowerCase("pt-BR") === rotulo.toLocaleLowerCase("pt-BR"),
+  );
+  return {
+    ok: false,
+    erros: [
+      nomeLevado
+        ? `Já existe uma coluna chamada "${rotulo}".`
+        : "Outra coluna acabou de virar a porta de entrada. Confira o quadro e tente de novo.",
+    ],
+  };
 }
 
 /**
@@ -457,9 +502,7 @@ export async function editarEtapa(id: unknown, entrada: unknown): Promise<{ ok: 
     });
     return { ok: true };
   } catch (erro) {
-    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
-      return { ok: false, erros: [`Já existe uma coluna chamada "${r.data.rotulo}".`] };
-    }
+    if (codigoPrisma(erro) === "P2002") return recusaDeChaveUnica(quadroId, r.data.rotulo);
     throw erro;
   }
 }
@@ -570,28 +613,37 @@ export async function apagarEtapa(
   const lotes = await prisma.ordemProducao.findMany({ where: { etapa: id }, select: { numero: true } });
 
   const restantes = etapas.filter((e) => e.id !== id);
-  await prisma.$transaction(async (tx) => {
-    if (lotes.length > 0) {
-      await tx.ordemProducao.updateMany({
-        where: { etapa: id },
-        data: { etapa: destino, entrouNaEtapaEm: new Date() },
-      });
-      await tx.eventoOrdem.createMany({
-        data: lotes.map((l) => ({
-          numero: l.numero,
-          usuarioId,
-          tipo: "moveu",
-          campo: "etapa",
-          de: nome,
-          para: nomeDestino,
-        })),
-      });
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (lotes.length > 0) {
+        await tx.ordemProducao.updateMany({
+          where: { etapa: id },
+          data: { etapa: destino, entrouNaEtapaEm: new Date() },
+        });
+        await tx.eventoOrdem.createMany({
+          data: lotes.map((l) => ({
+            numero: l.numero,
+            usuarioId,
+            tipo: "moveu",
+            campo: "etapa",
+            de: nome,
+            para: nomeDestino,
+          })),
+        });
+      }
+      await tx.etapaProducao.delete({ where: { id } });
+      for (const [i, e] of restantes.entries()) {
+        if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
+      }
+    });
+  } catch (erro) {
+    // P2003: um lote entrou na coluna depois que os dela foram movidos. Nada
+    // foi apagado; na segunda tentativa ele vai junto com os outros.
+    if (codigoPrisma(erro) === "P2003") {
+      return { ok: false, erros: [`Um lote acabou de entrar em "${nome}". Tente apagar a coluna de novo.`] };
     }
-    await tx.etapaProducao.delete({ where: { id } });
-    for (const [i, e] of restantes.entries()) {
-      if (e.posicao !== i) await tx.etapaProducao.update({ where: { id: e.id }, data: { posicao: i } });
-    }
-  });
+    throw erro;
+  }
   return { ok: true, movidos: lotes.length };
 }
 
@@ -710,6 +762,9 @@ export async function proximoNumero(): Promise<string> {
  * casa chegar perto do limite (hoje tem 1 ordem).
  */
 export async function ordemParaFichaNova(): Promise<{ numero: string; etapa: string; rotulo: string } | null> {
+  // Banco recem-zerado so ganha quadro quando alguem abre /ordens; a ficha
+  // gravada antes disso nao pode ficar sem lote por causa da ordem dos cliques.
+  await garantirQuadroPadrao();
   const porta = await prisma.etapaProducao.findFirst({
     where: { recebeFicha: true },
     select: { id: true, rotulo: true },
@@ -771,9 +826,11 @@ export async function criarOrdem(
     return { ok: true, numero: o.numero };
   } catch (erro) {
     // P2002: outra pessoa levou este numero entre a conta e o insert.
-    if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+    if (codigoPrisma(erro) === "P2002") {
       return { ok: false, erros: ["Outra ordem acabou de levar este número. Tente de novo."] };
     }
+    // P2003: a coluna foi apagada entre a conferencia e o insert.
+    if (codigoPrisma(erro) === "P2003") return { ok: false, erros: ["Esta coluna não existe mais."] };
     throw erro;
   }
 }
@@ -831,22 +888,28 @@ export async function moverOrdem(
   const lugar = (ponta: { rotulo: string; quadro: { nome: string } } | undefined, id: string) =>
     ponta === undefined ? id : atravessa ? `${ponta.quadro.nome} · ${ponta.rotulo}` : ponta.rotulo;
 
-  await prisma.$transaction([
-    prisma.ordemProducao.update({
-      where: { numero },
-      data: { etapa: destino, entrouNaEtapaEm: new Date() },
-    }),
-    prisma.eventoOrdem.create({
-      data: {
-        numero,
-        usuarioId,
-        tipo: "moveu",
-        campo: "etapa",
-        de: lugar(sai, ordem.etapa),
-        para: lugar(ate, destino),
-      },
-    }),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.ordemProducao.update({
+        where: { numero },
+        data: { etapa: destino, entrouNaEtapaEm: new Date() },
+      }),
+      prisma.eventoOrdem.create({
+        data: {
+          numero,
+          usuarioId,
+          tipo: "moveu",
+          campo: "etapa",
+          de: lugar(sai, ordem.etapa),
+          para: lugar(ate, destino),
+        },
+      }),
+    ]);
+  } catch (erro) {
+    // P2003: a coluna de destino foi apagada entre a leitura acima e o update.
+    if (codigoPrisma(erro) === "P2003") return { ok: false, erros: ["Esta coluna não existe mais."] };
+    throw erro;
+  }
   return { ok: true };
 }
 
@@ -950,8 +1013,8 @@ export async function editarOrdem(
 /**
  * De que quadro e este lote.
  *
- * Duas consultas: a OP guarda o id da coluna em texto, sem relacao declarada,
- * entao nao ha join. So na gravacao, nunca na leitura do quadro.
+ * Duas consultas, pelo mesmo `quadroDaEtapa` das outras gravacoes. So na
+ * gravacao, nunca na leitura do quadro.
  *
  * `null` quando o lote nao existe ou aponta para coluna apagada — mesmo lado
  * seguro de `quadroDaEtapa`.

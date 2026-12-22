@@ -237,7 +237,7 @@ export function DialogoMoverSetor({
                       {voltarAoPrincipal ? (
                         <span className="inline-flex items-center gap-1 font-medium text-primary">
                           <Home className="size-3.5" aria-hidden />
-                          Voltar ao Almoxarifado
+                          Voltar para {setor.rotulo}
                         </span>
                       ) : setor.estoquePrincipal ? (
                         <span className="inline-flex items-center gap-1 text-on-surface-variant">
@@ -282,7 +282,7 @@ export function DialogoMoverSetor({
           </p>
         </div>
 
-        {/* Endereco de armazenamento ao guardar no Almoxarifado */}
+        {/* Endereco de armazenamento ao guardar no estoque principal */}
         {destinoEhPrincipal ? (
           <div className="flex flex-col gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low p-3">
             <label
@@ -308,7 +308,7 @@ export function DialogoMoverSetor({
               ))}
             </datalist>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Atualize o endereço onde o rolo será guardado ao retornar ao Almoxarifado.
+              Atualize o endereço onde o rolo será guardado ao voltar para {setorDestino?.rotulo}.
             </p>
           </div>
         ) : null}
@@ -325,7 +325,7 @@ export function DialogoMoverSetor({
           disabled={!setorDestinoId}
         >
           {destinoEhPrincipal && rolo.setorId !== setorDestinoId
-            ? "Voltar ao Almoxarifado"
+            ? `Voltar para ${setorDestino?.rotulo}`
             : "Confirmar movimentação"}
         </Button>
       </div>

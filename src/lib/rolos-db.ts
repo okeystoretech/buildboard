@@ -87,6 +87,7 @@ function daBase(l: LinhaRolo, anoBalanco: number): RoloNaTela {
     metragemFornecedorM: l.metragemFornecedorM.toNumber(),
     metragemRevisaoM: l.metragemRevisaoM?.toNumber() ?? null,
     precoUnitario: l.precoUnitario?.toNumber() ?? null,
+    pesoKg: l.pesoKg?.toNumber() ?? null,
     disponibilidade: ehDisponibilidade(l.disponibilidade) ? l.disponibilidade : "disponivel",
     qualidade: ehQualidade(l.qualidade) ? l.qualidade : "analise",
     localizacao: ehLocalizacao(l.localizacao) ? l.localizacao : "area_espera",
@@ -280,6 +281,7 @@ export async function criarRolosEmLote(entrada: unknown): Promise<ResultadoLote>
             corAlpha: item.corAlpha,
             codigoTecidoAlpha,
             larguraPadraoM: item.larguraPadraoM,
+            pesoKg: item.pesoKg,
             metragemFornecedorM: item.metragemFornecedorM,
             precoUnitario,
             endereco: item.endereco,
@@ -821,7 +823,7 @@ export async function excluirSetorEstoque(id: unknown): Promise<Resultado> {
       const alvo = setores.find((s) => s.id === id);
       if (!alvo) throw new Error("Este setor não existe mais.");
       if (alvo.estoquePrincipal) {
-        throw new Error("O Almoxarifado não pode ser excluído.");
+        throw new Error(`${alvo.rotulo} é o estoque principal e não pode ser excluído.`);
       }
       const principal = setores.find((s) => s.estoquePrincipal) ?? setores.find((s) => s.id !== id);
       if (!principal) throw new Error("Não há setor principal para receber os rolos.");

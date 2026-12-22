@@ -33,6 +33,7 @@ import {
   formatarData,
   formatarMetros,
   formatarMomento,
+  formatarQuilos,
   formatarReais,
   paraInputData,
   textoOuTraco,
@@ -485,6 +486,10 @@ export function VisorRolo({
                     <dd className="tabular text-on-surface">{formatarMetros(rolo.larguraPadraoM)}</dd>
                   </div>
                   <div>
+                    <dt className="text-label-sm text-on-surface-variant">Peso</dt>
+                    <dd className="tabular text-on-surface">{formatarQuilos(rolo.pesoKg)}</dd>
+                  </div>
+                  <div>
                     <dt className="text-label-sm text-on-surface-variant">Saldo atual</dt>
                     <dd className="font-medium tabular text-on-surface">{formatarMetros(saldo)}</dd>
                   </div>
@@ -627,6 +632,7 @@ function EdicaoDadosRolo({
   const [dataEntrada, setDataEntrada] = useState(paraInputData(rolo.dataEntrada));
   const [preco, setPreco] = useState(deNumero(rolo.precoUnitario));
   const [largura, setLargura] = useState(deNumero(rolo.larguraPadraoM));
+  const [peso, setPeso] = useState(deNumero(rolo.pesoKg));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -643,6 +649,7 @@ function EdicaoDadosRolo({
       dataEntrada: data,
       precoUnitario: paraNumero(preco),
       larguraPadraoM: paraNumero(largura),
+      pesoKg: paraNumero(peso),
     });
     setSalvando(false);
     if (r.ok) aoSalvar();
@@ -704,6 +711,18 @@ function EdicaoDadosRolo({
               inputMode="decimal"
               value={largura}
               onChange={(e) => setLargura(e.target.value)}
+              className="w-full tabular"
+            />
+          )}
+        </Field>
+        <Field label="Peso (kg)">
+          {(props) => (
+            <Input
+              {...props}
+              type="text"
+              inputMode="decimal"
+              value={peso}
+              onChange={(e) => setPeso(e.target.value)}
               className="w-full tabular"
             />
           )}

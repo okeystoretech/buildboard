@@ -4,6 +4,9 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // partialIndexes: a porta de entrada unica (EtapaProducao) e garantida pelo
+  // banco. Preview do Prisma 7.10; conferir ao subir de versao.
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -503,8 +506,9 @@ model EtapaProducao {
   posicao  Int
   // A porta de entrada da casa: ficha nova abre o lote nesta coluna. Uma so
   // em todo o sistema — duas, e a ficha nasceria em dois quadros ao mesmo
-  // tempo. A regra mora em `editarEtapa`, que apaga a marca das outras antes
-  // de pousar esta; indice unico parcial nao cabe no schema do Prisma.
+  // tempo. `editarEtapa` apaga a marca das outras antes de pousar esta, e o
+  // indice `uma_porta_de_entrada` abaixo faz o banco recusar a segunda quando
+  // duas gravacoes correm juntas e as duas acham que nao ha porta.
   recebeFicha Boolean @default(false)
   // Quem encerra o lote: nela nada aparece como atrasado, porque ja saiu da
   // fabrica. Era a ultima posicao e virou campo proprio quando a casa passou
@@ -515,10 +519,13 @@ model EtapaProducao {
   // que apagam a marca das outras do mesmo quadro antes de pousar esta.
   encerra  Boolean @default(false)
 
+  lotes OrdemProducao[]
+
   // Dois nomes iguais no mesmo quadro seriam duas colunas que ninguem
   // distingue ao mover um lote. Em quadros diferentes sao outro fluxo: todo
   // quadro pode ter o seu "Concluído".
   @@unique([quadroId, rotulo])
+  @@unique([recebeFicha], map: "uma_porta_de_entrada", where: { recebeFicha: true })
   @@index([quadroId, posicao])
 }
 
@@ -527,11 +534,13 @@ model OrdemProducao {
   referencia      String?
   ficha           Ficha?    @relation(fields: [referencia], references: [referencia], onDelete: SetNull)
   // O id da EtapaProducao. Chave e nao rotulo: renomear a coluna na tela nao
-  // pode mexer em lote nenhum. Sem relacao declarada de proposito — apagar
-  // uma coluna move os lotes dela numa transacao propria (moverLotesEApagar),
-  // e um onDelete aqui ou levaria OP junto (Cascade) ou travaria a tela com
-  // um erro do banco (Restrict) em vez da mensagem que a casa precisa ler.
+  // pode mexer em lote nenhum. Restrict e nao Cascade: apagar a coluna nunca
+  // leva OP junto. `apagarEtapa` ja move os lotes antes de apagar, entao o
+  // Restrict so dispara quando um lote entra na coluna no mesmo instante em
+  // que ela e apagada — e ai a funcao devolve frase, nao o erro do banco. A
+  // relacao fecha o lote orfao para todo caminho, script incluido.
   etapa           String
+  coluna          EtapaProducao @relation(fields: [etapa], references: [id], onDelete: Restrict)
   pecas           Int
   oficina         String    @default("")
   // A descricao e documento rico (texto formatado e imagens), guardado como
@@ -778,10 +787,9 @@ model Compra {
   // pede. Chave e nao rotulo, como a etapa da OP: renomear a coluna na tela
   // nao pode mexer em pedido nenhum.
   //
-  // Sem relacao declarada, pelo mesmo motivo de OrdemProducao.etapa: apagar
-  // uma coluna move os pedidos dela numa transacao propria, e um onDelete aqui
-  // ou levaria o pedido de compra junto (Cascade) ou devolveria erro do banco
-  // (Restrict) no lugar da frase que o almoxarifado precisa ler.
+  // Sem relacao declarada: o "" de antes da entrada nao e coluna nenhuma, e
+  // uma chave estrangeira o recusaria. Apagar uma coluna move os pedidos dela
+  // numa transacao propria, e quem confere o id e a gravacao.
   etapaRevisao String @default("")
   // Quando o pedido foi cancelado; nulo e "ativo". Data e nao booleano porque
   // ocupa a mesma coluna e responde junto "quando" — pedido de compra e papel
@@ -999,6 +1007,9 @@ model RoloTecido {
   metragemFornecedorM  Decimal      @db.Decimal(12, 4)
   metragemRevisaoM     Decimal?     @db.Decimal(12, 4)
   precoUnitario        Decimal?     @db.Decimal(12, 4)
+  // Peso do rolo na balanca. Nulo = ninguem pesou; a etiqueta deixa a linha
+  // em branco para anotar a mao.
+  pesoKg              Decimal? @db.Decimal(8, 3)
 
   // Tres eixos independentes (chaves fechadas validadas em src/lib/rolos.ts)
   disponibilidade      String       @default("disponivel")

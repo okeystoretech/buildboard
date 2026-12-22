@@ -904,10 +904,27 @@ async function main() {
   // quadro so acrescentaria colunas ao primeiro.
   const antesDosQuadros = await listarQuadros();
   const NOME_DO_OUTRO = "Acabamento (portao)";
+  // A marca da casa e lida antes de criar: o quadro novo leva a porta quando
+  // o sistema nao tem nenhuma (o banco da CI nasce assim), e a guardada aqui e
+  // a que volta no fim.
+  criados.porta = (await prisma.etapaProducao.findFirst({ where: { recebeFicha: true }, select: { id: true } }))?.id ?? null;
   const outro = await criarQuadro(NOME_DO_OUTRO);
   if (!outro.ok) falhas.push(`criarQuadro recusou um nome valido: ${outro.erros.join("; ")}`);
   else {
     criados.quadros.push(outro.id);
+
+    const portasDoOutro = (await listarEtapas(outro.id)).filter((e) => e.recebeFicha);
+    if (criados.porta !== null && portasDoOutro.length > 0) {
+      falhas.push("criarQuadro levou a porta de entrada que ja estava noutro quadro");
+    }
+    if (criados.porta === null && (portasDoOutro.length !== 1 || portasDoOutro[0].posicao !== 0)) {
+      falhas.push("criarQuadro, num sistema sem porta de entrada, nao a pos na primeira coluna");
+    }
+    // Daqui em diante o portao roda igual nos dois bancos: sem a porta no
+    // quadro de teste, senao ela esconde as outras recusas de apagarQuadro.
+    if (criados.porta === null) {
+      await prisma.etapaProducao.updateMany({ where: { quadroId: outro.id }, data: { recebeFicha: false } });
+    }
 
     // Quadro nasce com colunas: sem elas nao aceita OP nenhuma, e nao ha tela
     // para consertar isso depois.
@@ -1028,10 +1045,16 @@ async function main() {
 
     // O mesmo nome em dois quadros e o caso normal: todo quadro tem o seu fim
     // de fluxo, e nenhum deles e o do outro.
+    // Banco zerado nasce com a casa nas mesmas colunas de partida do quadro de
+    // teste: a homonima dele sai do caminho, senao a recusa seria a certa (o
+    // nome repetiria DENTRO do quadro de teste) e o portao reprovaria a toa.
+    const homonima = (await listarEtapas(outro.id)).find((e) => e.rotulo === originais[0].rotulo);
+    if (homonima) await prisma.etapaProducao.update({ where: { id: homonima.id }, data: { rotulo: `${homonima.rotulo} (portao)` } });
     const repetidoNoOutro = await criarEtapa(outro.id, { rotulo: originais[0].rotulo, cor: "indigo" });
     if (!repetidoNoOutro.ok) {
       falhas.push(`criarEtapa recusou em outro quadro um nome que so existe no da casa: ${repetidoNoOutro.erros.join("; ")}`);
     } else await prisma.etapaProducao.delete({ where: { id: repetidoNoOutro.id } });
+    if (homonima) await prisma.etapaProducao.update({ where: { id: homonima.id }, data: { rotulo: homonima.rotulo } });
 
     // O lote atravessa quadro pelo seletor do card, e o historico tem de dizer
     // para onde. Os quadros da casa repetem "A fazer" e "Concluído": gravado
@@ -1126,7 +1149,6 @@ async function main() {
     // coluna: a ficha seguinte nasceria sem lote e ninguem veria por que.
     // A marca da casa e guardada e devolvida — portao que muda por onde a
     // ficha de verdade entra e portao que quebra a casa.
-    criados.porta = (await prisma.etapaProducao.findFirst({ where: { recebeFicha: true }, select: { id: true } }))?.id ?? null;
     await editarEtapa(colunaDoOutro.id, { rotulo: colunaDoOutro.rotulo, cor: colunaDoOutro.cor, recebeFicha: true });
     if ((await apagarQuadro(outro.id)).ok) falhas.push("apagarQuadro levou junto o quadro da coluna de entrada");
     // Sem o `!`: se uma recusa acima tiver deixado passar, o quadro ja nao

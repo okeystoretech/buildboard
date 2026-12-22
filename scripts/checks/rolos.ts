@@ -188,6 +188,12 @@ afirmar(
   !DadosRoloSchema.safeParse({ ...dadosRolo, precoUnitario: Number.NaN }).success,
   "DadosRoloSchema deve recusar preco que nao e numero, em vez de apagar o preco",
 );
+// Peso: opcional, maior que zero e dentro do Decimal(8,3) do banco.
+afirmar(dadosOk.success && dadosOk.data.pesoKg === null, "peso ausente deve virar null (ninguem pesou), e nao zero");
+afirmar(DadosRoloSchema.safeParse({ ...dadosRolo, pesoKg: 18.45 }).success, "DadosRoloSchema deve aceitar peso valido");
+for (const pesoKg of [0, -1, 10_000, Number.NaN]) {
+  afirmar(!DadosRoloSchema.safeParse({ ...dadosRolo, pesoKg }).success, `DadosRoloSchema deve recusar peso ${pesoKg}`);
+}
 const setorValido = SetorEstoqueSchema.safeParse({ rotulo: "Corte" });
 afirmar(
   setorValido.success && setorValido.data.cor === "azul",
@@ -455,7 +461,7 @@ async function provarBanco() {
       composicao: "97% POLIESTER 3% ELASTANO",
       precoUnitario: 25.5,
       rolos: [
-        { metragemFornecedorM: 50, larguraPadraoM: 1.5, corFornecedor: "PRETO", endereco: "G33" },
+        { metragemFornecedorM: 50, larguraPadraoM: 1.5, pesoKg: 18.45, corFornecedor: "PRETO", endereco: "G33" },
         { metragemFornecedorM: 40, larguraPadraoM: 1.5, corFornecedor: "WINE", endereco: "G34" },
       ],
     });
@@ -465,6 +471,9 @@ async function provarBanco() {
     afirmar(lote.cpfs[0] === "980001" && lote.cpfs[1] === "980002", `CPFs inesperados: ${lote.cpfs.join(",")}`);
 
     const [rolo1Id, rolo2Id] = lote.ids;
+    const pesados = [await acharRolo(rolo1Id), await acharRolo(rolo2Id)];
+    afirmar(pesados[0]?.pesoKg === 18.45, `peso gravado na entrada devia voltar 18.45, voltou ${pesados[0]?.pesoKg}`);
+    afirmar(pesados[1]?.pesoKg === null, "rolo sem peso na entrada devia voltar null");
 
     // 2.2 Revisao de qualidade
     const rev = await revisarRolo(rolo1Id, {
@@ -493,6 +502,7 @@ async function provarBanco() {
       afirmar(filho1?.cpf === "980001-R", `CPF filho 1 esperado 980001-R, obteve ${filho1?.cpf}`);
       afirmar(filho1?.roloPaiId === rolo1Id, "filho deve apontar para roloPaiId");
       afirmar(filho1?.colecao === "VERÃO 2027", `filho deve herdar colecao VERÃO 2027, obteve ${filho1?.colecao}`);
+      afirmar(filho1?.pesoKg === null, "o pedaco desmembrado nao herda o peso do pai: ninguem o pesou");
     }
 
     const desm2 = await desmembrarRolo(rolo1Id, { quantidadeM: 5, qualidade: "aprovado_restricao" });
