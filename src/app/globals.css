@@ -530,6 +530,45 @@
     margin: 6mm;
   }
 
+  /* A ETIQUETA DA ZEBRA. Papel adesivo de 105x70mm, uma etiqueta por pagina.
+     A folha padrao do sistema e A4 deitado — a ficha que vai para a faccao —
+     e `@page` e global: dois tamanhos no mesmo app so existem com pagina
+     NOMEADA. Chrome e Edge entendem `page:`, que e de onde se imprime na
+     Zebra; no Safari a etiqueta sai no tamanho da folha padrao. */
+  @page etiqueta-zebra {
+    size: 105mm 70mm;
+    /* 2mm: a Zebra nao imprime na beirada do adesivo, e margem zero joga o
+       fio da borda para fora do papel. */
+    margin: 2mm;
+  }
+
+  .etiqueta-zebra {
+    page: etiqueta-zebra;
+  }
+
+  /* Uma etiqueta por adesivo: o rolo seguinte comeca no proximo. */
+  .etiqueta-zebra > * {
+    break-after: page;
+  }
+  .etiqueta-zebra > *:last-child {
+    break-after: auto;
+  }
+
+  /* Termica direta nao tem meio-tom: o que sair cinza sai falhado ou nao sai.
+     Tudo que entra no adesivo vira a tinta cheia, inclusive os rotulos que na
+     tela sao `on-surface-variant`.
+     Os tokens bastam e nao ha hex fixo aqui: o bloco `.dark` mora dentro de
+     `@media screen`, entao no papel eles sempre resolvem no tema claro, onde
+     `on-surface` e #1A0F0A — que num cabecote de 1 bit cai do lado preto de
+     qualquer limiar — e `surface-container-lowest` e branco puro, garantido
+     pela Regra da Folha Branca. */
+  .etiqueta-zebra,
+  .etiqueta-zebra * {
+    color: hsl(var(--on-surface)) !important;
+    background-color: hsl(var(--surface-container-lowest)) !important;
+    border-color: hsl(var(--on-surface)) !important;
+  }
+
   .nao-imprime {
     display: none !important;
   }
