@@ -46,7 +46,7 @@ Sistema de gestão de produção para confecção de moda feminina: tira a opera
 ## Brand Commitments
 
 - Nome: **Build.Board**, sem espaço, com `Build.` um tom atrás e `Board` em destaque (regra em DESIGN.md → Marca). Os documentos em `docs/referencias/` são anteriores ao rename e guardam o nome antigo, AtelierFlow, como registro.
-- Paleta vigente **Índigo & Sálvia** nos dois temas, normativa em `DESIGN.md` e no sidecar. `docs/referencias/atelierflow_sistema_de_design.md` descreve a direção Terra & Sálvia, que foi substituída.
+- Paleta vigente **Terra & Sálvia** nos dois temas, normativa em `DESIGN.md` (claro) e em `.impeccable/design.json` (noturno) — os dois são conferidos juntos pelo portão `tokens`, e alterar um sem o outro reprova. Primário verde `#2D5A3D` no claro, `#8FB896` no noturno; âmbar (`#C9710D` / `#EEA34F`) segue **exclusivo do atraso**. Transcrita de `docs/referencias/mockups/painel_geral_noturno_leve.html`, que traz os hex em texto puro: **a referência normativa é o HTML com a tabela de tokens, nunca a imagem** — adivinhar cor a partir de pixel de screenshot já custou três rodadas rejeitadas. Substitui Papel & Ferrugem (primário `#AB4D17`), vigente até 21/12/2026.
 - Tipografia vinculante: Mulish (títulos e métricas), Instrument Sans (interface e tabelas), Source Code Pro (códigos de OP e SKU).
 - Copy em sentence case; código de OP em maiúsculas com prefixo (`OP-2048`); rótulo de ação em verbo direto.
 
