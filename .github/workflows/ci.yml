@@ -62,6 +62,10 @@ jobs:
       # e lê de volta, e sem semente não haveria o que ler.
       - run: npm run db:seed
 
+      # O next-env.d.ts (tipos de import de imagem, como a logo) fica fora do
+      # git e so o dev/build o geram; sem isto o tsc nao acha o .png.
+      - run: npx next typegen
+
       - run: npx tsc --noEmit
 
       - run: npm run lint
