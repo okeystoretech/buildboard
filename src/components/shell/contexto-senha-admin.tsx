@@ -57,6 +57,10 @@ export function ProvedorSenhaAdmin({ children }: { children: ReactNode }) {
   }, [pedido]);
 
   const terminar = (r: Resposta | null) => {
+    // Fecha antes de responder: o close() devolve o foco a quem abriu, e quem
+    // pediu a senha tem de poder mover o foco depois disso — fechado so no
+    // efeito, o foco voltava ao botao do item ja apagado e caia na pagina.
+    dialogo.current?.close();
     resolver.current?.(r);
     resolver.current = null;
     setPedido(null);

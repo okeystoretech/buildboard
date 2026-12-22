@@ -68,6 +68,16 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
 
   const fechar = () => painel.current?.hidePopover();
 
+  // A senha de admin e um <dialog> modal, e o navegador fecha todo popover
+  // quando um modal abre. Depois dela o painel volta como estava: sem a
+  // limpeza que toda abertura faz.
+  const reabrindo = useRef(false);
+  const reabrir = () => {
+    if (painel.current === null || painel.current.matches(":popover-open")) return;
+    reabrindo.current = true;
+    painel.current.showPopover();
+  };
+
   // Uma porta so para renomear e apagar: as duas recusam do mesmo jeito.
   const executar = async (acao: () => Promise<{ ok: boolean; erros?: string[] }>, depois?: () => void) => {
     setOcupado(true);
@@ -132,7 +142,9 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
         onToggle={(e) => {
           const abrindo = e.newState === "open";
           setAberto(abrindo);
-          if (abrindo) {
+          const voltandoDaSenha = reabrindo.current;
+          reabrindo.current = false;
+          if (abrindo && !voltandoDaSenha) {
             limpar();
             setNome("");
             setCriado("");
@@ -234,14 +246,21 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
                     variant="secondary"
                     className="mr-auto text-error hover:bg-error-container hover:text-on-error-container"
                     aria-label={`Excluir ${emEdicao.nome}`}
-                    onClick={async () => {
+                    onClick={async (e) => {
+                      const botao = e.currentTarget;
                       setErros([]);
                       const r = await pedirSenha({
                         descricao: `O quadro "${emEdicao.nome}" e as colunas dele saem do sistema.`,
                         executar: (senha) => apagarQuadro(emEdicao.id, senha),
                       });
-                      if (r === null) return;
+                      reabrir();
+                      if (r === null) {
+                        botao.focus();
+                        return;
+                      }
                       limpar();
+                      setCriado("");
+                      campoNovo.current?.focus();
                       // Apagado o que estava na tela, ficar nele mostraria um
                       // quadro que nao existe mais.
                       if (emEdicao.id === atual.id) router.push("/ordens");

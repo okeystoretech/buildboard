@@ -516,9 +516,15 @@ if (!/flex min-h-0 flex-1 items-start gap-gutter-md overflow-x-auto/.test(quadro
   falhas.push("a faixa de colunas perdeu o min-h-0/flex-1/items-start: ou estoura a tela, ou a etapa vazia vira caixa de cor com meia tela de vazio");
 }
 // A coluna nao passa da faixa. Sem o teto ela cresce com os cards, empurra a
-// faixa e devolve a rolagem para a pagina.
-if (!/"flex max-h-full w-\[26rem\] shrink-0 flex-col/.test(quadro)) {
-  falhas.push("a coluna perdeu o teto da faixa: com 30 lotes numa etapa ela estoura a tela de novo");
+// faixa e devolve a rolagem para a pagina. Nem da tela: com 26rem fixos ela
+// passava dos 390px de um celular e cortava o prazo e o lapis da coluna.
+if (!/"flex max-h-full w-\[min\(26rem,85vw\)\] shrink-0 flex-col/.test(quadro)) {
+  falhas.push("a coluna perdeu o teto da faixa ou da tela: com 30 lotes ela estoura a altura, e num celular passa da largura");
+}
+// Abaixo de lg os controles quebram em linhas e a conta de 12rem nao fecha:
+// o quadro ganha a tela inteira, senao no celular sobram 350px de quadro.
+if (!/h-\[calc\(100vh-12rem\)\] max-lg:h-dvh/.test(quadro)) {
+  falhas.push("o quadro perdeu a altura de tela inteira abaixo de lg: no celular ele volta a ter 350px");
 }
 // A lista de cards: a unica barra de rolagem vertical do quadro. min-h-0 e o
 // par obrigatorio do teto — sem ele o conteudo segura a altura e quem cede e
@@ -580,6 +586,16 @@ if (!/pedirSenha\(\{/.test(seletor) || !/apagarQuadro\(emEdicao\.id, senha\)/.te
 const dialogoSenha = ler("src/components/shell/contexto-senha-admin.tsx");
 if (!/type="password"/.test(dialogoSenha) || !/autoComplete="new-password"/.test(dialogoSenha)) {
   falhas.push("o campo de senha das exclusoes voltou a convidar o preenchimento automatico do navegador");
+}
+// Visto na tela (22/12/2026): a senha fecha antes de responder, senao o
+// close() devolve o foco ao botao do item ja apagado e ele cai na pagina.
+if (!/const terminar = [^{]*\{\s*(\/\/[^\n]*\s*)*dialogo\.current\?\.close\(\);\s*resolver\.current\?\.\(r\)/.test(dialogoSenha)) {
+  falhas.push("a senha das exclusoes responde antes de fechar: o foco volta ao item apagado e cai na pagina");
+}
+// O navegador fecha todo popover quando um modal abre: depois da senha o
+// painel de quadros volta aberto, sem a limpeza de toda abertura.
+if (!/reabrir\(\);/.test(seletor) || !/abrindo && !voltandoDaSenha/.test(seletor)) {
+  falhas.push("o painel de quadros nao volta depois da senha de admin: quem cancela perde o quadro que editava");
 }
 // A atualizacao ao vivo. O risco e o mesmo da ordenacao: nada da erro. Um
 // quadro que recarrega enquanto alguem arrasta ou escreve dentro do card

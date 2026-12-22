@@ -4,8 +4,10 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // Exportado para <Link> parecer botao: <button> dentro de <a> e HTML invalido.
+// has-[input:disabled]: o <label> de "escolher arquivo" nunca fica disabled,
+// o input dentro dele sim (fieldset disabled da ficha so leitura).
 export const estiloBotao = cva(
-  "inline-flex items-center justify-center gap-gutter-sm font-body text-label-lg transition-colors duration-state-change ease-state-change disabled:pointer-events-none disabled:bg-surface-container-high disabled:text-on-surface-variant/60",
+  "inline-flex items-center justify-center gap-gutter-sm font-body text-label-lg transition-colors duration-state-change ease-state-change disabled:pointer-events-none disabled:bg-surface-container-high disabled:text-on-surface-variant/60 has-[input:disabled]:pointer-events-none has-[input:disabled]:bg-surface-container-high has-[input:disabled]:text-on-surface-variant/60",
   {
     variants: {
       variant: {

@@ -333,7 +333,10 @@ export function QuadroOrdens({
         // shortcut: a conta e fixa — se o cabecalho da pagina quebrar em duas
         // linhas numa janela estreita, a pagina volta a rolar uns 20px; medir
         // o topo do involucro com ResizeObserver resolve quando incomodar.
-        cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "-mb-gutter-md h-[calc(100vh-12rem)]",
+        // Abaixo de lg os controles quebram em varias linhas e a conta nao
+        // fecha: o quadro ganha a tela inteira, a pagina rola ate ele e cada
+        // coluna rola por dentro — sobravam 350px num celular.
+        cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "-mb-gutter-md h-[calc(100vh-12rem)] max-lg:h-dvh",
       )}
     >
       {/* `contents`: o embrulho nao entra no flex, so leva o inert — teclado
@@ -417,7 +420,7 @@ function Coluna({
       // usa nenhuma. O pingo la dentro herda daqui.
       style={corDaEtapa(etapa.cor).style}
       className={cn(
-        "flex max-h-full w-[26rem] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
+        "flex max-h-full w-[min(26rem,85vw)] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
         // A coluna inteira veste a cor da etapa em tom claro, e o cartao
         // segue branco por cima: a cor diz a etapa sem disputar com o lote.
         corDaEtapa(etapa.cor).pilula,
