@@ -16,7 +16,7 @@ function QrCodeEtiqueta({ codigo }: { codigo: string }) {
   const path = gerarPathQr(matriz);
 
   return (
-    <div className="flex shrink-0 flex-col items-center text-center">
+    <div className="shrink-0">
       <svg
         viewBox={`-2 -2 ${tamanho + 4} ${tamanho + 4}`}
         className="h-[18mm] w-[18mm] shrink-0"
@@ -26,9 +26,6 @@ function QrCodeEtiqueta({ codigo }: { codigo: string }) {
         <rect x={-2} y={-2} width={tamanho + 4} height={tamanho + 4} fill="#ffffff" />
         <path d={path} fill="#000000" shapeRendering="crispEdges" />
       </svg>
-      <span className="mt-[0.4mm] break-all font-mono text-[5pt] font-bold leading-none tracking-tight">
-        {codigo}
-      </span>
     </div>
   );
 }
@@ -89,8 +86,8 @@ export function ImpressaoEtiquetas({
           <p className="font-body text-body-sm text-on-surface-variant">
             Papel adesivo de 105 × 70 mm na Zebra, uma etiqueta por adesivo. A pré-visualização está no
             tamanho real. Na janela de impressão, escolha a Zebra e deixe a escala em 100%. O círculo e o
-            campo <strong className="font-semibold">KG</strong> ficam em branco para a oficina preencher à
-            mão.
+            campo <strong className="font-semibold">Peso (kg)</strong> ficam em branco para a oficina
+            preencher à mão.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-gutter-sm sm:shrink-0">
@@ -122,95 +119,85 @@ export function ImpressaoEtiquetas({
               key={r.id}
               className="flex h-[70mm] w-[105mm] shrink-0 gap-[1.5mm] overflow-hidden border-2 border-on-surface bg-surface-container-lowest p-[2mm] text-on-surface print:h-[66mm] print:w-[101mm] print:border-0 print:p-0"
             >
-              {/* Coluna de dados: a mesma ordem de leitura da etiqueta de papel
-                  que a casa ja usava, de cima para baixo. */}
+              {/* Os 14 campos na ORDEM que a casa ditou, e so eles. Campos
+                  lado a lado seguem a mesma ordem da esquerda para a direita,
+                  entao a leitura nao se perde. Regua entre todos: sem elas
+                  quatorze campos viram um borrao. */}
               <div className="flex min-w-0 flex-1 flex-col divide-y divide-on-surface">
                 <header className="min-w-0 px-[0.8mm] pb-[0.8mm]">
                   <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
-                    Nº do rolo (CPF)
+                    Nº do rolo
                   </span>
                   <p className="font-mono text-[17pt] font-bold leading-none tabular">{r.cpf}</p>
-                  <p className="mt-[0.5mm] truncate font-headline text-[9pt] font-bold uppercase leading-tight">
-                    {textoOuTraco(r.artigo)}
-                  </p>
                 </header>
 
                 <div className="grid grid-cols-2 divide-x divide-on-surface">
                   <Campo rotulo="Fornecedor" valor={textoOuTraco(r.fornecedorNome)} />
-                  <Campo rotulo="Data" valor={formatarData(r.dataEntrada)} />
-                </div>
-
-                <div className="grid grid-cols-3 divide-x divide-on-surface">
                   <Campo rotulo="Nota fiscal" valor={textoOuTraco(r.notaFiscal)} />
-                  <Campo rotulo="Lote" valor={textoOuTraco(r.lote)} />
-                  <Campo rotulo="Romaneio" valor={textoOuTraco(r.romaneio)} />
                 </div>
 
+                <div className="grid grid-cols-2 divide-x divide-on-surface">
+                  <Campo rotulo="Lote" valor={textoOuTraco(r.lote)} />
+                  <Campo rotulo="Data de entrada" valor={formatarData(r.dataEntrada)} />
+                </div>
+
+                <Campo rotulo="Artigo" valor={textoOuTraco(r.artigo)} corpo="text-[9pt]" />
                 <Campo rotulo="Descrição" valor={textoOuTraco(r.descricao)} corpo="text-[7.5pt]" />
                 <Campo rotulo="Composição" valor={textoOuTraco(r.composicao)} corpo="text-[7pt]" />
+
                 <div className="grid grid-cols-2 divide-x divide-on-surface">
-                  <Campo rotulo="Cor (Okey)" valor={textoOuTraco(r.corAlpha)} corpo="text-[7.5pt]" />
-                  <Campo
-                    rotulo="Cor do fornecedor"
-                    valor={textoOuTraco(r.corFornecedor)}
-                    corpo="text-[7.5pt]"
-                  />
+                  <Campo rotulo="Cor" valor={textoOuTraco(r.corAlpha)} corpo="text-[7.5pt]" />
+                  <Campo rotulo="Cód. cor" valor={textoOuTraco(r.codigoTecidoAlpha)} corpo="text-[7.5pt]" />
                 </div>
 
-                {/* Os numeros que o chao de fabrica AGE sobre, maiores que todo
-                    o resto de proposito e na ultima linha, onde a mao chega.
-                    MTS leva o valor do sistema porque o schema guarda metro
-                    (`metragemFornecedorM`, `larguraPadraoM`); KG sai em branco
-                    porque nao existe campo de unidade no rolo, e inventar o
-                    numero seria pior que a oficina escrever o dela.
-                    shortcut: sem campo de peso no rolo, KG e preenchido a mao;
-                    quando o cadastro ganhar peso, trocar a caixa pelo valor. */}
-                <div className="mt-auto border-t border-on-surface">
-                  <div className="grid grid-cols-[1fr_auto_auto] items-end divide-x divide-on-surface">
-                    <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
-                      <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
-                        Metragem (mts)
-                      </span>
-                      <span className="block whitespace-nowrap font-headline text-[15pt] font-bold leading-none tabular">
-                        {formatarMetros(saldoDoRolo(r))}
-                      </span>
-                    </div>
-                    <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
-                      <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
-                        KG
-                      </span>
-                      <span
-                        className="block h-[4.5mm] w-[13mm] border-b border-on-surface"
-                        aria-label="Espaço em branco para anotar o peso em quilos"
-                      />
-                    </div>
-                    <Campo
-                      rotulo="Largura"
-                      valor={largura !== null && largura > 0 ? formatarMetros(largura) : textoOuTraco("")}
-                      corpo="text-[9pt]"
-                      className="text-right"
-                    />
-                  </div>
-                  {/* O endereco fica na linha INTEIRA e nao ao lado da
-                      metragem: dividindo a faixa com ela sobravam 8
-                      caracteres, e endereco de corredor/prateleira/nivel
-                      passa de trinta. Os dois numeros que o chao de fabrica
-                      age sobre sao estes, e nenhum pode encolher o outro. */}
-                  <div className="flex min-w-0 items-baseline gap-[1.5mm] border-t border-on-surface px-[0.8mm] py-[0.4mm]">
-                    <span className="shrink-0 font-body text-[5.5pt] uppercase leading-none tracking-wide">
-                      Endereço
+                {/* Peso sai em BRANCO para preencher a mao: o schema guarda
+                    metro (`metragemFornecedorM`, `larguraPadraoM`) e nao tem
+                    campo de peso nenhum. Imprimir um numero que o sistema nao
+                    sabe seria pior que a oficina escrever o dela.
+                    shortcut: sem campo de peso no rolo, kg vai a mao; quando o
+                    cadastro ganhar peso, trocar a caixa pelo valor. */}
+                <div className="mt-auto grid grid-cols-[auto_auto_1fr] items-end divide-x divide-on-surface border-t border-on-surface">
+                  <Campo
+                    rotulo="Largura (m)"
+                    valor={largura !== null && largura > 0 ? formatarMetros(largura) : textoOuTraco("")}
+                    corpo="text-[9pt]"
+                  />
+                  <div className="min-w-0 px-[0.8mm] py-[0.4mm]">
+                    <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                      Peso (kg)
                     </span>
                     <span
-                      title={textoOuTraco(r.endereco)}
-                      className="min-w-0 flex-1 truncate font-mono text-[11pt] font-bold leading-none"
-                    >
-                      {textoOuTraco(r.endereco)}
+                      className="block h-[4.5mm] w-[13mm] border-b border-on-surface"
+                      aria-label="Espaço em branco para anotar o peso em quilos"
+                    />
+                  </div>
+                  <div className="min-w-0 px-[0.8mm] py-[0.4mm] text-right">
+                    <span className="block font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                      Metragem (m)
+                    </span>
+                    <span className="block whitespace-nowrap font-headline text-[15pt] font-bold leading-none tabular">
+                      {formatarMetros(saldoDoRolo(r))}
                     </span>
                   </div>
+                </div>
+
+                {/* O endereco fica na linha INTEIRA e nao ao lado da metragem:
+                    dividindo a faixa com ela sobravam 8 caracteres, e endereco
+                    de corredor/prateleira/nivel passa de trinta. */}
+                <div className="flex min-w-0 items-baseline gap-[1.5mm] px-[0.8mm] py-[0.4mm]">
+                  <span className="shrink-0 font-body text-[5.5pt] uppercase leading-none tracking-wide">
+                    Endereço
+                  </span>
+                  <span
+                    title={textoOuTraco(r.endereco)}
+                    className="min-w-0 flex-1 truncate font-mono text-[11pt] font-bold leading-none"
+                  >
+                    {textoOuTraco(r.endereco)}
+                  </span>
                 </div>
               </div>
 
-              {/* Trilho direito: as duas coisas que nao sao texto. O circulo
+              {/* Trilho direito: as duas coisas que nao sao campo. O circulo
                   fica VAZIO e sem nada impresso dentro — e onde a pessoa cola
                   o retalho do tecido com a propria mao. */}
               <div className="flex w-[21mm] shrink-0 flex-col items-center justify-between border-l-2 border-on-surface pl-[1.5mm]">
