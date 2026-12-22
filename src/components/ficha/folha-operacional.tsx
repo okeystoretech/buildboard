@@ -24,11 +24,17 @@ const TITULO =
 // seguram 149 caracteres em texto corrido, 103 todo em caixa alta e 62 numa
 // fila de "W".
 //
-// 150 e nao 103: a margem padrao da casa tem 129 caracteres (esta em 9 fichas)
-// e e escrita em caixa mista, que cabe. shortcut: texto majoritariamente em
-// maiuscula ainda estoura as duas linhas — subir `linhas` para 3 quando
-// aparecer um que a folha corte.
-const MAXIMO_COSTURA = 150;
+// 500 por pedido do usuario (21/12/2026): area fixa com capacidade minima de
+// 500 caracteres. As 10 linhas saem da mesma medicao: a 538px cabem ~74,5
+// caracteres por linha em caixa mista e ~51,5 em caixa alta, entao 500 em
+// maiuscula pedem 9,7 linhas. Com 10 nao ha rolagem nem corte no papel em
+// nenhum dos dois casos — o que retira o `shortcut` que havia aqui, de subir
+// `linhas` quando aparecesse um texto que a folha cortasse.
+//
+// Nao ha `overflow-hidden`: numa folha que e contrato, texto sumindo calado e
+// pior que barra de rolagem. O teto e quem garante que nada se perde.
+const MAXIMO_COSTURA = 500;
+const LINHAS_COSTURA = 10;
 
 export function FolhaOperacional({
   rascunho,
@@ -108,7 +114,7 @@ export function FolhaOperacional({
           <CampoArea
             rotulo="Margem de costura"
             valor={f.margemCostura}
-            linhas={2}
+            linhas={LINHAS_COSTURA}
             maximo={MAXIMO_COSTURA}
             className={cn(VALOR, "resize-none border-t border-outline-variant")}
             aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, margemCostura: v }))}
@@ -119,7 +125,7 @@ export function FolhaOperacional({
           <CampoArea
             rotulo="Observação da costura"
             valor={f.observacaoCostura}
-            linhas={2}
+            linhas={LINHAS_COSTURA}
             maximo={MAXIMO_COSTURA}
             className={cn(VALOR, "resize-none border-t border-outline-variant")}
             aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, observacaoCostura: v }))}

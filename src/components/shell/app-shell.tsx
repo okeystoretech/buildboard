@@ -99,14 +99,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* "Planejamento e insumos" e rotulo longo: a 1024px o nome da
               marca e a primeira coisa que sobra, porque o logo ja identifica. */}
           <span className="hidden xl:flex flex-col min-w-0">
-            {/* "Board" e a marca; "Build." e prefixo. A distancia entre os
-                dois e dupla, e as duas fazem falta: o TOM separa de longe, o
-                PESO separa de perto. So o tom, e a marca some numa barra de
-                papel; so o peso, e ela vira duas palavras do mesmo tamanho.
+            {/* "Board" e a marca; "Build." e prefixo, e os dois sao negrito:
+                a distancia e so de COR, como nas marcas irmas da casa
+                (Build.Connect, Build.Flow), onde o prefixo e o neutro escuro e
+                a segunda palavra leva a cor do produto. Aqui ela e o verde da
+                marca, `primary`.
+
+                Nao e `secondary`, o verde do preenchimento do botao: ele nao
+                inverte com o tema e, como TEXTO sobre a folha do noturno, da
+                2,11:1 — reprova. `primary` passa nos dois (7,31:1 no claro,
+                6,97:1 no noturno) e no claro e o mesmo verde escuro a olho.
                 Os dois tons estao no portao de contraste. */}
             <span className="font-headline text-headline-md leading-tight" aria-hidden>
-              <span className="font-normal text-on-surface-variant">Build.</span>
-              <span className="font-bold text-on-surface">Board</span>
+              <span className="font-bold text-on-surface">Build.</span>
+              <span className="font-bold text-primary">Board</span>
             </span>
             <span className="font-body text-label-sm text-on-surface-variant truncate">
               Gestão de confecção

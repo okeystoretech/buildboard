@@ -7,18 +7,22 @@ import { MARCAS, precoSugerido } from "@/lib/marcas";
 
 const MARCA = "Build.Board";
 const ANTIGO = "AtelierFlow";
-// A barra deixou de ser banda de cor e virou a folha, entao o par de tons da
-// marca saiu do carimbo e foi para a superficie. O que a regra guarda e o par,
-// nao o nome do token: "Build." no tom apagado da superficie em que esta,
-// "Board" no tom cheio da MESMA superficie. Trocar um dos dois sem o outro
-// (um `-variant` sobrando de outro fundo) e o que esta conferencia pega.
-const PREFIXO_TOM = "text-on-surface-variant";
-const DESTAQUE_TOM = "text-on-surface";
-// A distancia entre prefixo e destaque e dupla: tom E peso. Uma so nao basta
-// — o tom some a dois metros de uma barra de papel, e o peso sozinho deixa as
-// duas palavras com a mesma presenca. Os dois pesos sao exigidos por nome: um
-// `text-*` que mude de peso por baixo passaria despercebido aqui.
-const PREFIXO_PESO = "font-normal";
+// A marca segue o padrao das irmas da casa (Build.Connect, Build.Flow):
+// prefixo no neutro escuro, segunda palavra na cor do produto, as DUAS em
+// negrito. A distancia e so de COR — foi uma decisao do usuario em 21/12/2026,
+// e substitui a regra antiga de separar tambem por peso.
+//
+// Com a distancia reduzida a uma dimensao, essa dimensao tem de ser forte: o
+// destaque e um token de marca com contraste medido nos dois temas, nunca o
+// tom apagado da mesma superficie. Por isso a conferencia do `-variant`
+// pareado saiu daqui — ela existia para o par de tons neutros.
+const PREFIXO_TOM = "text-on-surface";
+const DESTAQUE_TOM = "text-primary";
+// `secondary` (o verde do preenchimento do botao) NAO serve de destaque: nao
+// inverte com o tema e, como texto sobre a folha do noturno, da 2,11:1.
+// `primary` da 7,31:1 no claro e 6,97:1 no noturno.
+const PROIBIDO_DESTAQUE = "text-secondary";
+const PREFIXO_PESO = "font-bold";
 const DESTAQUE_PESO = "font-bold";
 
 const falhas: string[] = [];
@@ -37,8 +41,10 @@ const achar = (classes: string[] | null, prefixo: string): string | null =>
 
 const classesPrefixo = classesDe("Build.");
 const classesDestaque = classesDe("Board");
-const tomPrefixo = achar(classesPrefixo, "text-on-");
-const tomDestaque = achar(classesDestaque, "text-on-");
+// `text-` e nao `text-on-`: o destaque deixou de ser tom de superficie. Os
+// dois spans so carregam cor e peso — o `text-headline-md` mora no pai.
+const tomPrefixo = achar(classesPrefixo, "text-");
+const tomDestaque = achar(classesDestaque, "text-");
 const pesoPrefixo = achar(classesPrefixo, "font-");
 const pesoDestaque = achar(classesDestaque, "font-");
 
@@ -51,16 +57,15 @@ if (classesPrefixo !== null && classesDestaque !== null) {
     if (tomPrefixo === tomDestaque) falhas.push(`"Build." e "Board" no mesmo tom (${tomPrefixo}) — Board perde o destaque`);
     if (tomPrefixo !== PREFIXO_TOM) falhas.push(`"Build." devia usar ${PREFIXO_TOM}, usa "${tomPrefixo}"`);
     if (tomDestaque !== DESTAQUE_TOM) falhas.push(`"Board" devia usar ${DESTAQUE_TOM}, usa "${tomDestaque}"`);
-    // Os dois tons tem de sair da MESMA superficie: um `-variant` herdado de
-    // outro fundo passaria pelas duas conferencias acima e sairia sem contraste.
-    if (tomPrefixo !== `${tomDestaque}-variant`) {
-      falhas.push(`"Build." (${tomPrefixo}) nao e o tom apagado de "Board" (${tomDestaque}): os dois precisam vir da mesma superficie`);
+    // Com a separacao reduzida a cor, o destaque nao pode ser um verde que
+    // some num dos temas. Esta e a unica cor que ja reprovou aqui.
+    if (tomDestaque === PROIBIDO_DESTAQUE) {
+      falhas.push(`"Board" em ${PROIBIDO_DESTAQUE}: esse verde nao inverte e da 2,11:1 no noturno — use ${DESTAQUE_TOM}`);
     }
   }
   if (pesoPrefixo === null) falhas.push(`"Build." nao declara peso proprio: devia ser ${PREFIXO_PESO}`);
   if (pesoDestaque === null) falhas.push(`"Board" nao declara peso proprio: devia ser ${DESTAQUE_PESO}`);
   if (pesoPrefixo !== null && pesoDestaque !== null) {
-    if (pesoPrefixo === pesoDestaque) falhas.push(`"Build." e "Board" no mesmo peso (${pesoPrefixo}) — o negrito e de "Board"`);
     if (pesoPrefixo !== PREFIXO_PESO) falhas.push(`"Build." devia usar ${PREFIXO_PESO}, usa "${pesoPrefixo}"`);
     if (pesoDestaque !== DESTAQUE_PESO) falhas.push(`"Board" devia usar ${DESTAQUE_PESO}, usa "${pesoDestaque}"`);
   }
@@ -157,6 +162,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `marca: ${MARCA} escrita em dois tons e dois pesos, "Board" em negrito, logo e icone presentes, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
+  `marca: ${MARCA} escrita em dois tons, as duas palavras em negrito, "Board" no verde da marca, logo e icone presentes, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
 );
 process.exit(0);

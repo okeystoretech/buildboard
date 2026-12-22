@@ -50,7 +50,8 @@ export default function Pagina() {
             <span className="flex flex-col gap-gutter-xs leading-none">
               <span className="flex items-center gap-gutter-xs">
                 <span className="font-headline text-headline-md">
-                  Build.<strong className="text-primary">Board</strong>
+                  <span className="font-bold text-on-surface">Build.</span>
+                  <strong className="font-bold text-primary">Board</strong>
                 </span>
                 <span className="rounded-sm border border-dashed border-outline-variant px-gutter-xs py-0.5 font-mono text-mono-sm uppercase text-on-surface-variant">
                   Atelier
@@ -87,7 +88,8 @@ export default function Pagina() {
               />
               <span className="flex flex-col leading-none">
                 <span className="font-headline text-headline-md">
-                  Build.<strong className="text-primary">Board</strong>
+                  <span className="font-bold text-on-surface">Build.</span>
+                  <strong className="font-bold text-primary">Board</strong>
                 </span>
                 <span className="font-mono text-mono-sm uppercase text-on-surface-variant">
                   Gestão de confecção
