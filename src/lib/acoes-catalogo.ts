@@ -1,7 +1,7 @@
 "use server";
 
 import { excluirLinhaCatalogo, gravarLinhaCatalogo, lerCatalogo } from "@/lib/catalogo-db";
-import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
+import { autorizarExclusao, exigirEdicao, exigirFerramenta } from "@/lib/sessao";
 
 // O catalogo nao mora numa pagina: a gaveta o pede enquanto a ficha esta
 // aberta, e volta a pedir depois de cada edicao. Por isso leitura tambem e
@@ -17,7 +17,8 @@ export async function salvarLinhaCatalogo(vistaId: string, id: string | null, va
   return gravarLinhaCatalogo(vistaId, id, valores);
 }
 
-export async function apagarLinhaCatalogo(vistaId: string, id: string) {
-  await exigirExclusao("/ficha-tecnica");
+export async function apagarLinhaCatalogo(vistaId: string, id: string, senha: unknown) {
+  const a = await autorizarExclusao("/ficha-tecnica", senha);
+  if (!a.ok) return a;
   return excluirLinhaCatalogo(vistaId, id);
 }

@@ -8,6 +8,7 @@ import { LIMITE_TEXTO, type LinhaCatalogo, type VistaCatalogo } from "@/lib/cata
 import { SEM_VALOR } from "@/lib/format";
 import { apagarLinhaCatalogo, salvarLinhaCatalogo } from "@/lib/acoes-catalogo";
 import { cn } from "@/lib/utils";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 
 const LARGURA = { p: "w-24", m: "w-40", g: "min-w-56" } as const;
@@ -25,6 +26,7 @@ export function TabelaCatalogo({
   linhas: readonly LinhaCatalogo[];
   aoMudar: () => void;
 }) {
+  const pedirSenha = useSenhaDeAdmin();
   const { podeExcluir } = useSessao();
   const [editando, setEditando] = useState<string | null>(null);
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
@@ -59,9 +61,13 @@ export function TabelaCatalogo({
 
   const excluir = async (id: string) => {
     setOcupado(true);
-    const r = await apagarLinhaCatalogo(vista.id, id);
+    const r = await pedirSenha({
+      descricao: "A linha sai do catálogo.",
+      executar: (senha) => apagarLinhaCatalogo(vista.id, id, senha),
+    });
     setOcupado(false);
     setAExcluir(null);
+    if (r === null) return;
     if (!r.ok) {
       setErros(r.erros);
       return;

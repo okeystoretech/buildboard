@@ -430,6 +430,16 @@ for (const [nome, ancora] of acoes) {
   anterior = onde;
 }
 
+// A busca do quadro mora a esquerda do botao de quadros (22/12/2026): a casa
+// pediu a caixa junto das acoes, e ela e a MESMA da topbar (useBusca) — duas
+// caixas com termos diferentes fariam perguntar qual das duas vale.
+const buscaNaBarra = barra.indexOf("<SearchInput");
+if (buscaNaBarra === -1 || buscaNaBarra > barra.indexOf("<SeletorQuadro")) {
+  falhas.push("a busca do quadro sumiu da barra ou saiu de antes do botao de quadros");
+} else if (!/useBusca\(\)/.test(barra) || !/onChange=\{\(e\) => definirTermo\(e\.target\.value\)\}/.test(barra)) {
+  falhas.push("a busca da barra do quadro nao e a mesma da topbar: dois termos na mesma tela");
+}
+
 // Com os filtros a vista, o que diz que ha filtro ligado e o proprio controle
 // marcado, nao um numero em botao. O que resta a cobrar e o "Limpar", que e o
 // unico jeito de desligar tudo de uma vez.
@@ -478,7 +488,12 @@ const ondeBarra = quadro.indexOf("{barra}");
 const entreRefEBarra =
   ondeRef === -1 || ondeBarra === -1 || ondeBarra < ondeRef
     ? null
-    : quadro.slice(ondeRef, ondeBarra).replace(/\/\/[^\n]*/g, "");
+    : quadro
+        .slice(ondeRef, ondeBarra)
+        .replace(/\/\/[^\n]*/g, "")
+        // O embrulho do pre-carregamento e `contents`: nao muda o aninhamento
+        // que a tela cheia ve, so leva o inert.
+        .replace('<div inert={!preparado} className="contents">', "");
 if (entreRefEBarra === null || /<[a-zA-Z]/.test(entreRefEBarra)) {
   falhas.push("a tela cheia deixou de envolver a barra de acoes: em cheia o quadro ficaria sem filtro, sem troca de quadro e sem nova coluna");
 }
@@ -548,21 +563,23 @@ if (!/max-h-\[/.test(seletor) || !/overflow-y-auto/.test(seletor)) {
   falhas.push("a lista de quadros perdeu o teto e a rolagem: com os quadros da casa ela sai da tela");
 }
 // A engrenagem de cada quadro: renomear e apagar moram ali. Apagar pede a
-// senha de quem esta na sessao, como a pasta — sessao aberta num computador
-// sozinho basta para um clique, e quadro apagado nao volta.
+// senha de um administrador pelo dialogo comum a toda exclusao (22/12/2026) —
+// sessao aberta num computador sozinho basta para um clique, e quadro apagado
+// nao volta.
 if (!/aria-label=\{`Configurar \$\{q\.nome\}`\}/.test(seletor)) {
   falhas.push("o quadro perdeu a engrenagem: nao ha por onde renomear nem apagar quadro");
 }
 if (!/renomearQuadro\(/.test(seletor) || !/apagarQuadro\(/.test(seletor)) {
   falhas.push("a engrenagem do quadro nao chama renomearQuadro e apagarQuadro");
 }
-if (!/type="password"/.test(seletor) || !/apagarQuadro\(emEdicao\.id, senha\)/.test(seletor)) {
+if (!/pedirSenha\(\{/.test(seletor) || !/apagarQuadro\(emEdicao\.id, senha\)/.test(seletor)) {
   falhas.push("apagar quadro deixou de pedir a senha na tela");
 }
 // Visto na tela: com `current-password` o Chrome oferece a senha salva e
 // despeja o usuario no campo de busca do topo, que e o texto mais proximo.
-if (!/autoComplete="new-password"/.test(seletor)) {
-  falhas.push("o campo de senha do quadro voltou a convidar o preenchimento automatico do navegador");
+const dialogoSenha = ler("src/components/shell/contexto-senha-admin.tsx");
+if (!/type="password"/.test(dialogoSenha) || !/autoComplete="new-password"/.test(dialogoSenha)) {
+  falhas.push("o campo de senha das exclusoes voltou a convidar o preenchimento automatico do navegador");
 }
 // A atualizacao ao vivo. O risco e o mesmo da ordenacao: nada da erro. Um
 // quadro que recarrega enquanto alguem arrasta ou escreve dentro do card
@@ -675,8 +692,20 @@ if (!/autoComplete="new-password"/.test(seletor)) {
   }
 }
 
+// O pre-carregamento (22/12/2026): o quadro fica coberto e inerte ate as
+// miniaturas chegarem. Com loading="lazy" no card, a de baixo da rolagem
+// nunca chega e a espera so termina no limite.
+const quadroComEspera = ler("src/components/ordens/quadro-ordens.tsx");
+if (!/inert=\{!preparado\}/.test(quadroComEspera) || !/aria-busy=\{!preparado\}/.test(quadroComEspera)) {
+  falhas.push("o quadro deixou de esperar as imagens: da para arrastar card antes de ele parar de crescer");
+}
+if (/loading="lazy"/.test(ler("src/components/ordens/cartao-ordem.tsx"))) {
+  falhas.push("a miniatura do card voltou a ser preguicosa: o pre-carregamento esperaria por imagem que nao vem");
+}
+
 const acoesDoQuadro = ler("src/lib/acoes-ordens.ts");
-if (!/conferirSenha\(senha, pessoa\.senhaHash\)/.test(acoesDoQuadro)) {
+const corpoApagarQuadro = acoesDoQuadro.slice(acoesDoQuadro.indexOf("export async function apagarQuadro"));
+if (!/^[^}]*await autorizarExclusao\("\/ordens", senha\)/.test(corpoApagarQuadro)) {
   falhas.push("a Server Action de apagar quadro nao confere a senha: a tela pedindo sozinha nao protege nada");
 }
 

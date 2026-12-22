@@ -4,7 +4,9 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { BotaoColunas } from "@/components/ordens/botao-colunas";
 import { BotaoTags } from "@/components/ordens/botao-tags";
 import { SeletorQuadro } from "@/components/ordens/seletor-quadro";
+import { useBusca } from "@/components/shell/contexto-busca";
 import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
 import { corDaEtapa, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
 import { FILTRO_VAZIO, temFiltro, type FiltroOrdens } from "@/lib/quadro";
 import { cn } from "@/lib/utils";
@@ -25,8 +27,9 @@ import { cn } from "@/lib/utils";
  * A escala de dificuldade era o terceiro filtro e saiu na mesma data, com a
  * coluna do banco apagada junto.
  *
- * A busca nao esta aqui — ela e a da topbar, a mesma de todas as telas, e uma
- * segunda caixa de busca na pagina so faria perguntar qual das duas vale.
+ * A busca abre a fileira, a esquerda do botao de quadros (pedido de
+ * 22/12/2026). E o mesmo termo da busca da topbar, e nao um segundo: digitar
+ * numa enche a outra, e nao ha duas respostas para "o que esta filtrado".
  *
  * Filtrar e esconder o que ja esta na tela: nenhum filtro daqui volta ao
  * servidor. Trocar de quadro, sim — aquilo e navegacao, ver SeletorQuadro.
@@ -56,6 +59,7 @@ export function BarraFiltros({
   total: number;
 }) {
   const filtrando = temFiltro(filtro);
+  const { termo, definirTermo } = useBusca();
 
   // Caixa de marcar e nao <button>: sao alternancias de varias escolhas
   // simultaneas, nao acoes. O <input> fica em sr-only e quem desenha e o
@@ -69,6 +73,13 @@ export function BarraFiltros({
 
   return (
     <div className="flex flex-wrap items-center gap-gutter-sm">
+      <SearchInput
+        rotulo="Buscar lote no quadro por peça ou referência"
+        placeholder="Buscar peça ou referência..."
+        value={termo}
+        onChange={(e) => definirTermo(e.target.value)}
+        className="w-64"
+      />
       <SeletorQuadro quadros={quadros} atual={quadroAtual} />
       <BotaoTags tags={tags} />
       <BotaoColunas quadroId={quadroAtual.id} />

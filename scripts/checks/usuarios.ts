@@ -96,8 +96,8 @@ const aceita = (nome: string, entrada: unknown) => {
   const r = UsuarioSchema.safeParse(entrada);
   if (!r.success) falhas.push(`o schema recusou ${nome}: ${r.error.issues.map((i) => i.message).join("; ")}`);
 };
-recusa("nome em branco", { nome: " ", sobrenome: "Lucas", perfil: null, ferramentas: ["/painel"], abasFicha: [] });
-recusa("sobrenome em branco", { nome: "Marcos", sobrenome: "", perfil: null, ferramentas: ["/painel"], abasFicha: [] });
+recusa("nome em branco", { nome: " ", sobrenome: "Lucas", perfil: null, ferramentas: ["/ordens"], abasFicha: [] });
+recusa("sobrenome em branco", { nome: "Marcos", sobrenome: "", perfil: null, ferramentas: ["/ordens"], abasFicha: [] });
 recusa("ferramenta que nao existe", {
   nome: "Marcos",
   sobrenome: "Lucas",

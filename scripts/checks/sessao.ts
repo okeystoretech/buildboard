@@ -78,7 +78,7 @@ for (const arquivo of readdirSync("src/lib").filter((f) => f.startsWith("acoes-"
     const nome = pedaco.slice(0, pedaco.search(/[(\s=]/)).trim();
     if (arquivo === PORTA && SEM_GUARDA.has(nome)) continue;
     const guarda = pedaco.slice(0, 600);
-    if (!/await exigir(Sessao|Ferramenta|Edicao|Exclusao)\(/.test(guarda)) {
+    if (!/await (exigir(Sessao|Ferramenta|Edicao|Exclusao)|autorizarExclusao)\(/.test(guarda)) {
       falhas.push(`${arquivo}: ${nome} nao exige sessao — quem chamar a acao direto passa`);
       continue;
     }
@@ -87,26 +87,35 @@ for (const arquivo of readdirSync("src/lib").filter((f) => f.startsWith("acoes-"
     // nenhuma, e so o que falhava era barrado. Guarda depois do trabalho nao
     // e guarda — e um aviso depois do estrago.
     const primeiroAwait = pedaco.indexOf("await ");
-    if (!/^await exigir(Sessao|Ferramenta|Edicao|Exclusao)\(/.test(pedaco.slice(primeiroAwait))) {
+    if (!/^await (exigir(Sessao|Ferramenta|Edicao|Exclusao)|autorizarExclusao)\(/.test(pedaco.slice(primeiroAwait))) {
       falhas.push(`${arquivo}: ${nome} faz trabalho antes de exigir permissao — a guarda nao e a primeira linha`);
     }
-    // Acao que apaga pede exigirExclusao: e a unica coisa que o perfil User
-    // nao faz, e com exigirEdicao ele apagaria. O nome da funcao e o que
-    // denuncia — apagar, remover, excluir.
-    if (/^(apagar|remover|excluir)/i.test(nome) && !/await exigirExclusao\(/.test(guarda)) {
-      falhas.push(`${arquivo}: ${nome} apaga e nao exige exclusao — o perfil User apagaria`);
+    // Acao que apaga pede autorizarExclusao: o perfil que apaga (o User nao
+    // apaga) E a senha de um administrador (22/12/2026). O nome da funcao e o
+    // que denuncia — apagar, remover, excluir, tirar. "tirar" entrou com o
+    // anexo do lote, que apagava so com o perfil de edicao.
+    if (/^(apagar|remover|excluir|tirar)/i.test(nome) && !/await autorizarExclusao\(/.test(guarda)) {
+      falhas.push(`${arquivo}: ${nome} apaga sem a senha de um administrador`);
     }
   }
 }
 
-// 1b. Apagar pasta apaga as fichas junto, e isso nao volta. A sessao deixada
-// aberta na mesa e o risco real da confeccao, entao a acao confere a senha de
-// quem esta na sessao antes de apagar — exigirExclusao sozinho so diz que o
-// perfil pode, nao que e a pessoa.
-const acoesPasta = ler("src/lib/acoes-pasta.ts");
-const corpoExcluir = acoesPasta.slice(acoesPasta.indexOf("export async function excluirPasta"));
-if (!/conferirSenha\(senha,/.test(corpoExcluir.slice(0, 900))) {
-  falhas.push("excluirPasta nao confere a senha: um clique numa sessao aberta apaga a pasta e as fichas");
+// 1b. A trava de toda exclusao. A sessao deixada aberta na mesa e o risco
+// real da confeccao: a trava exige o perfil que apaga, confere a senha contra
+// os administradores (e nao contra quem esta na sessao), e cai no bloqueio do
+// login a cada senha errada — sem ele, a sessao aberta chutaria senha de admin
+// sem fim.
+const fonteSessao = semComentarios(ler("src/lib/sessao.ts"));
+const trava = fonteSessao.slice(fonteSessao.indexOf("export async function autorizarExclusao"));
+const corpoTrava = trava.slice(0, trava.indexOf("\n}\n"));
+for (const [regra, oQue] of [
+  [/await exigirExclusao\(/, "nao exige o perfil que apaga"],
+  [/perfil: "admin"/, "nao confere a senha contra os administradores"],
+  [/conferirSenha\(senha, /, "nao confere a senha"],
+  [/conferirBloqueio\(/, "nao respeita o bloqueio por tentativas"],
+  [/anotarErro\(/, "nao conta a senha errada no bloqueio"],
+] as const) {
+  if (!regra.test(corpoTrava)) falhas.push(`autorizarExclusao ${oQue}`);
 }
 
 // 2. Toda pagina do app atras de uma porta. O layout ja exige sessao; isto e
@@ -142,7 +151,11 @@ function componentes(dir: string): string[] {
     e.isDirectory() ? componentes(join(dir, e.name)) : e.name.endsWith(".tsx") ? [join(dir, e.name)] : [],
   );
 }
+// O dialogo da senha de admin nao oferece nada: so abre quando uma tela que
+// ja perguntou podeExcluir o chama, e o "Excluir" dele confirma o pedido dela.
+const SO_CONFIRMA = new Set([join("src/components/shell", "contexto-senha-admin.tsx")]);
 for (const caminho of componentes("src/components")) {
+  if (SO_CONFIRMA.has(caminho)) continue;
   const fonte = ler(caminho);
   const oferece = /aria-label="Excluir|>\s*Excluir|"Excluir"/.test(fonte);
   if (oferece && !fonte.includes("podeExcluir")) {
@@ -211,6 +224,20 @@ if (navegacaoPara(todas).flatMap((g) => g.itens).length !== todas.length) {
 }
 if (primeiraRota([FERRAMENTA_FICHA]) !== FERRAMENTA_FICHA) falhas.push("primeiraRota nao achou a unica ferramenta");
 
+// 6b. A ficha aberta do quadro (22/12/2026) passa pela porta do QUADRO, e
+// por isso so le: sem abas editaveis, no modo leitura, e sem os dados do
+// Pre-custo no payload — quem tem so o quadro nao alcanca custo nenhum.
+const fichaDoQuadro = ler("src/app/(app)/ordens/ficha/[referencia]/page.tsx");
+if (!/exigirFerramentaNaPagina\("\/ordens"\)/.test(fichaDoQuadro)) {
+  falhas.push("a ficha aberta do quadro deixou de exigir a ferramenta do quadro");
+}
+if (!/abasPermitidas=\{\[\]\}/.test(fichaDoQuadro) || !/\bleitura\b/.test(fichaDoQuadro)) {
+  falhas.push("a ficha aberta do quadro deixou de ser so leitura");
+}
+if (!/materiasPrimas: \[\]/.test(fichaDoQuadro)) {
+  falhas.push("a ficha aberta do quadro manda as materias-primas do Pre-custo para o navegador");
+}
+
 // 7. A ficha desenha as oito abas, na ordem do papel — a quebra de pagina se
 // decide pela posicao nela. Ate 13/12 ela desenhava so as liberadas; desde
 // 14/12 a aba que a pessoa nao tem aparece e nasce bloqueada, porque quem
@@ -219,7 +246,8 @@ if (primeiraRota([FERRAMENTA_FICHA]) !== FERRAMENTA_FICHA) falhas.push("primeira
 // chegando ate a tela, e que a lista nao deixou de sair de ABAS_FICHA.
 const fichaTsx = ler("src/components/ficha/ficha-prototipo.tsx");
 if (!/abasPermitidas/.test(fichaTsx)) falhas.push("a ficha nao recebe mais as abas permitidas");
-if (!/const abas = ABAS_FICHA;/.test(fichaTsx)) {
+// O modo leitura (a ficha aberta do quadro) tira so o Pre-custo, e da mesma lista.
+if (!/const abas = leitura \? ABAS_FICHA\.filter\(\(a\) => a\.id !== "pre-custo"\) : ABAS_FICHA;/.test(fichaTsx)) {
   falhas.push("as abas da ficha deixaram de sair de ABAS_FICHA: a ordem do papel sai junto");
 }
 if (!/bloqueada\(/.test(fichaTsx)) {
@@ -313,7 +341,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao e toda que apaga exigindo exclusao, pasta so apagando com a senha conferida, nenhuma tela oferecendo excluir a quem nao exclui, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
+    `sessao: ${doApp.length} paginas atras de porta, toda Server Action exigindo sessao e toda que apaga exigindo exclusao, toda exclusao (apagar, remover, excluir, tirar) com o perfil que apaga e a senha de um administrador, sob o bloqueio de tentativas do login, nenhuma tela oferecendo excluir a quem nao exclui, croqui so para quem entrou, cookie httpOnly/sameSite/secure, sessao de ${HORAS_SESSAO}h que vence, renova e cai com o usuario.`,
   );
   process.exit(0);
 }

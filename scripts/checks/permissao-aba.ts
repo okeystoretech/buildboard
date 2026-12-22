@@ -212,7 +212,10 @@ async function main() {
   // — a guarda e o fundirPorAba la em cima, que roda no servidor. Isto aqui e
   // contra voltar atras na decisao sem ninguem notar.
   const tela = ler("src/components/ficha/ficha-prototipo.tsx");
-  if (/ABAS_FICHA\.filter/.test(tela)) {
+  // O unico filtro admitido e o do modo leitura (a ficha aberta do quadro, 22/12/2026), que
+  // tira o Pre-custo por ser outra porta, e nao por permissao de aba.
+  const semModoLeitura = tela.replace('leitura ? ABAS_FICHA.filter((a) => a.id !== "pre-custo")', "");
+  if (/ABAS_FICHA\.filter/.test(semModoLeitura)) {
     falhas.push("a tela voltou a sumir com a aba que a pessoa nao tem, em vez de mostra-la bloqueada");
   }
   if (!/<fieldset disabled\b/.test(tela)) {

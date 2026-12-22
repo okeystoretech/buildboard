@@ -21,7 +21,7 @@ type Busca = Promise<{ [chave: string]: string | string[] | undefined }>;
  *
  * Id invalido cai no padrao em vez de dar erro: link velho de um quadro
  * apagado abre o quadro da casa, que e o que a pessoa esperava ver ao clicar
- * em "Ordens de produção".
+ * em "Quadro de produção".
  */
 async function escolherQuadro(busca: Busca): Promise<{ quadros: QuadroNaTela[]; atual: QuadroNaTela | null }> {
   // Antes das duas leituras, e nao dentro delas: a pagina as roda em
@@ -81,7 +81,7 @@ export default function Pagina({ searchParams }: { searchParams: Busca }) {
       <Porta ferramenta="/ordens">
         <>
           <PageHeader
-            titulo="Ordens de produção"
+            titulo="Quadro de produção"
             descricao="O quadro por etapa, com a entrega mais próxima em cima de cada coluna."
           />
 

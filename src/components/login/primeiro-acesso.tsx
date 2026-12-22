@@ -29,7 +29,7 @@ export function PrimeiroAcesso({ nome }: { nome: string }) {
       setErro(r.erros.join(" "));
       return;
     }
-    router.replace("/painel");
+    router.replace("/");
     router.refresh();
   };
 

@@ -4,7 +4,8 @@ import { NAVEGACAO, ROTA_INICIAL, ativoNoGrupo, somaContadores } from "@/lib/nav
 
 const falhas: string[] = [];
 const grupos = NAVEGACAO.map((g) => g.grupo);
-const esperados = ["Visão geral", "Produção", "Planejamento e insumos", "Sistema"];
+// "Visão geral" saiu em 22/12/2026 com o Painel, a unica ferramenta dele.
+const esperados = ["Produção", "Planejamento e insumos", "Sistema"];
 
 if (grupos.join(" | ") !== esperados.join(" | ")) {
   falhas.push(`grupos: ${grupos.join(", ")} — esperado ${esperados.join(", ")}`);
@@ -65,6 +66,13 @@ if (/absolute top-full[^"]*\bmt-/.test(fonteNav)) {
 }
 if (!/absolute top-full[^"]*\bpt-/.test(fonteNav)) {
   falhas.push("o menu do modulo nao cobre o vao do gatilho ate o primeiro item");
+}
+
+// Trocar de rota fecha o <dialog> que ficou aberto na pagina escondida pelo
+// <Activity>: modal escondido deixa a pagina nova inerte ("Ir à ficha", 22/12/2026).
+const shell = ler("src/components/shell/app-shell.tsx");
+if (!/<FecharDialogosEscondidos \/>/.test(shell) || !/d\.open && !d\.checkVisibility\(\)\) d\.close\(\)/.test(shell)) {
+  falhas.push("app-shell: trocar de rota deixou de fechar o dialogo modal da pagina escondida");
 }
 
 if (falhas.length) {

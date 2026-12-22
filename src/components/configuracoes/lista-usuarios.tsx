@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { useEffect, useRef, useState } from "react";
 import { KeyRound, Trash2 } from "lucide-react";
@@ -14,6 +15,7 @@ import { resumoDoAcesso, type ResumoUsuario } from "@/lib/usuarios";
 
 export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[] }) {
   const router = useRouter();
+  const pedirSenha = useSenhaDeAdmin();
   const { podeExcluir } = useSessao();
   // Dois passos para excluir, como no card da ficha: o primeiro clique arma,
   // o segundo apaga. Sem isso um toque errado tira o acesso de alguem.
@@ -50,9 +52,12 @@ export function ListaUsuarios({ usuarios }: { usuarios: readonly ResumoUsuario[]
       setArmado(id);
       return;
     }
-    await removerUsuario(id);
+    const r = await pedirSenha({
+      descricao: "A pessoa sai do cadastro e perde o acesso na hora.",
+      executar: (senha) => removerUsuario(id, senha),
+    });
     setArmado(null);
-    router.refresh();
+    if (r !== null) router.refresh();
   };
 
   return (

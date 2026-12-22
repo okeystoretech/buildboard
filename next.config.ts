@@ -13,6 +13,10 @@ const configPorFase = (fase: string): NextConfig => ({
   partialPrefetching: true,
   reactStrictMode: true,
   poweredByHeader: false,
+  // O next dev imprime os argumentos de toda Server Action no terminal, e a
+  // senha do login e a do administrador (exclusoes) sao argumentos: sairiam em
+  // texto puro no log de quem roda o servidor.
+  logging: { serverFunctions: false },
   experimental: {
     // O padrao de Server Action e 1 MB e o croqui sobe por ela: foto de
     // celular passa disso com folga e seria recusada no meio do caminho.

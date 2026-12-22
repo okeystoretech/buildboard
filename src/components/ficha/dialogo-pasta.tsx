@@ -42,8 +42,7 @@ export function DialogoPasta({
   inicial: DadosPasta | null;
   aoConfirmar: (dados: DadosPasta) => Promise<Resposta>;
   // So a edicao exclui: pasta que ainda nao existe nao tem o que apagar. A
-  // senha vem junto porque esta e a unica acao do sistema que apaga trabalho
-  // sem volta.
+  // senha de um administrador vem junto, como em toda exclusao do sistema.
   aoExcluir?: (senha: string) => Promise<Resposta>;
   fichas?: number;
 }) {
@@ -132,7 +131,7 @@ export function DialogoPasta({
         </p>
 
         {!excluindo ? null : (
-          <Field label="Sua senha" obrigatorio ajuda="A mesma com que você entrou. É o que impede um clique numa sessão deixada aberta.">
+          <Field label="Senha de um administrador" obrigatorio ajuda="Toda exclusão do sistema pede a senha de quem administra.">
             {(props) => (
               <Input
                 {...props}

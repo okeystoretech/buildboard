@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDownToLine, ExternalLink, Pencil, Printer, Scissors, Trash2, X } from "lucide-react";
 import { DialogoBaixa } from "@/components/estoque/rolos/dialogo-baixa";
 import { DialogoDesmembrar } from "@/components/estoque/rolos/dialogo-desmembrar";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -60,6 +61,7 @@ export function VisorRolo({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const listaEnderecosId = useId();
   const { podeExcluir } = useSessao();
+  const pedirSenha = useSenhaDeAdmin();
   const [aba, setAba] = useState<"resumo" | "movimentacoes">("resumo");
   const [abrindoBaixa, setAbrindoBaixa] = useState(false);
   const [abrindoDesmembrar, setAbrindoDesmembrar] = useState(false);
@@ -145,8 +147,15 @@ export function VisorRolo({
       return;
     }
     setExcluindo(true);
-    const r = await excluirRolo(rolo.id);
+    const r = await pedirSenha({
+      descricao: `O rolo ${rolo.cpf} e o histórico dele saem do estoque.`,
+      executar: (senha) => excluirRolo(rolo.id, senha),
+    });
     setExcluindo(false);
+    if (r === null) {
+      setConfirmandoExclusao(false);
+      return;
+    }
     if (r.ok) {
       aoAtualizar();
       dialogRef.current?.close();

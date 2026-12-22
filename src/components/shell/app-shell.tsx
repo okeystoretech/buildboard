@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 // Import estatico e nao caminho em public/: a URL leva o hash do conteudo, e
 // trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
@@ -15,6 +16,20 @@ import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useTema } from "@/components/use-tema";
 import { nomeDoPerfil } from "@/lib/usuarios";
+
+// Com cacheComponents o Next nao desmonta a pagina que se deixa: esconde-a num
+// <Activity> (node_modules/next/dist/docs/app/guides/preserving-ui-state.md).
+// Um <dialog> aberto com showModal() continua modal escondido e deixa a pagina
+// nova inteira inerte, sem clique nem tecla ate o F5 — foi o "Ir à ficha" do
+// card do lote, em 22/12/2026. Modal que ninguem ve nunca deve ficar aberto:
+// a cada troca de rota ele fecha, o onClose de cada dialogo arruma o resto.
+function FecharDialogosEscondidos() {
+  const caminho = usePathname();
+  useLayoutEffect(() => {
+    for (const d of document.querySelectorAll("dialog")) if (d.open && !d.checkVisibility()) d.close();
+  }, [caminho]);
+  return null;
+}
 
 // Quem entrou, as iniciais e o que pode. Componente proprio porque e a unica
 // parte da barra que depende da sessao.
@@ -216,6 +231,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Nav onNavegar={() => setAberta(false)} />
         </Suspense>
       </dialog>
+
+      <Suspense fallback={null}>
+        <FecharDialogosEscondidos />
+      </Suspense>
 
       <main className="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg">{children}</main>
     </div>

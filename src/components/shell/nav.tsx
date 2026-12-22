@@ -165,14 +165,6 @@ function NavTopoConteudo({ pathname }: { pathname: string }) {
                         <span className="flex flex-col min-w-0 gap-0.5">
                           <span className="flex items-center gap-gutter-sm">
                             <span className="text-label-lg truncate">{item.rotulo}</span>
-                            {item.emBreve ? (
-                              // A pagina abre, mas ainda e placeholder. Dizer
-                              // isto antes do clique custa uma etiqueta e
-                              // poupa a viagem de quem procurava a ferramenta.
-                              <span className="shrink-0 rounded-sm border border-on-surface-variant px-1.5 py-px text-label-sm text-on-surface-variant">
-                                em breve
-                              </span>
-                            ) : null}
                             {item.contador === undefined ? null : (
                               <BadgeNumeric valor={item.contador} className="ml-auto shrink-0" />
                             )}
@@ -241,18 +233,9 @@ function NavConteudo({ pathname, onNavegar }: { pathname: string; onNavegar?: ()
                 {/* Na gaveta o rotulo vai sozinho: a descricao do menu e para
                     o ponteiro, que tem tempo e largura. No celular ela empurra
                     a lista para fora da tela e o dedo perde o alvo.
-                    E o rotulo QUEBRA em vez de truncar: com `truncate`, a
-                    etiqueta "em breve" tomava a largura e sobrava "Ficha
-                    tecnica e modelag..." — o nome da ferramenta perdia para o
-                    aviso sobre ela. */}
-                <span className="flex flex-wrap items-center gap-x-gutter-sm gap-y-0.5 min-w-0">
-                  <span>{item.rotulo}</span>
-                  {item.emBreve ? (
-                    <span className="shrink-0 rounded-sm border border-current px-1.5 py-px text-label-sm opacity-80">
-                      em breve
-                    </span>
-                  ) : null}
-                </span>
+                    E o rotulo QUEBRA em vez de truncar: nome de ferramenta
+                    cortado no meio ("Ficha tecnica e modelag...") nao se le. */}
+                <span className="min-w-0">{item.rotulo}</span>
                 {item.contador === undefined ? null : <BadgeNumeric valor={item.contador} className="ml-auto shrink-0" />}
               </Link>
             );

@@ -4,6 +4,7 @@ import Image from "next/image";
 import marca from "@/components/shell/marca-buildboard.png";
 import { FormularioLogin } from "@/components/login/formulario-login";
 import { Oficina } from "@/components/login/oficina";
+import { primeiraRota } from "@/lib/nav";
 import { contarUsuarios, sessaoAtual } from "@/lib/sessao";
 
 // Fora do grupo (app) de proposito: a porta nao tem o shell. Quem ainda nao
@@ -12,7 +13,8 @@ import { contarUsuarios, sessaoAtual } from "@/lib/sessao";
 // entrou, e do banco, para saber se a casa esta vazia. Fica atras de uma
 // fronteira; a marca, o desenho e o rodape saem prerenderizados.
 async function Porta() {
-  if ((await sessaoAtual()) !== null) redirect("/painel");
+  const s = await sessaoAtual();
+  if (s !== null) redirect(primeiraRota(s.ferramentas));
   return <FormularioLogin vazio={(await contarUsuarios()) === 0} />;
 }
 

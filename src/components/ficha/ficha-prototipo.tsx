@@ -50,7 +50,15 @@ import { cn } from "@/lib/utils";
  * A tela nao e a guarda. Quem forjar a chamada esbarra em `fundirPorAba`, no
  * servidor, e o portao `permissao-aba` prova isso.
  */
-function Bloqueavel({ bloqueada, children }: { bloqueada: boolean; children: ReactNode }) {
+function Bloqueavel({
+  bloqueada,
+  aviso = "Esta aba não está entre as suas: você vê o que está preenchido, mas não edita.",
+  children,
+}: {
+  bloqueada: boolean;
+  aviso?: string;
+  children: ReactNode;
+}) {
   if (!bloqueada) return children;
   return (
     <>
@@ -58,8 +66,7 @@ function Bloqueavel({ bloqueada, children }: { bloqueada: boolean; children: Rea
         role="status"
         className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
       >
-        <strong className="font-semibold">Somente leitura.</strong> Esta aba não
-        está entre as suas: você vê o que está preenchido, mas não edita.
+        <strong className="font-semibold">Somente leitura.</strong> {aviso}
       </p>
       <fieldset disabled className="contents pointer-events-none">
         {children}
@@ -76,6 +83,7 @@ export function FichaPrototipo({
   pastaId,
   abasPermitidas,
   voltarPara = "/ficha-tecnica",
+  leitura = false,
 }: {
   chave: string;
   inicial: FichaTecnica;
@@ -87,13 +95,16 @@ export function FichaPrototipo({
   // Para onde o "Voltar" leva. A ficha nasce e vive dentro de uma pasta, e
   // cair na lista de pastas obriga a entrar nela de novo a cada ida e volta.
   voltarPara?: string;
+  // Aberta do quadro de producao: le e imprime, sem Salvar, sem catalogo e
+  // sem o Pre-custo, cujos dados a pagina nem manda.
+  leitura?: boolean;
 }) {
   const [rascunho, atualizar] = useRascunho(chave, inicial);
   // Todas as abas, na ordem de ABAS_FICHA, que e a que o papel segue. A que
   // esta pessoa nao alcanca aparece aqui e nasce bloqueada la embaixo: quem
   // abre a ficha precisa ver a peca inteira, e so nao pode mexer no que nao e
   // seu.
-  const abas = ABAS_FICHA;
+  const abas = leitura ? ABAS_FICHA.filter((a) => a.id !== "pre-custo") : ABAS_FICHA;
   // Nenhuma aba marcada ao abrir: quem imprime escolhe o que vai para o papel,
   // em vez de desmarcar sete folhas para tirar uma. O botao Imprimir fica
   // desabilitado ate a primeira marca, entao a lista vazia nao imprime nada.
@@ -161,6 +172,8 @@ export function FichaPrototipo({
   const visibilidade = (id: AbaFicha) =>
     cn(id === aba ? "flex" : "hidden", noPapel(id) ? "print:flex" : "print:hidden");
 
+  const avisoLeitura = leitura ? "Aberta pelo quadro de produção: aqui a ficha só se lê e se imprime." : undefined;
+
   /** A aba que esta pessoa nao alcanca: le-se, nao se escreve. */
   const bloqueada = (id: AbaFicha) => !abasPermitidas.includes(id);
 
@@ -189,15 +202,17 @@ export function FichaPrototipo({
             selecionadas={impressas}
             aoMudar={setImpressas}
           />
-<Button
-            size="sm"
-            onClick={salvar}
-            disabled={salvando || faltando.length > 0}
-            carregando={salvando}
-          >
-            {salvando ? null : <Save className="size-[18px]" aria-hidden />}
-            {salvando ? "Salvando…" : "Salvar"}
-          </Button>
+{leitura ? null : (
+            <Button
+              size="sm"
+              onClick={salvar}
+              disabled={salvando || faltando.length > 0}
+              carregando={salvando}
+            >
+              {salvando ? null : <Save className="size-[18px]" aria-hidden />}
+              {salvando ? "Salvando…" : "Salvar"}
+            </Button>
+          )}
         </span>
       </div>
 
@@ -206,12 +221,12 @@ export function FichaPrototipo({
           da ficha. */}
       <div className="nao-imprime flex flex-wrap items-end justify-between gap-gutter-sm">
         <AbasFicha ativa={aba} aoTrocar={setAba} completudes={completudes} abas={abas} />
-        <GavetaCatalogo />
+        {leitura ? null : <GavetaCatalogo />}
       </div>
 
       {/* Gravacao e da ficha inteira, nao de uma aba: os avisos ficam acima
           das folhas para nao sumirem quando alguem troca de aba. */}
-      {faltando.length === 0 ? null : (
+      {leitura || faltando.length === 0 ? null : (
         <p
           role="status"
           className="nao-imprime rounded-md bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-body text-body-md"
@@ -253,26 +268,28 @@ export function FichaPrototipo({
           visibilidade("prototipo"),
         )}
       >
-        <Bloqueavel bloqueada={bloqueada("prototipo")}>
+        <Bloqueavel bloqueada={bloqueada("prototipo")} aviso={avisoLeitura}>
           <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
         </Bloqueavel>
       </div>
 
-      <div
-        id="painel-pre-custo"
-        role="tabpanel"
-        aria-labelledby="aba-pre-custo"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("pre-custo"),
-          quebra("pre-custo"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("pre-custo")}>
-          <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
-        </Bloqueavel>
-      </div>
+      {leitura ? null : (
+        <div
+          id="painel-pre-custo"
+          role="tabpanel"
+          aria-labelledby="aba-pre-custo"
+          style={coresDaMarca}
+          className={cn(
+            "folha flex-col gap-gutter-md print:gap-px",
+            visibilidade("pre-custo"),
+            quebra("pre-custo"),
+          )}
+        >
+          <Bloqueavel bloqueada={bloqueada("pre-custo")} aviso={avisoLeitura}>
+            <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
+          </Bloqueavel>
+        </div>
+      )}
 
       <div
         id="painel-tecnica"
@@ -285,7 +302,7 @@ export function FichaPrototipo({
           quebra("tecnica"),
         )}
       >
-        <Bloqueavel bloqueada={bloqueada("tecnica")}>
+        <Bloqueavel bloqueada={bloqueada("tecnica")} aviso={avisoLeitura}>
           <FolhaTecnica rascunho={rascunho} atualizar={atualizar} />
         </Bloqueavel>
       </div>
@@ -301,7 +318,7 @@ export function FichaPrototipo({
           quebra("operacional"),
         )}
       >
-        <Bloqueavel bloqueada={bloqueada("operacional")}>
+        <Bloqueavel bloqueada={bloqueada("operacional")} aviso={avisoLeitura}>
           <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
         </Bloqueavel>
       </div>
@@ -317,7 +334,7 @@ export function FichaPrototipo({
           quebra("descritivo-molde"),
         )}
       >
-        <Bloqueavel bloqueada={bloqueada("descritivo-molde")}>
+        <Bloqueavel bloqueada={bloqueada("descritivo-molde")} aviso={avisoLeitura}>
           <FolhaDescritivo
             f={f}
             mudar={(campo, valor) =>
@@ -338,7 +355,7 @@ export function FichaPrototipo({
           quebra("imagens"),
         )}
       >
-        <Bloqueavel bloqueada={bloqueada("imagens")}>
+        <Bloqueavel bloqueada={bloqueada("imagens")} aviso={avisoLeitura}>
           <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
         </Bloqueavel>
       </div>
@@ -354,7 +371,7 @@ export function FichaPrototipo({
           quebra("medidas"),
         )}
       >
-        <Bloqueavel bloqueada={bloqueada("medidas")}>
+        <Bloqueavel bloqueada={bloqueada("medidas")} aviso={avisoLeitura}>
           <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
         </Bloqueavel>
       </div>
@@ -370,7 +387,7 @@ export function FichaPrototipo({
           quebra("medidas-molde"),
         )}
       >
-        <Bloqueavel bloqueada={bloqueada("medidas-molde")}>
+        <Bloqueavel bloqueada={bloqueada("medidas-molde")} aviso={avisoLeitura}>
           <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
         </Bloqueavel>
       </div>

@@ -2,7 +2,7 @@
 
 import {
   useId,
-  type InputHTMLAttributes,
+  type ComponentProps,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -68,7 +68,8 @@ export const estiloCampo =
   // quem anda pelo Tab nao sabe onde esta.
   "focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary";
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+// ComponentProps e nao InputHTMLAttributes: no React 19 o ref chega como prop, e so este tipo o inclui.
+export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input {...props} className={cn(estiloCampo, className)} />;
 }
 

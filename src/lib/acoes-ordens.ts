@@ -3,8 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { avisarQuadro } from "@/lib/avisos-ordens";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
-import { prisma } from "@/lib/db";
-import { conferirSenha } from "@/lib/usuarios-db";
 import {
   anexosDaOrdem,
   apagarAnexo,
@@ -26,11 +24,12 @@ import {
   quadroDaOrdem,
   historicoDaOrdem,
   moverOrdem as gravarMovimento,
+  moverLotesDaColuna as gravarMovimentoDaColuna,
   editarEtapa as gravarColuna,
   moverEtapa as moverColuna,
   renomearTag as gravarNomeDaTag,
 } from "@/lib/ordens-db";
-import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
+import { autorizarExclusao, exigirEdicao, exigirFerramenta } from "@/lib/sessao";
 
 /**
  * O quadro mudou: recalcula a pagina e avisa quem esta com ela aberta.
@@ -78,6 +77,21 @@ export async function moverOrdem(numero: unknown, destino: unknown) {
     const chegada = typeof destino === "string" ? await quadroDaEtapa(destino) : null;
     quadroMudou(chegada);
     if (origem !== null && origem !== chegada) avisarQuadro(origem);
+  }
+  return r;
+}
+
+/** Todos os lotes da coluna para outra coluna, de qualquer quadro. Mover e editar, nao excluir. */
+export async function moverLotesDaColuna(origem: unknown, destino: unknown) {
+  const s = await exigirEdicao("/ordens");
+  const r = await gravarMovimentoDaColuna(origem, destino, s.usuario.id);
+  if (r.ok) {
+    const [saida, chegada] = await Promise.all([
+      typeof origem === "string" ? quadroDaEtapa(origem) : null,
+      typeof destino === "string" ? quadroDaEtapa(destino) : null,
+    ]);
+    quadroMudou(chegada);
+    if (saida !== null && saida !== chegada) avisarQuadro(saida);
   }
   return r;
 }
@@ -224,11 +238,12 @@ export async function anexar(
 /**
  * Tira uma imagem do lote.
  *
- * Edicao, e nao exclusao: quem anexou e quem conserta, e o arquivo continua
- * no cofre — sai so a linha que o prende a este lote.
+ * O arquivo continua no cofre — sai so a linha que o prende a este lote. Mesmo
+ * assim e exclusao: a foto some do lote para todo mundo (22/12/2026).
  */
-export async function tirarAnexo(id: unknown) {
-  await exigirEdicao("/ordens");
+export async function tirarAnexo(id: unknown, senha: unknown) {
+  const a = await autorizarExclusao("/ordens", senha);
+  if (!a.ok) return a;
   const r = await apagarAnexo(id);
   if (r.ok) quadroMudou(await quadroDaOrdem(r.numero));
   return r;
@@ -248,8 +263,7 @@ export async function criarEtapa(quadroId: unknown, entrada: unknown) {
  * Um quadro novo, com as colunas de partida dentro.
  *
  * Edicao e nao exclusao, como criar coluna: nada do que ja existe se perde.
- * Apagar o quadro pede a senha, como `excluirPasta`: e a acao que some com um
- * quadro inteiro da tela de todo mundo.
+ * Apagar o quadro pede a senha de um administrador, como toda exclusao.
  */
 export async function criarQuadro(nome: unknown) {
   await exigirEdicao("/ordens");
@@ -266,22 +280,10 @@ export async function renomearQuadro(id: unknown, nome: unknown) {
   return r;
 }
 
-/**
- * Apaga o quadro, com a senha de quem esta pedindo.
- *
- * A senha pela mesma razao de `excluirPasta`: sessao aberta num computador que
- * ficou sozinho basta para um clique, e quadro apagado nao volta. E a senha de
- * quem esta na sessao, nao a de um administrador qualquer.
- */
+/** Apaga o quadro, com a senha de um administrador. */
 export async function apagarQuadro(id: unknown, senha: unknown) {
-  const s = await exigirExclusao("/ordens");
-  if (typeof senha !== "string" || senha === "") {
-    return { ok: false as const, erros: ["Digite sua senha para confirmar."] };
-  }
-  const pessoa = await prisma.usuario.findUnique({ where: { id: s.usuario.id } });
-  if (pessoa === null || !conferirSenha(senha, pessoa.senhaHash)) {
-    return { ok: false as const, erros: ["A senha não confere."] };
-  }
+  const a = await autorizarExclusao("/ordens", senha);
+  if (!a.ok) return a;
 
   const r = await apagarPainel(id);
   if (r.ok) quadroMudou(null, "layout");
@@ -306,9 +308,10 @@ export async function moverEtapa(id: unknown, destino: unknown) {
   return r;
 }
 
-export async function apagarEtapa(id: unknown, destino: unknown) {
-  const s = await exigirExclusao("/ordens");
-  const r = await apagarColuna(id, destino, s.usuario.id);
+export async function apagarEtapa(id: unknown, destino: unknown, senha: unknown) {
+  const a = await autorizarExclusao("/ordens", senha);
+  if (!a.ok) return a;
+  const r = await apagarColuna(id, destino, a.sessao.usuario.id);
   // Pelo destino e nao pela coluna apagada: essa ja nao esta no banco.
   if (r.ok) quadroMudou(typeof destino === "string" ? await quadroDaEtapa(destino) : null);
   return r;
@@ -333,9 +336,10 @@ export async function renomearTag(id: unknown, nome: unknown) {
   return r;
 }
 
-export async function apagarTag(id: unknown) {
-  const s = await exigirExclusao("/ordens");
-  const r = await apagarEtiqueta(id, s.usuario.id);
+export async function apagarTag(id: unknown, senha: unknown) {
+  const a = await autorizarExclusao("/ordens", senha);
+  if (!a.ok) return a;
+  const r = await apagarEtiqueta(id, a.sessao.usuario.id);
   if (r.ok) quadroMudou(null);
   return r;
 }

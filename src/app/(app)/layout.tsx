@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { ProvedorBusca } from "@/components/shell/contexto-busca";
+import { ProvedorSenhaAdmin } from "@/components/shell/contexto-senha-admin";
 import { ProvedorSessao } from "@/components/shell/contexto-sessao";
 import { sessaoDaTela } from "@/lib/sessao";
 
@@ -16,7 +17,9 @@ export default function LayoutApp({ children }: { children: ReactNode }) {
   return (
     <ProvedorSessao sessao={sessaoDaTela()}>
       <ProvedorBusca>
-        <AppShell>{children}</AppShell>
+        <ProvedorSenhaAdmin>
+          <AppShell>{children}</AppShell>
+        </ProvedorSenhaAdmin>
       </ProvedorBusca>
     </ProvedorSessao>
   );

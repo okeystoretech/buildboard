@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { BarraFiltros } from "@/components/ordens/barra-filtros";
 import { BotaoEditarColuna } from "@/components/ordens/botao-editar-coluna";
@@ -66,6 +67,30 @@ export function QuadroOrdens({
   const [erro, setErro] = useState<string | null>(null);
   const [cheia, setCheia] = useState(false);
   const involucro = useRef<HTMLDivElement>(null);
+  // Pre-carregamento (pedido de 22/12/2026): ao abrir a ferramenta, o quadro
+  // fica coberto ate todas as miniaturas carregarem ou falharem, para ninguem
+  // arrastar card que ainda esta mudando de altura. So na montagem: trocar de
+  // quadro e o aviso ao vivo reaproveitam este componente e nao cobrem nada.
+  const [preparado, setPreparado] = useState(false);
+  useEffect(() => {
+    const pendentes = [...(involucro.current?.querySelectorAll("img") ?? [])]
+      .filter((img) => !img.complete)
+      .map(
+        (img) =>
+          new Promise<void>((pronto) => {
+            img.addEventListener("load", () => pronto(), { once: true });
+            img.addEventListener("error", () => pronto(), { once: true });
+          }),
+      );
+    let vivo = true;
+    // shortcut: servidor de imagem lento demais destrava em 15 s com o que tiver chegado; se isso virar rotina, gerar miniaturas no upload.
+    const limite = setTimeout(() => vivo && setPreparado(true), 15_000);
+    void Promise.all(pendentes).then(() => vivo && setPreparado(true));
+    return () => {
+      vivo = false;
+      clearTimeout(limite);
+    };
+  }, []);
   // O filtro e da tela, nao da URL: o quadro ja desce inteiro, e guardar isso
   // no endereco faria cada clique numa pilula ser uma navegacao.
   const [filtro, setFiltro] = useState<FiltroOrdens>(FILTRO_VAZIO);
@@ -285,8 +310,9 @@ export function QuadroOrdens({
   return (
     <div
       ref={involucro}
+      aria-busy={!preparado}
       className={cn(
-        "flex min-h-0 flex-col gap-gutter-md",
+        "relative flex min-h-0 flex-col gap-gutter-md",
         // Quem rola e a coluna, nunca a pagina: o quadro cabe na tela e cada
         // coluna rola os cards dela. Para isso o involucro distribui o que
         // sobra — barra em cima, faixa de colunas no resto. Sem isso a coluna
@@ -310,18 +336,32 @@ export function QuadroOrdens({
         cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "-mb-gutter-md h-[calc(100vh-12rem)]",
       )}
     >
-      {barra}
+      {/* `contents`: o embrulho nao entra no flex, so leva o inert — teclado
+          e leitor de tela tambem esperam, nao so o mouse. */}
+      <div inert={!preparado} className="contents">
+        {barra}
 
-      {erro === null ? null : (
-        <p
-          role="alert"
-          className="rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
+        {erro === null ? null : (
+          <p
+            role="alert"
+            className="rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
+          >
+            {erro}
+          </p>
+        )}
+
+        {corpo}
+      </div>
+
+      {preparado ? null : (
+        <div
+          role="status"
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-gutter-sm rounded-lg bg-surface/90 font-body text-body-md text-on-surface-variant"
         >
-          {erro}
-        </p>
+          <Loader2 className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
+          Carregando as imagens do quadro…
+        </div>
       )}
-
-      {corpo}
     </div>
   );
 }
@@ -419,7 +459,7 @@ function Coluna({
             O lapis vem antes do "+" porque mexer na coluna e raro e abrir
             ordem e o dia a dia: a acao frequente fica na ponta, que e onde a
             mao ja vai. */}
-        <BotaoEditarColuna etapa={etapa} etapas={etapas} />
+        <BotaoEditarColuna etapa={etapa} etapas={etapas} quadros={quadros} quadroAtual={quadroAtual} />
         <BotaoNovaOrdem etapa={etapa.id} rotulo={etapa.rotulo} />
       </h2>
 

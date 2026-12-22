@@ -21,7 +21,7 @@ import {
   revisarRolo as gravarRevisao,
 } from "@/lib/rolos-db";
 import { salvarCroqui } from "@/lib/croqui-arquivo";
-import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
+import { autorizarExclusao, exigirEdicao, exigirFerramenta } from "@/lib/sessao";
 
 // Fronteira fina, como acoes-compras e acoes-ordens: a validacao e a gravacao
 // vivem em rolos-db, e aqui fica so o que depende do Next e da sessao.
@@ -94,8 +94,9 @@ export async function aplicarAjusteBalanco(roloId: unknown, referenciaAno: unkno
 }
 
 /** Excluir rolo e exclusao, nao edicao: quem nao exclui nao apaga registro. */
-export async function excluirRolo(id: unknown) {
-  await exigirExclusao(ROTA);
+export async function excluirRolo(id: unknown, senha: unknown) {
+  const a = await autorizarExclusao(ROTA, senha);
+  if (!a.ok) return a;
   const r = await apagarRolo(id);
   if (r.ok) revalidatePath(ROTA);
   return r;
@@ -129,8 +130,9 @@ export async function renomearSetorEstoque(id: unknown, entrada: unknown) {
   return r;
 }
 
-export async function excluirSetorEstoque(id: unknown) {
-  await exigirExclusao(ROTA);
+export async function excluirSetorEstoque(id: unknown, senha: unknown) {
+  const a = await autorizarExclusao(ROTA, senha);
+  if (!a.ok) return a;
   const r = await apagarSetor(id);
   if (r.ok) revalidatePath(ROTA);
   return r;

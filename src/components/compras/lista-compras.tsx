@@ -6,6 +6,7 @@ import { Paperclip, Pencil, Trash2, X } from "lucide-react";
 import { DialogoCompra } from "@/components/compras/dialogo-compra";
 import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
 import { VisorCompra } from "@/components/compras/visor-compra";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -49,6 +50,7 @@ export function ListaCompras({
 }) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
+  const pedirSenha = useSenhaDeAdmin();
   const [editando, setEditando] = useState<CompraNaTela | null>(null);
   // Quem clica no pedido quer conferir o que comprou, nao mexer: a folha de
   // edicao fica atras do lapis e do botao "Editar" de dentro do visor.
@@ -74,9 +76,13 @@ export function ListaCompras({
       return;
     }
     setApagando(c.id);
-    const r = await excluirCompra(c.id);
+    const r = await pedirSenha({
+      descricao: "O pedido e as cores dele saem do registro de compras.",
+      executar: (senha) => excluirCompra(c.id, senha),
+    });
     setApagando(null);
     setConfirmando(null);
+    if (r === null) return;
     // A recusa do servidor manda: a tela so desenha. Sem o refresh a linha
     // some do olho e volta no proximo carregamento, que e pior que nao sumir.
     if (r.ok) router.refresh();

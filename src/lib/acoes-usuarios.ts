@@ -1,7 +1,7 @@
 "use server";
 
 import { criarUsuario, excluirUsuario, redefinirSenha } from "@/lib/usuarios-db";
-import { exigirExclusao } from "@/lib/sessao";
+import { autorizarExclusao, exigirExclusao } from "@/lib/sessao";
 
 // Administrar quem entra pede exigirExclusao, e nao exigirEdicao: quem pode
 // cadastrar gente cadastra um Admin e vira Admin — o limite do perfil User se
@@ -22,7 +22,8 @@ export async function redefinirSenhaDeUsuario(id: unknown) {
   return redefinirSenha(id);
 }
 
-export async function removerUsuario(id: string) {
-  await exigirExclusao("/configuracoes");
+export async function removerUsuario(id: string, senha: unknown) {
+  const a = await autorizarExclusao("/configuracoes", senha);
+  if (!a.ok) return a;
   return excluirUsuario(id);
 }

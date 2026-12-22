@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Plus, Settings, Trash2 } from "lucide-react";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -10,18 +11,18 @@ import { apagarQuadro, criarQuadro, renomearQuadro } from "@/lib/acoes-ordens";
 import type { QuadroNaTela } from "@/lib/ordens";
 import { cn } from "@/lib/utils";
 
-// Cinco quadros a vista, o resto na rolagem. Medido: cada linha ocupa 2,25rem
-// (py-2 mais o corpo) e o gap-1 poe 0,25rem entre elas — 5 linhas e 4 vaos.
-// Com os 19 quadros da casa, a lista inteira passava de uma tela de notebook e
-// o campo "Novo quadro", que vive embaixo dela, saia da vista.
+// Dez quadros a vista (pedido de 22/12/2026; eram cinco), o resto na rolagem.
+// Medido: cada linha ocupa 2,25rem (py-2 mais o corpo) e o gap-1 poe 0,25rem
+// entre elas — 10 linhas e 9 vaos. O teto de 50dvh segura o campo "Novo
+// quadro", que vive embaixo da lista, dentro de uma tela de notebook.
 //
 // shortcut: nome que nao couber numa linha quebra em duas e conta por dois,
-// entao a lista mostra menos de cinco. A largura do painel foi medida para
+// entao a lista mostra menos de dez. A largura do painel foi medida para
 // caber o maior nome da casa ("02 - Desenvolvimento de Produto"); se a casa
 // passar a usar nomes mais longos, trocar o teto por altura medida em tempo
 // de execucao, ou aceitar cortar o nome — que e pior, porque e pelo nome que
 // se escolhe o quadro.
-const ALTURA_CINCO = "max-h-[12.25rem]";
+const ALTURA_DA_LISTA = "max-h-[min(24.75rem,50dvh)]";
 // ring e nao outline, pela mesma razao de botao-colunas: `outline` e
 // `outline-2` caem no mesmo grupo do tailwind-merge e so o ultimo sobrevive.
 const ANEL =
@@ -47,22 +48,21 @@ const ANEL =
 export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTela[]; atual: QuadroNaTela }) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
+  const pedirSenha = useSenhaDeAdmin();
   const painel = useRef<HTMLDivElement>(null);
   const [aberto, setAberto] = useState(false);
   const [nome, setNome] = useState("");
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
+  const [criado, setCriado] = useState("");
+  const campoNovo = useRef<HTMLInputElement>(null);
 
-  // Qual quadro esta aberto na engrenagem, e o passo de apagar dentro dela.
+  // Qual quadro esta aberto na engrenagem.
   const [editando, setEditando] = useState<string | null>(null);
   const [nomeEditado, setNomeEditado] = useState("");
-  const [apagando, setApagando] = useState(false);
-  const [senha, setSenha] = useState("");
 
   const limpar = () => {
     setEditando(null);
-    setApagando(false);
-    setSenha("");
     setErros([]);
   };
 
@@ -95,12 +95,13 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
       setErros(r.erros);
       return;
     }
+    // A lista fica aberta e o campo limpo e com o foco (pedido de 22/12/2026):
+    // quem monta a casa cria varios quadros seguidos. O novo aparece na lista
+    // com o refresh, e o aviso abaixo diz que a criacao valeu.
+    setCriado(nome.trim());
     setNome("");
     setErros([]);
-    fechar();
-    // Direto para o quadro recem-criado: criar e ficar olhando o anterior
-    // faria parecer que nada aconteceu.
-    router.push(`/ordens?quadro=${encodeURIComponent(r.id)}`);
+    campoNovo.current?.focus();
     router.refresh();
   };
 
@@ -134,6 +135,7 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
           if (abrindo) {
             limpar();
             setNome("");
+            setCriado("");
             // Com 19 quadros e cinco a vista, o atual costuma nascer fora da
             // rolagem: abrir e nao achar o visto em lugar nenhum da a
             // impressao de que nenhum quadro esta escolhido.
@@ -157,7 +159,9 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
           </ul>
         )}
 
-        <ul className={cn("flex flex-col gap-1 overflow-y-auto", ALTURA_CINCO)}>
+        {/* scrollbar-width nao herda do html, ao contrario da cor: sem ele
+            aqui a lista ganha a barra grossa do navegador. */}
+        <ul className={cn("flex flex-col gap-1 overflow-y-auto [scrollbar-width:thin]", ALTURA_DA_LISTA)}>
           {quadros.map((q) => (
             <li
               key={q.id}
@@ -201,54 +205,6 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
 
         {emEdicao === null ? null : (
           <div className="flex flex-col gap-gutter-sm rounded-sm bg-surface-container-low p-gutter-sm">
-            {apagando ? (
-              <>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  Apagar <strong className="text-on-surface">{emEdicao.nome}</strong> e as colunas dele. Isto não tem
-                  volta. Digite sua senha para confirmar.
-                </p>
-                <Field label="Sua senha">
-                  {(props) => (
-                    <Input
-                      {...props}
-                      type="password"
-                      value={senha}
-                      autoFocus
-                      // new-password e nao current-password, como no dialogo
-                      // da pasta: nao e um login. Com current-password o
-                      // Chrome oferece a senha salva e derrama o usuario no
-                      // campo de busca do topo, que e o texto mais proximo.
-                      autoComplete="new-password"
-                      onChange={(e) => setSenha(e.target.value)}
-                    />
-                  )}
-                </Field>
-                <div className="flex items-center gap-gutter-xs">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="text-error hover:bg-error-container hover:text-on-error-container"
-                    disabled={ocupado || senha === ""}
-                    onClick={() =>
-                      void executar(
-                        () => apagarQuadro(emEdicao.id, senha),
-                        // Apagado o que estava na tela, ficar nele mostraria um
-                        // quadro que nao existe mais.
-                        () => {
-                          if (emEdicao.id === atual.id) router.push("/ordens");
-                        },
-                      )
-                    }
-                  >
-                    Apagar quadro
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => { setApagando(false); setSenha(""); }}>
-                    Cancelar
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <>
                 <Field label={`Nome de "${emEdicao.nome}"`}>
                   {(props) => (
                     <Input
@@ -278,17 +234,24 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
                     variant="secondary"
                     className="mr-auto text-error hover:bg-error-container hover:text-on-error-container"
                     aria-label={`Excluir ${emEdicao.nome}`}
-                    onClick={() => {
+                    onClick={async () => {
                       setErros([]);
-                      setApagando(true);
+                      const r = await pedirSenha({
+                        descricao: `O quadro "${emEdicao.nome}" e as colunas dele saem do sistema.`,
+                        executar: (senha) => apagarQuadro(emEdicao.id, senha),
+                      });
+                      if (r === null) return;
+                      limpar();
+                      // Apagado o que estava na tela, ficar nele mostraria um
+                      // quadro que nao existe mais.
+                      if (emEdicao.id === atual.id) router.push("/ordens");
+                      router.refresh();
                     }}
                   >
                     <Trash2 className="size-[16px]" aria-hidden />
                     Excluir quadro
                   </Button>
                 ) : null}
-              </>
-            )}
           </div>
         )}
 
@@ -300,10 +263,14 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
             {(props) => (
               <Input
                 {...props}
+                ref={campoNovo}
                 value={nome}
                 maxLength={40}
                 placeholder="Ex.: Acabamento"
                 onChange={(e) => setNome(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !ocupado && nome.trim() !== "") void criar();
+                }}
               />
             )}
           </Field>
@@ -312,6 +279,9 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
             Criar
           </Button>
         </div>
+        <p aria-live="polite" className="font-body text-body-sm text-on-surface-variant empty:hidden">
+          {criado === "" ? "" : `Quadro "${criado}" criado.`}
+        </p>
       </div>
     </>
   );

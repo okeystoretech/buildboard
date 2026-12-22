@@ -274,6 +274,42 @@ export async function exigirExclusao(chave?: string): Promise<SessaoAtiva> {
 }
 
 /**
+ * Toda exclusao do sistema passa por aqui (22/12/2026): o perfil que apaga E
+ * a senha de um administrador, qualquer um que exista.
+ *
+ * A senha nao e de quem esta na sessao: sessao aberta num computador que ficou
+ * sozinho basta para um clique, e e um admin que responde pelo que some.
+ *
+ * Chutar a senha de admin cai no mesmo bloqueio do login, com uma chave por
+ * pessoa que pede: sem ele, quem tem sessao aberta teria tentativas sem fim
+ * contra a senha de todos os admins de uma vez.
+ */
+export async function autorizarExclusao(
+  chave: string,
+  senha: unknown,
+): Promise<{ ok: true; sessao: SessaoAtiva } | { ok: false; erros: string[] }> {
+  const s = await exigirExclusao(chave);
+  if (typeof senha !== "string" || senha === "") {
+    return { ok: false, erros: ["Digite a senha de um administrador para confirmar."] };
+  }
+  const porta = `exclusao:${s.usuario.id}`;
+  const bloqueio = await conferirBloqueio(porta);
+  if (bloqueio.bloqueado) {
+    return {
+      ok: false,
+      erros: [`Muitas tentativas. Tente de novo em ${bloqueio.minutos} minuto${bloqueio.minutos === 1 ? "" : "s"}.`],
+    };
+  }
+  const admins = await prisma.usuario.findMany({ where: { perfil: "admin" }, select: { senhaHash: true } });
+  if (!admins.some((a) => conferirSenha(senha, a.senhaHash))) {
+    await anotarErro(porta);
+    return { ok: false, erros: ["Essa não é a senha de um administrador."] };
+  }
+  await limparTentativas(porta);
+  return { ok: true, sessao: s };
+}
+
+/**
  * A porta de uma pagina: exige sessao e acesso a ferramenta.
  *
  * Redireciona em vez de dar erro, ao contrario das Server Actions: aqui quem

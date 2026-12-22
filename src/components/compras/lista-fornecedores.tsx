@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,6 +30,7 @@ import { cn } from "@/lib/utils";
 export function ListaFornecedores({ fornecedores }: { fornecedores: readonly FornecedorNaTela[] }) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
+  const pedirSenha = useSenhaDeAdmin();
   const [editando, setEditando] = useState<FornecedorNaTela | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
   // O segundo clique, como na lista de pedidos: apagar nao tem volta e a
@@ -70,9 +72,13 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
       return;
     }
     setApagando(f.id);
-    const r = await excluirFornecedor(f.id);
+    const r = await pedirSenha({
+      descricao: `O fornecedor "${f.nome}" sai do cadastro.`,
+      executar: (senha) => excluirFornecedor(f.id, senha),
+    });
     setApagando(null);
     setConfirmando(null);
+    if (r === null) return;
     if (r.ok) router.refresh();
     else setErro(r.erros.join(" "));
   };

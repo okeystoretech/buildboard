@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tag as TagIcone, Trash2 } from "lucide-react";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -32,6 +33,7 @@ const ESCOLHIDA = "ring-2 ring-primary ring-offset-2";
 export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
+  const pedirSenha = useSenhaDeAdmin();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [aberto, setAberto] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
@@ -169,7 +171,15 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
                 className="mr-auto text-error hover:bg-error-container hover:text-on-error-container"
                 aria-label={`Excluir ${emFoco.nome}`}
                 disabled={ocupado}
-                onClick={() => void executar(() => apagarTag(emFoco.id))}
+                onClick={() =>
+                  void executar(
+                    async () =>
+                      (await pedirSenha({
+                        descricao: `A tag "${emFoco.nome}" sai do sistema e de todos os lotes que a têm.`,
+                        executar: (senha) => apagarTag(emFoco.id, senha),
+                      })) ?? { ok: false, erros: [] },
+                  )
+                }
               >
                 <Trash2 className="size-[16px]" aria-hidden />
                 Excluir tag

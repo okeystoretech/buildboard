@@ -1,19 +1,22 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   Building2,
   CalendarDays,
   Clock,
+  FileText,
   Layers,
   RefreshCw,
   Tag as TagIcone,
   X,
 } from "lucide-react";
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
-import { Button } from "@/components/ui/button";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
+import { Button, estiloBotao } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import {
   anexar,
@@ -345,6 +348,18 @@ export function DialogoOrdem({
           aria-label={`Propriedades de ${o.numero}`}
           className="flex flex-col gap-gutter-sm overflow-y-auto bg-surface-container-low px-gutter-md py-gutter-md md:border-l md:border-outline-variant"
         >
+          {/* A ficha do lote, so para ler e imprimir: a rota mora sob /ordens e
+              abre para quem tem o quadro, mesmo sem a ferramenta da ficha.
+              Lote sem referencia nao tem ficha para onde ir. */}
+          {o.referencia === null ? null : (
+            <Link
+              href={`/ordens/ficha/${encodeURIComponent(o.referencia)}?quadro=${encodeURIComponent(quadroAtual.id)}`}
+              className={cn(estiloBotao({ variant: "secondary", size: "sm" }), "w-fit")}
+            >
+              <FileText className="size-[16px]" aria-hidden />
+              Ir à ficha
+            </Link>
+          )}
           {/* Onde o lote esta, e o unico lugar da tela que o move desde que a
               seta saiu do card. Quadro e coluna, porque daqui ele alcanca
               qualquer quadro: o arraste segue preso ao quadro que esta na
@@ -582,6 +597,7 @@ function Recados({ numero }: { numero: string }) {
  * Salvar do rodape.
  */
 function Anexos({ numero }: { numero: string }) {
+  const pedirSenha = useSenhaDeAdmin();
   const [lista, setLista] = useState<AnexoNaTela[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -609,9 +625,15 @@ function Anexos({ numero }: { numero: string }) {
 
   const tirar = async (id: string) => {
     setOcupado(true);
-    const r = await tirarAnexo(id);
-    setErro(r.ok ? "" : r.erros.join(" "));
-    if (r.ok) setLista(await lerAnexos(numero));
+    const r = await pedirSenha({
+      descricao: "A foto sai deste lote para todo mundo.",
+      executar: (senha) => tirarAnexo(id, senha),
+    });
+    // So volta resultado quando deu certo: a senha errada fica no dialogo.
+    if (r !== null) {
+      setErro("");
+      setLista(await lerAnexos(numero));
+    }
     setOcupado(false);
   };
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -72,6 +73,7 @@ export function DialogoColunasSetor({
 }) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
+  const pedirSenha = useSenhaDeAdmin();
   const dialogo = useRef<HTMLDialogElement>(null);
 
   const [novoRotulo, setNovoRotulo] = useState("");
@@ -140,8 +142,12 @@ export function DialogoColunasSetor({
   const excluir = async (id: string) => {
     setOcupado(true);
     setErros([]);
-    const r = await excluirSetorEstoque(id);
+    const r = await pedirSenha({
+      descricao: "O setor sai do estoque.",
+      executar: (senha) => excluirSetorEstoque(id, senha),
+    });
     setOcupado(false);
+    if (r === null) return;
     if (!r.ok) {
       setErros(r.erros ?? ["Não foi possível excluir o setor."]);
       return;
@@ -398,6 +404,7 @@ export function BotaoEditarColunaSetor({
 }) {
   const router = useRouter();
   const { podeExcluir } = useSessao();
+  const pedirSenha = useSenhaDeAdmin();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [aberto, setAberto] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
@@ -450,8 +457,12 @@ export function BotaoEditarColunaSetor({
   const excluir = async () => {
     setOcupado(true);
     setErros([]);
-    const r = await excluirSetorEstoque(setor.id);
+    const r = await pedirSenha({
+      descricao: `A coluna "${setor.rotulo}" sai do estoque.`,
+      executar: (senha) => excluirSetorEstoque(setor.id, senha),
+    });
     setOcupado(false);
+    if (r === null) return;
     if (!r.ok) {
       setErros(r.erros ?? ["Não foi possível excluir a coluna."]);
       return;

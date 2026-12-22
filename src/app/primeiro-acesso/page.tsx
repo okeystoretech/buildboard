@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PrimeiroAcesso } from "@/components/login/primeiro-acesso";
 import { Card } from "@/components/ui/card";
+import { primeiraRota } from "@/lib/nav";
 import { sessaoAtual } from "@/lib/sessao";
 
 // Fora do shell, como a porta: a pergunta da senha vem antes de qualquer tela.
@@ -10,7 +11,7 @@ async function Pergunta() {
   const s = await sessaoAtual();
   if (s === null) redirect("/login");
   // Respondida uma vez, a pergunta nao volta.
-  if (!s.usuario.precisaTrocarSenha) redirect("/painel");
+  if (!s.usuario.precisaTrocarSenha) redirect(primeiraRota(s.ferramentas));
   return <PrimeiroAcesso nome={s.usuario.nome} />;
 }
 

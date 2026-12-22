@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { marcaPorNome } from "@/lib/marcas";
 import type { ResumoPasta } from "@/lib/pasta-db";
 import { apagarFicha, moverFichaDePasta } from "@/lib/acoes-ficha";
+import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 
 // A marca de uma referencia muda movendo a ficha de pasta: a marca e da pasta,
@@ -23,6 +24,7 @@ export function MenuFicha({
   pastaAtual: string;
   pastas: readonly ResumoPasta[];
 }) {
+  const pedirSenha = useSenhaDeAdmin();
   const { podeExcluir } = useSessao();
   const [aberto, setAberto] = useState(false);
   const [destino, setDestino] = useState<string | null>(null);
@@ -61,8 +63,12 @@ export function MenuFicha({
 
   const excluir = async () => {
     setOcupado(true);
-    const r = await apagarFicha(referencia);
+    const r = await pedirSenha({
+      descricao: `A ficha ${referencia} sai do sistema, com croqui, medidas e sequência.`,
+      executar: (senha) => apagarFicha(referencia, senha),
+    });
     setOcupado(false);
+    if (r === null) return;
     if (!r.ok) {
       setErros(r.erros);
       return;

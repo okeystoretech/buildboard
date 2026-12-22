@@ -37,7 +37,7 @@ export function FormularioLogin({ vazio }: { vazio: boolean }) {
       return;
     }
     // O primeiro acesso pergunta sobre a senha antes de qualquer tela.
-    router.replace(r.precisaTrocarSenha ? "/primeiro-acesso" : "/painel");
+    router.replace(r.precisaTrocarSenha ? "/primeiro-acesso" : "/");
     router.refresh();
   };
 
@@ -111,11 +111,11 @@ export function FormularioLogin({ vazio }: { vazio: boolean }) {
           sorteada.
         </p>
         <Field label="Nome" obrigatorio>
-          {(props) => <Input {...props} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Marcos" />}
+          {(props) => <Input {...props} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Joana" />}
         </Field>
         <Field label="Sobrenome" obrigatorio>
           {(props) => (
-            <Input {...props} value={sobrenome} onChange={(e) => setSobrenome(e.target.value)} placeholder="Lucas" />
+            <Input {...props} value={sobrenome} onChange={(e) => setSobrenome(e.target.value)} placeholder="Silva" />
           )}
         </Field>
         {aviso}
@@ -146,8 +146,18 @@ export function FormularioLogin({ vazio }: { vazio: boolean }) {
             {...props}
             value={usuario}
             onChange={(e) => setUsuario(e.target.value)}
-            placeholder="MarcosLucas#BB"
+            // Nome de exemplo, de ninguem da casa: a sugestao fica a vista de
+            // quem passa pela tela de entrada.
+            placeholder="JoanaSilva#BB"
             autoComplete="username"
+            onKeyDown={(e) => {
+              // Enter no usuario e "proximo campo", nao "entrar": com a senha
+              // vazia o envio nao vai a lugar nenhum.
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              const campo = e.currentTarget.form?.elements.namedItem("senha");
+              if (campo instanceof HTMLInputElement) campo.focus();
+            }}
           />
         )}
       </Field>
@@ -156,6 +166,7 @@ export function FormularioLogin({ vazio }: { vazio: boolean }) {
           <Input
             {...props}
             type="password"
+            name="senha"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             autoComplete="current-password"

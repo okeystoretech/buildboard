@@ -52,6 +52,7 @@ import {
   moverOrdem,
   editarEtapa,
   moverEtapa,
+  moverLotesDaColuna,
 } from "@/lib/ordens-db";
 import { ler } from "../ler";
 
@@ -1095,6 +1096,34 @@ async function main() {
       }
       if ((await apagarEtapa(originais[1].id, colunasNovas[0].id)).ok) {
         falhas.push("apagarEtapa mandou os lotes para a coluna de outro quadro");
+      }
+
+      // Mover tudo de uma vez (22/12/2026): a coluna inteira atravessa para
+      // a coluna de outro quadro, cada lote com o seu evento. A origem e a do
+      // quadro de teste, para o portao nunca levar lote de verdade da casa.
+      await moverOrdem(loteDaCasa.numero, colunasNovas[0].id);
+      const emLote = await moverLotesDaColuna(colunasNovas[0].id, originais[1].id);
+      if (!emLote.ok) falhas.push(`moverLotesDaColuna recusou um caso valido: ${emLote.erros.join("; ")}`);
+      else if (emLote.movidos !== 1) falhas.push(`moverLotesDaColuna disse ter movido ${emLote.movidos}, e era 1`);
+      const ondeFicou = await prisma.ordemProducao.findUnique({ where: { numero: loteDaCasa.numero }, select: { etapa: true } });
+      if (ondeFicou?.etapa !== originais[1].id) falhas.push("moverLotesDaColuna nao levou o lote para a coluna escolhida");
+      const rastro = (await historicoDaOrdem(loteDaCasa.numero)).find(
+        (e) => e.tipo === "moveu" && e.de === `${NOME_DO_OUTRO} · ${colunasNovas[0].rotulo}`,
+      );
+      if (rastro === undefined) falhas.push("moverLotesDaColuna moveu sem deixar no historico de que quadro o lote saiu");
+      // A coluna de origem acabou de se esvaziar: mover "nada" e recusa em frase,
+      // e nao um ok que fecha o dialogo sem dizer que nao havia lote.
+      if ((await moverLotesDaColuna(colunasNovas[0].id, originais[1].id)).ok) {
+        falhas.push("moverLotesDaColuna aceitou mover uma coluna vazia");
+      }
+      if ((await moverLotesDaColuna(colunasNovas[0].id, colunasNovas[0].id)).ok) {
+        falhas.push("moverLotesDaColuna aceitou mandar os lotes para a propria coluna");
+      }
+      if ((await moverLotesDaColuna(colunasNovas[0].id, "coluna-que-nao-existe")).ok) {
+        falhas.push("moverLotesDaColuna aceitou destino inventado");
+      }
+      if ((await moverLotesDaColuna("coluna-que-nao-existe", originais[1].id)).ok) {
+        falhas.push("moverLotesDaColuna aceitou coluna inventada");
       }
       await prisma.ordemProducao.delete({ where: { numero: loteDaCasa.numero } });
     }

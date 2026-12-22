@@ -13,7 +13,7 @@ import {
   anexarNota as gravarNota,
 } from "@/lib/compras-db";
 import { salvarCroqui, salvarNota } from "@/lib/croqui-arquivo";
-import { exigirEdicao, exigirExclusao, exigirFerramenta } from "@/lib/sessao";
+import { autorizarExclusao, exigirEdicao, exigirFerramenta } from "@/lib/sessao";
 
 // Fronteira fina, como acoes-ordens: a validacao e a gravacao vivem em
 // compras-db, e aqui fica so o que depende do Next.
@@ -39,8 +39,9 @@ export async function editarCompra(id: unknown, entrada: unknown) {
 }
 
 /** Apagar pedido e exclusao, nao edicao: quem nao exclui nao apaga o registro de outro. */
-export async function excluirCompra(id: unknown) {
-  await exigirExclusao(ROTA);
+export async function excluirCompra(id: unknown, senha: unknown) {
+  const a = await autorizarExclusao(ROTA, senha);
+  if (!a.ok) return a;
   const r = await apagarCompra(id);
   if (r.ok) revalidatePath(ROTA);
   return r;
@@ -124,8 +125,9 @@ export async function editarFornecedor(id: unknown, entrada: unknown) {
   return r;
 }
 
-export async function excluirFornecedor(id: unknown) {
-  await exigirExclusao(ROTA);
+export async function excluirFornecedor(id: unknown, senha: unknown) {
+  const a = await autorizarExclusao(ROTA, senha);
+  if (!a.ok) return a;
   const r = await apagarFornecedor(id);
   if (r.ok) revalidatePath(ROTA);
   return r;

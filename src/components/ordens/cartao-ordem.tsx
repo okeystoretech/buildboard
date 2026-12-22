@@ -74,7 +74,9 @@ export function CartaoOrdem({
           <img
             src={o.croquiUrl}
             alt={o.croquiAlt ?? "Croqui da referência"}
-            loading="lazy"
+            // Sem carregamento preguicoso desde 22/12/2026: o quadro so se mostra
+            // quando todas as miniaturas chegaram (ver QuadroOrdens), e a de
+            // baixo da rolagem, preguicosa, nunca chegaria.
             decoding="async"
             className="h-auto max-h-36 w-24 shrink-0 rounded-sm bg-white object-contain ring-1 ring-outline-variant"
           />

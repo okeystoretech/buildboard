@@ -1,14 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
 import {
   criarPasta as gravarPasta,
   editarPasta as gravarEdicao,
   excluirPasta as apagarPasta,
 } from "@/lib/pasta-db";
-import { conferirSenha } from "@/lib/usuarios-db";
-import { exigirEdicao, exigirExclusao } from "@/lib/sessao";
+import { autorizarExclusao, exigirEdicao } from "@/lib/sessao";
 
 // Mesma fronteira fina de acoes-ficha: a validacao e a gravacao vivem em
 // pasta-db, que o portao consegue chamar direto, e aqui fica so o que depende
@@ -32,24 +30,13 @@ export async function editarPasta(id: string, entrada: unknown) {
 }
 
 /**
- * Apaga a pasta e as fichas dentro dela, com a senha de quem esta pedindo.
- *
- * A senha nao e teatro: esta e a unica acao do sistema que apaga trabalho que
- * ninguem mais pode recuperar, e sessao aberta num computador que ficou
- * sozinho basta para um clique. Pela mesma razao do primeiro acesso, e a senha
- * de quem esta na sessao, nao a de um administrador qualquer.
+ * Apaga a pasta e as fichas dentro dela, com a senha de um administrador
+ * (`autorizarExclusao`, como toda exclusao do sistema).
  */
 export async function excluirPasta(id: unknown, senha: unknown) {
-  const s = await exigirExclusao("/ficha-tecnica");
+  const a = await autorizarExclusao("/ficha-tecnica", senha);
+  if (!a.ok) return a;
   if (typeof id !== "string" || id === "") return { ok: false as const, erros: ["Pasta não informada."] };
-  if (typeof senha !== "string" || senha === "") {
-    return { ok: false as const, erros: ["Digite sua senha para confirmar."] };
-  }
-
-  const pessoa = await prisma.usuario.findUnique({ where: { id: s.usuario.id } });
-  if (pessoa === null || !conferirSenha(senha, pessoa.senhaHash)) {
-    return { ok: false as const, erros: ["A senha não confere."] };
-  }
 
   const r = await apagarPasta(id);
   // layout: a pasta sai da lista e some do caminho de toda ficha que estava

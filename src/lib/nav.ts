@@ -1,10 +1,6 @@
 import {
-  BadgeCheck,
-  BarChart3,
   ClipboardList,
-  Factory,
   Layers,
-  LayoutDashboard,
   Package,
   Scissors,
   Settings,
@@ -24,34 +20,20 @@ export type ItemNav = {
    * que muda com o dado do dia nao cabe num texto fixo.
    */
   descricao: string;
-  /**
-   * A pagina existe e abre, mas ainda e placeholder. O menu diz isso antes do
-   * clique — descrever a finalidade de uma tela que abre em "Em construcao" e
-   * o menu mentindo, e quem procura a ferramenta perde a viagem.
-   */
-  emBreve?: boolean;
 };
 export type GrupoNav = { grupo: string; itens: ItemNav[] };
 
 // Agrupado pelo fluxo real da confeccao, nao por tipo de tela.
 // Fonte: docs/referencias/atelierflow_guia_de_design_e_cores.md secao 2.
+// So ferramenta construida entra: as quatro "em breve" (Painel, Oficinas,
+// Qualidade, Relatorios) sairam em 22/12/2026 por nao terem uso ainda.
 export const NAVEGACAO: GrupoNav[] = [
-  {
-    grupo: "Visão geral",
-    itens: [{
-        href: "/painel",
-        rotulo: "Painel geral",
-        icone: LayoutDashboard,
-        descricao: "A semana numa tela: lotes ativos, prazos e onde esta o gargalo.",
-        emBreve: true,
-      }],
-  },
   {
     grupo: "Produção",
     itens: [
       {
         href: "/ordens",
-        rotulo: "Ordens de produção",
+        rotulo: "Quadro de produção",
         icone: ClipboardList,
         descricao: "O quadro por etapa: onde cada lote esta e o que passou do prazo.",
       },
@@ -60,13 +42,6 @@ export const NAVEGACAO: GrupoNav[] = [
         rotulo: "Ficha técnica e modelagem",
         icone: Scissors,
         descricao: "A especificação da peça: grade, medidas, consumo, aviamento e croqui.",
-      },
-      {
-        href: "/oficinas",
-        rotulo: "Oficinas e terceirizados",
-        icone: Factory,
-        descricao: "As facções, a capacidade de cada uma e os lotes que saíram da casa.",
-        emBreve: true,
       },
     ],
   },
@@ -94,25 +69,11 @@ export const NAVEGACAO: GrupoNav[] = [
         icone: Layers,
         descricao: "Estoque de rolos por CPF, movimentação por setor no Kanban e balanço anual.",
       },
-      {
-        href: "/qualidade",
-        rotulo: "Qualidade e revisão",
-        icone: BadgeCheck,
-        descricao: "A peça pronta conferida antes de sair da casa.",
-        emBreve: true,
-      },
     ],
   },
   {
     grupo: "Sistema",
     itens: [
-      {
-        href: "/relatorios",
-        rotulo: "Relatórios e custos",
-        icone: BarChart3,
-        descricao: "Pré-custo, custo real e o que cada lote consumiu de verdade.",
-        emBreve: true,
-      },
       {
         href: "/configuracoes",
         rotulo: "Configurações e equipe",
@@ -144,7 +105,9 @@ export function primeiraRota(ferramentas: readonly string[]): string {
   return todas.find((href) => ferramentas.includes(href)) ?? ROTA_INICIAL;
 }
 
-export const ROTA_INICIAL = "/painel";
+// A primeira da navegacao. Quem nao a alcanca e mandado pela porta da pagina
+// para a primeira que alcanca (primeiraRota).
+export const ROTA_INICIAL = "/ordens";
 
 // A topbar decide por grupo: qual modulo esta ativo e que numero mostrar na
 // pilula. Vivem aqui, e nao no componente, para scripts/checks/nav.ts conferir.

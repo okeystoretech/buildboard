@@ -131,7 +131,7 @@ export function DialogoUsuario({
                     {...props}
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
-                    placeholder="Marcos"
+                    placeholder="Joana"
                     autoComplete="off"
                   />
                 )}
@@ -142,7 +142,7 @@ export function DialogoUsuario({
                     {...props}
                     value={sobrenome}
                     onChange={(e) => setSobrenome(e.target.value)}
-                    placeholder="Lucas"
+                    placeholder="Silva"
                     autoComplete="off"
                   />
                 )}

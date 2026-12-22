@@ -197,7 +197,7 @@ export async function listarQuadros(): Promise<QuadroNaTela[]> {
  *
  * O mais antigo, e nao o primeiro da lista por nome: o da casa estava aqui
  * antes de existir seletor, e um quadro novo chamado "Acabamento" nao pode
- * passar a ser o que todo mundo ve ao clicar em "Ordens de produção".
+ * passar a ser o que todo mundo ve ao clicar em "Quadro de produção".
  */
 export async function quadroPadrao(): Promise<QuadroNaTela | null> {
   const q = await prisma.quadro.findFirst({ orderBy: { criadoEm: "asc" } });
@@ -912,6 +912,73 @@ export async function moverOrdem(
   }
   return { ok: true };
 }
+
+/**
+ * Leva todos os lotes de uma coluna para outra, de qualquer quadro, de uma
+ * vez (pedido de 22/12/2026), cada um com o seu evento no historico.
+ *
+ * Os lotes sao lidos e movidos na mesma transacao, e o update so pega os que
+ * foram lidos: lote que entrasse na coluna no meio iria sem evento. Se um
+ * deles saiu da coluna nesse meio tempo, a contagem nao bate e nada e gravado.
+ */
+export async function moverLotesDaColuna(
+  origem: unknown,
+  destino: unknown,
+  usuarioId: string | null = null,
+): Promise<{ ok: true; movidos: number } | { ok: false; erros: string[] }> {
+  // Coluna vazia e recusa em frase: um ok fecharia o dialogo sem dizer nada.
+  if (typeof origem !== "string" || origem === "") return { ok: false, erros: ["Esta coluna não existe mais."] };
+  if (typeof destino !== "string" || destino === "") return { ok: false, erros: ["Escolha a coluna de destino."] };
+  if (origem === destino) return { ok: false, erros: ["Os lotes precisam ir para outra coluna."] };
+
+  const pontas = await prisma.etapaProducao.findMany({
+    where: { id: { in: [origem, destino] } },
+    select: { id: true, rotulo: true, quadroId: true, quadro: { select: { nome: true } } },
+  });
+  const sai = pontas.find((p) => p.id === origem);
+  const ate = pontas.find((p) => p.id === destino);
+  if (sai === undefined) return { ok: false, erros: ["Esta coluna não existe mais."] };
+  if (ate === undefined) return { ok: false, erros: ["A coluna de destino não existe mais."] };
+  // O mesmo texto de moverOrdem: atravessando quadro, so o nome da coluna nao
+  // diz de onde o lote veio.
+  const atravessa = sai.quadroId !== ate.quadroId;
+  const lugar = (p: typeof sai) => (atravessa ? `${p.quadro.nome} · ${p.rotulo}` : p.rotulo);
+
+  try {
+    const movidos = await prisma.$transaction(async (tx) => {
+      const lotes = await tx.ordemProducao.findMany({ where: { etapa: origem }, select: { numero: true } });
+      if (lotes.length === 0) return 0;
+      const numeros = lotes.map((l) => l.numero);
+      const r = await tx.ordemProducao.updateMany({
+        where: { numero: { in: numeros }, etapa: origem },
+        data: { etapa: destino, entrouNaEtapaEm: new Date() },
+      });
+      if (r.count !== numeros.length) throw new LotesMudaram();
+      await tx.eventoOrdem.createMany({
+        data: numeros.map((numero) => ({
+          numero,
+          usuarioId,
+          tipo: "moveu",
+          campo: "etapa",
+          de: lugar(sai),
+          para: lugar(ate),
+        })),
+      });
+      return numeros.length;
+    });
+    if (movidos === 0) return { ok: false, erros: [`"${sai.rotulo}" não tem lote para mover.`] };
+    return { ok: true, movidos };
+  } catch (erro) {
+    if (erro instanceof LotesMudaram) {
+      return { ok: false, erros: ["Um lote desta coluna acabou de ser mexido por outra pessoa. Tente de novo."] };
+    }
+    // P2003: a coluna de destino foi apagada entre a leitura e o update.
+    if (codigoPrisma(erro) === "P2003") return { ok: false, erros: ["A coluna de destino não existe mais."] };
+    throw erro;
+  }
+}
+
+class LotesMudaram extends Error {}
 
 /**
  * Edita o lote: pecas, oficina, descricao e entrega.
