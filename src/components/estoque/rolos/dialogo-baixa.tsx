@@ -82,7 +82,7 @@ export function DialogoBaixa({
       <div className="flex items-start justify-between gap-gutter-sm border-b border-outline-variant px-gutter-md py-gutter-sm sm:items-center sm:gap-gutter-md sm:px-gutter-lg sm:py-gutter-md">
         <div className="min-w-0">
           <h2 id="baixa-titulo" className="font-headline text-headline-md text-on-surface">
-            Registrar baixa · <span className="font-mono text-mono-md">{rolo.cpf}</span>
+            Registrar baixa · <span className="tabular-nums">{rolo.cpf}</span>
           </h2>
           <p className="font-body text-body-sm text-on-surface-variant">
             Saldo disponível: <strong className="font-body tabular text-on-surface">{formatarMetros(saldo)}</strong>

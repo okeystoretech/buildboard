@@ -128,7 +128,7 @@ export function VisorCompra({
       <div className="flex items-center justify-between gap-gutter-md flex-wrap border-t border-outline-variant px-gutter-lg py-gutter-md">
         <p className="font-body text-body-md text-on-surface-variant">
           {formatarQuantidadeDoPedido(compra.tipo, quantidadeTotal(compra.cores))} ·{" "}
-          <strong className="font-mono text-mono-sm text-on-surface">{formatarReais(totalDoPedido(compra))}</strong>
+          <strong className="text-label-sm tabular-nums text-on-surface">{formatarReais(totalDoPedido(compra))}</strong>
           {completo ? " · pedido completo" : ""}
         </p>
         <Button variant="ghost" onClick={() => dialogo.current?.close()}>
@@ -143,7 +143,7 @@ export function VisorCompra({
  * Os campos do pedido: artigo, cores e negociacao.
  *
  * Fora do <dialog> porque sao duas telas que mostram o mesmo pedido — o modal
- * do Registro de compras e a pagina de conferencia do Controle de Entrada e
+ * do Registro de Compras e a pagina de conferencia do Controle de Entrada e
  * Avarias. Repetir os tres blocos faria os dois sairem do ar no dia em que um
  * campo novo entrasse num deles.
  */

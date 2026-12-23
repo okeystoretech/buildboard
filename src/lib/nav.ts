@@ -1,12 +1,7 @@
-import {
-  ClipboardList,
-  Layers,
-  Package,
-  Scissors,
-  Settings,
-  ShoppingCart,
-  type LucideIcon,
-} from "lucide-react";
+// Um icone por ferramenta, o mais literal possivel: o quadro e um kanban, a ficha e
+// a peca de roupa, compra e carrinho, a entrada e a caixa conferida, o estoque e o
+// deposito. O Lucide nao tem agulha; a camiseta diz "peca" sem ambiguidade.
+import { type LucideIcon, PackageCheck, Settings, Shirt, ShoppingCart, SquareKanban, Warehouse } from "lucide-react";
 
 export type ItemNav = {
   href: string;
@@ -25,6 +20,8 @@ export type GrupoNav = { grupo: string; itens: ItemNav[] };
 
 // Agrupado pelo fluxo real da confeccao, nao por tipo de tela.
 // Fonte: docs/referencias/atelierflow_guia_de_design_e_cores.md secao 2.
+// O rotulo e o nome curto, numa linha so na barra (pedido da casa, 22/12/2026);
+// o titulo dentro de cada tela segue com o nome inteiro.
 // So ferramenta construida entra: as quatro "em breve" (Painel, Oficinas,
 // Qualidade, Relatorios) sairam em 22/12/2026 por nao terem uso ainda.
 export const NAVEGACAO: GrupoNav[] = [
@@ -32,16 +29,16 @@ export const NAVEGACAO: GrupoNav[] = [
     grupo: "Produção",
     itens: [
       {
-        href: "/ordens",
-        rotulo: "Quadro de produção",
-        icone: ClipboardList,
-        descricao: "O quadro por etapa: onde cada lote esta e o que passou do prazo.",
+        href: "/ficha-tecnica",
+        rotulo: "Ficha Técnica",
+        icone: Shirt,
+        descricao: "A especificação da peça: grade, medidas, consumo, aviamento e croqui.",
       },
       {
-        href: "/ficha-tecnica",
-        rotulo: "Ficha técnica e modelagem",
-        icone: Scissors,
-        descricao: "A especificação da peça: grade, medidas, consumo, aviamento e croqui.",
+        href: "/ordens",
+        rotulo: "Quadro de Produção",
+        icone: SquareKanban,
+        descricao: "O quadro por etapa: onde cada lote esta e o que passou do prazo.",
       },
     ],
   },
@@ -50,7 +47,7 @@ export const NAVEGACAO: GrupoNav[] = [
     itens: [
       {
         href: "/compras",
-        rotulo: "Registro de compras",
+        rotulo: "Registro de Compras",
         icone: ShoppingCart,
         descricao: "Pedidos de tecido e aviamento, com fornecedor, nota e previsão.",
       },
@@ -59,14 +56,14 @@ export const NAVEGACAO: GrupoNav[] = [
       // endereco orfanaria o acesso ja concedido a cada pessoa.
       {
         href: "/estoque",
-        rotulo: "Controle de Entrada e Avarias",
-        icone: Package,
+        rotulo: "Controle de Entrada",
+        icone: PackageCheck,
         descricao: "Revisão do rolo que chegou: metragem conferida e avaria apontada.",
       },
       {
         href: "/estoque-tecidos",
-        rotulo: "Gestão de Estoque de Tecidos",
-        icone: Layers,
+        rotulo: "Gestão de Estoque",
+        icone: Warehouse,
         descricao: "Estoque de rolos por CPF, movimentação por setor no Kanban e balanço anual.",
       },
     ],
@@ -76,7 +73,7 @@ export const NAVEGACAO: GrupoNav[] = [
     itens: [
       {
         href: "/configuracoes",
-        rotulo: "Configurações e equipe",
+        rotulo: "Configurações",
         icone: Settings,
         descricao: "Quem entra, o que cada pessoa alcança e os padrões da casa.",
       },
@@ -99,14 +96,19 @@ export function navegacaoPara(ferramentas: readonly string[]): GrupoNav[] {
   );
 }
 
-/** Para onde mandar quem caiu numa ferramenta que nao alcanca. */
+/**
+ * Para onde mandar quem caiu numa ferramenta que nao alcanca, e quem acabou de
+ * entrar. O quadro primeiro, para quem o alcanca: desde 22/12/2026 a Ficha
+ * Tecnica abre o menu, e a ordem do menu nao e a porta de entrada.
+ */
 export function primeiraRota(ferramentas: readonly string[]): string {
+  if (ferramentas.includes(ROTA_INICIAL)) return ROTA_INICIAL;
   const todas = NAVEGACAO.flatMap((g) => g.itens.map((i) => i.href));
   return todas.find((href) => ferramentas.includes(href)) ?? ROTA_INICIAL;
 }
 
-// A primeira da navegacao. Quem nao a alcanca e mandado pela porta da pagina
-// para a primeira que alcanca (primeiraRota).
+// A porta de entrada da casa, o quadro (foi a primeira da navegacao ate
+// 22/12/2026). Quem nao a alcanca e mandado para a primeira que alcanca.
 export const ROTA_INICIAL = "/ordens";
 
 // A topbar decide por grupo: qual modulo esta ativo e que numero mostrar na

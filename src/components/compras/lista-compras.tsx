@@ -9,7 +9,6 @@ import { VisorCompra } from "@/components/compras/visor-compra";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
@@ -112,7 +111,7 @@ export function ListaCompras({
         <button
           type="button"
           onClick={() => setVendo(c)}
-          className="flex flex-col text-left rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex flex-col justify-center text-left rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-touch"
         >
           <span>{c.artigo}</span>
           <span className="font-body text-label-sm text-on-surface-variant">
@@ -149,7 +148,7 @@ export function ListaCompras({
               {chegaram} de {total} chegaram
             </Badge>
             {reprovadas === 0 ? null : (
-              <Badge className="bg-coral-container text-on-coral-container">
+              <Badge className="bg-roxo-container text-on-roxo-container">
                 {reprovadas} {reprovadas === 1 ? "reprovada" : "reprovadas"}
               </Badge>
             )}
@@ -170,7 +169,7 @@ export function ListaCompras({
     },
     {
       chave: "total",
-      titulo: "Total do pedido",
+      titulo: "Total",
       numerica: true,
       celula: (c) => formatarReais(totalDoPedido(c)),
     },
@@ -183,7 +182,7 @@ export function ListaCompras({
       chave: "acoes",
       titulo: "Ações",
       celula: (c) => (
-        <span className="flex items-center gap-gutter-xs">
+        <span className="flex flex-wrap items-center gap-gutter-xs">
           {/* O clipe diz no rotulo se a nota ja esta anexada: a lista nao tem
               coluna para a nota, e sem isso o conferente abre pedido por
               pedido para descobrir qual ainda falta. */}
@@ -274,29 +273,27 @@ export function ListaCompras({
         </p>
       )}
 
-      <Card>
-        <DataTable
-          legenda="Pedidos de compra registrados"
-          colunas={colunas}
-          linhas={[...achados]}
-          chaveDe={(c) => c.id}
-          vazio={
-            termo.trim() === ""
-              ? {
-                  titulo: historico ? "Nenhum pedido recebido ainda" : "Nenhum pedido registrado",
-                  descricao: historico
-                    ? "O pedido vem para cá sozinho quando todas as cores dele forem marcadas como chegadas."
-                    : "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
-                }
-              : {
-                  // Busca sem achado nao e cadastro vazio: o convite a criar
-                  // pedido ali faria quem procurou achar que nao ha nenhum.
-                  titulo: "Nenhum pedido encontrado",
-                  descricao: `Nada combina com “${termo.trim()}”. A busca procura pelo artigo, pelo fornecedor, pela cor, pela coleção, pelos códigos do sistema, pela nota fiscal e pelo número do pedido.`,
-                }
-          }
-        />
-      </Card>
+      <DataTable
+        legenda="Pedidos de compra registrados"
+        colunas={colunas}
+        linhas={[...achados]}
+        chaveDe={(c) => c.id}
+        vazio={
+          termo.trim() === ""
+            ? {
+                titulo: historico ? "Nenhum pedido recebido ainda" : "Nenhum pedido registrado",
+                descricao: historico
+                  ? "O pedido vem para cá sozinho quando todas as cores dele forem marcadas como chegadas."
+                  : "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
+              }
+            : {
+                // Busca sem achado nao e cadastro vazio: o convite a criar
+                // pedido ali faria quem procurou achar que nao ha nenhum.
+                titulo: "Nenhum pedido encontrado",
+                descricao: `Nada combina com “${termo.trim()}”. A busca procura pelo artigo, pelo fornecedor, pela cor, pela coleção, pelos códigos do sistema, pela nota fiscal e pelo número do pedido.`,
+              }
+        }
+      />
 
       {anexando === null ? null : (
         <DialogoNotaFiscal

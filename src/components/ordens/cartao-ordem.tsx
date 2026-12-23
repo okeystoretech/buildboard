@@ -1,19 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, Layers, MessageSquare, Paperclip } from "lucide-react";
+import { Layers, Paperclip } from "lucide-react";
 import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { formatarDuracao } from "@/lib/estoque";
 import { marcaPorNome } from "@/lib/marcas";
-import { atrasada, corDaEtapa, diaDaEntrega, diasNaEtapa, type EtapaOrdem, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
+import { atrasada, corDaEtapa, diaDaEntrega, type EtapaOrdem, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
-
-function tempoNaEtapa(dias: number): string {
-  if (dias === 0) return "hoje";
-  return dias === 1 ? "1 dia" : `${dias} dias`;
-}
 
 export function CartaoOrdem({
   ordem: o,
@@ -43,9 +39,13 @@ export function CartaoOrdem({
   const [aberto, setAberto] = useState(false);
   const cor = marcaPorNome(o.marca);
   const atrasou = atrasada(o.entregaEm, ehFinal, agora);
+  // Relogio de parede adiantado em relacao ao servidor nao vira tempo negativo.
+  const naEtapaHa = Math.max(0, agora.getTime() - o.entrouNaEtapaEm.getTime());
 
+  // Card quadrado dentro da coluna arredondada (22/12/2026): a curva fica com
+  // a coluna, e o lote se le como folha empilhada nela.
   return (
-    <Card className="relative flex flex-col gap-gutter-xs p-gutter-sm">
+    <Card className="relative flex flex-col gap-gutter-xs rounded-none p-gutter-sm">
       {/* Corpo do card: a miniatura a esquerda e a informacao a direita, a
           pedido da casa. items-start para a coluna de texto comecar na altura
           do topo da imagem, e min-w-0 na coluna porque sem ele o texto longo
@@ -64,8 +64,8 @@ export function CartaoOrdem({
             opaco (sem alpha), e esse branco e do arquivo, nao do tema. Com
             fundo pareado, o tema escuro punha barras escuras em volta de um
             retangulo branco aceso; branco em cima de branco faz uma lamina so,
-            e o fio de ring-outline-variant da a borda que o tema claro precisa
-            para ela nao sumir no card.
+            e o fio preto (22/12/2026, pedido da casa; antes outline-variant)
+            fecha a lamina como moldura de desenho, nos dois temas.
             shortcut: o navegador baixa o croqui inteiro para desenhar 96px, e
             o quadro pede um por card; se quadro cheio ficar lento, gerar uma
             miniatura no upload (o salvarCroqui ja reescreve a imagem). */}
@@ -78,7 +78,7 @@ export function CartaoOrdem({
             // quando todas as miniaturas chegaram (ver QuadroOrdens), e a de
             // baixo da rolagem, preguicosa, nunca chegaria.
             decoding="async"
-            className="h-auto max-h-36 w-24 shrink-0 rounded-sm bg-white object-contain ring-1 ring-outline-variant"
+            className="h-auto max-h-36 w-24 shrink-0 rounded-sm bg-white object-contain ring-1 ring-black"
           />
         )}
 
@@ -111,12 +111,17 @@ export function CartaoOrdem({
               peca. Os tres medidores dividem a linha com ela, encostados na
               direita: sao numero pequeno, e linha propria para eles gastaria
               altura que a miniatura agora pede. */}
-          <div className="flex items-center gap-gutter-xs">
-            <p className="font-headline text-title-md tabular-nums text-on-surface">
+          {/* "Ref." e o numero colados pelo espaco inseparavel (22/12/2026).
+              Quando os dois nao cabem ao lado dos medidores, quem desce e a
+              fileira dos medidores (flex-wrap), e nao metade da referencia; so
+              a referencia maior que o card inteiro quebra, pelo
+              overflow-wrap:anywhere. */}
+          <div className="flex flex-wrap items-start gap-gutter-xs">
+            <p className="max-w-full font-headline text-title-md tabular-nums text-on-surface [overflow-wrap:anywhere]">
               {o.referencia === null ? (
                 <span className="font-body text-label-sm text-on-surface-variant">Sem referência</span>
               ) : (
-                `Ref. ${o.referencia}`
+                `Ref.\u00a0${o.referencia}`
               )}
             </p>
             <span className="ml-auto flex shrink-0 items-center gap-gutter-xs font-body text-label-sm text-on-surface-variant">
@@ -127,16 +132,12 @@ export function CartaoOrdem({
                 <span className="sr-only"> {o.anexos === 1 ? "anexo" : "anexos"}</span>
               </span>
             )}
-            {o.recados === 0 ? null : (
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <MessageSquare className="size-[14px]" aria-hidden />
-                {o.recados}
-                <span className="sr-only"> {o.recados === 1 ? "recado" : "recados"}</span>
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-[14px]" aria-hidden />
-              {tempoNaEtapa(diasNaEtapa(o.entrouNaEtapaEm, agora))}
+            {/* O contador da Conferencia do Pedido: pingo que pulsa e a duracao
+                no maior degrau que couber, no lugar do relogio com "hoje". */}
+            <span className="inline-flex items-center gap-1.5 tabular-nums text-on-surface">
+              <span className="pulso-etapa inline-block size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+              {formatarDuracao(naEtapaHa)}
+              <span className="sr-only"> nesta etapa</span>
             </span>
             </span>
           </div>
@@ -161,7 +162,7 @@ export function CartaoOrdem({
               type="button"
               onClick={() => setAberto(true)}
               aria-label={`${o.peca ?? "Ordem"} — abrir ${o.numero}`}
-              className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+              className="text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
             >
               {o.peca ?? (o.primeiraLinha || "Sem peça")}
             </button>

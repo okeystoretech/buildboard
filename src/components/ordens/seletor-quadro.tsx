@@ -155,8 +155,10 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
           }
         }}
         aria-label="Quadros"
+        // :popover-open, e nao open: — popover nao ganha o atributo open do
+        // <dialog>, e com open:flex o painel ficava em bloco, sem os vaos do gap.
         className={cn(
-          "carimbo w-80 flex-col gap-gutter-md rounded-lg border-2 border-on-surface bg-surface-container-lowest p-gutter-md text-on-surface open:flex",
+          "carimbo w-80 flex-col gap-gutter-md rounded-lg border-2 border-on-surface bg-surface-container-lowest p-gutter-md text-on-surface [&:popover-open]:flex",
           "[position-anchor:--seletor-quadro] [top:anchor(bottom)] [left:anchor(left)] [margin:0.25rem_0_0_0]",
         )}
       >

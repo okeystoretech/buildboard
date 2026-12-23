@@ -6,7 +6,6 @@ import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button, estiloBotao } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { Field, Input } from "@/components/ui/field";
 import { SearchInput } from "@/components/ui/search-input";
@@ -183,26 +182,24 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
         </p>
       )}
 
-      <Card>
-        <DataTable
-          legenda="Fornecedores cadastrados"
-          colunas={colunas}
-          linhas={[...achados]}
-          chaveDe={(f) => f.id}
-          vazio={
-            termo.trim() === ""
-              ? {
-                  titulo: "Nenhum fornecedor cadastrado",
-                  descricao:
-                    "Cadastre aqui, ou registre um pedido: o fornecedor citado nele entra nesta lista sozinho.",
-                }
-              : {
-                  titulo: "Nenhum fornecedor encontrado",
-                  descricao: `Nada no cadastro combina com “${termo.trim()}”.`,
-                }
-          }
-        />
-      </Card>
+      <DataTable
+        legenda="Fornecedores cadastrados"
+        colunas={colunas}
+        linhas={[...achados]}
+        chaveDe={(f) => f.id}
+        vazio={
+          termo.trim() === ""
+            ? {
+                titulo: "Nenhum fornecedor cadastrado",
+                descricao:
+                  "Cadastre aqui, ou registre um pedido: o fornecedor citado nele entra nesta lista sozinho.",
+              }
+            : {
+                titulo: "Nenhum fornecedor encontrado",
+                descricao: `Nada no cadastro combina com “${termo.trim()}”.`,
+              }
+        }
+      />
 
       {editando === null ? null : (
         <DialogoFornecedor

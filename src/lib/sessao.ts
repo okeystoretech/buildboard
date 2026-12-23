@@ -13,6 +13,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { primeiraRota } from "@/lib/nav";
 import { prisma } from "@/lib/db";
+import { contarAtrasadas } from "@/lib/ordens-db";
 import { conferirSenha } from "@/lib/usuarios-db";
 import {
   abasDe,
@@ -322,6 +323,21 @@ export async function exigirFerramentaNaPagina(chave: string): Promise<SessaoAti
   if (s === null) redirect("/login");
   if (!s.ferramentas.includes(chave)) redirect(primeiraRota(s.ferramentas));
   return s;
+}
+
+/**
+ * O selo de atraso da barra lateral: quantos lotes vencidos, ou null para quem
+ * nao alcanca o quadro.
+ *
+ * A permissao e conferida aqui, no servidor, e nao escondendo o selo no
+ * cliente: quem nao tem o quadro nao recebe nem o numero. Fica em dia sem
+ * mecanismo proprio: o quadro chama router.refresh() a cada movimento e a cada
+ * aviso de outra pessoa, e o refresh refaz o layout junto.
+ */
+export async function atrasadasDaTela(): Promise<number | null> {
+  const s = await sessaoAtual();
+  if (s === null || !s.ferramentas.includes("/ordens")) return null;
+  return contarAtrasadas(new Date());
 }
 
 /**

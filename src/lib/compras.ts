@@ -473,7 +473,7 @@ export function totalDoPedido(compra: {
  * O pedido ja chegou inteiro?
  *
  * Uma definicao so para as duas telas que separam por isto: a aba Historico do
- * Registro de compras e o estado "Recebido" do Controle de Entrada e Avarias.
+ * Registro de Compras e o estado "Recebido" do Controle de Entrada.
  * Duas contas iguais em dois arquivos acabam discordando, e ai um pedido sai
  * da lista de andamento sem aparecer no historico.
  *

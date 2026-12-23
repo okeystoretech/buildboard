@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CaixaTabela } from "@/components/ui/moldura-tabela";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { LIMITE_TEXTO, type LinhaCatalogo, type VistaCatalogo } from "@/lib/catalogo";
@@ -178,7 +179,7 @@ export function TabelaCatalogo({
         </p>
       )}
 
-      <div className="min-h-0 overflow-auto rounded-md border border-outline-variant">
+      <CaixaTabela>
         <table className="w-full border-collapse">
           <caption className="sr-only">{vista.nome}</caption>
           <thead className="sticky top-0 z-10 bg-surface-container">
@@ -219,7 +220,7 @@ export function TabelaCatalogo({
             ))}
           </tbody>
         </table>
-      </div>
+      </CaixaTabela>
     </div>
   );
 }

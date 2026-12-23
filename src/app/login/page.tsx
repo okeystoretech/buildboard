@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import Image from "next/image";
-import marca from "@/components/shell/marca-buildboard.png";
 import { FormularioLogin } from "@/components/login/formulario-login";
 import { Oficina } from "@/components/login/oficina";
 import { primeiraRota } from "@/lib/nav";
@@ -36,31 +34,18 @@ export default function Pagina() {
   // na mesma cor fazem o carimbo sumir — o cartao flutuaria sem pousar.
   return (
     <main className="min-h-screen bg-surface text-on-surface grid place-items-center p-gutter-md sm:p-gutter-xl">
-      <section className="carimbo-porta w-full max-w-5xl overflow-hidden rounded-md border-2 border-on-surface bg-surface-container-low grid grid-cols-1 lg:grid-cols-12">
+      <section className="carimbo-porta w-full max-w-5xl overflow-hidden rounded-lg border border-outline-variant bg-surface-container-low grid grid-cols-1 lg:grid-cols-12">
         {/* A esquerda: quem e a casa. */}
-        <aside className="hidden lg:col-span-5 lg:flex flex-col justify-between gap-gutter-lg border-r-2 border-on-surface bg-surface p-gutter-xl">
+        <aside className="hidden lg:col-span-5 lg:flex flex-col justify-between gap-gutter-lg border-r border-outline-variant bg-surface p-gutter-xl">
           <div className="flex items-center gap-gutter-sm">
-            {/* O emblema pousado sobre o papel, com o seu proprio carimbo em
-                ferrugem: e a marca, que e um dos tres donos do dispositivo. */}
-            <Image
-              src={marca}
-              alt=""
-              width={40}
-              height={40}
-              aria-hidden
-              className="size-10 shrink-0 border border-on-surface shadow-[2px_2px_0_0_hsl(var(--primary))]"
-            />
             <span className="flex flex-col gap-gutter-xs leading-none">
               <span className="flex items-center gap-gutter-xs">
                 <span className="font-headline text-headline-md">
                   <span className="font-bold text-on-surface">Build.</span>
                   <strong className="font-bold text-primary">Board</strong>
                 </span>
-                <span className="rounded-sm border border-dashed border-outline-variant px-gutter-xs py-0.5 font-mono text-mono-sm uppercase text-on-surface-variant">
-                  Atelier
-                </span>
               </span>
-              <span className="font-mono text-mono-sm uppercase text-on-surface-variant">
+              <span className="font-body text-label-sm text-on-surface-variant">
                 Gestão de confecção
               </span>
             </span>
@@ -81,20 +66,12 @@ export default function Pagina() {
             {/* A marca repetida so onde a coluna da esquerda nao existe: no
                 telefone, sem ela, a porta nao diria de que casa e. */}
             <div className="flex items-center gap-gutter-sm lg:hidden">
-              <Image
-                src={marca}
-                alt=""
-                width={40}
-                height={40}
-                aria-hidden
-                className="size-10 shrink-0 border border-on-surface shadow-[2px_2px_0_0_hsl(var(--primary))]"
-              />
               <span className="flex flex-col leading-none">
                 <span className="font-headline text-headline-md">
                   <span className="font-bold text-on-surface">Build.</span>
                   <strong className="font-bold text-primary">Board</strong>
                 </span>
-                <span className="font-mono text-mono-sm uppercase text-on-surface-variant">
+                <span className="font-body text-label-sm text-on-surface-variant">
                   Gestão de confecção
                 </span>
               </span>
@@ -110,14 +87,6 @@ export default function Pagina() {
               <Porta />
             </Suspense>
 
-            {/* Tracejado e nao fio: a costura da marca, e o rodape nao e uma
-                divisao de conteudo — e a etiqueta cosida na barra. */}
-            {/* Sem numero de versao: a referencia trazia um, mas aqui ele
-                teria de sair de algum lugar que nao mente, e nao ha. Rotulo
-                inventado numa porta e a primeira coisa a ficar velha. */}
-            <footer className="border-t border-dashed border-outline-variant pt-gutter-md font-mono text-mono-sm uppercase text-on-surface-variant">
-              Sessão segura // Atelier
-            </footer>
           </div>
         </div>
       </section>

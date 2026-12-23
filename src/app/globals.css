@@ -2,55 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* A fatia latin-ext, para nome em polones, turco, tcheco ou romeno.
-   As fatias "latin" do public/fonts/ param em U+00FF: todo acento do pt-BR
-   cabe nelas, mas um "L" de Lodz ou um "s" de Sisli cai fora. Quando falta o
-   glifo, o navegador nao deixa buraco — pega a letra da fonte do sistema, e a
-   palavra sai com duas tipografias dentro, o que fica visivelmente torto.
-   Medido: hoje L, s, g e c saem exatamente com a largura de "sem fonte
-   nenhuma", ou seja, do sistema.
-
-   Por que aqui e nao no fonts.ts: o next/font monta a pilha como
-   "fonteCorpo", "fonteCorpo Fallback", system-ui — e esse "Fallback" e um
-   local(Arial) com metrica ajustada, que desenha esses caracteres. Qualquer
-   fatia pendurada no `fallback:` entraria DEPOIS dele e nunca seria usada.
-   Declarando aqui com o MESMO nome de familia, as duas fatias viram a mesma
-   fonte e o unicode-range escolhe por caractere, antes de qualquer fallback.
-   O `declarations` do next/font tambem aceitaria unicode-range, mas exigiria
-   duas chamadas por familia e desmontar a variavel que ele gera.
-
-   O nome da familia vem do nome da constante exportada no fonts.ts
-   (fonteDisplay -> font-family: fonteDisplay), conferido no build. Renomear
-   la sem renomear aqui desliga estas tres regras em silencio: quem guarda
-   isso e scripts/checks/fontes.ts.
-
-   O arquivo so e baixado se a pagina tiver um caractere do range — numa
-   pagina so de portugues, custa zero. */
-@font-face {
-  font-family: fonteDisplay;
-  src: url("/fonts/mulish-latin-ext-var.woff2") format("woff2");
-  font-weight: 600 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: fonteCorpo;
-  src: url("/fonts/instrument-sans-latin-ext-var.woff2") format("woff2");
-  font-weight: 400 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: fonteMono;
-  src: url("/fonts/source-code-pro-500-latin-ext.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
 /* Terra & Salvia (claro) e Salvia Noturna (noturno leve). Valores transcritos
    de docs/referencias/mockups/painel_geral_noturno_leve.html (light-* e dark-*).
    Os dois blocos declaram EXATAMENTE os mesmos nomes: um token presente em so
@@ -60,65 +11,69 @@
 
 @layer base {
   :root {
-    --primary: 141.3 33.3% 26.5%; /* #2D5A3D */
+    --primary: 210.9 55.9% 23.1%; /* #1A3A5C */
     --on-primary: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --primary-container: 141.7 37.5% 18.8%; /* #1E422B */
-    --on-primary-container: 135.0 25.8% 87.8%; /* #D8E8DC */
-    --secondary: 132.0 22.9% 30.0%; /* #3B5E42 */
+    --primary-container: 210.8 46.2% 31.4%; /* #2B4F75 */
+    --on-primary-container: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --secondary: 204.2 38.7% 39.0%; /* #3D6B8A */
     --on-secondary: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --secondary-container: 126.7 22.0% 92.0%; /* #E6EFE7 */
-    --on-secondary-container: 136.0 36.6% 16.1%; /* #1A3822 */
-    --tertiary: 25.0 75.9% 31.0%; /* #8B4513 */
-    --on-tertiary: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
-    --on-tertiary-container: 24.7 52.6% 19.0%; /* #4A2C17 */
+    --secondary-container: 203.2 40.3% 84.9%; /* #C9DCE8 */
+    --on-secondary-container: 208.8 49.0% 10.0%; /* #0D1A26 */
+    --tertiary: 38.7 46.3% 60.6%; /* #C9A86C */
+    --on-tertiary: 221.4 44.7% 18.4%; /* #1A2744 */
+    --tertiary-container: 40.0 54.1% 88.0%; /* #F1E6D0 */
+    --on-tertiary-container: 40.0 48.0% 19.6%; /* #4A3A1A */
     --catalogo: 147.8 31% 34.1%; /* #3C7255 */
     --on-catalogo: 38.6 38.9% 92.9%; /* #F4EFE6 */
     --catalogo-container: 147.3 24.4% 91.2%; /* #E3EEE8 */
     --on-catalogo-container: 150 30.4% 22%; /* #274938 */
     --error: 3.2 70.6% 41.4%; /* #B4271F */
     --on-error: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --error-container: 7.1 100.0% 91.8%; /* #FFDAD5 */
+    --error-container: 5.7 53.8% 92.4%; /* #F6E3E1 */
     --on-error-container: 358.3 100.0% 20.6%; /* #690003 */
-    --surface: 36.0 23.8% 95.9%; /* #F7F5F2 */
-    --on-surface: 18.8 44.4% 7.1%; /* #1A0F0A */
-    --on-surface-variant: 24.7 52.6% 19.0%; /* #4A2C17 */
-    --surface-dim: 36.9 20.0% 87.3%; /* #E5E0D8 */
+    --surface: 204 45.5% 95.7%; /* #EFF5F9 */
+    --on-surface: 208.8 49.0% 10.0%; /* #0D1A26 */
+    --on-surface-variant: 204.5 39.7% 35.1%; /* #36607D */
+    --surface-dim: 203.1 35.8% 78.6%; /* #B5CDDC */
     --surface-bright: 0.0 0.0% 100.0%; /* #FFFFFF */
     --surface-container-lowest: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --surface-container-low: 37.5 22.2% 92.9%; /* #F1EEE9 */
-    --surface-container: 40.0 20.0% 91.2%; /* #EDEAE4 */
-    --surface-container-high: 36.0 16.7% 88.2%; /* #E6E2DC */
-    --surface-container-highest: 32.0 18.1% 83.7%; /* #DDD6CE */
-    --outline: 23.5 11.1% 40.6%; /* #73655C */
-    --outline-variant: 32.0 18.1% 83.7%; /* #DDD6CE */
+    --surface-container-low: 204.0 45.5% 97.8%; /* #F7FAFC */
+    --surface-container: 202.5 44.4% 96.5%; /* #F2F7FA */
+    --surface-container-high: 204.7 43.6% 92.4%; /* #E3EDF4 */
+    --surface-container-highest: 204.0 42.4% 88.4%; /* #D5E4EE */
+    --outline: 204.2 38.7% 39.0%; /* #3D6B8A */
+    --outline-variant: 196.6 33.0% 65.5%; /* #8AB4C4 */
     --preenchido: 4.2 80.4% 42%; /* #C12115 */
-    --inverse-surface: 18.8 44.4% 7.1%; /* #1A0F0A */
-    --inverse-on-surface: 36.0 23.8% 95.9%; /* #F7F5F2 */
-    --modelagem: 26.9 46.0% 37.1%; /* #8A5A33 */
+    --inverse-surface: 208.8 49.0% 10.0%; /* #0D1A26 */
+    --inverse-on-surface: 202.5 44.4% 96.5%; /* #F2F7FA */
+    --trilho: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --on-trilho: 208.8 49.0% 10.0%; /* #0D1A26 */
+    --on-trilho-variant: 204.2 38.7% 39.0%; /* #3D6B8A */
+    --trilho-container: 203.2 40.3% 84.9%; /* #C9DCE8 */
+    --modelagem: 39.1 60.5% 29.8%; /* #7A5A1E */
     --on-modelagem: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --modelagem-container: 27.9 53.8% 89.8%; /* #F3E4D7 */
-    --on-modelagem-container: 26.0 65.4% 15.9%; /* #43250E */
-    --em-corte: 38.5 49.5% 36.5%; /* #8B6A2F */
+    --modelagem-container: 41.5 54.9% 86.1%; /* #EFE3C8 */
+    --on-modelagem-container: 40.8 67.6% 14.5%; /* #3E2E0C */
+    --em-corte: 214.0 35.4% 37.1%; /* #3D5A80 */
     --on-em-corte: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --em-corte-container: 45.0 50.0% 85.9%; /* #EDE4C9 */
-    --on-em-corte-container: 44.2 74.0% 15.1%; /* #43340A */
-    --em-costura: 88.1 35.6% 35.3%; /* #5C7A3A */
+    --em-corte-container: 206.4 39.7% 87.6%; /* #D3E1EC */
+    --on-em-corte-container: 221.4 44.7% 18.4%; /* #1A2744 */
+    --em-costura: 187.1 42.0% 31.8%; /* #2F6B73 */
     --on-em-costura: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --em-costura-container: 80.0 45.5% 87.1%; /* #E3EDCF */
-    --on-em-costura-container: 85.0 45.0% 15.7%; /* #2B3A16 */
-    --acabamento: 171.0 41.6% 31.6%; /* #2F7268 */
+    --em-costura-container: 182.4 36.2% 86.5%; /* #D0E8E9 */
+    --on-em-costura-container: 186.3 61.5% 15.3%; /* #0F3A3F */
+    --acabamento: 253.1 25.8% 41.8%; /* #5B4F86 */
     --on-acabamento: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --acabamento-container: 165.0 36.4% 87.1%; /* #D2EAE4 */
-    --on-acabamento-container: 172.5 63.2% 14.9%; /* #0E3E38 */
-    --concluido: 141.3 33.3% 26.5%; /* #2D5A3D */
+    --acabamento-container: 252.6 38.8% 90.4%; /* #E1DDF0 */
+    --on-acabamento-container: 250.7 39.1% 22.5%; /* #2B2350 */
+    --concluido: 144.6 39.9% 30.0%; /* #2E6B47 */
     --on-concluido: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --concluido-container: 139.2 33.3% 85.3%; /* #CDE6D5 */
+    --concluido-container: 140.9 34.3% 86.9%; /* #D2E9DA */
     --on-concluido-container: 140.5 51.4% 14.5%; /* #12381F */
-    --atrasado: 31.9 87.9% 42.0%; /* #C9710D */
-    --on-atrasado: 32.0 29.4% 10.0%; /* #211A12 */
-    --atrasado-container: 32.0 86.0% 58.0%; /* #F09A38 */
-    --on-atrasado-container: 32.7 40.7% 15.9%; /* #392A18 */
+    --atrasado: 4.2 76.5% 40.0%; /* #B42318 */
+    --on-atrasado: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --atrasado-container: 7.9 79.2% 90.6%; /* #FAD9D4 */
+    --on-atrasado-container: 4.3 78.9% 24.1%; /* #6E140D */
     --coral: 357.9 72.2% 38%; /* #A71B20 */
     --on-coral: 38.6 38.9% 92.9%; /* #F4EFE6 */
     --coral-container: 0 34.8% 91%; /* #F0E0E0 */
@@ -168,104 +123,108 @@
      como esta — tokens.ts e contraste.ts leem o bloco por ela. */
   @media screen {
   .dark {
-    --primary: 130.2 22.4% 64.1%; /* #8FB896 */
-    --on-primary: 140.8 46.4% 11.0%; /* #0F2918 */
-    --primary-container: 141.3 33.3% 26.5%; /* #2D5A3D */
-    --on-primary-container: 126.7 22.0% 92.0%; /* #E6EFE7 */
-    --secondary: 132.0 22.9% 30.0%; /* #3B5E42 */
+    --primary: 202.2 46.1% 72.4%; /* #98C1D9 */
+    --on-primary: 221.4 44.7% 18.4%; /* #1A2744 */
+    --primary-container: 214.0 35.4% 37.1%; /* #3D5A80 */
+    --on-primary-container: 75.0 6.2% 87.5%; /* #E0E1DD */
+    --secondary: 214.0 35.4% 37.1%; /* #3D5A80 */
     --on-secondary: 0.0 0.0% 100.0%; /* #FFFFFF */
-    --secondary-container: 133.6 18.3% 23.5%; /* #314736 */
-    --on-secondary-container: 126.7 22.0% 92.0%; /* #E6EFE7 */
-    --tertiary: 27.0 53.4% 73.9%; /* #E0B999 */
-    --on-tertiary: 27.6 56.9% 12.7%; /* #331F0E */
-    --tertiary-container: 27.8 42.9% 24.7%; /* #5A3D24 */
-    --on-tertiary-container: 25.3 48.7% 92.4%; /* #F5EAE2 */
+    --secondary-container: 216.7 39.1% 27.1%; /* #2A3F60 */
+    --on-secondary-container: 75.0 6.2% 87.5%; /* #E0E1DD */
+    --tertiary: 38.7 46.3% 60.6%; /* #C9A86C */
+    --on-tertiary: 221.4 44.7% 18.4%; /* #1A2744 */
+    --tertiary-container: 40.5 37.0% 21.2%; /* #4A3D22 */
+    --on-tertiary-container: 40.0 54.1% 88.0%; /* #F1E6D0 */
     --catalogo: 150.7 29.4% 70%; /* #9CC9B3 */
     --on-catalogo: 152 29.4% 10%; /* #12211A */
     --catalogo-container: 150 19.6% 22%; /* #2D4338 */
     --on-catalogo-container: 148.4 31.1% 88%; /* #D7EAE0 */
     --error: 7.1 100.0% 83.3%; /* #FFB4AA */
     --on-error: 358.3 100.0% 20.6%; /* #690003 */
-    --error-container: 359.6 89.5% 30.0%; /* #910809 */
+    --error-container: 351.0 37.0% 21.2%; /* #4A2228 */
     --on-error-container: 7.1 100.0% 91.8%; /* #FFDAD5 */
-    --surface: 160.0 4.2% 13.9%; /* #222524 */
-    --on-surface: 150.0 8.3% 95.3%; /* #F2F4F3 */
-    --on-surface-variant: 145.7 6.1% 77.5%; /* #C2C9C5 */
-    --surface-dim: 160.0 5.3% 11.2%; /* #1B1E1D */
-    --surface-bright: 144.0 4.6% 21.4%; /* #343936 */
-    --surface-container-lowest: 150.0 4.4% 17.6%; /* #2B2F2D */
-    --surface-container-low: 150.0 4.8% 16.5%; /* #282C2A */
-    --surface-container: 156.0 4.8% 20.6%; /* #323735 */
-    --surface-container-high: 150.0 4.8% 24.3%; /* #3B413E */
-    --surface-container-highest: 154.3 4.8% 28.4%; /* #454C49 */
-    --outline: 150.0 4.5% 56.9%; /* #8C9691 */
-    --outline-variant: 154.3 4.8% 28.8%; /* #464D4A */
+    --surface: 221.4 46.0% 12.4%; /* #111A2E */
+    --on-surface: 75.0 6.2% 87.5%; /* #E0E1DD */
+    --on-surface-variant: 205.3 35.4% 75.1%; /* #A9C3D6 */
+    --surface-dim: 221.7 51.1% 8.8%; /* #0B1222 */
+    --surface-bright: 218.6 37.8% 29.0%; /* #2E4266 */
+    --surface-container-lowest: 222.2 43.5% 16.7%; /* #18233D */
+    --surface-container-low: 222.0 41.7% 18.8%; /* #1C2844 */
+    --surface-container: 221.3 39.8% 22.2%; /* #22304F */
+    --surface-container-high: 220.8 37.3% 26.3%; /* #2A3A5C */
+    --surface-container-highest: 218.9 34.2% 31.0%; /* #34476A */
+    --outline: 210.5 28.6% 61.0%; /* #7F9BB8 */
+    --outline-variant: 218.9 34.2% 31.0%; /* #34476A */
     --preenchido: 4 78.8% 74.1%; /* #F19089 */
-    --inverse-surface: 150.0 8.3% 95.3%; /* #F2F4F3 */
-    --inverse-on-surface: 160.0 4.2% 13.9%; /* #222524 */
-    --modelagem: 30.0 49.3% 70.6%; /* #D9B48F */
-    --on-modelagem: 29.4 73.1% 13.1%; /* #3A2109 */
-    --modelagem-container: 24.3 33.3% 21.8%; /* #4A3425 */
-    --on-modelagem-container: 27.9 53.8% 89.8%; /* #F3E4D7 */
-    --em-corte: 44.5 49.7% 66.5%; /* #D4BE7F */
-    --on-em-corte: 46.2 82.8% 11.4%; /* #352A05 */
-    --em-corte-container: 41.1 34.0% 20.2%; /* #453A22 */
-    --on-em-corte-container: 45.0 50.0% 85.9%; /* #EDE4C9 */
-    --em-costura: 84.6 35.3% 66.1%; /* #AEC78A */
-    --on-em-costura: 83.2 49.2% 12.4%; /* #232F10 */
-    --em-costura-container: 88.0 27.8% 21.2%; /* #374527 */
-    --on-em-costura-container: 80.0 45.5% 87.1%; /* #E3EDCF */
-    --acabamento: 169.2 35.3% 66.1%; /* #8AC7BC */
-    --on-acabamento: 171.4 77.8% 10.6%; /* #06302A */
-    --acabamento-container: 166.5 28.4% 21.4%; /* #27463F */
-    --on-acabamento-container: 165.0 36.4% 87.1%; /* #D2EAE4 */
-    --concluido: 130.2 22.4% 64.1%; /* #8FB896 */
-    --on-concluido: 140.8 46.4% 11.0%; /* #0F2918 */
-    --concluido-container: 138.6 24.4% 23.3%; /* #2D4A36 */
-    --on-concluido-container: 139.2 33.3% 85.3%; /* #CDE6D5 */
-    --atrasado: 31.7 82.4% 62.2%; /* #EEA34F */
-    --on-atrasado: 32.0 29.4% 10.0%; /* #211A12 */
-    --atrasado-container: 31.9 72.2% 48.0%; /* #D38022 */
-    --on-atrasado-container: 31.8 41.5% 8.0%; /* #1D150C */
+    --inverse-surface: 75.0 6.2% 87.5%; /* #E0E1DD */
+    --inverse-on-surface: 221.4 44.7% 18.4%; /* #1A2744 */
+    --trilho: 222.2 43.5% 16.7%; /* #18233D */
+    --on-trilho: 75.0 6.2% 87.5%; /* #E0E1DD */
+    --on-trilho-variant: 205.3 35.4% 75.1%; /* #A9C3D6 */
+    --trilho-container: 220.8 37.3% 26.3%; /* #2A3A5C */
+    --modelagem: 39.8 52.2% 68.8%; /* #D9BD86 */
+    --on-modelagem: 40.8 75.8% 12.9%; /* #3A2A08 */
+    --modelagem-container: 39.5 42.3% 20.4%; /* #4A3B1E */
+    --on-modelagem-container: 41.5 54.9% 86.1%; /* #EFE3C8 */
+    --em-corte: 202.2 46.1% 72.4%; /* #98C1D9 */
+    --on-em-corte: 221.4 44.7% 18.4%; /* #1A2744 */
+    --em-corte-container: 216.7 39.1% 27.1%; /* #2A3F60 */
+    --on-em-corte-container: 206.4 39.7% 87.6%; /* #D3E1EC */
+    --em-costura: 185.2 42.9% 68.4%; /* #8CCBD1 */
+    --on-em-costura: 186.2 63.9% 12.0%; /* #0B2E32 */
+    --em-costura-container: 185.9 39.8% 20.2%; /* #1F4448 */
+    --on-em-costura-container: 182.4 36.2% 86.5%; /* #D0E8E9 */
+    --acabamento: 253.2 44.6% 78.0%; /* #B9AEE0 */
+    --on-acabamento: 250.2 42.3% 19.0%; /* #231C45 */
+    --acabamento-container: 250.2 28.7% 28.0%; /* #3A335C */
+    --on-acabamento-container: 252.6 38.8% 90.4%; /* #E1DDF0 */
+    --concluido: 139.7 37.7% 69.8%; /* #95CFA8 */
+    --on-concluido: 140.6 53.3% 11.8%; /* #0E2E19 */
+    --concluido-container: 144.6 35.8% 21.4%; /* #234A33 */
+    --on-concluido-container: 140.9 34.3% 86.9%; /* #D2E9DA */
+    --atrasado: 7.1 100.0% 83.3%; /* #FFB4AA */
+    --on-atrasado: 358.3 100.0% 20.6%; /* #690003 */
+    --atrasado-container: 2.6 70.7% 32.2%; /* #8C1D18 */
+    --on-atrasado-container: 7.1 100.0% 91.8%; /* #FFDAD5 */
     --coral: 357.8 72.5% 70%; /* #EA7B7F */
     --on-coral: 0 29.4% 10%; /* #211212 */
-    --coral-container: 358 44.4% 26.1%; /* #602527 */
+    --coral-container: 332.1 28.0% 19.6%; /* #402431 */
     --on-coral-container: 358.4 72.5% 90%; /* #F8D3D4 */
     --laranja: 23.8 85.6% 70%; /* #F4A571 */
     --on-laranja: 24 29.4% 10%; /* #211812 */
-    --laranja-container: 24 53% 25.9%; /* #653B1F */
+    --laranja-container: 10.9 20.0% 21.6%; /* #42302C */
     --on-laranja-container: 23.7 84.3% 90%; /* #FBE1D0 */
     --ambar: 43.1 88.2% 70%; /* #F6D06F */
     --on-ambar: 44 29.4% 10%; /* #211D12 */
-    --ambar-container: 43.5 51.9% 26.1%; /* #655220 */
+    --ambar-container: 45.7 18.9% 21.8%; /* #423D2D */
     --on-ambar-container: 43.3 84.3% 90%; /* #FBEFD0 */
     --limao: 82.1 62.1% 70%; /* #BFE283 */
     --on-limao: 80 29.4% 10%; /* #1C2112 */
-    --limao-container: 82.4 38.3% 26.1%; /* #495C29 */
+    --limao-container: 116.2 13.8% 22.7%; /* #334232 */
     --on-limao-container: 83.2 60.8% 90%; /* #E9F5D6 */
     --verde: 140.2 58.2% 70%; /* #86DFA4 */
     --on-verde: 140 29.4% 10%; /* #122117 */
-    --verde-container: 139.1 35.3% 26.1%; /* #2B5A3A */
+    --verde-container: 168.4 31.3% 19.4%; /* #22413B */
     --on-verde-container: 140.7 56.9% 90%; /* #D7F4E1 */
     --turquesa: 173.8 76.5% 70%; /* #78EDE1 */
     --on-turquesa: 176 29.4% 10%; /* #122120 */
-    --turquesa-container: 177.3 50% 25.9%; /* #216360 */
+    --turquesa-container: 191.8 46.8% 21.4%; /* #1D4650 */
     --on-turquesa-container: 177.1 80.4% 90%; /* #D1FAF8 */
     --azul: 202.2 72.5% 70%; /* #7BC1EA */
     --on-azul: 200 29.4% 10%; /* #121C21 */
-    --azul-container: 202 45.5% 25.9%; /* #244A60 */
+    --azul-container: 209.4 44.1% 21.8%; /* #1F3850 */
     --on-azul-container: 202.7 72.5% 90%; /* #D3EAF8 */
     --indigo: 229.9 50.3% 70%; /* #8C99D9 */
     --on-indigo: 232 29.4% 10%; /* #121421 */
-    --indigo-container: 229.8 30.8% 26.1%; /* #2E3557 */
+    --indigo-container: 226.2 35.1% 21.8%; /* #242D4B */
     --on-indigo-container: 230.4 49% 90%; /* #D9DDF2 */
     --roxo: 268.2 32% 70%; /* #B19ACB */
     --on-roxo: 268 29.4% 10%; /* #191221 */
-    --roxo-container: 267.7 19.7% 25.9%; /* #41354F */
+    --roxo-container: 244.6 22.4% 22.7%; /* #2F2D47 */
     --on-roxo-container: 268.2 33.3% 90%; /* #E5DDEE */
     --rosa: 336 62.1% 70%; /* #E283A9 */
     --on-rosa: 336 29.4% 10%; /* #211218 */
-    --rosa-container: 336.5 38.3% 26.1%; /* #5C293D */
+    --rosa-container: 300.0 23.2% 19.4%; /* #3D263D */
     --on-rosa-container: 336.8 60.8% 90%; /* #F5D6E2 */
 
   }
@@ -330,6 +289,41 @@
   .dark .cor-livre-ponto {
     background-color: var(--cl-ponto-escuro);
   }
+  .cor-livre {
+    --barra: var(--cl-ponto);
+  }
+  .dark .cor-livre {
+    --barra: var(--cl-ponto-escuro);
+  }
+
+  /* A ROLAGEM DA COLUNA DO QUADRO (22/12/2026): 4px, sem setas, no tom cheio
+     da cor da coluna (--barra, posto pela coluna). Mais fina que o `thin` do
+     html, e isso so o ::-webkit-scrollbar desenha, que o Chrome ignora
+     enquanto scrollbar-color valer no elemento; por isso o `auto` aqui, que
+     corta a heranca do html. Firefox nao tem o pseudo e fica com o `thin` na
+     mesma cor, pelo @supports. */
+  .rolagem-coluna {
+    scrollbar-color: auto;
+  }
+  .rolagem-coluna::-webkit-scrollbar {
+    width: 4px;
+  }
+  .rolagem-coluna::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .rolagem-coluna::-webkit-scrollbar-thumb {
+    background: var(--barra, hsl(var(--outline)));
+    border-radius: 9999px;
+  }
+  .rolagem-coluna::-webkit-scrollbar-button {
+    display: none;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .rolagem-coluna {
+      scrollbar-width: thin;
+      scrollbar-color: var(--barra, hsl(var(--outline))) transparent;
+    }
+  }
 
   /* O PESPONTO. A costura e o que separa duas partes de uma peca, entao e o
      que separa duas regioes da tela: topo da pagina, rodape de barra, divisa
@@ -355,70 +349,104 @@
   .costura-topo {
     background-position: top;
   }
+  /* Na barra lateral o pesponto e o fio azul da borda dela (`outline-variant`),
+     e nao o aco: entre grupos de ferramentas ele separa, nao sublinha. */
+  .trilho .costura,
+  .trilho .costura-topo {
+    background-image: repeating-linear-gradient(
+      to right,
+      hsl(var(--outline-variant)) 0 2px,
+      transparent 2px 4px
+    );
+  }
 
-  /* A BORDA DA FOLHA: o corte do papel que separa a casca do trabalho.
-     De dia e tinta. De noite vira o tom mais fundo da escala — a mesma
-     inversao do carimbo, pela mesma razao: no escuro o que marca limite e a
-     sombra, nunca um fio claro de 2px atravessado no alto da tela. */
+  /* O fio que separa a casca do trabalho. Fino e no tom de divisa: no
+     redesign de 22/12/2026 a separacao e por camada de cor (o trilho marinho,
+     o fundo azul, o cartao claro), nao por um corte de 2px de tinta. */
   .borda-folha {
-    border-bottom: 2px solid hsl(var(--on-surface));
-  }
-  .dark .borda-folha {
-    border-bottom-color: hsl(var(--surface-dim));
+    border-bottom: 1px solid hsl(var(--outline-variant));
   }
 
-  /* O fio do painel que desce do menu. Um unico 1px em outline-variant nos
-     dois temas: na referencia o painel e cartao de papel sobre a mesa, nao um
-     bloco colorido — quem diz "este esta aberto" e a barra em primary na
-     beirada do item, nao a cor do painel inteiro. */
+  /* AS TEXTURAS DA CASCA (22/12/2026), para o vazio nao ser so cor chapada.
+     A mesa e papel de modelagem: um ponto de 1px a cada 20px, como a grade do
+     papel de molde. A barra lateral leva um pesponto ao longo da borda direita,
+     6px para dentro, como a costura rente a ourela. Os dois so com gradiente e
+     na cor do proprio tema (on-surface, on-trilho) em transparencia: nenhum
+     arquivo a baixar, e o tema escuro acompanha sozinho. Pontos e nao linhas
+     na mesa: linha corrida disputaria com a borda dos cards e das colunas. */
+  .textura-mesa {
+    background-image: radial-gradient(hsl(var(--on-surface) / 0.13) 1px, transparent 1.4px);
+    background-size: 20px 20px;
+  }
+  /* Segunda opcao, guardada a pedido da casa (22/12/2026) caso ela queira
+     trocar os pontos: sarja diagonal. Para usar, troque as duas linhas acima por:
+     background-image: repeating-linear-gradient(135deg, hsl(var(--on-surface) / 0.045) 0 1px, transparent 1px 7px);
+     background-size: auto; */
+  /* O traco da barra lateral (22/12/2026): o mesmo pesponto da borda dela,
+     6px de ponto e 5px de vao, deitado. Substitui os fios lisos de dentro da
+     barra (os separadores de grupo e o do rodape) e separa a logo das
+     ferramentas. Fica na variavel para os separadores feitos de ::after. */
+  .trilho {
+    --traco-trilho: repeating-linear-gradient(
+      to right,
+      hsl(var(--on-trilho) / 0.28) 0 6px,
+      transparent 6px 11px
+    );
+  }
+  .traco-trilho {
+    background-image: var(--traco-trilho);
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+  }
+  .textura-trilho {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      hsl(var(--on-trilho) / 0.28) 0 6px,
+      transparent 6px 11px
+    );
+    background-size: 1px 100%;
+    background-position: calc(100% - 6px) 0;
+    background-repeat: no-repeat;
+  }
+
+  /* O fio do painel flutuante (menu do trilho recolhido, listas suspensas). */
   .fio-painel {
     border: 1px solid hsl(var(--outline-variant));
   }
 
-  /* O CARIMBO. Sombra dura, sem desfoque: o objeto nao flutua, ele esta
-     POUSADO sobre o papel. Pertence a tres coisas e so tres — a marca, o
-     modulo aberto e o menu que desceu. Usada em cartao ou em botao comum ela
-     deixa de ser assinatura e vira barulho num turno de oito horas.
-     No noturno a sombra vai para o tom mais fundo da escala: a mesa continua
-     a mesma, so que sob luminaria, e luz baixa projeta sombra mais curta. */
-  .carimbo {
-    box-shadow: 3px 3px 0 0 hsl(var(--on-surface));
+  /* ELEVACAO. Ate 21/12/2026 isto era o "carimbo": sombra dura, sem desfoque,
+     de objeto pousado no papel. O redesign Marinho & Po trocou o mundo de
+     papel por camadas suaves com bordas arredondadas, e a sombra dura virou
+     costume de outro mundo. Os nomes das classes ficam (sao usados no codigo);
+     o que muda e a sombra: deslocamento curto e desfoque largo, tingida da
+     tinta da casa (`inverse-surface` no claro; no noturno, onde a tinta e
+     clara, o fundo mais escuro, `surface-dim`). Continua reservada a poucas
+     coisas: a marca, o que esta ativo e o que flutua sobre o conteudo. */
+  .carimbo,
+  .carimbo-marca,
+  .carimbo-ativo {
+    box-shadow:
+      0 1px 2px hsl(var(--inverse-surface) / 0.1),
+      0 6px 18px -6px hsl(var(--inverse-surface) / 0.25);
   }
-  .dark .carimbo {
-    box-shadow: 3px 3px 0 0 hsl(var(--surface-dim));
+  .dark .carimbo,
+  .dark .carimbo-marca,
+  .dark .carimbo-ativo {
+    box-shadow:
+      0 1px 2px hsl(var(--surface-dim) / 0.5),
+      0 6px 18px -6px hsl(var(--surface-dim) / 0.9);
   }
 
-  /* O carimbo da LOGO. No claro e o carimbo comum; no noturno o tom mais fundo
-     some contra a topbar escura e a marca perdia o realce. Vai para a salvia
-     do `primary`: o verde de "Board" ao lado e o mesmo carimbo da logo no
-     login. Creme nao: repetia o fundo da logo e lia como um segundo cartao. */
-  .carimbo-marca {
-    box-shadow: 3px 3px 0 0 hsl(var(--on-surface));
-  }
-  .dark .carimbo-marca {
-    box-shadow: 3px 3px 0 0 hsl(var(--primary));
-  }
-
-  /* A PORTA e a quarta e ultima excecao, e o dobro de deslocamento. A regra
-     acima protege o turno de oito horas: carimbo em tudo vira barulho. Na
-     tela de login nao ha turno nem concorrencia — e um objeto so, visto uma
-     vez por sessao, e o deslocamento maior e o que o faz ler como objeto
-     pousado e nao como borda grossa, no cartao largo. A cor segue a mesma
-     regra do carimbo, entao no noturno ela encurta em vez de brilhar. */
+  /* A porta (login) e um objeto so na tela: a mesma sombra, mais alta. */
   .carimbo-porta {
-    box-shadow: 6px 6px 0 0 hsl(var(--on-surface));
+    box-shadow:
+      0 2px 4px hsl(var(--inverse-surface) / 0.1),
+      0 24px 48px -16px hsl(var(--inverse-surface) / 0.35);
   }
   .dark .carimbo-porta {
-    box-shadow: 6px 6px 0 0 hsl(var(--surface-dim));
-  }
-
-  /* O carimbo do MODULO ATIVO e do painel que ele abre. Uma regra so, porque
-     `on-surface` ja inverte com o tema: tinta sobre a barra branca no claro,
-     quase-branco sobre a barra escura no noturno. O `.carimbo` comum nao serve
-     aqui — no noturno ele vai para `surface-dim`, que fica a 1,24:1 da barra e
-     simplesmente nao aparece. No claro as duas regras dao o mesmo resultado. */
-  .carimbo-ativo {
-    box-shadow: 3px 3px 0 0 hsl(var(--on-surface));
+    box-shadow:
+      0 2px 4px hsl(var(--surface-dim) / 0.5),
+      0 24px 48px -16px hsl(var(--surface-dim) / 0.9);
   }
 
   /* As pecas que o navegador desenha sozinho tambem vestem o tema. Sem isto a
@@ -540,6 +568,18 @@
   color: var(--tinta-faixa-marca, hsl(var(--on-surface)));
 }
 
+/* No toque, todo campo de digitar tem 16px: abaixo disso o Safari do iPhone da
+   zoom na pagina ao tocar no campo, e a tela fica torta ate a pessoa pinçar de
+   volta (revisao UI/UX Pro Max, 22/12/2026). Fora de @layer e com :root na
+   frente para passar por cima das classes de tamanho (text-body-md, 14px). */
+@media (pointer: coarse) {
+  :root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  :root select,
+  :root textarea {
+    font-size: 16px;
+  }
+}
+
 @media print {
   @page {
     size: A4 landscape;
@@ -588,6 +628,10 @@
     border-color: hsl(var(--on-surface)) !important;
   }
 
+  /* Textura e da tela: no papel ela sairia como sujeira de toner. */
+  .textura-mesa {
+    background-image: none;
+  }
   .nao-imprime {
     display: none !important;
   }

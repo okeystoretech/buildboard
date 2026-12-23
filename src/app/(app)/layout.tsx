@@ -3,7 +3,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { ProvedorBusca } from "@/components/shell/contexto-busca";
 import { ProvedorSenhaAdmin } from "@/components/shell/contexto-senha-admin";
 import { ProvedorSessao } from "@/components/shell/contexto-sessao";
-import { sessaoDaTela } from "@/lib/sessao";
+import { atrasadasDaTela, sessaoDaTela } from "@/lib/sessao";
 
 // A sessao desce como promessa, sem await: com cacheComponents, esperar o
 // cookie aqui prenderia o layout inteiro — inclusive {children} — atras da
@@ -18,7 +18,7 @@ export default function LayoutApp({ children }: { children: ReactNode }) {
     <ProvedorSessao sessao={sessaoDaTela()}>
       <ProvedorBusca>
         <ProvedorSenhaAdmin>
-          <AppShell>{children}</AppShell>
+          <AppShell atrasadas={atrasadasDaTela()}>{children}</AppShell>
         </ProvedorSenhaAdmin>
       </ProvedorBusca>
     </ProvedorSessao>

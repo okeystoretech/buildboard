@@ -1,14 +1,9 @@
 // As fontes sao auto-hospedadas. Arquivo faltando quebra a tipografia de todo
 // o app sem quebrar o build, porque o var() tem fallback de sistema.
 //
-// Cada familia vem em duas fatias: a "latin" que o next/font declara no
-// fonts.ts e a "latin-ext" declarada a mao no globals.css. O que costura as
-// duas e o NOME DA FAMILIA, e esse nome e o nome da constante exportada — o
-// next/font gera `font-family: fonteCorpo` a partir de `export const
-// fonteCorpo`. Renomear a constante, mexer no peso ou mover o arquivo
-// desliga a fatia em silencio: a pagina carrega igual, e so um nome em
-// polones ou turco mostra que quebrou.
-import { existsSync, readFileSync, statSync } from "node:fs";
+// Tipografia do Build.Connect desde 22/12/2026 (fonts.ts explica): Outfit em
+// toda a interface e JetBrains Mono so em identificador.
+import { readFileSync, statSync } from "node:fs";
 import { readdirSync } from "node:fs";
 import { ler } from "../ler";
 
@@ -17,31 +12,46 @@ const layout = ler("src/app/layout.tsx");
 const css = ler("src/app/globals.css");
 const falhas: string[] = [];
 
-const esperados = [
-  "public/fonts/mulish-latin-var.woff2",
-  "public/fonts/instrument-sans-latin-var.woff2",
-  "public/fonts/source-code-pro-500-latin.woff2",
+// Arquivo, variavel CSS e faixa de peso de cada familia. A mono para em 500 de
+// proposito: e o que o Build.Connect sempre recebeu, e abrir a faixa muda o traco.
+const familias = [
+  { arquivo: "public/fonts/outfit-latin-variable.woff2", variavel: "--font-body", peso: "100 900" },
+  { arquivo: "public/fonts/jetbrains-mono-latin-variable.woff2", variavel: "--font-mono", peso: "400 500" },
 ];
 
-for (const caminho of esperados) {
+const blocos = [...fonts.matchAll(/export const \w+ = localFont\(\{([\s\S]*?)\n\}\);/g)].map(([, corpo]) => corpo);
+if (blocos.length !== familias.length) {
+  falhas.push(`achei ${blocos.length} localFont em fonts.ts para ${familias.length} familias: esta regra parou de olhar o que diz olhar`);
+}
+for (const f of familias) {
   let tamanho = 0;
   try {
-    tamanho = statSync(caminho).size;
+    tamanho = statSync(f.arquivo).size;
   } catch {
-    falhas.push(`${caminho}: nao existe`);
+    falhas.push(`${f.arquivo}: nao existe`);
     continue;
   }
-  if (tamanho < 4000) falhas.push(`${caminho}: ${tamanho} bytes, pequeno demais para uma fonte`);
-  const assinatura = readFileSync(caminho).subarray(0, 4).toString("latin1");
-  if (assinatura !== "wOF2") falhas.push(`${caminho}: assinatura "${assinatura}", esperado wOF2`);
-  const nome = caminho.replace("public/", "");
-  if (!fonts.includes(nome)) falhas.push(`src/lib/fonts.ts nao referencia ${nome}`);
+  if (tamanho < 4000) falhas.push(`${f.arquivo}: ${tamanho} bytes, pequeno demais para uma fonte`);
+  const assinatura = readFileSync(f.arquivo).subarray(0, 4).toString("latin1");
+  if (assinatura !== "wOF2") falhas.push(`${f.arquivo}: assinatura "${assinatura}", esperado wOF2`);
+  const bloco = blocos.find((c) => c.includes(f.arquivo.replace("public/", "")));
+  if (!bloco) {
+    falhas.push(`src/lib/fonts.ts nao referencia ${f.arquivo}`);
+    continue;
+  }
+  if (!bloco.includes(`variable: "${f.variavel}"`)) falhas.push(`${f.arquivo}: fonts.ts nao declara ${f.variavel}`);
+  if (!bloco.includes(`weight: "${f.peso}"`)) falhas.push(`${f.arquivo}: faixa de peso diferente de "${f.peso}"`);
 }
 
-// As tres variaveis CSS precisam chegar ao <html>, senao o Tailwind cai no
-// fallback e ninguem percebe.
-for (const v of ["--font-display", "--font-body", "--font-mono"]) {
-  if (!fonts.includes(`variable: "${v}"`)) falhas.push(`src/lib/fonts.ts nao declara ${v}`);
+// Todo papel de texto aponta para a Outfit, e so `mono` para a JetBrains Mono:
+// um papel que aponte para uma variavel que nao existe cai no fallback do
+// sistema, e a tela sai com duas letras sem ninguem notar.
+const cfg = ler("tailwind.config.ts");
+const blocoFamilias = cfg.match(/fontFamily: \{([\s\S]*?)\n      \},/)?.[1] ?? "";
+for (const papel of ["display", "headline", "title", "body", "label", "mono"]) {
+  const linha = new RegExp(`\\n\\s*${papel}: \\[([^\\]]*)\\]`).exec(blocoFamilias)?.[1] ?? "";
+  const esperado = papel === "mono" ? '"var(--font-mono' : '"var(--font-body';
+  if (!linha.startsWith(esperado)) falhas.push(`tailwind.config.ts: a familia ${papel} nao comeca em ${esperado.slice(1)})`);
 }
 if (!layout.includes("classesDeFonte")) falhas.push("src/app/layout.tsx nao aplica classesDeFonte no <html>");
 
@@ -67,7 +77,7 @@ for (const [arquivo, texto] of [
 // maquina sem a fonte cairia no serif padrao do navegador no meio da ficha.
 const familia = ler("tailwind.config.ts").match(/\n\s*marca: \[([^\]]*)\]/)?.[1] ?? "";
 if (!familia.includes('"Bauhaus 93"')) falhas.push("tailwind.config.ts: familia marca sem Bauhaus 93");
-if (!familia.includes("var(--font-display")) falhas.push("tailwind.config.ts: familia marca sem queda na display — maquina sem a fonte cai no serif do navegador");
+if (!familia.includes("var(--font-body")) falhas.push("tailwind.config.ts: familia marca sem queda na Outfit — maquina sem a fonte cai no serif do navegador");
 // O cabecalho e um so para as oito abas desde que a ficha ganhou folhas: a
 // conferencia e nele, e depois em quem o usa — folha que monte o proprio topo
 // escapa da fonte da marca sem ninguem notar.
@@ -82,51 +92,12 @@ for (const arquivo of readdirSync("src/components/ficha").filter((f) => f.starts
   }
 }
 
-// A fatia latin-ext, uma por familia, com o mesmo nome de familia da latin.
-// Lida do fonts.ts em vez de escrita aqui, senao esta checagem vira uma
-// segunda lista para divergir da primeira.
-const familias = [...fonts.matchAll(/export const (\w+) = localFont\(\{([\s\S]*?)\n\}\);/g)].map(
-  ([, nome, corpo]) => ({
-    nome,
-    peso: /weight:\s*"([^"]+)"/.exec(corpo)?.[1] ?? "",
-    estilo: /style:\s*"([^"]+)"/.exec(corpo)?.[1] ?? "",
-  }),
-);
-if (familias.length !== esperados.length) {
-  falhas.push(`achei ${familias.length} localFont em fonts.ts para ${esperados.length} fatias latin: esta regra parou de olhar o que diz olhar`);
-}
-
-for (const f of familias) {
-  const face = new RegExp(`@font-face \\{[^}]*font-family: ${f.nome};[^}]*\\}`).exec(css)?.[0];
-  if (!face) {
-    falhas.push(
-      `${f.nome}: globals.css nao tem @font-face com "font-family: ${f.nome}" — sem a fatia latin-ext, um nome em polones ou turco sai com a letra do sistema no meio da palavra`,
-    );
-    continue;
-  }
-  // Sem unicode-range esta face atenderia TODO caractere e, como vem depois,
-  // apagaria a fatia latin inteira.
-  if (!/unicode-range:/.test(face)) {
-    falhas.push(`${f.nome}: o @font-face da latin-ext nao tem unicode-range e passaria a atender todo caractere`);
-  }
-  const url = /url\("([^"]+)"\)/.exec(face)?.[1] ?? "";
-  if (!url || !existsSync(`public${url}`)) {
-    falhas.push(`${f.nome}: o @font-face aponta "${url}", que nao esta em public/`);
-  }
-  // Peso e estilo divergentes: o navegador nao casa a face com o texto da
-  // pagina e nem chega a consultar a fatia.
-  const pesoFace = /font-weight: ([^;]+);/.exec(face)?.[1] ?? "";
-  const estiloFace = /font-style: ([^;]+);/.exec(face)?.[1] ?? "";
-  if (pesoFace !== f.peso) falhas.push(`${f.nome}: peso "${pesoFace}" no @font-face e "${f.peso}" no fonts.ts`);
-  if (estiloFace !== f.estilo) falhas.push(`${f.nome}: estilo "${estiloFace}" no @font-face e "${f.estilo}" no fonts.ts`);
-}
-
 if (falhas.length) {
   console.error(`fontes: ${falhas.length} falha(s)`);
   for (const f of falhas) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log(
-  `fontes: ${esperados.length} woff2 locais validos com a fatia latin-ext de cada um no globals.css, tres variaveis no <html>, nada de terceiro em runtime.`,
+  `fontes: ${familias.length} woff2 locais validos (Outfit e JetBrains Mono), todo papel de texto na familia certa, nada de terceiro em runtime.`,
 );
 process.exit(0);

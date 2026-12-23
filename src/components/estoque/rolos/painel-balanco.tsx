@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Printer, RefreshCw } from "lucide-react";
 import { ImpressaoBalanco } from "@/components/estoque/rolos/impressao-balanco";
 import { useSessao } from "@/components/shell/contexto-sessao";
+import { CaixaTabela, MolduraTabela } from "@/components/ui/moldura-tabela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -202,8 +203,8 @@ export function PainelBalanco({
           />
         </Card>
       ) : (
-        <Card className="flex flex-col gap-gutter-md p-gutter-md sm:p-gutter-lg">
-          <div className="overflow-x-auto rounded-md border border-outline-variant">
+        <MolduraTabela>
+          <CaixaTabela>
             <table className="w-full min-w-[52rem] border-collapse font-body text-label-lg tabular text-on-surface">
               <caption className="sr-only">Balanço {anoBalanco} dos rolos ativos em estoque</caption>
               <thead>
@@ -353,7 +354,7 @@ export function PainelBalanco({
                 })}
               </tbody>
             </table>
-          </div>
+          </CaixaTabela>
 
           {paginas > 1 ? (
             <nav
@@ -409,7 +410,7 @@ export function PainelBalanco({
               </Button>
             </nav>
           ) : null}
-        </Card>
+        </MolduraTabela>
       )}
     </div>
   );

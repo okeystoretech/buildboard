@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Definida pelo usuário em `docs/referencias/stack-base.md`, não delegada: Node 20, Next.js 16 (App Router), React 19, TypeScript 5.9 em modo estrito ampliado, PostgreSQL 18 + Prisma 5, Tailwind 3.4, shadcn/ui + Radix, `lucide-react`, ESLint 10 flat config. Sessão escrita à mão com `jose` + cookie (sem NextAuth), tema por classe `dark` (sem `next-themes`), verificações como scripts `.ts` em `scripts/checks/` (sem Jest/Vitest). Fontes auto-hospedadas; `next/font/google` proibido.
+Definida pelo usuário em `docs/referencias/stack-base.md`, não delegada: Node 20, Next.js 16 (App Router), React 19, TypeScript 5.9 em modo estrito ampliado, PostgreSQL 18 + Prisma 5, Tailwind 3.4, shadcn/ui + Radix, `lucide-react` no sistema inteiro, barra lateral incluída (confirmado pelo usuário em 22/12/2026, depois de testar Phosphor e Fluent), ESLint 10 flat config. Sessão escrita à mão com `jose` + cookie (sem NextAuth), tema por classe `dark` (sem `next-themes`), verificações como scripts `.ts` em `scripts/checks/` (sem Jest/Vitest). Fontes auto-hospedadas; `next/font/google` proibido.
 
 ## Users
 
@@ -31,7 +31,7 @@ Sistema de gestão de produção para confecção de moda feminina: tira a opera
 
 ## Capabilities and Constraints
 
-- **Entrega 1 (em curso):** shell navegável (topbar com módulos em menu, tema claro/noturno, primitivos) + **Ficha Técnica com cadastro completo** — criar, editar e salvar: grade de tamanhos, medidas, consumo de tecido, aviamentos, fotos. Pede banco, formulário, validação e estados de erro.
+- **Entrega 1 (em curso):** shell navegável (barra lateral recolhível com as ferramentas por grupo, tema claro/noturno, primitivos) + **Ficha Técnica com cadastro completo** — criar, editar e salvar: grade de tamanhos, medidas, consumo de tecido, aviamentos, fotos. Pede banco, formulário, validação e estados de erro.
 - Os outros oito itens do menu existem como página placeholder nesta entrega.
 - Toda mudança de schema é migration versionada; `prisma db push` proibido.
 - Arquivo e imagem nunca viram blob no banco: grava-se o caminho, o arquivo mora em volume persistente servido por rota autenticada — nunca de `public/`.
@@ -46,8 +46,8 @@ Sistema de gestão de produção para confecção de moda feminina: tira a opera
 ## Brand Commitments
 
 - Nome: **Build.Board**, sem espaço, com `Build.` um tom atrás e `Board` em destaque (regra em DESIGN.md → Marca). Os documentos em `docs/referencias/` são anteriores ao rename e guardam o nome antigo, AtelierFlow, como registro.
-- Paleta vigente **Terra & Sálvia** nos dois temas, normativa em `DESIGN.md` (claro) e em `.impeccable/design.json` (noturno) — os dois são conferidos juntos pelo portão `tokens`, e alterar um sem o outro reprova. Primário verde `#2D5A3D` no claro, `#8FB896` no noturno; âmbar (`#C9710D` / `#EEA34F`) segue **exclusivo do atraso**. Transcrita de `docs/referencias/mockups/painel_geral_noturno_leve.html`, que traz os hex em texto puro: **a referência normativa é o HTML com a tabela de tokens, nunca a imagem** — adivinhar cor a partir de pixel de screenshot já custou três rodadas rejeitadas. Substitui Papel & Ferrugem (primário `#AB4D17`), vigente até 21/12/2026.
-- Tipografia vinculante: Mulish (títulos e métricas), Instrument Sans (interface e tabelas), Source Code Pro (códigos de OP e SKU).
+- Paleta vigente **Névoa**, ditada pela casa em 22/12/2026 (referência `stitch_topbar_redesign_concepts (5)`): tinta `#0D1A26`, marinho `#1A3A5C` (ação principal), aço `#3D6B8A` (secundário), fio `#8AB4C4` (bordas) e névoa `#C9DCE8` (o item ativo da barra), com a mesa num azul quase branco `#EFF5F9` (cansa menos no turno sem pesar atrás das tabelas). A barra lateral é branca, com cada ferramenta num ladrilho de ícone; o noturno é derivado. Normativa em `DESIGN.md` (claro) e em `.impeccable/design.json` (noturno), conferidos juntos pelo portão `tokens`. O atraso é **vermelho** (`#B42318`) e exclusivo. Substitui Marinho & Pó (vigente só em 22/12/2026), que substituiu Terra & Sálvia e Papel & Ferrugem.
+- Tipografia vinculante: a do Build.Connect (decisão de 22/12/2026), Outfit em toda a interface com a hierarquia feita pelo peso (400, 500, 600, 700) e JetBrains Mono só em identificador (CPF, NF, pedido, login); valores e quantidades na Outfit com algarismos tabulares.
 - Copy em sentence case; código de OP em maiúsculas com prefixo (`OP-2048`); rótulo de ação em verbo direto.
 
 ## Evidence on Hand

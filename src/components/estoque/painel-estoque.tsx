@@ -53,7 +53,7 @@ type Aba = (typeof ABAS)[number]["id"];
  * O estoque e a revisao de tecido: em que pe esta cada pedido depois da
  * negociacao, e por onde o rolo passa ate ter saldo liberado.
  *
- * A tabela e a mesma do Registro de compras de proposito — mesmo DataTable,
+ * A tabela e a mesma do Registro de Compras de proposito — mesmo DataTable,
  * mesmas colunas de pedido, mesma letra. Quem confere o rolo na doca e quem
  * lancou a compra olham a mesma lista; duas tabelas diferentes para os mesmos
  * nove pedidos fariam cada um aprender uma.
@@ -84,7 +84,7 @@ export function PainelEstoque({
   // ser uma navegacao.
   const [status, setStatus] = useState<StatusDoPedido | null>(null);
   // O pedido cuja nota esta aberta. Null e "nenhum dialogo": e o MESMO dialogo
-  // do Registro de compras, nao uma segunda tela de receber — duas telas que
+  // do Registro de Compras, nao uma segunda tela de receber — duas telas que
   // marcam chegada acabariam discordando sobre o que conta como recebido.
   const [recebendo, setRecebendo] = useState<CompraNaTela | null>(null);
   const [aba, setAba] = useState<Aba>("pedidos");
@@ -94,7 +94,7 @@ export function PainelEstoque({
   const contas = contarPorStatus(compras, momento);
 
   // Setas andam entre as abas e o foco segue a selecao, como nas abas da ficha
-  // e nas do Registro de compras: e o que um tablist promete ao leitor de tela.
+  // e nas do Registro de Compras: e o que um tablist promete ao leitor de tela.
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
     const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (passo === 0) return;
@@ -127,12 +127,15 @@ export function PainelEstoque({
         // chegou, e a tela de etapas sobre mercadoria que ainda esta com o
         // fornecedor convida a andar com um pedido que nao existe na doca.
         // Quem ainda nao chegou fica escrito, sem link e com a razao no
-        // title — apagado sem explicacao vira defeito aos olhos de quem usa.
+        // title. Em contraste cheio: esmaecido (opacity-60) ele caia a 4,1:1
+        // e 3,2:1, e como a maioria dos pedidos esta a caminho o "apagado"
+        // virou o normal da lista (critica de 22/12/2026). Quem diz que ainda
+        // nao da para conferir e a falta do sublinhado do link, ao lado.
         if (!pedidoRecebido(c)) {
           return (
             <span
-              className="flex flex-col text-left opacity-60"
-              title="A conferência abre quando o pedido é recebido. Marque as cores que chegaram ao anexar a nota fiscal, no Registro de compras."
+              className="flex flex-col text-left"
+              title="A conferência abre quando o pedido é recebido. Marque as cores que chegaram ao anexar a nota fiscal, no Registro de Compras."
             >
               {corpo}
             </span>
@@ -144,9 +147,17 @@ export function PainelEstoque({
           <Link
             href={`/estoque/${c.id}`}
             aria-label={`Conferir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}
-            className="flex flex-col text-left rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            className="group/conferir flex flex-col justify-center text-left rounded-sm focus-visible:outline-2 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-touch"
           >
-            {corpo}
+            {/* O sublinhado fica sempre, e nao so no hover: e ele que separa o
+                pedido que abre a conferencia do que ainda nao chegou. */}
+            <span className="font-semibold underline decoration-outline decoration-1 underline-offset-4 group-hover/conferir:decoration-primary">
+              {c.artigo}
+            </span>
+            <span className="font-body text-label-sm text-on-surface-variant">
+              {textoDoFornecedor(c)}
+              {c.colecao === "" ? "" : ` · ${c.colecao}`}
+            </span>
           </Link>
         );
       },
@@ -218,7 +229,7 @@ export function PainelEstoque({
               {chegaram} de {total} chegaram
             </Badge>
             {reprovadas === 0 ? null : (
-              <Badge className="bg-coral-container text-on-coral-container">
+              <Badge className="bg-roxo-container text-on-roxo-container">
                 {reprovadas} {reprovadas === 1 ? "reprovada" : "reprovadas"}
               </Badge>
             )}
@@ -241,7 +252,7 @@ export function PainelEstoque({
         return (
           <span
             className={cn(
-              divergencia === "a-mais" ? "text-secondary" : "",
+              divergencia === "a-mais" ? "text-primary" : "",
               divergencia === "a-menos" ? "text-error" : "",
             )}
             title={
@@ -285,7 +296,7 @@ export function PainelEstoque({
 
   return (
     <>
-      {/* Receber por aqui e o mesmo dialogo do Registro de compras: ele pede a
+      {/* Receber por aqui e o mesmo dialogo do Registro de Compras: ele pede a
           nota e marca o que chegou cor por cor, que e o que faz o pedido virar
           recebido e, so entao, abrir a conferencia. */}
       {recebendo === null ? null : (
@@ -299,7 +310,7 @@ export function PainelEstoque({
         />
       )}
 
-      {/* Mesma ferramenta e mesma porta, como no Registro de compras: o que se
+      {/* Mesma ferramenta e mesma porta, como no Registro de Compras: o que se
           devolve ao fornecedor so se le onde se confere o que chegou dele. A
           lista da devolucao desce junto com os pedidos — e pequena, e trocar
           de aba sem ida ao banco e o que faz a aba parecer aba. */}
@@ -379,9 +390,10 @@ export function PainelEstoque({
                   <span className={cn("size-2 rounded-full", s.ponto)} aria-hidden />
                   {s.nome}
                 </CardLabel>
-                {/* text-headline-md e nao display-lg: sao seis cartoes numa
-                    faixa, e o numero gigante empurrava a descricao para fora. */}
-                <CardValue className="font-headline text-headline-md">{contas[s.id]}</CardValue>
+                {/* text-headline-lg (24px) e nao display-lg: sao seis cartoes
+                    numa faixa, e os 36px empurravam a descricao para fora. Os
+                    20px de antes ficavam do tamanho do rotulo de cima. */}
+                <CardValue className="font-headline text-headline-lg font-bold">{contas[s.id]}</CardValue>
                 <span className="font-body text-label-sm text-on-surface-variant">{s.descricao}</span>
               </button>
             </Card>
@@ -394,7 +406,7 @@ export function PainelEstoque({
             status. Quem quiser a lista acha pela coluna "Cores". */}
         <Card className="p-gutter-md flex flex-col items-start gap-gutter-xs">
           <CardLabel>Multilançamentos</CardLabel>
-          <CardValue className="font-headline text-headline-md">{multilancamentos(compras)}</CardValue>
+          <CardValue className="font-headline text-headline-lg font-bold">{multilancamentos(compras)}</CardValue>
           <span className="font-body text-label-sm text-on-surface-variant">
             Pedidos com mais de um material: chegam e conferem por partes.
           </span>
@@ -402,7 +414,7 @@ export function PainelEstoque({
 
         <Card className="p-gutter-md flex flex-col items-start gap-gutter-xs">
           <CardLabel>Sem nota fiscal</CardLabel>
-          <CardValue className="font-headline text-headline-md">{semNotaFiscal(compras, momento)}</CardValue>
+          <CardValue className="font-headline text-headline-lg font-bold">{semNotaFiscal(compras, momento)}</CardValue>
           <span className="font-body text-label-sm text-on-surface-variant">
             Pedidos ativos sem o arquivo da nota anexado.
           </span>
@@ -442,29 +454,27 @@ export function PainelEstoque({
         </div>
       </div>
 
-      <Card>
-        <DataTable
-          legenda="Pedidos de compra e a revisão de cada um"
-          colunas={colunas}
-          linhas={[...achados]}
-          chaveDe={(c) => c.id}
-          vazio={
-            termo.trim() === "" && status === null
-              ? {
-                  titulo: "Nenhum pedido registrado",
-                  descricao:
-                    "Os pedidos aparecem aqui assim que forem lançados no Registro de compras. É de lá que eles nascem.",
-                }
-              : {
-                  titulo: "Nenhum pedido encontrado",
-                  descricao:
-                    status === null
-                      ? `Nada combina com “${termo.trim()}”. A busca procura pelo artigo, pelo fornecedor, pela cor, pela coleção, pelos códigos do sistema, pela nota fiscal e pelo número do pedido.`
-                      : `Nenhum pedido ${statusDe(status).nome.toLowerCase()}${termo.trim() === "" ? "" : ` combina com “${termo.trim()}”`}. Use “Todos” para ver a lista inteira.`,
-                }
-          }
-        />
-      </Card>
+      <DataTable
+        legenda="Pedidos de compra e a revisão de cada um"
+        colunas={colunas}
+        linhas={[...achados]}
+        chaveDe={(c) => c.id}
+        vazio={
+          termo.trim() === "" && status === null
+            ? {
+                titulo: "Nenhum pedido registrado",
+                descricao:
+                  "Os pedidos aparecem aqui assim que forem lançados no Registro de Compras. É de lá que eles nascem.",
+              }
+            : {
+                titulo: "Nenhum pedido encontrado",
+                descricao:
+                  status === null
+                    ? `Nada combina com “${termo.trim()}”. A busca procura pelo artigo, pelo fornecedor, pela cor, pela coleção, pelos códigos do sistema, pela nota fiscal e pelo número do pedido.`
+                    : `Nenhum pedido ${statusDe(status).nome.toLowerCase()}${termo.trim() === "" ? "" : ` combina com “${termo.trim()}”`}. Use “Todos” para ver a lista inteira.`,
+              }
+        }
+      />
       </div>
 
       <div
@@ -499,9 +509,13 @@ function Pilula({
         "inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 min-h-touch",
         "font-body text-label-lg border transition-colors duration-state-change ease-state-change",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        // Ligada em marinho cheio: o `secondary-container` de antes e a mesma
+        // nevoa da mesa (#C9DCE8), e "Todos" ligado se lia como texto solto.
+        // Desligada com fio `outline`, como os filtros do quadro: o
+        // `outline-variant` sobre a mesa dava 1,2:1.
         ligada
-          ? "bg-secondary-container text-on-secondary-container border-transparent"
-          : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container-low",
+          ? "bg-primary text-on-primary border-primary"
+          : "bg-surface-container-lowest text-on-surface border-outline hover:bg-surface-container-low",
       )}
     >
       {children}

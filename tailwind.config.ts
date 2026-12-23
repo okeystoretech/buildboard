@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 // Os valores vivem em src/app/globals.css, declarados nos dois temas. Token
 // novo aqui exige a variavel la nos DOIS blocos — senao a classe compila e sai
@@ -50,6 +51,12 @@ const config: Config = {
         "preenchido": "hsl(var(--preenchido) / <alpha-value>)",
         "inverse-surface": "hsl(var(--inverse-surface) / <alpha-value>)",
         "inverse-on-surface": "hsl(var(--inverse-on-surface) / <alpha-value>)",
+        // A barra lateral: marinho nos dois temas, e e nela que o dourado da
+        // marca e do item ativo se le (6,6:1). Sobre superficie clara ele da 1,9:1.
+        trilho: "hsl(var(--trilho) / <alpha-value>)",
+        "on-trilho": "hsl(var(--on-trilho) / <alpha-value>)",
+        "on-trilho-variant": "hsl(var(--on-trilho-variant) / <alpha-value>)",
+        "trilho-container": "hsl(var(--trilho-container) / <alpha-value>)",
         modelagem: "hsl(var(--modelagem) / <alpha-value>)",
         "on-modelagem": "hsl(var(--on-modelagem) / <alpha-value>)",
         "modelagem-container": "hsl(var(--modelagem-container) / <alpha-value>)",
@@ -119,11 +126,11 @@ const config: Config = {
       // forma. `full` fica reservado ao que e circulo de verdade — pingo de
       // etapa, avatar, amostra de cor —, nunca a uma etiqueta de texto.
       borderRadius: {
-        sm: "2px",
-        DEFAULT: "3px",
-        md: "4px",
-        lg: "6px",
-        xl: "10px",
+        sm: "6px",
+        DEFAULT: "8px",
+        md: "10px",
+        lg: "14px",
+        xl: "20px",
         full: "9999px",
       },
       spacing: {
@@ -139,29 +146,34 @@ const config: Config = {
       fontFamily: {
         // Fallback dentro do var(): sem ele, --font-* indefinida invalida a
         // declaracao inteira e o texto herda a fonte do ancestral.
-        display: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
+        // Outfit em todo papel de texto (fonts.ts); so `mono` e a JetBrains Mono,
+        // para identificador (CPF, NF, pedido, login). Os nomes ficam porque
+        // dizem o PAPEL do texto, e o papel muda tamanho e peso pela escala.
+        display: ["var(--font-body, ui-sans-serif)", "system-ui", "sans-serif"],
         // O nome da marca no cabecalho da ficha. A Bauhaus 93 nao e empacotada:
         // e fonte proprietaria (vem com o Office) e a licenca nao permite
         // embutir num site. Quem tem a fonte instalada ve a marca nela; quem
         // nao tem cai na display, e por isso a queda nao pode faltar.
-        marca: ['"Bauhaus 93"', "var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
-        headline: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
-        title: ["var(--font-display, ui-sans-serif)", "system-ui", "sans-serif"],
+        marca: ['"Bauhaus 93"', "var(--font-body, ui-sans-serif)", "system-ui", "sans-serif"],
+        headline: ["var(--font-body, ui-sans-serif)", "system-ui", "sans-serif"],
+        title: ["var(--font-body, ui-sans-serif)", "system-ui", "sans-serif"],
         body: ["var(--font-body, ui-sans-serif)", "system-ui", "sans-serif"],
         label: ["var(--font-body, ui-sans-serif)", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono, ui-monospace)", "monospace"],
+        mono: ["var(--font-mono, ui-monospace)", "ui-monospace", "monospace"],
       },
       fontSize: {
         // Escala fixa de proposito: clamp() em interface de produto piora a
         // leitura em painel estreito. A responsividade aqui e estrutural.
         "display-lg": ["36px", { lineHeight: "44px", letterSpacing: "-0.5px", fontWeight: "700" }],
         "display-lg-mobile": ["28px", { lineHeight: "34px", letterSpacing: "-0.25px", fontWeight: "700" }],
-        "headline-lg": ["28px", { lineHeight: "34px", letterSpacing: "-0.25px", fontWeight: "700" }],
-        "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.15px", fontWeight: "700" }],
+        "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.3px", fontWeight: "600" }],
+        "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.15px", fontWeight: "600" }],
         "title-md": ["16px", { lineHeight: "24px", letterSpacing: "0px", fontWeight: "600" }],
         "body-md": ["14px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "400" }],
         "body-sm": ["13px", { lineHeight: "18px", letterSpacing: "0px", fontWeight: "400" }],
-        "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "600" }],
+        // 500, nao 600: com 600 a barra, os botoes, as abas e o cabecalho das
+        // tabelas saiam todos em negrito, e o item ativo nao tinha como saltar.
+        "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "500" }],
         "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.25px", fontWeight: "500" }],
         // mono-md tem as medidas de body-md (14/20): assim uma linha de mono
         // — credencial, referencia, numero de serie — assenta na mesma pauta
@@ -186,7 +198,16 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `recolhido:` vale enquanto a barra lateral do desktop esta so com icones:
+    // sempre, menos com o mouse em cima dela ou com o foco de teclado dentro
+    // (pedido de 22/12/2026). `:focus-visible`, e nao `:focus-within`: o link
+    // clicado guarda o foco, e a barra ficaria aberta depois do clique. Usado
+    // sempre como `lg:recolhido:` — abaixo de lg a barra e gaveta.
+    plugin(({ addVariant }) =>
+      addVariant("recolhido", ".trilho-recolhivel:not(:hover):not(:has(:focus-visible)) &"),
+    ),
+  ],
 };
 
 export default config;

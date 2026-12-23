@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { BarraFiltros } from "@/components/ordens/barra-filtros";
+import { BotaoColunas } from "@/components/ordens/botao-colunas";
 import { BotaoEditarColuna } from "@/components/ordens/botao-editar-coluna";
 import { BotaoNovaOrdem } from "@/components/ordens/botao-nova-ordem";
 import { CartaoOrdem } from "@/components/ordens/cartao-ordem";
@@ -13,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { moverEtapa, moverOrdem } from "@/lib/acoes-ordens";
 import {
+  CORES_ETAPA,
   corDaEtapa,
   encerraOLote,
   type EtapaOrdem,
@@ -304,6 +306,11 @@ export function QuadroOrdens({
             aoMover={mover}
           />
         ))}
+        {/* No meio da altura do quadro, e nao no topo (22/12/2026): a faixa e
+            items-start para as colunas, e o + sai disso so para ele. */}
+        <div className="self-center">
+          <BotaoColunas quadroId={quadroAtual.id} />
+        </div>
       </div>
     );
 
@@ -418,9 +425,19 @@ function Coluna({
       }}
       // A cor digitada em hex chega por variavel na style; a da paleta nao
       // usa nenhuma. O pingo la dentro herda daqui.
-      style={corDaEtapa(etapa.cor).style}
+      // --barra e a cor da rolagem da coluna (22/12/2026): o tom cheio da
+      // propria cor, o mesmo do pingo do cabecalho, que se le sobre o fundo
+      // claro dela. A cor livre ja traz o seu em --cl-ponto (ver .cor-livre).
+      style={{
+        ...corDaEtapa(etapa.cor).style,
+        ...(CORES_ETAPA.some((c) => c.id === etapa.cor) ? { "--barra": `hsl(var(--${etapa.cor}))` } : {}),
+      }}
       className={cn(
-        "flex max-h-full w-[min(26rem,85vw)] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
+        // Largura fixa de 20rem, e nao mais repartida da tela (22/12/2026): de
+        // 22 a 30rem a coluna ficava larga demais para um card, e o vao que
+        // sobra a direita e onde mora o "+" de nova coluna. Com muitas, o
+        // quadro rola de lado.
+        "flex max-h-full w-[min(20rem,85vw)] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
         // A coluna inteira veste a cor da etapa em tom claro, e o cartao
         // segue branco por cima: a cor diz a etapa sem disputar com o lote.
         corDaEtapa(etapa.cor).pilula,
@@ -478,9 +495,9 @@ function Coluna({
            que couber na tela, que e o que a casa pediu ao querer o quadro sem
            rolagem de pagina. Tela maior mostra mais lote.
            pr abre a distancia entre o card e a barra, que encostada nele
-           parece parte do cartao. A barra ja veste o tema pelo
-           scrollbar-color do html. */
-        <ul className="flex min-h-0 flex-col gap-gutter-sm overflow-y-auto pr-gutter-sm">
+           parece parte do cartao. A barra e a fina da coluna, na cor dela
+           (.rolagem-coluna). */
+        <ul className="flex min-h-0 flex-col gap-gutter-sm overflow-y-auto pr-gutter-sm rolagem-coluna">
           {ordens.map((o) => (
             <li
               key={o.numero}

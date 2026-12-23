@@ -10,7 +10,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { prisma } from "@/lib/db";
 import { ABAS_FICHA } from "@/lib/ficha";
-import { navegacaoPara, primeiraRota, NAVEGACAO } from "@/lib/nav";
+import { navegacaoPara, primeiraRota, NAVEGACAO, ROTA_INICIAL } from "@/lib/nav";
 import {
   anotarErro,
   bloqueioDeMinutos,
@@ -223,6 +223,9 @@ if (navegacaoPara(todas).flatMap((g) => g.itens).length !== todas.length) {
   falhas.push("com todas as ferramentas a navegacao perdeu item");
 }
 if (primeiraRota([FERRAMENTA_FICHA]) !== FERRAMENTA_FICHA) falhas.push("primeiraRota nao achou a unica ferramenta");
+// A Ficha Tecnica abre o menu desde 22/12/2026, mas a casa continua entrando
+// pelo quadro: a ordem do menu e de leitura, nao a porta de entrada.
+if (primeiraRota(todas) !== ROTA_INICIAL) falhas.push("quem alcanca o quadro deixou de entrar por ele: a ordem do menu virou a porta de entrada");
 
 // 6b. A ficha aberta do quadro (22/12/2026) passa pela porta do QUADRO, e
 // por isso so le: sem abas editaveis, no modo leitura, e sem os dados do

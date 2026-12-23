@@ -138,7 +138,7 @@ export function ImpressaoEtiquetas({
                 <Campo rotulo="Composição" valor={textoOuTraco(r.composicao)} />
 
                 {/* A cor da etiqueta e o codigo da cor no sistema (corAlpha), o
-                    mesmo "Cor no sistema" do Registro de compras. */}
+                    mesmo "Cor no sistema" do Registro de Compras. */}
                 <Campo rotulo="Cor" valor={textoOuTraco(r.corAlpha)} />
 
                 {/* Sem peso gravado, a linha sai em BRANCO para a oficina
@@ -166,7 +166,7 @@ export function ImpressaoEtiquetas({
                     <span className="block font-body text-[6pt] uppercase leading-none tracking-wide">
                       Metragem (m)
                     </span>
-                    <span className="block whitespace-nowrap font-mono text-[12pt] font-bold leading-none tabular">
+                    <span className="block whitespace-nowrap text-[12pt] font-bold leading-none tabular">
                       {formatarMetros(saldoDoRolo(r))}
                     </span>
                   </div>

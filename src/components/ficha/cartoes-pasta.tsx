@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useBusca } from "@/components/shell/contexto-busca";
+import { SearchInput } from "@/components/ui/search-input";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { filtrarPastas } from "@/lib/busca";
@@ -25,9 +26,27 @@ function porMarca(pastas: readonly ResumoPasta[]): [string, ResumoPasta[]][] {
 }
 
 export function CartoesPasta({ pastas }: { pastas: readonly ResumoPasta[] }) {
-  const { termo } = useBusca();
+  const { termo, definirTermo } = useBusca();
   const encontradas = filtrarPastas(pastas, termo);
 
+  // A busca mora na pagina desde 22/12/2026, quando saiu da barra lateral. Fica
+  // fora do vazio de proposito: quem buscou e nao achou precisa do campo para
+  // apagar o termo.
+  return (
+    <div className="flex flex-col gap-gutter-md">
+      <SearchInput
+        rotulo="Buscar pasta por nome, marca ou ano"
+        placeholder="Buscar pasta, marca ou ano..."
+        value={termo}
+        onChange={(e) => definirTermo(e.target.value)}
+        className="w-full sm:w-80"
+      />
+      <Pastas encontradas={encontradas} termo={termo} />
+    </div>
+  );
+}
+
+function Pastas({ encontradas, termo }: { encontradas: readonly ResumoPasta[]; termo: string }) {
   if (encontradas.length === 0) {
     return (
       <Card>
@@ -48,9 +67,11 @@ export function CartoesPasta({ pastas }: { pastas: readonly ResumoPasta[] }) {
       {porMarca(encontradas).map(([marca, suas]) => {
         const cor = marcaPorNome(marca);
         return (
+          // Folha branca (`-lowest`) como todo cartao do sistema: o `-low`
+          // (#F3F4F1) ao lado das tabelas brancas parecia outro papel.
           <section
             key={marca}
-            className="flex flex-col gap-gutter-md rounded-lg bg-surface-container-low p-gutter-md"
+            className="flex flex-col gap-gutter-md rounded-lg bg-surface-container-lowest p-gutter-md"
           >
             {/* O separador leva a cor da marca, como a faixa da ficha: e o
                 mesmo tom no claro, no noturno e no papel. */}

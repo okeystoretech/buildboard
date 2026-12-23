@@ -245,9 +245,11 @@ if (!/\{o\.peca \?\? \(o\.primeiraLinha \|\| "Ordem sem pe/.test(dialogo)) {
 
 // A referencia e o que a casa procura; o numero da OP e a chave do lote. Sao
 // coisas diferentes e o card as separou. Sem o rotulo "Ref." a linha vira um
-// numero solto que ninguem sabe se e OP ou peca.
-if (!/`Ref\. \$\{o\.referencia\}`/.test(cartao)) {
-  falhas.push("o card nao escreve mais 'Ref.' antes da referencia: o numero volta a ser ambiguo");
+// numero solto que ninguem sabe se e OP ou peca. O espaco e o inseparavel
+// (\u00a0, 22/12/2026): "Ref." sozinho no fim de uma linha e o numero na de
+// baixo e o mesmo numero solto, so que partido.
+if (!/`Ref\.\\u00a0\$\{o\.referencia\}`/.test(cartao)) {
+  falhas.push("o card nao escreve 'Ref.' colado a referencia: a linha pode partir entre o rotulo e o numero");
 }
 // O numero da OP saiu da vista a pedido da casa: desde que o lote nasce da
 // ficha, a referencia e a unica chamada dele. O numero segue sendo a chave no
@@ -255,6 +257,12 @@ if (!/`Ref\. \$\{o\.referencia\}`/.test(cartao)) {
 // regra guarda e que ele nao volte ao texto do cartao.
 if (/>\{o\.numero\}</.test(cartao) || /\$\{o\.numero\}`\}?\s*<\/span>/.test(cartao)) {
   falhas.push("o numero da OP voltou ao texto do card: a casa procura por referencia, nao por OP");
+}
+// O tempo na etapa e o contador da Conferencia do Pedido (22/12/2026): o
+// pingo que pulsa e a duracao no maior degrau que couber, e nao o relogio com
+// "hoje" — o mesmo dado nao pode ter duas caras no sistema.
+if (/\bClock\b/.test(cartao) || !/formatarDuracao\(/.test(cartao) || !/pulso-etapa/.test(cartao)) {
+  falhas.push("o card voltou ao relogio: o tempo na etapa e o contador da Conferencia do Pedido");
 }
 // Lote sem ficha — carga antiga ou de teste — ainda precisa dizer alguma
 // coisa, senao sobra uma linha vazia no lugar de destaque.
@@ -295,7 +303,7 @@ if (!/o\.croquiUrl === null \? null :/.test(cartao) || !/src=\{o\.croquiUrl\}/.t
 // A lamina branca vai junto na regra porque e o que faz foto e croqui caberem
 // na mesma moldura nos dois temas.
 const ondeMiniatura = cartao.indexOf("src={o.croquiUrl}");
-const ondeReferencia = cartao.indexOf("`Ref. ${o.referencia}`");
+const ondeReferencia = cartao.indexOf("`Ref.\\u00a0${o.referencia}`");
 if (ondeMiniatura === -1 || ondeReferencia === -1) {
   falhas.push("o card perdeu a miniatura do croqui ou a referencia");
 } else if (ondeMiniatura > ondeReferencia) {
@@ -313,7 +321,7 @@ if (!/className="h-auto max-h-36 w-24 shrink-0[^"]*bg-white[^"]*"/.test(cartao))
 // A referencia e a chamada do card e leva o maior corpo dele: um degrau acima
 // do nome da peca (label-lg). Quem a igualar ao resto nao quebra teste de
 // comportamento nenhum.
-if (!/text-title-md tabular-nums[\s\S]{0,300}Ref\. \$\{o\.referencia\}/.test(cartao)) {
+if (!/text-title-md tabular-nums[\s\S]{0,300}Ref\.\\u00a0\$\{o\.referencia\}/.test(cartao)) {
   falhas.push("a referencia perdeu o destaque: ela e o maior corpo do card");
 }
 // O "+" da coluna. Tres pontas, cada uma quebrando calada sozinha: ele tem de
@@ -404,16 +412,17 @@ const contagem = barra.indexOf("aria-live");
 if (contagem === -1 || contagem < telaCheia) {
   falhas.push("a contagem de lotes saiu do fim da barra");
 }
-// As quatro acoes do quadro vivem na barra, nesta ordem — Quadro, Tags, Nova
-// coluna, Tela cheia — e so a leitura do arquivo a guarda, porque trocar dois
-// JSX de lugar nao quebra teste de comportamento nenhum. Eram cinco: o botao
-// "Filtrar" saiu em 18/12/2026 com o painel. A tela cheia fecha a fileira das
-// acoes: e a unica que nao muda o quadro nem o que se ve dele, e e dela em
-// diante que comecam os filtros.
+// As acoes do quadro vivem na barra, nesta ordem — Quadro, busca, Tags, Tela
+// cheia — e so a leitura do arquivo a guarda, porque trocar dois JSX de lugar
+// nao quebra teste de comportamento nenhum. O botao de quadros abre a fileira
+// desde 22/12/2026 (antes a busca vinha primeiro): e ele que diz qual quadro
+// se esta filtrando. A busca e a MESMA da topbar (useBusca) — duas caixas com
+// termos diferentes fariam perguntar qual das duas vale. A tela cheia fecha a
+// fileira: e a unica que nao muda o quadro nem o que se ve dele.
 const acoes = [
   ["o seletor de quadro", "<SeletorQuadro"],
+  ["a busca do quadro", "<SearchInput"],
   ["o botao de tags", "<BotaoTags"],
-  ["o botao de nova coluna", "<BotaoColunas"],
   ["o botao de tela cheia", "onClick={aoAlternarCheia}"],
 ] as const;
 let anterior = -1;
@@ -424,20 +433,24 @@ for (const [nome, ancora] of acoes) {
     break;
   }
   if (onde < anterior) {
-    falhas.push(`${nome} saiu de ordem na barra: a fileira e Quadro, Tags, Nova coluna e Tela cheia`);
+    falhas.push(`${nome} saiu de ordem na barra: a fileira e Quadro, busca, Tags e Tela cheia`);
     break;
   }
   anterior = onde;
 }
-
-// A busca do quadro mora a esquerda do botao de quadros (22/12/2026): a casa
-// pediu a caixa junto das acoes, e ela e a MESMA da topbar (useBusca) — duas
-// caixas com termos diferentes fariam perguntar qual das duas vale.
-const buscaNaBarra = barra.indexOf("<SearchInput");
-if (buscaNaBarra === -1 || buscaNaBarra > barra.indexOf("<SeletorQuadro")) {
-  falhas.push("a busca do quadro sumiu da barra ou saiu de antes do botao de quadros");
-} else if (!/useBusca\(\)/.test(barra) || !/onChange=\{\(e\) => definirTermo\(e\.target\.value\)\}/.test(barra)) {
+if (!/useBusca\(\)/.test(barra) || !/onChange=\{\(e\) => definirTermo\(e\.target\.value\)\}/.test(barra)) {
   falhas.push("a busca da barra do quadro nao e a mesma da topbar: dois termos na mesma tela");
+}
+// Nova coluna e o "+" no vao depois da ultima coluna (22/12/2026), e nao um
+// botao na barra: a coluna nova nasce no fim da fila, e o botao fica onde ela
+// vai aparecer.
+if (barra.includes("<BotaoColunas")) {
+  falhas.push("o botao de nova coluna voltou para a barra: ele mora no vao depois da ultima coluna");
+}
+const mapaDeColunas = quadro.indexOf("{etapas.map((etapa) =>");
+const maisColuna = quadro.indexOf("<BotaoColunas");
+if (mapaDeColunas === -1 || maisColuna < mapaDeColunas) {
+  falhas.push("o + de nova coluna nao esta depois das colunas do quadro");
 }
 
 // Com os filtros a vista, o que diz que ha filtro ligado e o proprio controle
@@ -516,9 +529,9 @@ if (!/flex min-h-0 flex-1 items-start gap-gutter-md overflow-x-auto/.test(quadro
   falhas.push("a faixa de colunas perdeu o min-h-0/flex-1/items-start: ou estoura a tela, ou a etapa vazia vira caixa de cor com meia tela de vazio");
 }
 // A coluna nao passa da faixa. Sem o teto ela cresce com os cards, empurra a
-// faixa e devolve a rolagem para a pagina. Nem da tela: com 26rem fixos ela
+// faixa e devolve a rolagem para a pagina. Nem da tela: com rem fixos ela
 // passava dos 390px de um celular e cortava o prazo e o lapis da coluna.
-if (!/"flex max-h-full w-\[min\(26rem,85vw\)\] shrink-0 flex-col/.test(quadro)) {
+if (!/"flex max-h-full w-\[min\(20rem,85vw\)\] shrink-0 flex-col/.test(quadro)) {
   falhas.push("a coluna perdeu o teto da faixa ou da tela: com 30 lotes ela estoura a altura, e num celular passa da largura");
 }
 // Abaixo de lg os controles quebram em linhas e a conta de 12rem nao fecha:
@@ -731,6 +744,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com os filtros a vista depois da tela cheia e sem painel, as quatro acoes do quadro em fileira na ordem pedida, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, a miniatura do croqui vinda da ficha e guardada contra o nulo, o + de cada coluna criando o lote nela mesma com as fichas lidas pela pagina, "Ref." antes da referencia e o numero da OP fora do texto do card, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com os filtros a vista depois da tela cheia e sem painel, as acoes do quadro em fileira na ordem pedida (quadro antes da busca), o + de nova coluna depois da ultima coluna, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, a miniatura do croqui vinda da ficha e guardada contra o nulo, o + de cada coluna criando o lote nela mesma com as fichas lidas pela pagina, "Ref." antes da referencia e o numero da OP fora do texto do card, o tempo na etapa no contador da Conferencia, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
 );
 process.exit(0);

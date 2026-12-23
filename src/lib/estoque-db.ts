@@ -58,7 +58,7 @@ export async function listarEtapasRevisao(): Promise<EtapaRevisaoNaTela[]> {
  * clicar cabe outra pessoa apagando a coluna.
  *
  * Nao toca em mais nada do pedido. Em particular nao marca cor como chegada ao
- * alcancar a ultima coluna: quem confere a chegada e o Registro de compras,
+ * alcancar a ultima coluna: quem confere a chegada e o Registro de Compras,
  * cor por cor, e um atalho aqui faria o sistema afirmar uma conferencia que
  * ninguem fez.
  */
@@ -230,7 +230,7 @@ export async function eventosDaRevisao(compraId: unknown): Promise<EventoRevisao
  *
  * Reativar existe porque cancelar e um clique e engano acontece — sem isto, o
  * conserto seria no banco. Nao e exclusao: o pedido fica na lista, e e o
- * `excluirCompra` do Registro de compras que o apaga de vez.
+ * `excluirCompra` do Registro de Compras que o apaga de vez.
  */
 export async function cancelarPedido(compraId: unknown, cancelar: unknown): Promise<Resultado> {
   const compra = id(compraId);

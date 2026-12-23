@@ -588,7 +588,10 @@ if (comItens === null) {
     (f) => f.endsWith(".tsx") && f !== "folha.tsx" && f !== "gaveta-catalogo.tsx",
   );
   for (const arquivo of folhas) {
-    for (const m of ler(join("src/components/ficha", arquivo)).matchAll(/placeholder="([^"]*)"/g)) {
+    // A caixa de busca fica de fora: a dica dela e o que se procura ("Buscar
+    // referência..."), e nao se confunde com campo ja preenchido.
+    const semBusca = ler(join("src/components/ficha", arquivo)).replace(/<SearchInput[\s\S]*?\/>/g, "");
+    for (const m of semBusca.matchAll(/placeholder="([^"]*)"/g)) {
       if (!m[1].startsWith("Ex.: ")) {
         falhas.push(`${arquivo}: a dica "${m[1]}" nao comeca em "Ex.:" — na tela ela se le como valor preenchido`);
       }

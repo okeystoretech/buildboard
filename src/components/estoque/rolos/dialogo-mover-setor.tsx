@@ -138,7 +138,7 @@ export function DialogoMoverSetor({
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-title-md font-bold tabular text-on-surface">
+              <span className="text-title-md font-bold tabular text-on-surface">
                 CPF {rolo.cpf}
               </span>
               <span className="font-headline text-title-md font-semibold text-on-surface">
@@ -275,7 +275,7 @@ export function DialogoMoverSetor({
             value={metragemTexto}
             onChange={(e) => setMetragemTexto(e.target.value)}
             placeholder={String(Math.max(0, saldo)).replace(".", ",")}
-            className="w-full font-mono text-title-md font-semibold tabular"
+            className="w-full text-title-md font-semibold tabular"
           />
           <p className="font-body text-body-sm text-on-surface-variant">
             Informe a metragem restante do rolo neste momento. Se mudou, o estoque é atualizado automaticamente.

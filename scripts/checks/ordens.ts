@@ -44,6 +44,7 @@ import {
   historicoDaOrdem,
   listarEtapas,
   listarOrdens,
+  contarAtrasadas,
   listarQuadros,
   criarQuadro,
   renomearQuadro,
@@ -367,7 +368,7 @@ if (!quadro.includes("etapa.rotulo")) {
 }
 // As telas de coluna pintam a mesma amostra, e caem no mesmo buraco se
 // montarem a classe na hora. Sao duas desde que criar e editar se separaram:
-// o "Nova coluna" da barra e o lapis no cabecalho de cada coluna.
+// o "+" depois da ultima coluna e o lapis no cabecalho de cada coluna.
 const TELAS_DE_COLUNA = [
   "src/components/ordens/botao-colunas.tsx",
   "src/components/ordens/botao-editar-coluna.tsx",
@@ -481,6 +482,30 @@ async function main() {
   const partida = vivas[0];
   const destino = vivas[2];
   const baseDb = { ...base, etapa: partida.id };
+
+  // O selo de atraso da barra lateral conta no banco o mesmo que o filtro
+  // "Só atrasadas" conta na tela, quadro a quadro. O lote vencido de teste
+  // garante que a conta nao passa por 0 == 0, e sai do banco logo depois,
+  // para nao mudar o que os testes abaixo contam.
+  const seloAntes = await contarAtrasadas(new Date());
+  const aberta = vivas.find((c) => !c.encerra);
+  const vencida = aberta
+    ? await criarOrdem({ ...base, etapa: aberta.id, entregaEm: new Date(Date.now() - 2 * 86_400_000) })
+    : null;
+  if (vencida?.ok) criados.ordens.push(vencida.numero);
+  const momentoDoSelo = new Date();
+  let naTela = 0;
+  for (const q of await listarQuadros()) {
+    const finais = new Set((await listarEtapas(q.id)).filter((c) => c.encerra).map((c) => c.id));
+    naTela += (await listarOrdens(q.id)).filter((o) => atrasada(o.entregaEm, finais.has(o.etapa), momentoDoSelo)).length;
+  }
+  const seloDepois = await contarAtrasadas(momentoDoSelo);
+  if (!vencida?.ok) falhas.push("o portao nao criou o lote vencido do selo de atraso");
+  else if (seloDepois !== seloAntes + 1) falhas.push("o selo de atraso nao contou o lote vencido numa coluna aberta");
+  if (seloDepois !== naTela) {
+    falhas.push(`o selo de atraso conta ${seloDepois} e o filtro "Só atrasadas" ${naTela}: as duas regras divergiram`);
+  }
+  if (vencida?.ok) await prisma.ordemProducao.delete({ where: { numero: vencida.numero } });
 
   const criada = await criarOrdem(baseDb);
   if (criada.ok) criados.ordens.push(criada.numero);

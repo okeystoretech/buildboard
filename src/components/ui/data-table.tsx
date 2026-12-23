@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaixaTabela, MolduraTabela } from "@/components/ui/moldura-tabela";
 import { Button } from "@/components/ui/button";
 import { LINHAS_POR_PAGINA, paginar, paginasVisiveis, totalDePaginas } from "@/lib/busca";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
   if (linhas.length === 0) {
     return (
       <EmptyState
+        className="rounded-lg bg-surface-container-lowest"
         titulo={vazio?.titulo ?? "Nada aqui ainda"}
         descricao={vazio?.descricao ?? "Quando houver registro, ele aparece nesta lista."}
         acao={vazio?.acao}
@@ -55,21 +57,27 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
   }
 
   return (
-    <div className={cn("flex flex-col gap-gutter-md", className)}>
-      {/* O contorno fecha a tabela: sem ele a ultima linha se dissolvia no
-          fundo do cartao, e a primeira coluna encostava na borda do cartao. */}
-      <div className="overflow-x-auto rounded-md border border-outline-variant">
+    <MolduraTabela className={className}>
+      {/* Folha arredondada por fora, tabela quadrada por dentro, paginacao
+          na mesma folha: o formato de toda lista (pedido da casa, 22/12/2026). */}
+      <CaixaTabela>
         {/* Uma fonte so para a tabela inteira, cabecalho junto: o numero do
             pedido e o total vinham em mono de 12px ao lado do artigo de 14px,
             e a lista parecia tres tabelas empilhadas. `tabular` e o que segura
             os algarismos em coluna sem chamar uma segunda familia para isso. */}
-        <table className="w-full border-collapse font-body text-label-lg tabular text-on-surface">
+        {/* No celular (< sm) cada linha vira um cartao: rotulo da coluna a
+            esquerda, valor a direita. Espremida em 390px a tabela quebrava
+            "0 de 1 chegaram" palavra por palavra. O `display` trocado faz o
+            navegador esquecer que isto e tabela, entao os papeis vao
+            escritos — e o leitor de tela continua ouvindo linha e coluna. */}
+        <table role="table" className="w-full border-collapse font-body text-label-lg tabular text-on-surface max-sm:block">
           <caption className="sr-only">{legenda}</caption>
-          <thead>
-            <tr>
+          <thead role="rowgroup" className="max-sm:sr-only">
+            <tr role="row">
               {colunas.map((c, i) => (
                 <th
                   key={c.chave}
+                  role="columnheader"
                   scope="col"
                   className={cn(
                     // font-semibold a dedo: o <th> do navegador vem 700 e o
@@ -85,29 +93,37 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className="max-sm:block">
             {visiveis.map((linha) => (
               <tr
                 key={chaveDe(linha)}
-                className="hover:bg-surface-container-low transition-colors duration-state-change"
+                role="row"
+                className="hover:bg-surface-container-low transition-colors duration-state-change max-sm:block max-sm:border-t max-sm:border-outline-variant max-sm:py-gutter-sm max-sm:first:border-t-0"
               >
                 {colunas.map((c, i) => (
                   <td
                     key={c.chave}
+                    role="cell"
                     className={cn(
                       "px-gutter-md py-3 border-t border-outline-variant align-middle",
                       c.numerica && "text-right",
                       i > 0 && "border-l",
+                      "max-sm:grid max-sm:grid-cols-[7rem_minmax(0,1fr)] max-sm:items-start max-sm:gap-gutter-sm max-sm:border-0 max-sm:py-1.5 max-sm:text-left",
                     )}
                   >
-                    {c.celula(linha)}
+                    {/* O rotulo do cartao e so para o olho: quem ouve ja tem o
+                        cabecalho da coluna, que continua na tabela. */}
+                    <span aria-hidden className="hidden font-semibold text-on-surface-variant max-sm:block">
+                      {c.titulo}
+                    </span>
+                    <div className="min-w-0">{c.celula(linha)}</div>
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </CaixaTabela>
 
       {paginas > 1 ? (
         <nav aria-label={`Paginação: ${legenda}`} className="flex items-center justify-center gap-gutter-md">
@@ -165,6 +181,6 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
           </Button>
         </nav>
       ) : null}
-    </div>
+    </MolduraTabela>
   );
 }

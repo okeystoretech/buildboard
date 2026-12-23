@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Shirt } from "lucide-react";
 import { useBusca } from "@/components/shell/contexto-busca";
+import { SearchInput } from "@/components/ui/search-input";
 import { MenuFicha } from "@/components/ficha/menu-ficha";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -32,7 +33,7 @@ export function CartoesFicha({
   // daqui: a lista ja foi lida no servidor junto com as fichas.
   pastas: readonly ResumoPasta[];
 }) {
-  const { termo } = useBusca();
+  const { termo, definirTermo } = useBusca();
   const [pagina, setPagina] = useState(1);
 
   const encontradas = filtrarFichas(fichas, termo);
@@ -42,19 +43,36 @@ export function CartoesFicha({
   const atual = Math.min(pagina, paginas);
   const visiveis = paginar(encontradas, atual);
 
+  // A busca mora na pagina desde 22/12/2026, quando saiu da barra lateral. Fica
+  // fora do vazio de proposito: quem buscou e nao achou precisa do campo para
+  // apagar o termo.
+  const busca = (
+    <SearchInput
+      rotulo="Buscar ficha por referência ou nome"
+      placeholder="Buscar referência ou ficha..."
+      value={termo}
+      onChange={(e) => definirTermo(e.target.value)}
+      className="w-full sm:w-80"
+    />
+  );
+
   if (encontradas.length === 0) {
     return (
-      <Card>
-        <EmptyState
-          titulo="Nenhuma ficha encontrada"
-          descricao={`Nada corresponde a "${termo}". A busca procura pela referência e pelo nome da ficha.`}
-        />
-      </Card>
+      <div className="flex flex-col gap-gutter-md">
+        {busca}
+        <Card>
+          <EmptyState
+            titulo="Nenhuma ficha encontrada"
+            descricao={`Nada corresponde a "${termo}". A busca procura pela referência e pelo nome da ficha.`}
+          />
+        </Card>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-gutter-lg">
+      {busca}
       {/* Cinco por linha e o limite: a sexta coluna deixaria o croqui pequeno
           demais para reconhecer a peca, que e para isso que o card existe. */}
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-gutter-md">
@@ -104,7 +122,7 @@ export function CartoesFicha({
                       mono acima de 12px nela, e familia e corpo sao classes
                       separadas. */}
                   <span className="flex flex-col gap-gutter-xs p-gutter-sm">
-                    <CardTitle className="font-mono text-title-md text-on-surface">
+                    <CardTitle className="text-title-md tabular-nums text-on-surface">
                       {textoOuTraco(ficha.referencia)}
                     </CardTitle>
                     <span className="font-body text-body-md text-balance text-on-surface-variant">

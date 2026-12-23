@@ -109,7 +109,7 @@ export const EtapaRevisaoSchema = z.object({
  *
  * Chegar na ultima coluna nao muda o pedido: nao marca cor como chegada nem
  * libera nada sozinho. Ela diz que a revisao acabou, e quem confere a chegada
- * continua sendo o Registro de compras, cor por cor.
+ * continua sendo o Registro de Compras, cor por cor.
  */
 export function ehEtapaFinalDaRevisao(etapas: readonly { readonly id: string }[], id: string): boolean {
   return etapas.length > 0 && etapas[etapas.length - 1].id === id;
@@ -143,18 +143,22 @@ export const STATUS = [
     id: "atrasado",
     nome: "Atrasado",
     descricao: "A previsão de chegada venceu e ainda falta cor para chegar.",
-    pilula: "bg-error-container text-on-error-container",
-    ponto: "bg-error",
+    // O token do atraso, e nao `error`: o vermelho cheio e so do atraso, em
+    // todas as telas. Varrendo a lista, vermelho = cobrar o fornecedor.
+    pilula: "bg-atrasado-container text-on-atrasado-container",
+    ponto: "bg-atrasado",
   },
   {
     id: "reprovado",
     nome: "Reprovado",
     descricao: "Todas as cores do pedido foram reprovadas na conferência.",
-    // Coral e nao `error`: o vermelho de `error` ja e a pilula de atraso, e
-    // dois estados na mesma cor fariam a lista dizer duas coisas com uma
-    // tinta so. Reprovado e um desfecho, atrasado e uma cobranca.
-    pilula: "bg-coral-container text-on-coral-container",
-    ponto: "bg-coral",
+    // Roxo e nao vermelho: o vermelho e do atraso, e o coral se lia como o
+    // mesmo vermelho ao lado dele. Nem ambar, que em Compras ja diz "nada
+    // chegou". Reprovado e um desfecho, atrasado e uma cobranca — dois
+    // estados, duas tintas de matiz distante. A etiqueta "N reprovada(s)" de
+    // Compras usa o mesmo roxo.
+    pilula: "bg-roxo-container text-on-roxo-container",
+    ponto: "bg-roxo",
   },
   {
     id: "cancelado",
@@ -205,7 +209,7 @@ export function statusDoPedido(pedido: PedidoComEstado, agora: Date): StatusDoPe
   // reprovado tem zero cores ativas e nunca seria "recebido" — mas sem este
   // ramo ele voltaria a "a-caminho" e a casa ficaria esperando o que nao vem.
   if (pedidoReprovado(pedido)) return "reprovado";
-  // A mesma conta que separa a aba Historico do Registro de compras, e nao uma
+  // A mesma conta que separa a aba Historico do Registro de Compras, e nao uma
   // copia dela: as duas telas discordando tirariam o pedido de uma lista sem
   // o pôr na outra.
   if (pedidoRecebido(pedido)) return "recebido";

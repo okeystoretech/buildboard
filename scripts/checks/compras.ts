@@ -792,15 +792,25 @@ if (!tabela.includes("setPagina(1)")) {
   falhas.push("a tabela nao volta para a primeira pagina quando a lista muda: a busca cairia no meio");
 }
 /// E o contorno, que e o que separa a tabela do cartao e uma coluna da outra.
-if (!tabela.includes("border border-outline-variant")) {
-  falhas.push("a tabela do registro de compras perdeu o contorno: a ultima linha se dissolve no cartao");
+/// Ele mora na caixa da tabela, e o formato e o da casa: folha arredondada por
+/// fora com a paginacao dentro, tabela quadrada por dentro.
+const moldura = ler("src/components/ui/moldura-tabela.tsx");
+const corpoDe = (nome: string) => moldura.slice(moldura.indexOf(`function ${nome}`)).split("\n}\n")[0];
+if (!/<MolduraTabela[\s\S]*<CaixaTabela>[\s\S]*<table[\s\S]*<\/table>[\s\S]*<\/CaixaTabela>[\s\S]*<nav[\s\S]*<\/MolduraTabela>/.test(tabela)) {
+  falhas.push("a tabela do registro de compras saiu da moldura, ou a paginacao ficou fora da folha");
+}
+if (!/rounded-lg/.test(corpoDe("MolduraTabela")) || !/\bp-gutter/.test(corpoDe("MolduraTabela"))) {
+  falhas.push("a folha das tabelas perdeu o canto redondo ou a margem em volta da tabela");
+}
+if (!/border border-outline-variant/.test(corpoDe("CaixaTabela")) || /rounded/.test(corpoDe("CaixaTabela"))) {
+  falhas.push("a caixa da tabela perdeu o contorno ou ficou arredondada: a tabela e quadrada por dentro");
 }
 
 // Uma fonte so na tabela. O numero do pedido e o total saiam em mono de 12px
 // ao lado do artigo de 14px e do cabecalho de 12px: tres tamanhos e duas
 // familias na mesma linha, e nada disso da erro em lugar nenhum — por isso a
 // regra mora aqui. O tamanho vive no <table>; cabecalho e celula herdam.
-const classesDaTabela = /<table className="([^"]*)"/.exec(tabela)?.[1] ?? "";
+const classesDaTabela = /<table[^>]*\sclassName="([^"]*)"/.exec(tabela)?.[1] ?? "";
 const DA_TABELA = {
   "font-body": "as celulas voltam a herdar a familia de fora",
   "text-label-lg": "as colunas voltam a ler de tamanhos diferentes",
@@ -812,8 +822,8 @@ for (const [classe, porque] of Object.entries(DA_TABELA)) {
   }
 }
 // Cabecalho e corpo sem tamanho proprio, senao a heranca acima nao vale nada.
-const cabecalho = /<thead>[\s\S]*?<\/thead>/.exec(tabela)?.[0] ?? "";
-const corpo = /<tbody>[\s\S]*?<\/tbody>/.exec(tabela)?.[0] ?? "";
+const cabecalho = /<thead[\s>][\s\S]*?<\/thead>/.exec(tabela)?.[0] ?? "";
+const corpo = /<tbody[\s>][\s\S]*?<\/tbody>/.exec(tabela)?.[0] ?? "";
 // Sem isto, um <thead> renomeado deixaria as duas regras abaixo passando
 // sobre string vazia — verdes provando nada, que e o pior dos dois mundos.
 if (cabecalho === "" || corpo === "") {

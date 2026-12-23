@@ -118,7 +118,7 @@ export function filtrarFornecedores<
  *
  * As cores entram porque e por elas que o almoxarifado fala do rolo na doca
  * ("chegou o cru?"), e a nota porque quem confere pagamento procura pelo
- * numero dela. Uma peneira so para as duas telas — Registro de compras e
+ * numero dela. Uma peneira so para as duas telas — Registro de Compras e
  * Estoque: duas buscas quase iguais acabam discordando sobre o que acham.
  */
 export function filtrarCompras<

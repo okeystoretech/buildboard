@@ -14,8 +14,12 @@ export const ENTRADA =
   // O valor preenchido e vermelho, como na planilha de origem: separa na hora o
 // que a pessoa escreveu do que a folha ja trazia impresso.
 "w-full min-w-0 bg-surface-container-lowest px-gutter-sm py-2 min-h-touch font-body text-body-md text-preenchido " +
-  "placeholder:text-on-surface-variant/70 border-0 focus:outline-none " +
-  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+  "placeholder:text-on-surface-variant/70 border-0 " +
+  // O anel em `focus:` e por extenso. `focus-visible:` nao pega o campo de
+  // data, onde o Chrome foca o pedaco de dentro (dia, mes, ano), e ele ficava
+  // sem anel pelo Tab. E `outline-2 outline-primary` nao bastam: o twMerge
+  // desta versao le `outline` como largura e joga fora o estilo solido.
+  "focus:[outline:2px_solid_hsl(var(--primary))] focus:[outline-offset:-2px]";
 
 // A tinta dos valores da folha. Na planilha de origem o vermelho marca o que
 // identifica a peca — referencia, descricao, colecao, os tecidos, as partes do

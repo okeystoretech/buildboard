@@ -663,7 +663,7 @@ export function DialogoCompra({
               dos tres. */}
           <p className="font-body text-body-md text-on-surface-variant">
             Total: {formatarQuantidadeDoPedido(tipo, quantidadeTotal(coresEmNumero))} ·{" "}
-            <strong className="font-mono text-mono-sm text-on-surface">{formatarReais(total)}</strong>
+            <strong className="text-label-sm tabular-nums text-on-surface">{formatarReais(total)}</strong>
           </p>
 
           <div className="flex items-center gap-gutter-sm">

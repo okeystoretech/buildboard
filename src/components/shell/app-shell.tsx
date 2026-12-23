@@ -2,20 +2,16 @@
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
 // Import estatico e nao caminho em public/: a URL leva o hash do conteudo, e
 // trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
 // marca antiga ficava presa no navegador depois da troca.
-import marca from "@/components/shell/marca-buildboard.png";
 import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
-import { Nav, NavSemAtivo, NavTopo, NavTopoSemAtivo } from "@/components/shell/nav";
-import { useBusca } from "@/components/shell/contexto-busca";
+import { Nav, NavSemAtivo } from "@/components/shell/nav";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { sair } from "@/lib/acoes-sessao";
-import { Button } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/search-input";
 import { useTema } from "@/components/use-tema";
 import { nomeDoPerfil } from "@/lib/usuarios";
+import { cn } from "@/lib/utils";
 
 // Com cacheComponents o Next nao desmonta a pagina que se deixa: esconde-a num
 // <Activity> (node_modules/next/dist/docs/app/guides/preserving-ui-state.md).
@@ -31,49 +27,118 @@ function FecharDialogosEscondidos() {
   return null;
 }
 
-// Quem entrou, as iniciais e o que pode. Componente proprio porque e a unica
-// parte da barra que depende da sessao.
-function Perfil() {
-  const { nome, sobrenome, perfil } = useSessao();
+// "Board" e a marca e "Build." e prefixo, os dois em negrito: a distancia e so
+// de COR, como nas irmas da casa (Build.Connect, Build.Flow): a tinta da barra
+// e o aco dela (`on-trilho-variant`, 5,7:1 na barra branca). O subtitulo
+// voltou em 22/12/2026, a pedido da casa. Nome em linha de 20px e subtitulo em
+// 16px somam 36px, a altura do bloco: ele nao cresce ao abrir a barra, e nada
+// abaixo dele desce (Regra do Icone Parado).
+function Marca() {
   return (
-    <span className="hidden sm:flex items-center gap-gutter-sm shrink-0">
-      <span className="size-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline text-label-lg">
-        {`${nome[0] ?? ""}${sobrenome[0] ?? ""}`.toUpperCase()}
+    // Sem logo por ora (22/12/2026): so o nome e o subtitulo. h-9 guarda os 36px
+    // nos dois estados, e por isso nenhum icone sobe ou desce ao abrir. O nome
+    // para o leitor de tela vem inteiro do sr-only: os dois spans pintados
+    // seriam lidos como "Build. Board".
+    <span className="flex h-9 min-w-0 items-center">
+      <span className="sr-only">Build.Board</span>
+      <span className="flex flex-col min-w-0 lg:recolhido:hidden">
+        <span className="font-headline text-headline-md leading-5" aria-hidden>
+          <span className="font-bold text-on-trilho">Build.</span>
+          <span className="font-bold text-on-trilho-variant">Board</span>
+        </span>
+        <span className="whitespace-nowrap font-body text-label-sm leading-4 text-on-trilho-variant">Gestão de confecção</span>
       </span>
-      <span className="hidden xl:flex flex-col min-w-0">
-        <span className="font-body text-label-lg truncate">
-          {nome} {sobrenome}
-        </span>
-        {/* So o perfil. O login (MarcosLucas#BB) e o resumo da permissao
-            saiam daqui a pedido: quem esta dentro ja entrou, e nao precisa
-            do proprio login na tela o dia inteiro. Quem administra continua
-            vendo os dois em Configuracoes e equipe. */}
-        <span className="font-body text-label-sm text-on-surface-variant truncate">
-          {nomeDoPerfil(perfil)}
-        </span>
+      {/* Recolhida, o nome nao cabe: fica a sigla, com a mesma regra de dois
+          tons (22/12/2026, a pedido da casa). */}
+      <span className="hidden font-headline text-headline-md leading-5 lg:recolhido:inline" aria-hidden>
+        <span className="font-bold text-on-trilho">B.</span>
+        <span className="font-bold text-on-trilho-variant">B</span>
       </span>
     </span>
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+// Quem entrou, as iniciais e o perfil, no rodape da barra. Componente proprio
+// porque e a unica parte da barra que depende da sessao.
+function Perfil() {
+  const { nome, sobrenome, perfil } = useSessao();
+  return (
+    <span className="flex min-w-0 items-center gap-3 px-1 lg:recolhido:justify-center lg:recolhido:px-0">
+      <span
+        className="size-8 shrink-0 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline text-label-sm"
+        title={`${nome} ${sobrenome}`}
+      >
+        {`${nome[0] ?? ""}${sobrenome[0] ?? ""}`.toUpperCase()}
+      </span>
+      {/* So o perfil, e o nome quebra em vez de cortar: na gaveta do celular os
+          dois botoes ao lado deixam pouco espaco. O login (MarcosLucas#BB) saiu
+          daqui a pedido: quem esta dentro ja entrou; quem administra ve os dois
+          em Configuracoes. */}
+      <span className="flex flex-col min-w-0 lg:recolhido:sr-only">
+        <span className="font-body text-label-lg leading-tight text-on-trilho break-words">
+          {nome} {sobrenome}
+        </span>
+        <span className="font-body text-label-sm text-on-trilho-variant truncate">{nomeDoPerfil(perfil)}</span>
+      </span>
+    </span>
+  );
+}
+
+// O rodape da barra: quem entrou e, embaixo, tema e Sair, em linhas como as do
+// menu — icone na mesma coluna dos ladrilhos e o nome ao lado. Linha, e nao
+// botoes lado a lado: recolhida a barra so tem 56px, os tres empilham, e se
+// aberta eles virassem uma fileira cada botao fugiria do mouse ao abrir.
+const ACAO_ICONE =
+  "flex min-h-10 w-full items-center gap-3 rounded-lg px-1 font-body text-label-lg text-on-trilho-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container hover:text-on-trilho lg:recolhido:justify-center lg:recolhido:px-0 [@media(pointer:coarse)]:min-h-11";
+const ICONE_ACAO = "flex size-8 shrink-0 items-center justify-center";
+
+function RodapeTrilho() {
+  const { alternar } = useTema();
+  return (
+    <div className="traco-trilho flex flex-col gap-gutter-xs bg-top pt-gutter-sm">
+      <Suspense fallback={<span className="block h-9" aria-hidden />}>
+        <Perfil />
+      </Suspense>
+      {/* Dois botoes trocados por CSS, e nao um que escolhe o icone pelo
+          estado: o tema mora no localStorage, que o servidor nao le, entao o
+          botao unico descia do servidor com o icone e o rotulo errados ate a
+          hidratacao. `display: none` tira o escondido da arvore de
+          acessibilidade, e quem ouve a tela encontra um botao so. */}
+      <button
+        type="button"
+        onClick={alternar}
+        className={cn(ACAO_ICONE, "dark:hidden")}
+      >
+        <span className={ICONE_ACAO}>
+          <Moon className="size-5" />
+        </span>
+        <span className="lg:recolhido:sr-only">Modo noturno</span>
+      </button>
+      <button
+        type="button"
+        onClick={alternar}
+        className={cn(ACAO_ICONE, "hidden dark:flex")}
+      >
+        <span className={ICONE_ACAO}>
+          <Sun className="size-5" />
+        </span>
+        <span className="lg:recolhido:sr-only">Modo claro</span>
+      </button>
+      <form action={sair}>
+        <button type="submit" className={ACAO_ICONE}>
+          <span className={ICONE_ACAO}>
+            <LogOut className="size-5" />
+          </span>
+          <span className="lg:recolhido:sr-only">Sair</span>
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export function AppShell({ children, atrasadas }: { children: ReactNode; atrasadas: Promise<number | null> }) {
   const [aberta, setAberta] = useState(false);
   const gaveta = useRef<HTMLDialogElement>(null);
-  const { alternar } = useTema();
-  const { termo, definirTermo } = useBusca();
-
-  // A mesma barra em dois lugares: ao lado do perfil no desktop e numa faixa
-  // propria no celular, onde nao ha largura para ela dividir a linha com o
-  // logo e o menu. Uma so, escondida no celular, deixava o telefone sem busca.
-  const barraBusca = (extra: string) => (
-    <SearchInput
-      rotulo="Buscar referência ou nome da ficha"
-      placeholder="Buscar referência ou ficha..."
-      value={termo}
-      onChange={(e) => definirTermo(e.target.value)}
-      className={extra}
-    />
-  );
 
   // <dialog> nativo: o Esc, a prisao de foco e o inert do fundo vem do
   // navegador. Uma gaveta a mao precisaria reimplementar os tres.
@@ -85,158 +150,106 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [aberta]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface">
-      {/* z-20: os menus da topbar abrem por cima do conteudo. */}
-      {/* A barra nao e banda de cor: e a FOLHA, e o fio de tinta de 2px e a
-          borda dela. O que separa a casca do trabalho aqui e o corte do papel,
-          nao um bloco escuro por cima. (z-20: os menus abrem sobre o conteudo.) */}
-      <header className="nao-imprime relative z-20 px-gutter-md lg:px-gutter-lg py-gutter-sm bg-surface-container-lowest text-on-surface borda-folha flex items-center gap-gutter-md">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Abrir menu"
-          aria-expanded={aberta}
-          onClick={() => setAberta(true)}
-          className="lg:hidden border border-outline text-on-surface hover:bg-surface-container"
-        >
-          <Menu className="size-5" aria-hidden />
-        </Button>
-
-        <span className="flex items-center gap-gutter-sm shrink-0">
-          {/* A marca traz o proprio fundo escuro e nao segue o tema: a tinta e
-              o verde saem iguais no claro e no noturno, como ja vale para a cor
-              das marcas na ficha. O carimbo e o primeiro dos tres: a marca
-              fica POUSADA na folha, nao impressa nela. Sem arredondamento: o
-              PNG e quadrado, e o raio cortava as quinas deixando a folha
-              aparecer por baixo. */}
-          <Image
-            src={marca}
-            alt="Build.Board"
-            width={36}
-            height={36}
-            priority
-            className="carimbo-marca size-9 border border-on-surface shrink-0"
-          />
-          {/* "Planejamento e insumos" e rotulo longo: a 1024px o nome da
-              marca e a primeira coisa que sobra, porque o logo ja identifica. */}
-          <span className="hidden xl:flex flex-col min-w-0">
-            {/* "Board" e a marca; "Build." e prefixo, e os dois sao negrito:
-                a distancia e so de COR, como nas marcas irmas da casa
-                (Build.Connect, Build.Flow), onde o prefixo e o neutro escuro e
-                a segunda palavra leva a cor do produto. Aqui ela e o verde da
-                marca, `primary`.
-
-                Nao e `secondary`, o verde do preenchimento do botao: ele nao
-                inverte com o tema e, como TEXTO sobre a folha do noturno, da
-                2,11:1 — reprova. `primary` passa nos dois (7,31:1 no claro,
-                6,97:1 no noturno) e no claro e o mesmo verde escuro a olho.
-                Os dois tons estao no portao de contraste. */}
-            <span className="font-headline text-headline-md leading-tight" aria-hidden>
-              <span className="font-bold text-on-surface">Build.</span>
-              <span className="font-bold text-primary">Board</span>
-            </span>
-            <span className="font-body text-label-sm text-on-surface-variant truncate">
-              Gestão de confecção
-            </span>
-          </span>
-        </span>
-
-        {/* O pesponto: a costura que une duas partes da mesma folha. O fio
-            cheio fica para a BORDA do papel (o 2px do cabecalho); aqui, onde
-            e divisa interna, a linha e tracejada. Em pe, entao o gradiente
-            gira — o costura comum corre na horizontal. */}
-        <span
-          aria-hidden
-          className="hidden lg:block self-stretch w-px my-gutter-xs shrink-0 bg-[repeating-linear-gradient(to_bottom,hsl(var(--outline))_0_2px,transparent_2px_4px)]"
-        />
-
-        <Suspense fallback={<NavTopoSemAtivo />}>
-          <NavTopo />
-        </Suspense>
-
-        <div className="ml-auto flex items-center gap-gutter-sm lg:gap-gutter-md">
-          {barraBusca("hidden md:flex w-full max-w-80")}
-
-          {/* Dois botoes trocados por CSS, e nao um que escolhe o icone pelo
-              estado: o tema mora no localStorage, que o servidor nao le, entao
-              o botao unico descia do servidor com a lua e "Ativar modo
-              noturno" por cima de uma tela que o script anti-flash ja ia
-              pintar NOTURNA — icone e rotulo errados ate a hidratacao, e
-              errados para sempre se o JS nao subir. `display: none` tira o
-              escondido da arvore de acessibilidade, entao quem ouve a tela
-              continua encontrando um botao so. */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={alternar}
-            aria-label="Ativar modo noturno"
-            className="border border-outline text-on-surface hover:bg-surface-container shrink-0 dark:hidden"
-          >
-            <Moon className="size-5" aria-hidden />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={alternar}
-            aria-label="Ativar modo claro"
-            className="border border-outline text-on-surface hover:bg-surface-container shrink-0 hidden dark:inline-flex"
-          >
-            <Sun className="size-5" aria-hidden />
-          </Button>
-
-          {/* O perfil espera a sessao, entao mora atras de sua propria
-              fronteira: o resto da barra — logo, busca, tema, sair — nao
-              precisa saber quem entrou para aparecer. */}
-          <Suspense fallback={<span className="hidden sm:block size-10 shrink-0" aria-hidden />}>
-            <Perfil />
-          </Suspense>
-
-          <form action={sair}>
-            <Button
-              type="submit"
-              variant="ghost"
-              size="icon"
-              aria-label="Sair"
-              className="border border-outline text-on-surface hover:bg-surface-container shrink-0"
-            >
-              <LogOut className="size-5" aria-hidden />
-            </Button>
-          </form>
-        </div>
-      </header>
-
-      <div className="nao-imprime md:hidden bg-surface-container-lowest borda-folha px-gutter-md pb-gutter-sm">
-        {barraBusca("w-full")}
-      </div>
-
-      {/* A gaveta e a folha de pe: mesmo papel e mesmo corte de 2px da barra.
-          O carimbo nao serve aqui — ele inverte com o tema, e um painel de
-          altura cheia que muda de claro para escuro seria outra gaveta. */}
-      <dialog
-        ref={gaveta}
-        onClose={() => setAberta(false)}
-        aria-label="Menu de navegação"
-        className="nao-imprime lg:hidden m-0 h-full max-h-none w-sidebar max-w-[85vw] border-r-2 border-on-surface bg-surface-container-lowest text-on-surface p-gutter-md backdrop:bg-inverse-surface/40 open:flex flex-col"
+    <div className="textura-mesa min-h-dvh lg:flex bg-surface text-on-surface">
+      {/* O primeiro Tab da pagina: sem ele, quem usa teclado atravessa a barra
+          inteira a cada tela antes de chegar ao trabalho. */}
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-gutter-md focus:top-gutter-md focus:z-50 focus:rounded-md focus:bg-surface-container-lowest focus:px-gutter-md focus:py-gutter-sm focus:font-body focus:text-label-lg focus:text-on-surface carimbo"
       >
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Fechar menu"
-          onClick={() => setAberta(false)}
-          className="self-end mb-gutter-sm border border-outline text-on-surface hover:bg-surface-container"
+        Pular para o conteúdo
+      </a>
+      {/* A BARRA LATERAL (>= lg). Folha branca com fio azul na borda, sobre a
+          mesa em nevoa (paleta Nevoa, referencia stitch 5); no noturno, um
+          degrau acima da mesa. Fica presa a altura da tela; quem rola e so o
+          conteudo. */}
+      {/* Recolhida por padrao, so os icones; abre ao passar o mouse ou ao
+          chegar pelo Tab (pedido de 22/12/2026). O <aside> guarda so a faixa
+          de 64px no layout, e a folha de dentro cresce POR CIMA do conteudo:
+          empurrar a pagina a cada passada do mouse faria a tela dancar. */}
+      <aside aria-label="Barra lateral" className="nao-imprime hidden lg:block sticky top-0 z-30 h-dvh w-16 shrink-0">
+        <div className="trilho trilho-recolhivel absolute textura-trilho inset-y-0 left-0 flex w-16 flex-col border-r border-outline-variant bg-trilho text-on-trilho transition-[width,box-shadow] duration-surface-enter ease-surface-enter hover:w-sidebar hover:shadow-[12px_0_32px_-16px_hsl(var(--inverse-surface)/0.35)] has-[:focus-visible]:w-sidebar has-[:focus-visible]:shadow-[12px_0_32px_-16px_hsl(var(--inverse-surface)/0.35)] dark:hover:shadow-[12px_0_32px_-16px_hsl(var(--surface-dim))] dark:has-[:focus-visible]:shadow-[12px_0_32px_-16px_hsl(var(--surface-dim))]">
+        {/* O miolo rola se a tela for baixa. overflow-x-hidden: enquanto a
+            folha cresce, os rotulos ja estao na tela e passariam da borda.
+            12px de lado (22/12/2026): com 8px o destaque da linha encostava
+            no pesponto da borda direita. Cada linha la dentro perdeu os
+            mesmos 4px de recuo, e o icone nao saiu do lugar. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-gutter-md">
+          {/* A marca, solta no alto da folha. Recolhida sobra so a logo. */}
+          <span className="lg:recolhido:flex lg:recolhido:justify-center">
+            <Marca />
+          </span>
+          {/* O traco entre a logo e as ferramentas (22/12/2026). Existe nos dois
+              estados da barra, entao nao desloca icone nenhum ao abrir. */}
+          <div aria-hidden className="traco-trilho h-px shrink-0" />
+
+          {/* A busca saiu daqui em 22/12/2026: cada tela que filtra tem a sua
+              caixa no proprio corpo (o quadro na barra dele, a Ficha Tecnica
+              acima das pastas e das fichas), com o mesmo termo (useBusca). */}
+
+          <div className="flex-1">
+            <Suspense fallback={<NavSemAtivo />}>
+              <Nav atrasadas={atrasadas} />
+            </Suspense>
+          </div>
+
+          <RodapeTrilho />
+        </div>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* A barra do celular (< lg): a mesma folha da barra lateral, com a
+            marca e o botao da gaveta. */}
+        <header className="trilho nao-imprime lg:hidden flex items-center gap-gutter-md bg-trilho px-gutter-md py-gutter-sm text-on-trilho">
+          <button
+            type="button"
+            aria-label="Abrir menu"
+            aria-expanded={aberta}
+            onClick={() => setAberta(true)}
+            className="flex size-11 shrink-0 items-center justify-center rounded-md border border-on-trilho-variant/40 text-on-trilho transition-colors duration-state-change hover:bg-trilho-container/50"
+          >
+            <Menu className="size-5" aria-hidden />
+          </button>
+          <Marca />
+        </header>
+
+        {/* A gaveta do celular e a barra lateral de pe: mesma folha, mesmo
+            conteudo, sempre aberta (o recolher e so do desktop). */}
+        <dialog
+          ref={gaveta}
+          onClose={() => setAberta(false)}
+          aria-label="Menu de navegação"
+          className="trilho textura-trilho nao-imprime lg:hidden m-0 h-full max-h-none w-sidebar max-w-[85vw] rounded-r-xl bg-trilho p-gutter-md text-on-trilho backdrop:bg-inverse-surface/40 open:flex flex-col gap-gutter-md"
         >
-          <X className="size-5" aria-hidden />
-        </Button>
-        <Suspense fallback={<NavSemAtivo />}>
-          <Nav onNavegar={() => setAberta(false)} />
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <Marca />
+            <button
+              type="button"
+              aria-label="Fechar menu"
+              onClick={() => setAberta(false)}
+              className="flex size-11 shrink-0 items-center justify-center rounded-md border border-on-trilho-variant/40 text-on-trilho transition-colors duration-state-change hover:bg-trilho-container/50"
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+          <div aria-hidden className="traco-trilho h-px shrink-0" />
+          <div className="flex-1 overflow-y-auto">
+            <Suspense fallback={<NavSemAtivo />}>
+              <Nav atrasadas={atrasadas} onNavegar={() => setAberta(false)} />
+            </Suspense>
+          </div>
+          <RodapeTrilho />
+        </dialog>
+
+        <Suspense fallback={null}>
+          <FecharDialogosEscondidos />
         </Suspense>
-      </dialog>
 
-      <Suspense fallback={null}>
-        <FecharDialogosEscondidos />
-      </Suspense>
-
-      <main className="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg">{children}</main>
+        <main id="conteudo" tabIndex={-1} className="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg focus:outline-none">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

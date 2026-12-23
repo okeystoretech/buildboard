@@ -31,7 +31,7 @@ export default function Pagina() {
   return (
     <>
       <PageHeader
-        titulo="Controle de Entrada e Avarias"
+        titulo="Controle de Entrada"
         descricao="Em que pé está cada pedido depois da compra, e por onde o rolo passa até ter saldo liberado."
       />
 

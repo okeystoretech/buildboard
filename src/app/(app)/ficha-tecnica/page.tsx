@@ -30,7 +30,7 @@ export default function Pagina() {
   return (
     <>
       <PageHeader
-        titulo="Ficha técnica e modelagem"
+        titulo="Ficha Técnica"
         descricao="As coleções em pastas, por marca e ano. Abra uma pasta para ver as referências e criar a próxima."
         // O botao so aparece para quem pode editar, e saber isso e ler a
         // sessao: por isso ele tambem mora atras de uma fronteira.

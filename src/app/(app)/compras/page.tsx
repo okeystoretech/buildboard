@@ -26,7 +26,7 @@ export default function Pagina() {
   return (
     <>
       <PageHeader
-        titulo="Registro de compras"
+        titulo="Registro de Compras"
         descricao="O que foi comprado de cada fornecedor, por cor, e em que pé está a chegada."
       />
 

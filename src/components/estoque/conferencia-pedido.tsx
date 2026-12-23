@@ -433,7 +433,7 @@ function CartaoPedido({
           <span className={cn("mr-1.5 inline-block size-2 rounded-full align-middle", status.ponto)} aria-hidden />
           Pedido <strong className="font-mono text-mono-sm">{formatarNumeroCompra(compra.numero)}</strong>
         </span>
-        <strong className="font-mono text-mono-sm shrink-0">{formatarReais(totalDoPedido(compra))}</strong>
+        <strong className="text-label-sm tabular-nums shrink-0">{formatarReais(totalDoPedido(compra))}</strong>
       </span>
 
       <span className="font-body text-body-sm">{compra.artigo}</span>
@@ -455,7 +455,7 @@ function CartaoPedido({
           dois e: sem contagem, o que aparece ainda e a quantidade do pedido. */}
       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-body text-label-sm">
         <Tag className="size-3.5 shrink-0" aria-hidden />
-        <strong className="font-mono text-mono-sm">{formatarQuantidadeDoPedido(compra.tipo, vale)}</strong>
+        <strong className="text-label-sm tabular-nums">{formatarQuantidadeDoPedido(compra.tipo, vale)}</strong>
         <span>
           {contagemDaDoca(compra) === null ? "pedidos" : "recebidos"} · {chegaram} de {total} chegaram
         </span>
@@ -489,9 +489,9 @@ function CartaoPedido({
         <button
           type="button"
           onClick={soDele(aoAbrirHistorico)}
-          className="flex items-center gap-1.5 rounded-sm font-mono text-mono-sm text-on-surface focus-visible:outline-2"
+          className="flex items-center gap-1.5 rounded-sm text-label-sm tabular-nums text-on-surface focus-visible:outline-2"
         >
-          <span className="pulso-etapa inline-block size-2 shrink-0 rounded-full bg-error" aria-hidden />
+          <span className="pulso-etapa inline-block size-2 shrink-0 rounded-full bg-primary" aria-hidden />
           {naEtapaHa === null ? "sem registro" : formatarDuracao(naEtapaHa)}
           <span className="sr-only"> nesta etapa — abrir o histórico de movimentações</span>
         </button>
@@ -642,7 +642,7 @@ function DialogoReprovar({
         )}
 
         {!derrubaTudo ? null : (
-          <p role="alert" className="rounded-sm bg-coral-container text-on-coral-container px-gutter-md py-gutter-sm font-body text-body-md">
+          <p role="alert" className="rounded-sm bg-roxo-container text-on-roxo-container px-gutter-md py-gutter-sm font-body text-body-md">
             São todas as cores de pé: o pedido inteiro fica reprovado.
           </p>
         )}
@@ -703,7 +703,7 @@ function DialogoReprovar({
         <Button
           disabled={ocupado || marcadas.length === 0}
           onClick={() => aoConfirmar(marcadas, true, motivo)}
-          className="bg-coral-container text-on-coral-container hover:bg-coral-container"
+          className="bg-roxo-container text-on-roxo-container hover:bg-roxo-container"
         >
           Reprovar {marcadas.length === 0 ? "" : marcadas.length}
         </Button>
@@ -962,13 +962,13 @@ function DialogoHistorico({
                   <td className="py-gutter-xs pr-gutter-sm font-body text-body-md">
                     {rotuloDaEtapaRevisao(etapas, p.etapaId)}
                   </td>
-                  <td className="py-gutter-xs pr-gutter-sm font-mono text-mono-sm text-on-surface-variant">
+                  <td className="py-gutter-xs pr-gutter-sm text-label-sm tabular-nums text-on-surface-variant">
                     {formatarMomento(p.entrouEm)}
                   </td>
                   <td className="py-gutter-xs pr-gutter-sm font-body text-body-sm text-on-surface-variant">
                     {p.porQuem ?? "o sistema"}
                   </td>
-                  <td className="py-gutter-xs text-right font-mono text-mono-sm">
+                  <td className="py-gutter-xs text-right text-label-sm tabular-nums">
                     {formatarDuracao(p.duracaoMs)}
                     {p.saiuEm === null ? (
                       <span className="text-on-surface-variant"> (aqui)</span>

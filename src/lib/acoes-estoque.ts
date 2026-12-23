@@ -16,7 +16,7 @@ import { exigirEdicao } from "@/lib/sessao";
 // vivem em estoque-db, e aqui fica so o que depende do Next.
 const ROTA = "/estoque";
 
-// O Registro de compras le os mesmos pedidos: movido ou cancelado aqui, a
+// O Registro de Compras le os mesmos pedidos: movido ou cancelado aqui, a
 // lista de la tambem muda. Revalidar so esta rota deixaria a outra aba
 // mostrando o pedido como se nada tivesse acontecido ate o proximo F5.
 const ROTA_COMPRAS = "/compras";
@@ -29,7 +29,7 @@ const ROTA_ESTOQUE_TECIDOS = "/estoque-tecidos";
  *
  * Mover e cancelar sao EDICAO e nao exclusao: cancelar nao apaga o pedido, ele
  * fica na lista com o estado trocado, e quem o apaga de vez continua sendo o
- * `excluirCompra` do Registro de compras, atras da permissao de excluir.
+ * `excluirCompra` do Registro de Compras, atras da permissao de excluir.
  */
 export async function moverPedido(compraId: unknown, destino: unknown) {
   const s = await exigirEdicao(ROTA);
@@ -75,7 +75,7 @@ export async function registrarEntrada(compraId: unknown, destino: unknown, cont
 /**
  * Reprovar e EDICAO e nao exclusao, como mover e cancelar: a cor nao sai da
  * tabela, so deixa de contar. Quem apaga um pedido de vez continua sendo o
- * `excluirCompra` do Registro de compras, atras da permissao de excluir.
+ * `excluirCompra` do Registro de Compras, atras da permissao de excluir.
  */
 export async function reprovarCores(
   compraId: unknown,

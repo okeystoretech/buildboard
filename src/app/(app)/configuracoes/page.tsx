@@ -17,7 +17,7 @@ export default function Pagina() {
   return (
     <>
       <PageHeader
-        titulo="Configurações e equipe"
+        titulo="Configurações"
         descricao="Quem usa o sistema e o que cada um alcança. O login sai do nome e a senha é sorteada no cadastro."
       />
 

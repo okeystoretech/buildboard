@@ -20,7 +20,7 @@ async function Conferencia({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // A porta e a da ferramenta, com o href de "/estoque" e nao o desta rota: o
   // href e a chave da permissao gravada, e uma chave nova orfanaria quem ja
-  // tem acesso ao Controle de Entrada e Avarias.
+  // tem acesso ao Controle de Entrada.
   await exigirFerramentaNaPagina("/estoque");
   // Numa ida so: as tres leituras nao dependem uma da outra.
   const [compra, etapas, eventos] = await Promise.all([
@@ -36,7 +36,7 @@ async function Conferencia({ params }: { params: Promise<{ id: string }> }) {
     return (
       <EmptyState
         titulo="Este pedido ainda não foi recebido"
-        descricao="A conferência abre quando o pedido chega. Marque as cores que chegaram ao anexar a nota fiscal, no Registro de compras."
+        descricao="A conferência abre quando o pedido chega. Marque as cores que chegaram ao anexar a nota fiscal, no Registro de Compras."
       />
     );
   }

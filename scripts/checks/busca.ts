@@ -150,18 +150,30 @@ if (filtrarPastas(pastas, "lov")[0]?.ano !== 2027) falhas.push("a busca de pasta
 if (filtrarPastas(pastas, "2026")[0]?.nome !== "1º Dezembro") falhas.push("a busca de pasta nao acha pelo ano");
 if (filtrarPastas(pastas, "inverno").length !== 0) falhas.push("a busca de pasta achou o que nao existe");
 
-// Sem value/onChange a barra volta a ser enfeite, e a busca morre sem erro.
+// A busca saiu da barra lateral em 22/12/2026: cada tela que le o termo
+// (useBusca) tem a sua caixa no proprio corpo. Toda tela que filtra pelo termo
+// precisa mostrar a caixa, com value e onChange, e sem "hidden" que a tire do
+// celular: termo sem caixa a vista e filtro que ninguem consegue desligar.
 const shell = ler("src/components/shell/app-shell.tsx");
-const barra = shell.match(/<SearchInput[\s\S]*?\/>/)?.[0] ?? "";
-if (!barra) falhas.push("app-shell: SearchInput da topbar nao encontrado");
-if (!barra.includes("value={termo}")) falhas.push("app-shell: a barra da topbar nao mostra o termo da busca");
-if (!barra.includes("definirTermo")) falhas.push("app-shell: digitar na barra da topbar nao muda a busca");
-
-// Escondida atras de "hidden md:", a busca nao existe no celular. Precisa
-// haver pelo menos um lugar onde ela aparece sem esse hidden.
-const lugares = [...shell.matchAll(/barraBusca\("([^"]*)"\)/g)].map((m) => m[1]);
-if (lugares.length === 0) falhas.push("app-shell: a barra nao e mais montada por barraBusca(); ajuste esta checagem");
-if (!lugares.some((c) => !c.includes("hidden"))) falhas.push("app-shell: a busca so aparece a partir de md — no celular nao ha como procurar");
+if (/<SearchInput|useBusca\(/.test(shell)) {
+  falhas.push("app-shell: a busca voltou para a barra lateral; ela mora no corpo de cada tela");
+}
+for (const caminho of [
+  "src/components/ordens/barra-filtros.tsx",
+  "src/components/ficha/cartoes-pasta.tsx",
+  "src/components/ficha/cartoes-ficha.tsx",
+]) {
+  const tela = ler(caminho);
+  const caixa = tela.match(/<SearchInput[\s\S]*?\/>/)?.[0] ?? "";
+  if (!caixa) {
+    falhas.push(`${caminho}: le o termo da busca e nao mostra a caixa`);
+    continue;
+  }
+  if (!caixa.includes("value={termo}") || !caixa.includes("definirTermo")) {
+    falhas.push(`${caminho}: a caixa nao mostra ou nao muda o termo da busca`);
+  }
+  if (/className="[^"]*\bhidden\b/.test(caixa)) falhas.push(`${caminho}: a caixa de busca some no celular`);
+}
 
 // --- filtrar pedidos: artigo, fornecedor e numero, nas duas grafias ---
 //
@@ -234,7 +246,7 @@ igual(
 // O pedido se procura por qualquer informacao dele, nao so pelo que a tabela
 // mostra: o almoxarifado fala do rolo pela cor ("chegou o cru?") e quem
 // confere pagamento procura pelo numero da nota. Estas sao as regras das duas
-// telas de uma vez — Registro de compras e Estoque leem a mesma peneira.
+// telas de uma vez — Registro de Compras e Estoque leem a mesma peneira.
 igual(achadosDe("alto verao"), [10], "filtrarCompras acha pela colecao, sem o acento");
 igual(achadosDe("TEC-4471"), [10], "filtrarCompras acha pelo codigo do artigo no sistema");
 igual(achadosDe("al-9920"), [10], "filtrarCompras acha pelo numero do pedido no outro sistema");

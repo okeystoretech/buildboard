@@ -177,7 +177,7 @@ export function VisorRolo({
         <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-md py-gutter-md sm:px-gutter-lg">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="visor-rolo-titulo" className="font-mono text-headline-md font-semibold text-primary tabular">
+              <h2 id="visor-rolo-titulo" className="text-headline-md font-semibold text-primary tabular">
                 CPF {rolo.cpf}
               </h2>
               <span

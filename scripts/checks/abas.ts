@@ -266,7 +266,9 @@ if (!/sr-only/.test(abas)) falhas.push("o seletor de abas nao tem texto exclusiv
 // aviso que aparece sempre deixa de ser aviso.
 if (!/vazia:\s*"border/.test(abas)) falhas.push("o estado vazio do ponto deixou de ser oco");
 if (/vazia:\s*"[^"]*\bbg-(?!transparent)/.test(abas)) falhas.push("o estado vazio ganhou cor de fundo");
-if (!/parcial:\s*"bg-atrasado"/.test(abas)) falhas.push("o estado parcial saiu do token atrasado");
+// Parcial e o dourado (tertiary), nao o vermelho: com a paleta Marinho & Po o
+// vermelho e so de atraso, e uma aba pela metade nao esta atrasada.
+if (!/parcial:\s*"bg-tertiary"/.test(abas)) falhas.push("o estado parcial saiu do token tertiary (dourado)");
 if (!/completa:\s*"bg-concluido"/.test(abas)) falhas.push("o estado completo saiu do token concluido");
 
 // 8. O seletor e navegacao, nao conteudo: no papel sai a folha, nunca as abas.

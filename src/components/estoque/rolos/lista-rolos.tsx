@@ -17,6 +17,7 @@ import {
 import { DialogoEntradaRolos } from "@/components/estoque/rolos/dialogo-entrada-rolos";
 import { ImpressaoEtiquetas } from "@/components/estoque/rolos/impressao-etiquetas";
 import { VisorRolo } from "@/components/estoque/rolos/visor-rolo";
+import { CaixaTabela, MolduraTabela } from "@/components/ui/moldura-tabela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -261,281 +262,279 @@ export function ListaRolos({
           />
         </Card>
       ) : (
-        <Card>
-          <div className="flex flex-col gap-gutter-md">
-            <div className="overflow-x-auto rounded-md border border-outline-variant">
-              <table className="w-full min-w-[52rem] border-collapse font-body text-label-lg tabular text-on-surface">
-                <caption className="sr-only">Estoque de tecidos</caption>
-                <thead>
-                  <tr>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
-                    >
-                      CPF
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
-                    >
-                      Artigo / Cor
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
-                    >
-                      Fornecedor / NF
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
-                    >
-                      Endereço
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
-                    >
-                      Setor
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
-                    >
-                      Saldo
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
-                    >
-                      Ações
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginaAtual.map((r) => {
-                    const saldo = saldoDoRolo(r);
-                    const valorSaldo = valorDoSaldo(r);
-                    const disp = infoDisponibilidade(r.disponibilidade);
-                    const setor = r.setorId ? setoresPorId.get(r.setorId) : undefined;
-                    const corSetor = corDaEtapa(setor?.cor ?? "azul");
-                    const rotuloSetor = r.setorRotulo || setor?.rotulo || "Sem setor";
-                    const corTexto = [r.corAlpha, r.corFornecedor]
-                      .map((v) => v.trim())
-                      .filter((v, idx, arr) => v !== "" && arr.indexOf(v) === idx)
-                      .join(" · ");
-                    const ehDesmembrado = r.roloPaiId !== null || r.roloPaiCpf !== null;
+        <MolduraTabela>
+          <CaixaTabela>
+            <table className="w-full min-w-[52rem] border-collapse font-body text-label-lg tabular text-on-surface">
+              <caption className="sr-only">Estoque de tecidos</caption>
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    CPF
+                  </th>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Artigo / Cor
+                  </th>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Fornecedor / NF
+                  </th>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Endereço
+                  </th>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                  >
+                    Setor
+                  </th>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                  >
+                    Saldo
+                  </th>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                  >
+                    Ações
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginaAtual.map((r) => {
+                  const saldo = saldoDoRolo(r);
+                  const valorSaldo = valorDoSaldo(r);
+                  const disp = infoDisponibilidade(r.disponibilidade);
+                  const setor = r.setorId ? setoresPorId.get(r.setorId) : undefined;
+                  const corSetor = corDaEtapa(setor?.cor ?? "azul");
+                  const rotuloSetor = r.setorRotulo || setor?.rotulo || "Sem setor";
+                  const corTexto = [r.corAlpha, r.corFornecedor]
+                    .map((v) => v.trim())
+                    .filter((v, idx, arr) => v !== "" && arr.indexOf(v) === idx)
+                    .join(" · ");
+                  const ehDesmembrado = r.roloPaiId !== null || r.roloPaiCpf !== null;
 
-                    return (
-                      <tr
-                        key={r.id}
-                        className="transition-colors duration-state-change hover:bg-surface-container-low"
-                      >
-                        {/* CPF */}
-                        <td className="whitespace-nowrap border-t border-outline-variant px-gutter-md py-3 align-middle">
-                          <div className="flex flex-col items-start gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setRoloAbertoId(r.id)}
-                              className="rounded-sm font-body text-label-lg font-semibold text-primary tabular hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                            >
-                              {r.cpf}
-                            </button>
-                            {ehDesmembrado ? (
-                              <span
-                                title={r.roloPaiCpf ? `Desmembrado do CPF ${r.roloPaiCpf}` : "Rolo desmembrado"}
-                                className="inline-flex items-center rounded-sm bg-secondary-container px-1.5 py-0.5 font-body text-label-sm text-on-secondary-container"
-                              >
-                                Desmembrado
-                              </span>
-                            ) : null}
-                          </div>
-                        </td>
-
-                        {/* Artigo / Cor */}
-                        <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                  return (
+                    <tr
+                      key={r.id}
+                      className="transition-colors duration-state-change hover:bg-surface-container-low"
+                    >
+                      {/* CPF */}
+                      <td className="whitespace-nowrap border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <div className="flex flex-col items-start gap-1">
                           <button
                             type="button"
                             onClick={() => setRoloAbertoId(r.id)}
-                            className="rounded-sm text-left hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                            className="-mx-1 inline-flex min-h-6 min-w-6 items-center rounded-sm px-1 font-body text-label-lg font-semibold text-primary tabular hover:underline focus-visible:outline-2 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
                           >
-                            <span className="block font-body text-label-lg font-medium text-on-surface">
-                              {r.artigo}
-                              {r.descricao ? ` · ${r.descricao}` : ""}
-                            </span>
-                            <span className="block font-body text-label-sm font-normal text-on-surface-variant">
-                              {textoOuTraco(corTexto)}
-                            </span>
-                            {r.composicao.trim() !== "" ? (
-                              <span className="block max-w-[22ch] truncate font-body text-label-sm font-normal text-on-surface-variant">
-                                {r.composicao}
-                              </span>
-                            ) : null}
+                            {r.cpf}
                           </button>
-                        </td>
-
-                        {/* Fornecedor / NF */}
-                        <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
-                          <span className="block font-body text-label-lg font-normal text-on-surface">
-                            {textoOuTraco(r.fornecedorNome)}
-                          </span>
-                          <span className="block font-body text-label-sm font-normal text-on-surface-variant tabular">
-                            NF {textoOuTraco(r.notaFiscal)}
-                          </span>
-                        </td>
-
-                        {/* Endereco */}
-                        <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
-                          <CelulaEndereco
-                            roloId={r.id}
-                            cpf={r.cpf}
-                            valorInicial={r.endereco}
-                            sempreAbertoQuandoVazio={ehRoloAtivo(r)}
-                            sugestoesBase={enderecosExistentes}
-                            aoSalvar={() => router.refresh()}
-                          />
-                        </td>
-
-                        {/* Setor */}
-                        <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
-                          <div className="flex flex-col items-start gap-1">
-                            {aoMoverSetor ? (
-                              <button
-                                type="button"
-                                onClick={() => aoMoverSetor(r)}
-                                style={corSetor.style}
-                                title="Clique para mover o rolo de setor"
-                                className={cn(
-                                  "inline-flex min-h-touch items-center gap-1.5 rounded-sm px-2.5 py-1 font-body text-label-sm transition-opacity duration-state-change hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                                  corSetor.pilula,
-                                )}
-                              >
-                                <span className={cn("size-1.5 rounded-full", corSetor.ponto)} aria-hidden />
-                                <span>{rotuloSetor}</span>
-                              </button>
-                            ) : (
-                              <span
-                                style={corSetor.style}
-                                className={cn(
-                                  "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-body text-label-sm",
-                                  corSetor.pilula,
-                                )}
-                              >
-                                <span className={cn("size-1.5 rounded-full", corSetor.ponto)} aria-hidden />
-                                <span>{rotuloSetor}</span>
-                              </span>
-                            )}
-                            {r.disponibilidade !== "disponivel" ? (
-                              <span
-                                className={cn(
-                                  "inline-flex items-center rounded-sm px-1.5 py-0.5 font-body text-label-sm",
-                                  disp.tom,
-                                )}
-                              >
-                                {disp.nome}
-                              </span>
-                            ) : null}
-                          </div>
-                        </td>
-
-                        {/* Saldo */}
-                        <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
-                          <span className="block font-body text-label-lg font-semibold text-on-surface tabular">
-                            {formatarMetros(saldo)}
-                          </span>
-                          {valorSaldo !== null ? (
-                            <span className="block font-body text-label-sm font-normal text-on-surface-variant tabular">
-                              {formatarReais(valorSaldo)}
+                          {ehDesmembrado ? (
+                            <span
+                              title={r.roloPaiCpf ? `Desmembrado do CPF ${r.roloPaiCpf}` : "Rolo desmembrado"}
+                              className="inline-flex items-center rounded-sm bg-secondary-container px-1.5 py-0.5 font-body text-label-sm text-on-secondary-container"
+                            >
+                              Desmembrado
                             </span>
                           ) : null}
-                        </td>
+                        </div>
+                      </td>
 
-                        {/* Acoes */}
-                        <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <Button
-                              variant="icon"
-                              size="icon"
-                              onClick={() => setImprimindoEtiquetas([r])}
-                              aria-label={`Imprimir etiqueta do rolo CPF ${r.cpf}`}
-                              title="Imprimir etiqueta"
-                            >
-                              <Printer className="size-4" aria-hidden />
-                            </Button>
-                            <Button
-                              variant="edit"
-                              size="icon"
-                              onClick={() => setRoloAbertoId(r.id)}
-                              aria-label={`Abrir o rolo CPF ${r.cpf}`}
-                              title="Abrir rolo"
-                            >
-                              <Eye className="size-4" aria-hidden />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {paginas > 1 ? (
-              <nav
-                aria-label="Paginação: Estoque de tecidos"
-                className="flex items-center justify-center gap-gutter-md"
-              >
-                <Button
-                  variant="icon"
-                  size="icon"
-                  aria-label="Página anterior"
-                  disabled={atual === 1}
-                  onClick={() => setPagina(atual - 1)}
-                >
-                  <ChevronLeft className="size-5" aria-hidden />
-                </Button>
-                <span aria-live="polite" className="sr-only">
-                  Página {atual} de {paginas}
-                </span>
-                <ol className="flex items-center gap-1">
-                  {paginasVisiveis(atual, paginas).map((n, i) =>
-                    n === null ? (
-                      <li
-                        key={`corte-${i}`}
-                        aria-hidden
-                        className="px-1 font-body text-body-sm text-on-surface-variant"
-                      >
-                        …
-                      </li>
-                    ) : (
-                      <li key={n}>
-                        <Button
-                          variant={n === atual ? "secondary" : "ghost"}
-                          size="icon"
-                          aria-label={`Página ${n}`}
-                          aria-current={n === atual ? "page" : undefined}
-                          onClick={() => setPagina(n)}
-                          className={cn("tabular w-auto min-w-10 px-gutter-sm justify-center", n === atual && "font-medium")}
+                      {/* Artigo / Cor */}
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <button
+                          type="button"
+                          onClick={() => setRoloAbertoId(r.id)}
+                          className="rounded-sm text-left hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                         >
-                          {n}
-                        </Button>
-                      </li>
-                    ),
-                  )}
-                </ol>
-                <Button
-                  variant="icon"
-                  size="icon"
-                  aria-label="Próxima página"
-                  disabled={atual === paginas}
-                  onClick={() => setPagina(atual + 1)}
-                >
-                  <ChevronRight className="size-5" aria-hidden />
-                </Button>
-              </nav>
-            ) : null}
-          </div>
-        </Card>
+                          <span className="block font-body text-label-lg font-medium text-on-surface">
+                            {r.artigo}
+                            {r.descricao ? ` · ${r.descricao}` : ""}
+                          </span>
+                          <span className="block font-body text-label-sm font-normal text-on-surface-variant">
+                            {textoOuTraco(corTexto)}
+                          </span>
+                          {r.composicao.trim() !== "" ? (
+                            <span className="block max-w-[22ch] truncate font-body text-label-sm font-normal text-on-surface-variant">
+                              {r.composicao}
+                            </span>
+                          ) : null}
+                        </button>
+                      </td>
+
+                      {/* Fornecedor / NF */}
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <span className="block font-body text-label-lg font-normal text-on-surface">
+                          {textoOuTraco(r.fornecedorNome)}
+                        </span>
+                        <span className="block font-body text-label-sm font-normal text-on-surface-variant tabular">
+                          NF {textoOuTraco(r.notaFiscal)}
+                        </span>
+                      </td>
+
+                      {/* Endereco */}
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <CelulaEndereco
+                          roloId={r.id}
+                          cpf={r.cpf}
+                          valorInicial={r.endereco}
+                          sempreAbertoQuandoVazio={ehRoloAtivo(r)}
+                          sugestoesBase={enderecosExistentes}
+                          aoSalvar={() => router.refresh()}
+                        />
+                      </td>
+
+                      {/* Setor */}
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
+                        <div className="flex flex-col items-start gap-1">
+                          {aoMoverSetor ? (
+                            <button
+                              type="button"
+                              onClick={() => aoMoverSetor(r)}
+                              style={corSetor.style}
+                              title="Clique para mover o rolo de setor"
+                              className={cn(
+                                "inline-flex min-h-touch items-center gap-1.5 rounded-sm px-2.5 py-1 font-body text-label-sm transition-opacity duration-state-change hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                                corSetor.pilula,
+                              )}
+                            >
+                              <span className={cn("size-1.5 rounded-full", corSetor.ponto)} aria-hidden />
+                              <span>{rotuloSetor}</span>
+                            </button>
+                          ) : (
+                            <span
+                              style={corSetor.style}
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-body text-label-sm",
+                                corSetor.pilula,
+                              )}
+                            >
+                              <span className={cn("size-1.5 rounded-full", corSetor.ponto)} aria-hidden />
+                              <span>{rotuloSetor}</span>
+                            </span>
+                          )}
+                          {r.disponibilidade !== "disponivel" ? (
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded-sm px-1.5 py-0.5 font-body text-label-sm",
+                                disp.tom,
+                              )}
+                            >
+                              {disp.nome}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+
+                      {/* Saldo */}
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
+                        <span className="block font-body text-label-lg font-semibold text-on-surface tabular">
+                          {formatarMetros(saldo)}
+                        </span>
+                        {valorSaldo !== null ? (
+                          <span className="block font-body text-label-sm font-normal text-on-surface-variant tabular">
+                            {formatarReais(valorSaldo)}
+                          </span>
+                        ) : null}
+                      </td>
+
+                      {/* Acoes */}
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <Button
+                            variant="icon"
+                            size="icon"
+                            onClick={() => setImprimindoEtiquetas([r])}
+                            aria-label={`Imprimir etiqueta do rolo CPF ${r.cpf}`}
+                            title="Imprimir etiqueta"
+                          >
+                            <Printer className="size-4" aria-hidden />
+                          </Button>
+                          <Button
+                            variant="edit"
+                            size="icon"
+                            onClick={() => setRoloAbertoId(r.id)}
+                            aria-label={`Abrir o rolo CPF ${r.cpf}`}
+                            title="Abrir rolo"
+                          >
+                            <Eye className="size-4" aria-hidden />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </CaixaTabela>
+
+          {paginas > 1 ? (
+            <nav
+              aria-label="Paginação: Estoque de tecidos"
+              className="flex items-center justify-center gap-gutter-md"
+            >
+              <Button
+                variant="icon"
+                size="icon"
+                aria-label="Página anterior"
+                disabled={atual === 1}
+                onClick={() => setPagina(atual - 1)}
+              >
+                <ChevronLeft className="size-5" aria-hidden />
+              </Button>
+              <span aria-live="polite" className="sr-only">
+                Página {atual} de {paginas}
+              </span>
+              <ol className="flex items-center gap-1">
+                {paginasVisiveis(atual, paginas).map((n, i) =>
+                  n === null ? (
+                    <li
+                      key={`corte-${i}`}
+                      aria-hidden
+                      className="px-1 font-body text-body-sm text-on-surface-variant"
+                    >
+                      …
+                    </li>
+                  ) : (
+                    <li key={n}>
+                      <Button
+                        variant={n === atual ? "secondary" : "ghost"}
+                        size="icon"
+                        aria-label={`Página ${n}`}
+                        aria-current={n === atual ? "page" : undefined}
+                        onClick={() => setPagina(n)}
+                        className={cn("tabular w-auto min-w-10 px-gutter-sm justify-center", n === atual && "font-medium")}
+                      >
+                        {n}
+                      </Button>
+                    </li>
+                  ),
+                )}
+              </ol>
+              <Button
+                variant="icon"
+                size="icon"
+                aria-label="Próxima página"
+                disabled={atual === paginas}
+                onClick={() => setPagina(atual + 1)}
+              >
+                <ChevronRight className="size-5" aria-hidden />
+              </Button>
+            </nav>
+          ) : null}
+        </MolduraTabela>
       )}
 
       {abrindoEntrada ? (

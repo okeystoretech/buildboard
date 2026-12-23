@@ -137,7 +137,7 @@ async function main() {
     falhas.push("o card perdeu a referencia ou o nome da peca");
   } else if (ondeRef > ondeNome) {
     falhas.push("o nome da peca voltou para cima da referencia no card: a casa procura peca pela referencia");
-  } else if (!/<CardTitle className="font-mono text-title-md[\s\S]{0,80}textoOuTraco\(ficha\.referencia\)/.test(card)) {
+  } else if (!/<CardTitle className="text-title-md[\s\S]{0,80}textoOuTraco\(ficha\.referencia\)/.test(card)) {
     falhas.push("a referencia perdeu o destaque no card: ela nao esta no corpo maior da escala");
   }
 

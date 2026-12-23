@@ -99,6 +99,19 @@ const DA_FICHA = {
  * coluna, e a coluna e que pertence ao quadro. Guardado nas duas pontas, um
  * lote poderia dizer quadro A com coluna do quadro B.
  */
+/**
+ * Quantos lotes estao atrasados na casa inteira, todos os quadros juntos.
+ *
+ * A mesma regra de `atrasada` (ordens.ts), escrita como consulta: entrega
+ * vencida e coluna que nao encerra o lote. Sem data nao atrasa — o `lt` do
+ * banco ja deixa o nulo de fora. Contada no banco, e nao somando
+ * `listarOrdens` de cada quadro: e o selo da barra lateral, e roda a cada
+ * pagina que a pessoa abre.
+ */
+export function contarAtrasadas(agora: Date): Promise<number> {
+  return prisma.ordemProducao.count({ where: { entregaEm: { lt: agora }, coluna: { encerra: false } } });
+}
+
 export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
   const colunas = await prisma.etapaProducao.findMany({ where: { quadroId }, select: { id: true } });
   const ordens = await prisma.ordemProducao.findMany({
@@ -197,7 +210,7 @@ export async function listarQuadros(): Promise<QuadroNaTela[]> {
  *
  * O mais antigo, e nao o primeiro da lista por nome: o da casa estava aqui
  * antes de existir seletor, e um quadro novo chamado "Acabamento" nao pode
- * passar a ser o que todo mundo ve ao clicar em "Quadro de produção".
+ * passar a ser o que todo mundo ve ao clicar em "Quadro de Produção".
  */
 export async function quadroPadrao(): Promise<QuadroNaTela | null> {
   const q = await prisma.quadro.findFirst({ orderBy: { criadoEm: "asc" } });

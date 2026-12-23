@@ -4,7 +4,7 @@
 // Campo e ordem de etiqueta nao se defendem sozinhos — quem imprime 500
 // adesivos so descobre no rolo colado. Esbarra aqui antes.
 // Em 22/12/2026 "Cód. cor" saiu: a Cor da etiqueta JA E o codigo da cor no
-// sistema (corAlpha, o "Cor no sistema" do Registro de compras).
+// sistema (corAlpha, o "Cor no sistema" do Registro de Compras).
 import { ler } from "../ler";
 
 const CAMPOS = [

@@ -13,14 +13,16 @@ const ANTIGO = "AtelierFlow";
 // e substitui a regra antiga de separar tambem por peso.
 //
 // Com a distancia reduzida a uma dimensao, essa dimensao tem de ser forte: o
-// destaque e um token de marca com contraste medido nos dois temas, nunca o
-// tom apagado da mesma superficie. Por isso a conferencia do `-variant`
-// pareado saiu daqui — ela existia para o par de tons neutros.
-const PREFIXO_TOM = "text-on-surface";
-const DESTAQUE_TOM = "text-primary";
-// `secondary` (o verde do preenchimento do botao) NAO serve de destaque: nao
-// inverte com o tema e, como texto sobre a folha do noturno, da 2,11:1.
-// `primary` da 7,31:1 no claro e 6,97:1 no noturno.
+// destaque tem contraste medido nos dois temas (portao `contraste`, par
+// trilho / on-trilho-variant), e nao so "um tom mais claro".
+// A marca mora no trilho (barra lateral e barra do celular): o prefixo e a
+// tinta do trilho e o destaque e o aco dele, `on-trilho-variant` — 5,7:1 na
+// barra branca do claro e 8:1 na barra do noturno. O dourado saiu da marca com
+// a barra branca (paleta Nevoa, 22/12/2026): nela ele dava 2,2:1.
+const PREFIXO_TOM = "text-on-trilho";
+const DESTAQUE_TOM = "text-on-trilho-variant";
+// `secondary` NAO serve de destaque: e o aco nos dois temas, e sobre a barra
+// do noturno da 2,3:1.
 const PROIBIDO_DESTAQUE = "text-secondary";
 const PREFIXO_PESO = "font-bold";
 const DESTAQUE_PESO = "font-bold";
@@ -71,22 +73,31 @@ if (classesPrefixo !== null && classesDestaque !== null) {
   }
 }
 
-// O logo e import estatico: a URL carrega o hash do conteudo. Caminho fixo em
-// public/ deixou a marca antiga presa no cache do navegador depois da troca.
-const logo = shell.match(/import (\w+) from "@\/(components\/shell\/[\w-]+\.png)";/);
-if (logo === null) {
-  falhas.push("a topbar nao importa a marca estaticamente: caminho em public/ prende a logo antiga no cache");
-} else if (!existsSync(`src/${logo[2]}`)) {
-  falhas.push(`a topbar importa src/${logo[2]}, que nao existe`);
-} else if (!new RegExp(`<Image\\s[^>]*src=\\{${logo[1]}\\}`).test(shell)) {
-  falhas.push("a topbar importa a marca mas o <Image> nao a usa");
+// A barra lateral ficou so com o nome e o subtitulo em 22/12/2026: a logo
+// saiu ate a casa escolher uma nova. O que este portao guarda e que a marca
+// escrita continue la, com o subtitulo embaixo, e que nenhuma imagem volte
+// sem decisao.
+if (/<Image\b/.test(shell)) {
+  falhas.push("a barra lateral voltou a ter imagem na marca: por ora ela e so o nome e o subtitulo");
+}
+if (!/Gestão de confecção/.test(shell)) falhas.push("a marca da barra perdeu o subtitulo \"Gestão de confecção\"");
+
+// Recolhida, a barra mostra a sigla "B.B" com a mesma regra de tom: o segundo
+// B no destaque (22/12/2026, a pedido da casa).
+if (!shell.includes('<span className="font-bold text-on-trilho">B.</span>') ||
+    !shell.includes('<span className="font-bold text-on-trilho-variant">B</span>')) {
+  falhas.push('a barra recolhida perdeu a sigla "B.B" em dois tons (B. na tinta, B no destaque)');
 }
 
-// A documentacao do Next descreve favicon.ico e icon.png como convencoes
-// separadas e nao diz qual vence. Dois arquivos para a mesma aba e ambiguo:
-// mantemos um so, e este portao avisa se o outro voltar.
-if (!existsSync("src/app/icon.png")) falhas.push("src/app/icon.png sumiu: a aba fica sem o icone da marca");
-if (existsSync("src/app/favicon.ico")) falhas.push("favicon.ico e icon.png juntos: dois icones para a mesma aba");
+// Sem logo em lugar nenhum ate a casa trazer uma nova (22/12/2026): nem na
+// porta, nem no icone da aba, nem no icone Apple. Arquivo de marca que volta
+// sem decisao esbarra aqui.
+for (const f of ["src/app/icon.png", "src/app/apple-icon.png", "src/app/favicon.ico", "src/components/shell/marca-buildboard.png"]) {
+  if (existsSync(f)) falhas.push(`${f} voltou: a logo saiu de todos os lugares ate a casa escolher uma nova`);
+}
+if (/<Image\b|marca-buildboard/.test(ler("src/app/login/page.tsx"))) {
+  falhas.push("a porta voltou a ter imagem na marca: por ora ela e so o nome e o subtitulo");
+}
 
 // O nome na aba do navegador e o nome do pacote tambem sao a marca.
 if (!ler("src/app/layout.tsx").includes(`title: "${MARCA}"`)) {
@@ -166,6 +177,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `marca: ${MARCA} escrita em dois tons, as duas palavras em negrito, "Board" no verde da marca, logo e icone presentes, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
+  `marca: ${MARCA} escrita em dois tons, as duas palavras em negrito, "Board" no destaque, sigla B.B na barra recolhida, sem logo ate a casa trazer uma nova, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
 );
 process.exit(0);

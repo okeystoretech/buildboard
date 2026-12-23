@@ -11,12 +11,12 @@ export const estiloBotao = cva(
   {
     variants: {
       variant: {
-        // O par `secondary` e o mesmo verde (#3B5E42) com rotulo branco nos DOIS
-        // temas, que e o que o botao principal precisa. `primary` nao serve:
-        // ele tambem e cor de texto e de fio em ~40 lugares e, escuro, some
-        // sobre a folha do noturno. O hover continua em `primary-container`,
-        // que escurece nos dois temas.
-        primary: "bg-secondary text-on-secondary border border-primary hover:bg-primary-container",
+        // O par `primary`: marinho com rotulo branco no claro, azul po com
+        // rotulo marinho no noturno — o botao principal das referencias do
+        // redesign (22/12/2026). O hover vai para `primary-container`, o
+        // degrau ao lado, com o rotulo do proprio par.
+        primary:
+          "bg-primary text-on-primary border border-primary hover:bg-primary-container hover:text-on-primary-container hover:border-primary-container",
         secondary:
           "bg-surface-container-lowest text-on-surface border border-outline hover:bg-surface-container-low",
         ghost: "text-on-surface hover:bg-surface-container",
@@ -28,21 +28,43 @@ export const estiloBotao = cva(
         // usados aqui ja passam no portao de contraste nos dois temas.
         danger:
           "bg-error-container text-on-error-container border border-error hover:bg-error hover:text-on-error",
-        confirm:
-          "bg-secondary-container text-on-secondary-container border border-secondary hover:bg-secondary hover:text-on-secondary",
-        // `azul` e nao `tertiary`: nesta paleta terciario e terracota (#8B4513
-        // claro, #E0B999 noturno), que nao diz "editar" a ninguem e no noturno
-        // pesa quase tanto quanto o vermelho ao lado. O azul vem da paleta de
-        // coluna, que tambem passa no portao de contraste — e nao colide com o
-        // Kanban, porque esta cor so aparece em botao de linha de tabela.
+        // Verde da paleta de coluna, e nao `secondary`: na paleta Marinho & Po
+        // o secundario e azul, e salvar ficaria da cor de editar, ao lado.
+        confirm: "bg-verde-container text-on-verde-container border border-verde hover:bg-verde hover:text-on-verde",
+        // `azul` e nao `tertiary`: o terciario e o dourado da marca, que nao diz
+        // "editar" a ninguem. O azul vem da paleta de coluna, que tambem passa no
+        // portao de contraste — e nao colide com o Kanban, porque esta cor so
+        // aparece em botao de linha de tabela.
         edit: "bg-azul-container text-on-azul-container border border-azul hover:bg-azul hover:text-on-azul",
       },
       size: {
         sm: "px-gutter-sm py-1.5 rounded-md min-h-touch",
         md: "px-gutter-md py-2.5 rounded-md min-h-touch",
-        icon: "w-10 h-10 rounded-md",
+        // 40px no mouse, 44px no toque: a linha de tabela no tablet da oficina.
+        icon: "w-10 h-10 shrink-0 rounded-md [@media(pointer:coarse)]:size-11",
       },
     },
+    // A lixeira de linha de tabela fica quieta: folha com o icone em `error`, e
+    // so o hover a enche. Cheia em repouso, uma lista de 50 linhas vira 50
+    // manchas vermelhas e o atraso deixa de ser o unico vermelho da tela. O
+    // botao com texto ("Confirmar exclusão") segue cheio: e o passo que pede
+    // atencao, e aparece um de cada vez.
+    compoundVariants: [
+      // O lapis da linha segue a lixeira: folha com o icone no azul de editar,
+      // e so o hover enche. Cheio em repouso ele era a unica caixa pintada de
+      // cada linha e puxava o olho para fora do pedido.
+      {
+        variant: "edit",
+        size: "icon",
+        class: "bg-surface-container-lowest text-azul border-outline-variant hover:bg-azul hover:text-on-azul hover:border-azul",
+      },
+      {
+        variant: "danger",
+        size: "icon",
+        class:
+          "bg-surface-container-lowest text-error border-outline-variant hover:bg-error hover:text-on-error hover:border-error",
+      },
+    ],
     defaultVariants: { variant: "primary", size: "md" },
   },
 );
@@ -56,7 +78,9 @@ export const estiloBotao = cva(
  * acoes do cabecalho pesarem igual.
  */
 export const estiloAcaoColuna = cn(
-  "flex size-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant",
+  // 28px no mouse; no toque, 44px — o lapis e o "+" da coluna sao o
+  // caminho para abrir lote no tablet.
+  "flex size-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant [@media(pointer:coarse)]:size-11",
   "hover:bg-surface-container-lowest/60 hover:text-on-surface",
   "ring-offset-surface-container-lowest focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2",
 );

@@ -1,42 +1,35 @@
 import localFont from "next/font/local";
 
 // Auto-hospedadas de proposito: next/font/google e @import de CSS fazem a
-// pagina depender de um servidor de terceiro para renderizar texto.
-// Cada familia tem duas fatias: a "latin" aqui e a "latin-ext" declarada no
-// globals.css, com este mesmo nome de familia e um unicode-range. Nao da para
-// declarar a segunda aqui: o next/font poe o local(Arial) de metrica ajustada
-// na frente de tudo que vai no `fallback`, e ele desenharia o caractere antes
-// de a fatia ser consultada. O globals.css explica por extenso.
+// pagina depender de um servidor de terceiro para renderizar texto, e o
+// next/font/google ja derrubou deploy na casa (o build busca a fonte na rede).
 //
-// O nome destas constantes vira o font-family no CSS gerado (fonteCorpo ->
-// font-family: fonteCorpo). Renomear uma delas sem renomear o @font-face de
-// la desliga a fatia latin-ext: scripts/checks/fontes.ts guarda esse par.
+// Tipografia do Build.Connect desde 22/12/2026, a pedido da casa: Outfit em
+// toda a interface e JetBrains Mono so nos identificadores. Os dois arquivos
+// sao o subset latin do Google Fonts (Outfit v15, JetBrains Mono v24): cobrem o
+// portugues inteiro; um caractere fora dele (l, r, o com sinal do leste europeu)
+// sai na fonte de reserva, glifo a glifo, sem quebrar a palavra.
 
-export const fonteDisplay = localFont({
-  src: "../../public/fonts/mulish-latin-var.woff2",
-  weight: "600 700",
-  style: "normal",
-  display: "swap",
-  variable: "--font-display",
-  fallback: ["system-ui", "sans-serif"],
-});
-
+// A hierarquia vem do peso (400, 500, 600, 700), nunca de trocar de familia.
 export const fonteCorpo = localFont({
-  src: "../../public/fonts/instrument-sans-latin-var.woff2",
-  weight: "400 600",
+  src: "../../public/fonts/outfit-latin-variable.woff2",
+  weight: "100 900",
   style: "normal",
   display: "swap",
   variable: "--font-body",
   fallback: ["system-ui", "sans-serif"],
 });
 
+// A faixa fica em 400-500 embora o arquivo va ate 800: reproduz o Build.Connect,
+// que sempre recebeu do Google so esses dois pesos. font-mono font-bold sai
+// engrossado pelo navegador, e essa e a aparencia original.
 export const fonteMono = localFont({
-  src: "../../public/fonts/source-code-pro-500-latin.woff2",
-  weight: "500",
+  src: "../../public/fonts/jetbrains-mono-latin-variable.woff2",
+  weight: "400 500",
   style: "normal",
   display: "swap",
   variable: "--font-mono",
   fallback: ["ui-monospace", "monospace"],
 });
 
-export const classesDeFonte = `${fonteDisplay.variable} ${fonteCorpo.variable} ${fonteMono.variable}`;
+export const classesDeFonte = `${fonteCorpo.variable} ${fonteMono.variable}`;

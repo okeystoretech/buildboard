@@ -73,6 +73,17 @@ pares.push(["surface-container-lowest", "preenchido"]);
 // primary nasceu como cor de fundo de botao, e nunca tinha sido conferido
 // como tinta sobre superficie.
 pares.push(["surface-container-lowest", "primary"]);
+// O lapis de linha de tabela: icone azul de editar sobre a folha branca.
+pares.push(["surface-container-lowest", "azul"]);
+// A barra lateral: rotulo, rotulo de grupo, a marca e o item ativo em dourado.
+// A barra lateral e branca (paleta Nevoa): o dourado da 2,2:1 nela e saiu
+// dela. Texto e icone da barra usam so `on-trilho` e `on-trilho-variant`.
+pares.push(["trilho", "on-trilho"], ["trilho", "on-trilho-variant"]);
+pares.push(["trilho-container", "on-trilho"]);
+// O icone em repouso no ladrilho da barra: aco sobre o gelo do ladrilho.
+pares.push(["surface-container-high", "on-trilho-variant"]);
+// O fundo da pagina e o azul #98C1D9: link e destaque em primary pousam nele.
+pares.push(["surface", "primary"]);
 
 const falhas: string[] = [];
 let conferidos = 0;

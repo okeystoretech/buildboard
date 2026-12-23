@@ -7,12 +7,13 @@ import { cn } from "@/lib/utils";
 // Ponto, nao aba pintada: o que a pessoa veio ler sao os valores da ficha, e
 // oito abas coloridas competiriam com eles. Vazia fica oca de proposito —
 // numa ficha nova todas estariam vazias, e oito avisos nao avisam nada.
-// Verde e `concluido` e amarelo e `atrasado`, os tokens que o sistema ja tem;
+// Verde e `concluido` e amarelo e o dourado `tertiary`, os tokens que o sistema
+// ja tem (`atrasado` virou vermelho no redesign de 22/12/2026 e e do prazo);
 // vermelho ficou de fora porque em Build.Board vermelho ja quer dizer
 // "preenchido" — e a cor dos valores escritos, que sai assim no papel.
 const PONTO: Record<Completude, string> = {
   vazia: "border border-outline-variant",
-  parcial: "bg-atrasado",
+  parcial: "bg-tertiary",
   completa: "bg-concluido",
 };
 

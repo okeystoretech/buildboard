@@ -8,8 +8,10 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export function SearchInput({ rotulo, className, ...props }: Props) {
+  // <label> e nao <div>: a caixa tem 44px, mas o <input> dentro so 20. Com
+  // <div>, clicar na lupa ou na borda nao punha o cursor no campo.
   return (
-    <div
+    <label
       className={cn(
         // Caixa com fio, nao caixa tingida. O tingimento precisava de um tom
         // por fundo — um para a barra, outro para a pagina — e a barra deixou
@@ -18,7 +20,7 @@ export function SearchInput({ rotulo, className, ...props }: Props) {
         // min-h-touch: a mesma altura do <Button>, para a busca e o botao ao
         // lado dela assentarem na mesma linha. Medido antes: a caixa dava 39px
         // contra os 44px do botao, e os dois sentavam desencontrados.
-        "flex items-center gap-gutter-sm px-gutter-md py-2 min-h-touch rounded-md border border-outline bg-surface-container-lowest transition-colors duration-state-change ease-state-change",
+        "flex cursor-text items-center gap-gutter-sm px-gutter-md py-2 min-h-touch rounded-md border border-outline bg-surface-container-lowest transition-colors duration-state-change ease-state-change",
         "focus-within:border-primary focus-within:ring-1 focus-within:ring-primary",
         className,
       )}
@@ -37,6 +39,6 @@ export function SearchInput({ rotulo, className, ...props }: Props) {
           "text-on-surface placeholder:text-on-surface-variant",
         )}
       />
-    </div>
+    </label>
   );
 }

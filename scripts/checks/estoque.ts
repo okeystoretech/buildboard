@@ -564,12 +564,12 @@ igual(formatarDuracao(23 * 3_600_000), "23 h", "ate 23 horas sai em horas");
 igual(formatarDuracao(86_400_000), "1 dia", "um dia sai no singular");
 igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
 
-// A coluna de acao da lista abre o MESMO dialogo do Registro de compras. Uma
+// A coluna de acao da lista abre o MESMO dialogo do Registro de Compras. Uma
 // segunda tela de receber acabaria discordando sobre o que conta como recebido.
 {
   const painel = ler("src/components/estoque/painel-estoque.tsx");
   if (!painel.includes("<DialogoNotaFiscal")) {
-    falhas.push("a lista do estoque recebe por outra porta que nao o dialogo da nota do Registro de compras");
+    falhas.push("a lista do estoque recebe por outra porta que nao o dialogo da nota do Registro de Compras");
   }
   if (!/chave: "receber"/.test(painel)) {
     falhas.push("a coluna de acao de receber saiu da tabela do estoque");
@@ -648,11 +648,11 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   }
 
   // CANCELAR MUDOU DE TELA (casa, 18/12/2026): saiu da Conferencia e virou o
-  // "X" do Registro de compras. Os dois lados sao cobrados — so apagar de la
+  // "X" do Registro de Compras. Os dois lados sao cobrados — so apagar de la
   // deixaria a casa sem cancelamento nenhum, e so acrescentar aqui deixaria a
   // acao em duas telas.
   if (conferencia.includes("cancelarPedido")) {
-    falhas.push("o cancelamento voltou a Conferencia do Pedido: ele mora no X do Registro de compras");
+    falhas.push("o cancelamento voltou a Conferencia do Pedido: ele mora no X do Registro de Compras");
   }
   const listaDeCompras = ler("src/components/compras/lista-compras.tsx");
   // A CHAMADA, e nao o nome: procurar so por "cancelarPedido" passava com a
@@ -660,10 +660,10 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   // 7a mutacao desta leva mostrou. Portao que um comentario satisfaz nao
   // vigia codigo nenhum.
   if (!/await cancelarPedido\(c\.id, c\.canceladaEm === null\)/.test(listaDeCompras)) {
-    falhas.push("o X do cancelamento sumiu do Registro de compras: a casa ficou sem como cancelar pedido");
+    falhas.push("o X do cancelamento sumiu do Registro de Compras: a casa ficou sem como cancelar pedido");
   }
   if (!listaDeCompras.includes('from "@/lib/acoes-estoque"')) {
-    falhas.push("o Registro de compras parou de usar a acao de cancelar do estoque");
+    falhas.push("o Registro de Compras parou de usar a acao de cancelar do estoque");
   }
   // Icone sozinho nao conta estado: clicado o X, a linha precisa dizer que o
   // pedido esta cancelado, senao o botao e um interruptor sem lampada.
@@ -769,7 +769,7 @@ async function main() {
     igual((await moverPedido("pedido-que-nao-existe", destino.id)).ok, false, "pedido inexistente e recusado");
     igual((await moverPedido(nova.id, null)).ok, false, "destino nulo e recusado, e nao lido como tirar do fluxo");
 
-    // Mover NAO confere a chegada: quem a confere e o Registro de compras, cor
+    // Mover NAO confere a chegada: quem a confere e o Registro de Compras, cor
     // por cor, e um atalho aqui faria o sistema afirmar o que ninguem fez.
     const ultima = antes[antes.length - 1];
     await moverPedido(nova.id, ultima.id);
@@ -1070,6 +1070,18 @@ async function main() {
     falhas.push("o portao deixou o pedido de teste no banco");
   }
 
+  // O vermelho cheio e so do atraso (critica de 22/12/2026): a pilula de
+  // atraso usa o token `atrasado`, e nenhum outro estado do pedido veste
+  // vermelho — `error` e `coral` se liam como o mesmo atraso na lista.
+  for (const st of STATUS) {
+    const vermelho = /\b(bg|text)-(atrasado|error|coral)\b/.test(`${st.pilula} ${st.ponto}`);
+    if (st.id === "atrasado" && !/bg-atrasado-container/.test(st.pilula)) {
+      falhas.push("a pilula de atraso saiu do token atrasado");
+    } else if (st.id !== "atrasado" && vermelho) {
+      falhas.push(`o estado ${st.id} veste vermelho: o vermelho cheio e so do atraso`);
+    }
+  }
+
   if (falhas.length) {
     await limpar().catch(() => {});
     console.error(`estoque: ${falhas.length} falha(s)`);
@@ -1077,7 +1089,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `estoque: os ${STATUS.length} estados do pedido saem por precedencia (cancelado ganha do atraso e do recebido, recebido ganha do atraso) com o atraso contado por dia — previsao de hoje ainda chega hoje —, pedido sem cor nao se declara recebido, os indicadores contam todo estado mesmo zerado e deixam cancelado fora do que se espera; os ${SETORES.length} setores tem chave, nome e cor unicos e todos na paleta da casa, e setor ou estado desconhecido cai no primeiro em vez de estourar; a ultima coluna encerra a revisao, pedido fora do fluxo nao e pousado na primeira, coluna com setor de fora e recusada, as 9 colunas padrao nascem na propria migracao em posicao 0-8 sem buraco e terminando em "Liberar saldo no estoque"; o detalhe da coluna de status conta o atraso em dias de calendario (singular no primeiro) e nunca repete o nome que a pilula ao lado ja escreve; os dois campos do estoque ficam fora do CompraSchema e do paraBanco, e dentro do daBase; e contra o banco: o pedido nasce fora do fluxo e ativo, anda para a coluna e volta para fora dela, recusa coluna e pedido inexistentes e destino nulo, chega na etapa final sem conferir cor nenhuma nem virar recebido, cancela e reativa guardando a data sem sair da coluna, reprova COR guardando em que coluna o rolo caiu e sem apagar a linha (a reprovada sai da contagem em vez de contar como nao-chegada, com todas caidas o pedido inteiro vira reprovado, e desfazer limpa as TRES pontas, justificativa incluida, e acima de ${MAXIMO_MOTIVO_REPROVACAO} caracteres a reprovacao e recusada em vez de cortada; lista vazia, posicao quebrada ou negativa e pedido inventado recusados), e GRAVADO PELO LAPIS da folha de compra nao perde a revisao nem ressuscita cancelado; a coluna de entrada sai da menor posicao e nao do rotulo, mover grava um evento por movimento (e nenhum ao mover para a mesma coluna), a estadia em cada coluna sai do log e acaba no proximo evento (volta para coluna ja visitada e outra estadia, duracao negativa presa em zero) com a duracao em um degrau so, registrar entrada move e conta na mesma transacao guardando zero como zero e nulo como "ainda nao contaram" (metragem negativa, campo faltando, coluna vazia, coluna e pedido inventados recusados), e a lista recebe pelo MESMO dialogo da nota do Registro de compras; a coluna nova entra antes da ultima com as posicoes renumeradas, nome repetido e setor de fora sao recusados, definir a etapa final move a coluna para o fim sem buraco — e o fluxo da casa volta a ordem original, sem residuo; o card da conferencia diz a quantidade RECEBIDA e so ela — a frase comparativa e a cor da divergencia sairam juntas, porque cor sem palavra ao lado nao significa nada, e a palavra "recebidos"/"pedidos" fica para o numero nao mentir contagem que nao houve; o cancelamento saiu da Conferencia e virou o X do Registro de compras, com a etiqueta Cancelado na linha e cobrado pela CHAMADA e nao pelo nome escrito num comentario; e o indicador de cancelados virou o de multilancamentos (pedido com mais de uma cor, cancelado incluido, contando pedidos e nao cores), com a pilula de cancelado ainda no filtro.`,
+    `estoque: os ${STATUS.length} estados do pedido saem por precedencia (cancelado ganha do atraso e do recebido, recebido ganha do atraso) com o atraso contado por dia — previsao de hoje ainda chega hoje —, pedido sem cor nao se declara recebido, os indicadores contam todo estado mesmo zerado e deixam cancelado fora do que se espera; os ${SETORES.length} setores tem chave, nome e cor unicos e todos na paleta da casa, e setor ou estado desconhecido cai no primeiro em vez de estourar; a ultima coluna encerra a revisao, pedido fora do fluxo nao e pousado na primeira, coluna com setor de fora e recusada, as 9 colunas padrao nascem na propria migracao em posicao 0-8 sem buraco e terminando em "Liberar saldo no estoque"; o detalhe da coluna de status conta o atraso em dias de calendario (singular no primeiro) e nunca repete o nome que a pilula ao lado ja escreve; os dois campos do estoque ficam fora do CompraSchema e do paraBanco, e dentro do daBase; e contra o banco: o pedido nasce fora do fluxo e ativo, anda para a coluna e volta para fora dela, recusa coluna e pedido inexistentes e destino nulo, chega na etapa final sem conferir cor nenhuma nem virar recebido, cancela e reativa guardando a data sem sair da coluna, reprova COR guardando em que coluna o rolo caiu e sem apagar a linha (a reprovada sai da contagem em vez de contar como nao-chegada, com todas caidas o pedido inteiro vira reprovado, e desfazer limpa as TRES pontas, justificativa incluida, e acima de ${MAXIMO_MOTIVO_REPROVACAO} caracteres a reprovacao e recusada em vez de cortada; lista vazia, posicao quebrada ou negativa e pedido inventado recusados), e GRAVADO PELO LAPIS da folha de compra nao perde a revisao nem ressuscita cancelado; a coluna de entrada sai da menor posicao e nao do rotulo, mover grava um evento por movimento (e nenhum ao mover para a mesma coluna), a estadia em cada coluna sai do log e acaba no proximo evento (volta para coluna ja visitada e outra estadia, duracao negativa presa em zero) com a duracao em um degrau so, registrar entrada move e conta na mesma transacao guardando zero como zero e nulo como "ainda nao contaram" (metragem negativa, campo faltando, coluna vazia, coluna e pedido inventados recusados), e a lista recebe pelo MESMO dialogo da nota do Registro de Compras; a coluna nova entra antes da ultima com as posicoes renumeradas, nome repetido e setor de fora sao recusados, definir a etapa final move a coluna para o fim sem buraco — e o fluxo da casa volta a ordem original, sem residuo; o card da conferencia diz a quantidade RECEBIDA e so ela — a frase comparativa e a cor da divergencia sairam juntas, porque cor sem palavra ao lado nao significa nada, e a palavra "recebidos"/"pedidos" fica para o numero nao mentir contagem que nao houve; o cancelamento saiu da Conferencia e virou o X do Registro de Compras, com a etiqueta Cancelado na linha e cobrado pela CHAMADA e nao pelo nome escrito num comentario; e o indicador de cancelados virou o de multilancamentos (pedido com mais de uma cor, cancelado incluido, contando pedidos e nao cores), com a pilula de cancelado ainda no filtro.`,
   );
   process.exit(0);
 }

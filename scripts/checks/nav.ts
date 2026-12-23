@@ -56,16 +56,28 @@ for (const grupo of NAVEGACAO) {
   if (!temContador && soma !== undefined) falhas.push(`${grupo.grupo}: somaContadores devia ser undefined sem contador`);
 }
 
-// O respiro entre o gatilho e o menu do modulo tem que ser padding de um
-// involucro, nunca margem. Como margem ele vira faixa morta: descendo para
-// escolher, o ponteiro passa por um pedaco que nao e o botao nem o menu, o
-// grupo recebe pointerleave e o menu fecha na cara de quem ia clicar.
+// A barra lateral recolhida e so icones. O rotulo do link sai do olho com
+// `sr-only`, nunca com `hidden`: `display: none` tiraria o nome do link e o
+// leitor de tela anunciaria seis links sem nome.
 const fonteNav = ler("src/components/shell/nav.tsx");
-if (/absolute top-full[^"]*\bmt-/.test(fonteNav)) {
-  falhas.push("o menu do modulo abre com margem: o vao vira faixa morta e o menu some ao descer");
+if (!/<span className="min-w-0 lg:recolhido:sr-only">\{item\.rotulo\}<\/span>/.test(fonteNav)) {
+  falhas.push("o rotulo do item nao fica como sr-only na barra recolhida: o link perde o nome");
 }
-if (!/absolute top-full[^"]*\bpt-/.test(fonteNav)) {
-  falhas.push("o menu do modulo nao cobre o vao do gatilho ate o primeiro item");
+// A barra do desktop nasce recolhida e abre com o mouse ou com o Tab: e CSS
+// puro, sem estado em JS, entao nao pisca no carregamento. Se o `recolhido:`
+// voltar a depender de :focus-within, o link clicado prende a barra aberta; se
+// perder o foco de teclado, quem navega pelo Tab anda entre icones sem nome.
+const variante = /addVariant\("recolhido", "([^"]*)"\)/.exec(ler("tailwind.config.ts"))?.[1] ?? "";
+if (!variante.includes(":not(:hover)") || !variante.includes(":not(:has(:focus-visible))")) {
+  falhas.push("a barra recolhida deixou de abrir com o mouse e com o foco de teclado");
+}
+const casca = ler("src/components/shell/app-shell.tsx");
+// O atalho de teclado para pular a barra, e o alvo dele.
+if (!/<a\s+href="#conteudo"/.test(casca) || !/<main id="conteudo" tabIndex=\{-1\}/.test(casca)) {
+  falhas.push("app-shell: sumiu o \"Pular para o conteúdo\" ou o <main> que ele alcanca");
+}
+if (!/className="trilho trilho-recolhivel absolute[^"]*hover:w-sidebar[^"]*has-\[:focus-visible\]:w-sidebar/.test(casca)) {
+  falhas.push("a folha da barra lateral nao cresce por cima do conteudo com o mouse e com o Tab");
 }
 
 // Trocar de rota fecha o <dialog> que ficou aberto na pagina escondida pelo

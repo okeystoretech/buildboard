@@ -69,7 +69,7 @@ export const MAXIMO_LINHA_DEVOLUCAO = 120;
 
 const LINHA = z.string().trim().max(MAXIMO_LINHA_DEVOLUCAO);
 
-// Mesmo parser de dinheiro do Registro de compras, pela mesma razão que ele dá:
+// Mesmo parser de dinheiro do Registro de Compras, pela mesma razão que ele dá:
 // texto digitado por gente virando número, e vírgula em pt-BR nunca separa
 // milhar. Um segundo parser aqui discordaria dele quando um dos dois mudasse.
 const numeroOuNulo = z

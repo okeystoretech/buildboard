@@ -40,7 +40,7 @@ export default function Pagina() {
   return (
     <>
       <PageHeader
-        titulo="Gestão de Estoque de Tecidos"
+        titulo="Gestão de Estoque"
         descricao="Gerência de rolos recebidos após conferência, localização por setor via QR Code e balanço anual."
       />
 

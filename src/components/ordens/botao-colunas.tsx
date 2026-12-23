@@ -65,12 +65,12 @@ export function BotaoColunas({ quadroId }: { quadroId: string }) {
 
   return (
     <>
-      {/* Cor cheia: e a unica acao da barra que cria alguma coisa, e herdou o
-          lugar e o destaque do "Nova ordem", que saiu quando a ordem passou a
-          nascer da ficha. */}
-      <Button onClick={abrir}>
+      {/* So o "+", no vao depois da ultima coluna (22/12/2026): a coluna nova
+          nasce no fim da fila, e o botao fica onde ela vai aparecer. Sem
+          rotulo a vista, o nome vai no aria-label e no title. Secundario, e
+          nao cheio: criar coluna e coisa de uma vez por mes. */}
+      <Button variant="secondary" size="icon" onClick={abrir} aria-label="Nova coluna" title="Nova coluna">
         <Plus className="size-[18px]" aria-hidden />
-        Nova coluna
       </Button>
 
       <dialog

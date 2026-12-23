@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { Field, Input, Select } from "@/components/ui/field";
 import { SearchInput } from "@/components/ui/search-input";
@@ -195,26 +194,24 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
         />
       </div>
 
-      <Card>
-        <DataTable
-          legenda="Devolução de pedidos: cores reprovadas na conferência"
-          colunas={colunas}
-          linhas={[...achadas]}
-          chaveDe={(d) => `${d.compraId}:${d.posicao}`}
-          vazio={
-            busca === ""
-              ? {
-                  titulo: "Nenhuma devolução",
-                  descricao:
-                    "As linhas aparecem aqui sozinhas quando uma cor é reprovada na Conferência do Pedido. Não se cadastra devolução por aqui.",
-                }
-              : {
-                  titulo: "Nenhuma devolução encontrada",
-                  descricao: `Nada combina com “${termo.trim()}”. A busca procura pelo pedido, pelo artigo, pelo fornecedor, pela cor, pela nota, pelo representante, pela avaria e pelo status.`,
-                }
-          }
-        />
-      </Card>
+      <DataTable
+        legenda="Devolução de pedidos: cores reprovadas na conferência"
+        colunas={colunas}
+        linhas={[...achadas]}
+        chaveDe={(d) => `${d.compraId}:${d.posicao}`}
+        vazio={
+          busca === ""
+            ? {
+                titulo: "Nenhuma devolução",
+                descricao:
+                  "As linhas aparecem aqui sozinhas quando uma cor é reprovada na Conferência do Pedido. Não se cadastra devolução por aqui.",
+              }
+            : {
+                titulo: "Nenhuma devolução encontrada",
+                descricao: `Nada combina com “${termo.trim()}”. A busca procura pelo pedido, pelo artigo, pelo fornecedor, pela cor, pela nota, pelo representante, pela avaria e pelo status.`,
+              }
+        }
+      />
 
       {aberta === null ? null : <FichaDaDevolucao devolucao={aberta} aoFechar={() => setAberta(null)} />}
     </>
@@ -239,7 +236,7 @@ const paraCampos = (d: DevolucaoNaTela): Campos => ({
   devolvidaEm: paraInputData(d.devolvidaEm),
   rolosAvariados: d.rolosAvariados === null ? "" : String(d.rolosAvariados),
   // Ponto vira vírgula na ida: o campo é lido por gente, e o parser de volta é
-  // o mesmo pt-BR do Registro de compras.
+  // o mesmo pt-BR do Registro de Compras.
   metros: d.metros === null ? "" : String(d.metros).replace(".", ","),
   valorUnitario: d.valorUnitario === null ? "" : String(d.valorUnitario).replace(".", ","),
   representante: d.representante,

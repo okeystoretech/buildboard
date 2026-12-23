@@ -163,7 +163,7 @@
       },
       "label-lg": {
         "displayName": "Rótulo de ação",
-        "purpose": "Botão e item de menu ativo."
+        "purpose": "Botão e item de menu (500); o ativo sobe a 600."
       },
       "label-sm": {
         "displayName": "Rótulo pequeno",
@@ -171,110 +171,114 @@
       },
       "mono-sm": {
         "displayName": "Código técnico",
-        "purpose": "OP, SKU, referência de peça, metragem de rolo. Só identificador."
+        "purpose": "JetBrains Mono: CPF do rolo, NF, pedido, login, referência de peça. Só identificador."
       }
     },
     "themes": {
       "dark": {
-        "primary": "#8FB896",
-        "on-primary": "#0F2918",
-        "primary-container": "#2D5A3D",
-        "on-primary-container": "#E6EFE7",
-        "secondary": "#3B5E42",
+        "primary": "#98C1D9",
+        "on-primary": "#1A2744",
+        "primary-container": "#3D5A80",
+        "on-primary-container": "#E0E1DD",
+        "secondary": "#3D5A80",
         "on-secondary": "#FFFFFF",
-        "secondary-container": "#314736",
-        "on-secondary-container": "#E6EFE7",
-        "tertiary": "#E0B999",
-        "on-tertiary": "#331F0E",
-        "tertiary-container": "#5A3D24",
-        "on-tertiary-container": "#F5EAE2",
+        "secondary-container": "#2A3F60",
+        "on-secondary-container": "#E0E1DD",
+        "tertiary": "#C9A86C",
+        "on-tertiary": "#1A2744",
+        "tertiary-container": "#4A3D22",
+        "on-tertiary-container": "#F1E6D0",
         "catalogo": "#9CC9B3",
         "on-catalogo": "#12211A",
         "catalogo-container": "#2D4338",
         "on-catalogo-container": "#D7EAE0",
         "error": "#FFB4AA",
         "on-error": "#690003",
-        "error-container": "#910809",
+        "error-container": "#4A2228",
         "on-error-container": "#FFDAD5",
-        "surface": "#222524",
-        "on-surface": "#F2F4F3",
-        "on-surface-variant": "#C2C9C5",
-        "surface-dim": "#1B1E1D",
-        "surface-bright": "#343936",
-        "surface-container-lowest": "#2B2F2D",
-        "surface-container-low": "#282C2A",
-        "surface-container": "#323735",
-        "surface-container-high": "#3B413E",
-        "surface-container-highest": "#454C49",
-        "outline": "#8C9691",
-        "outline-variant": "#464D4A",
+        "surface": "#111A2E",
+        "on-surface": "#E0E1DD",
+        "on-surface-variant": "#A9C3D6",
+        "surface-dim": "#0B1222",
+        "surface-bright": "#2E4266",
+        "surface-container-lowest": "#18233D",
+        "surface-container-low": "#1C2844",
+        "surface-container": "#22304F",
+        "surface-container-high": "#2A3A5C",
+        "surface-container-highest": "#34476A",
+        "outline": "#7F9BB8",
+        "outline-variant": "#34476A",
         "preenchido": "#F19089",
-        "inverse-surface": "#F2F4F3",
-        "inverse-on-surface": "#222524",
-        "modelagem": "#D9B48F",
-        "on-modelagem": "#3A2109",
-        "modelagem-container": "#4A3425",
-        "on-modelagem-container": "#F3E4D7",
-        "em-corte": "#D4BE7F",
-        "on-em-corte": "#352A05",
-        "em-corte-container": "#453A22",
-        "on-em-corte-container": "#EDE4C9",
-        "em-costura": "#AEC78A",
-        "on-em-costura": "#232F10",
-        "em-costura-container": "#374527",
-        "on-em-costura-container": "#E3EDCF",
-        "acabamento": "#8AC7BC",
-        "on-acabamento": "#06302A",
-        "acabamento-container": "#27463F",
-        "on-acabamento-container": "#D2EAE4",
-        "concluido": "#8FB896",
-        "on-concluido": "#0F2918",
-        "concluido-container": "#2D4A36",
-        "on-concluido-container": "#CDE6D5",
-        "atrasado": "#EEA34F",
-        "on-atrasado": "#211A12",
-        "atrasado-container": "#D38022",
-        "on-atrasado-container": "#1D150C",
+        "inverse-surface": "#E0E1DD",
+        "inverse-on-surface": "#1A2744",
+        "modelagem": "#D9BD86",
+        "on-modelagem": "#3A2A08",
+        "modelagem-container": "#4A3B1E",
+        "on-modelagem-container": "#EFE3C8",
+        "em-corte": "#98C1D9",
+        "on-em-corte": "#1A2744",
+        "em-corte-container": "#2A3F60",
+        "on-em-corte-container": "#D3E1EC",
+        "em-costura": "#8CCBD1",
+        "on-em-costura": "#0B2E32",
+        "em-costura-container": "#1F4448",
+        "on-em-costura-container": "#D0E8E9",
+        "acabamento": "#B9AEE0",
+        "on-acabamento": "#231C45",
+        "acabamento-container": "#3A335C",
+        "on-acabamento-container": "#E1DDF0",
+        "concluido": "#95CFA8",
+        "on-concluido": "#0E2E19",
+        "concluido-container": "#234A33",
+        "on-concluido-container": "#D2E9DA",
+        "atrasado": "#FFB4AA",
+        "on-atrasado": "#690003",
+        "atrasado-container": "#8C1D18",
+        "on-atrasado-container": "#FFDAD5",
         "coral": "#EA7B7F",
         "on-coral": "#211212",
-        "coral-container": "#602527",
+        "coral-container": "#402431",
         "on-coral-container": "#F8D3D4",
         "laranja": "#F4A571",
         "on-laranja": "#211812",
-        "laranja-container": "#653B1F",
+        "laranja-container": "#42302C",
         "on-laranja-container": "#FBE1D0",
         "ambar": "#F6D06F",
         "on-ambar": "#211D12",
-        "ambar-container": "#655220",
+        "ambar-container": "#423D2D",
         "on-ambar-container": "#FBEFD0",
         "limao": "#BFE283",
         "on-limao": "#1C2112",
-        "limao-container": "#495C29",
+        "limao-container": "#334232",
         "on-limao-container": "#E9F5D6",
         "verde": "#86DFA4",
         "on-verde": "#122117",
-        "verde-container": "#2B5A3A",
+        "verde-container": "#22413B",
         "on-verde-container": "#D7F4E1",
         "turquesa": "#78EDE1",
         "on-turquesa": "#122120",
-        "turquesa-container": "#216360",
+        "turquesa-container": "#1D4650",
         "on-turquesa-container": "#D1FAF8",
         "azul": "#7BC1EA",
         "on-azul": "#121C21",
-        "azul-container": "#244A60",
+        "azul-container": "#1F3850",
         "on-azul-container": "#D3EAF8",
         "indigo": "#8C99D9",
         "on-indigo": "#121421",
-        "indigo-container": "#2E3557",
+        "indigo-container": "#242D4B",
         "on-indigo-container": "#D9DDF2",
         "roxo": "#B19ACB",
         "on-roxo": "#191221",
-        "roxo-container": "#41354F",
+        "roxo-container": "#2F2D47",
         "on-roxo-container": "#E5DDEE",
         "rosa": "#E283A9",
         "on-rosa": "#211218",
-        "rosa-container": "#5C293D",
-        "on-rosa-container": "#F5D6E2"
+        "rosa-container": "#3D263D",
+        "on-rosa-container": "#F5D6E2",
+        "trilho": "#18233D",
+        "on-trilho": "#E0E1DD",
+        "on-trilho-variant": "#A9C3D6",
+        "trilho-container": "#2A3A5C"
       }
     },
     "shadows": [
@@ -329,7 +333,7 @@
       "Profundidade é camada tonal (surface -> surface-container-lowest) e fio, nunca volume. O único box-shadow do sistema é o carimbo: 3px 3px 0, sem desfoque nem alfa, em três objetos — a marca, o módulo ativo e o painel de menu aberto. Em on-surface (.carimbo-ativo), que inverte com o tema, no módulo ativo e no painel que ele abre.",
       "As classes utilitárias do mundo vivem em globals.css: .costura e .costura-topo (pesponto), .borda-folha (o fio de 2px que fecha a folha) e .carimbo. As três trocam de cor sob .dark.",
       "surface-container-lowest é branco puro no tema claro por causa da impressão da ficha, que usa print-color-adjust: exact. O creme fica em surface.",
-      "Sem fonte ou ícone de terceiro em runtime: next/font/local a partir de public/fonts, ícones de lucide-react."
+      "Sem fonte ou ícone de terceiro em runtime: next/font/local a partir de public/fonts, ícones empacotados no build: lucide-react no sistema inteiro, barra lateral incluída (@phosphor-icons/react/ssr)."
     ]
   },
   "components": [
@@ -339,7 +343,7 @@
       "refersTo": "button-primary",
       "description": "Ação principal no cabeçalho de página e no rodapé de formulário.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Nova ordem</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: var(--on-primary); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; padding: 10px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-icon { width: 18px; height: 18px; } .ds-btn-primary:hover { background: var(--primary-container); } .ds-btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .ds-btn-primary:active { background: var(--primary-container); } .ds-btn-primary:disabled { background: var(--surface-container-high); color: var(--on-surface-variant); cursor: not-allowed; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: var(--on-primary); font-family: 'Outfit', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; padding: 10px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-icon { width: 18px; height: 18px; } .ds-btn-primary:hover { background: var(--primary-container); } .ds-btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .ds-btn-primary:active { background: var(--primary-container); } .ds-btn-primary:disabled { background: var(--surface-container-high); color: var(--on-surface-variant); cursor: not-allowed; }"
     },
     {
       "name": "Botão secundário",
@@ -347,7 +351,7 @@
       "refersTo": "button-secondary",
       "description": "Ação de apoio ao lado da principal: exportar, cancelar, filtrar.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Exportar lote</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; padding: 10px 16px; border-radius: 4px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-secondary:hover { background: var(--surface-container-low); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); font-family: 'Outfit', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; padding: 10px 16px; border-radius: 4px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-secondary:hover { background: var(--surface-container-low); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }"
     },
     {
       "name": "Pílula de etapa",
@@ -355,7 +359,7 @@
       "refersTo": "status-pill",
       "description": "Etapa da produção em tabela e Kanban. Ponto colorido mais rótulo em texto; o texto é obrigatório.",
       "html": "<span class=\"ds-pill ds-pill-costura\"><span class=\"ds-pill-dot\" aria-hidden=\"true\"></span>Em costura</span>",
-      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; padding: 2px 8px; border-radius: 2px; white-space: nowrap; } .ds-pill-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.85; } .ds-pill-costura { background: var(--em-costura-container); color: var(--on-em-costura-container); } .ds-pill-corte { background: var(--em-corte-container); color: var(--on-em-corte-container); } .ds-pill-acabamento { background: var(--acabamento-container); color: var(--on-acabamento-container); } .ds-pill-concluido { background: var(--concluido-container); color: var(--on-concluido-container); } .ds-pill-atrasado { background: var(--atrasado-container); color: var(--on-atrasado-container); }"
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; font-family: 'Outfit', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; padding: 2px 8px; border-radius: 2px; white-space: nowrap; } .ds-pill-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.85; } .ds-pill-costura { background: var(--em-costura-container); color: var(--on-em-costura-container); } .ds-pill-corte { background: var(--em-corte-container); color: var(--on-em-corte-container); } .ds-pill-acabamento { background: var(--acabamento-container); color: var(--on-acabamento-container); } .ds-pill-concluido { background: var(--concluido-container); color: var(--on-concluido-container); } .ds-pill-atrasado { background: var(--atrasado-container); color: var(--on-atrasado-container); }"
     },
     {
       "name": "Cartão",
@@ -363,7 +367,7 @@
       "refersTo": "card",
       "description": "Contêiner de KPI, de tabela e de bloco de formulário. Sem sombra e sem borda: só camada tonal.",
       "html": "<div class=\"ds-card\"><p class=\"ds-card-label\">Peças em costura</p><p class=\"ds-card-value\">1.240 pçs</p></div>",
-      "css": ".ds-card { background: var(--surface-container-lowest); color: var(--on-surface); border-radius: 4px; padding: 24px; } .ds-card-label { margin: 0 0 4px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-card-value { margin: 0; font-family: Mulish, system-ui, sans-serif; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }"
+      "css": ".ds-card { background: var(--surface-container-lowest); color: var(--on-surface); border-radius: 4px; padding: 24px; } .ds-card-label { margin: 0 0 4px; font-family: 'Outfit', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-card-value { margin: 0; font-family: 'Outfit', system-ui, sans-serif; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Campo de formulário",
@@ -371,7 +375,7 @@
       "refersTo": "input-field",
       "description": "Campo da Ficha Técnica. Rótulo acima, nunca placeholder como rótulo; erro com mensagem em texto.",
       "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-ref\">Referência da peça</label><input class=\"ds-input\" id=\"ds-ref\" type=\"text\" value=\"REF-VEST-014\"></div>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; } .ds-field-label { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-input { background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 4px; padding: 8px 12px; min-height: 44px; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; line-height: 20px; transition: border-color 120ms ease-out; } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; } .ds-input:disabled { background: var(--surface-container); color: var(--on-surface-variant); } .ds-input[aria-invalid='true'] { border-color: var(--error); }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; } .ds-field-label { font-family: 'Outfit', system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.25px; color: var(--on-surface-variant); } .ds-input { background: var(--surface-container-lowest); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 4px; padding: 8px 12px; min-height: 44px; font-family: 'Outfit', system-ui, sans-serif; font-size: 14px; line-height: 20px; transition: border-color 120ms ease-out; } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--primary); outline-offset: 1px; } .ds-input:disabled { background: var(--surface-container); color: var(--on-surface-variant); } .ds-input[aria-invalid='true'] { border-color: var(--error); }"
     },
     {
       "name": "Módulo da topbar",
@@ -379,7 +383,7 @@
       "refersTo": "nav-item",
       "description": "Módulo da topbar sobre a folha branca; o ativo é um chip cheio em sálvia (#3B5E42) com rótulo branco, igual nos dois temas e igual ao botão principal. O que inverte é o carimbo atrás dele.",
       "html": "<nav class=\"ds-nav\" aria-label=\"Navegação principal\"><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\" aria-current=\"page\">Painel geral</a><button class=\"ds-nav-item\" type=\"button\" aria-haspopup=\"true\" aria-expanded=\"false\">Produção</button><button class=\"ds-nav-item\" type=\"button\" aria-haspopup=\"true\" aria-expanded=\"false\">Planejamento e insumos</button><button class=\"ds-nav-item\" type=\"button\" aria-haspopup=\"true\" aria-expanded=\"false\">Sistema</button></nav>",
-      "css": ".ds-nav { display: flex; align-items: center; gap: 4px; background: var(--surface-container-lowest); padding: 8px 16px; border-bottom: 2px solid var(--on-surface); } .ds-nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 44px; border-radius: 4px; color: var(--on-surface-variant); text-decoration: none; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; white-space: nowrap; transition: background-color 120ms ease-out, color 120ms ease-out; } .ds-nav-item:hover { color: var(--on-surface); background: var(--surface-container); } .ds-nav-item-active { background: var(--primary-container); color: var(--on-primary-container); box-shadow: 3px 3px 0 0 var(--primary); }"
+      "css": ".ds-nav { display: flex; align-items: center; gap: 4px; background: var(--surface-container-lowest); padding: 8px 16px; border-bottom: 2px solid var(--on-surface); } .ds-nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 44px; border-radius: 4px; color: var(--on-surface-variant); text-decoration: none; font-family: 'Outfit', system-ui, sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: 0.1px; white-space: nowrap; transition: background-color 120ms ease-out, color 120ms ease-out; } .ds-nav-item:hover { color: var(--on-surface); background: var(--surface-container); } .ds-nav-item-active { background: var(--primary-container); color: var(--on-primary-container); box-shadow: 3px 3px 0 0 var(--primary); }"
     },
     {
       "name": "Cabeçalho de tabela",
@@ -387,7 +391,7 @@
       "refersTo": "table-header",
       "description": "Tabela de OPs e de fichas: cabeçalho em camada elevada, sem zebra, numérico à direita com tabular-nums.",
       "html": "<table class=\"ds-table\"><caption class=\"ds-table-caption\">Ordens de produção da semana</caption><thead><tr><th scope=\"col\">OP</th><th scope=\"col\">Modelo</th><th scope=\"col\" class=\"ds-num\">Peças</th></tr></thead><tbody><tr><td class=\"ds-mono\">OP-2048</td><td>Vestido midi plissado</td><td class=\"ds-num\">1.240</td></tr></tbody></table>",
-      "css": ".ds-table { width: 100%; border-collapse: collapse; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 14px; line-height: 20px; color: var(--on-surface); background: var(--surface-container-lowest); } .ds-table-caption { text-align: left; padding: 8px 16px; font-size: 12px; color: var(--on-surface-variant); } .ds-table th { background: var(--surface-container); color: var(--on-surface-variant); font-size: 12px; font-weight: 500; letter-spacing: 0.25px; text-align: left; padding: 8px 16px; } .ds-table td { padding: 12px 16px; border-top: 1px solid var(--outline-variant); } .ds-table tbody tr:hover { background: var(--surface-container-low); } .ds-num { text-align: right; font-variant-numeric: tabular-nums; } .ds-mono { font-family: 'Source Code Pro', ui-monospace, monospace; font-size: 12px; font-weight: 500; }"
+      "css": ".ds-table { width: 100%; border-collapse: collapse; font-family: 'Outfit', system-ui, sans-serif; font-size: 14px; line-height: 20px; color: var(--on-surface); background: var(--surface-container-lowest); } .ds-table-caption { text-align: left; padding: 8px 16px; font-size: 12px; color: var(--on-surface-variant); } .ds-table th { background: var(--surface-container); color: var(--on-surface-variant); font-size: 12px; font-weight: 500; letter-spacing: 0.25px; text-align: left; padding: 8px 16px; } .ds-table td { padding: 12px 16px; border-top: 1px solid var(--outline-variant); } .ds-table tbody tr:hover { background: var(--surface-container-low); } .ds-num { text-align: right; font-variant-numeric: tabular-nums; } .ds-mono { font-family: 'Outfit', system-ui, sans-serif; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }"
     }
   ],
   "narrative": {
@@ -403,7 +407,7 @@
       "Cantos quase retos (2/3/4/6/10px); rounded-full só em círculo de verdade",
       "Dois gestos de assinatura e só dois: pesponto (fio tracejado de 1px) e carimbo (sombra dura 3px 3px 0, sem desfoque; de ferrugem só no módulo ativo)",
       "Todo item de menu leva uma linha de descrição no vocabulário da confecção",
-      "Mulish nos títulos e métricas, Instrument Sans na interface, Source Code Pro nos códigos — todas auto-hospedadas",
+      "Tipografia do Build.Connect, auto-hospedada: Outfit em toda a interface, JetBrains Mono só em identificador (CPF, NF, pedido, login)",
       "tabular-nums em todo número que entra em coluna",
       "Transições de 120ms em estado, 220ms em superfície; nada além disso"
     ],
@@ -474,9 +478,9 @@
         "body": "Todo número que aparece em coluna, contador, data ou percentual recebe tabular-nums e alinhamento à direita quando é quantidade."
       },
       {
-        "name": "A Regra do Mono Escasso",
+        "name": "A Regra do Identificador",
         "section": "typography",
-        "body": "Source Code Pro só em identificador técnico. Mono em rótulo, botão, título de seção ou prosa é fantasia de técnico — o mundo já é oficina sem precisar fingir terminal."
+        "body": "font-mono é a JetBrains Mono, só em identificador (CPF, NF, pedido, referência, endereço, login, senha gerada). Nunca em parágrafo, título ou botão; dinheiro, quantidade e duração ficam na Outfit com tabular-nums."
       },
       {
         "name": "A Regra das Superfícies do Navegador",
@@ -520,9 +524,9 @@
       "Usar preto absoluto (#000) nem branco puro como fundo de página no tema noturno.",
       "Usar clamp() em tipografia de interface.",
       "Usar cor saturada fora da etapa, do atraso, da ação principal e do erro.",
-      "Usar Mulish em rótulo, botão ou célula de tabela — ali é Instrument Sans.",
-      "Usar Source Code Pro em prosa, rótulo ou título.",
-      "Carregar fonte ou ícone de terceiro em runtime: fonte é next/font/local, ícone é lucide-react.",
+      "Trazer uma segunda família de volta: a hierarquia é só tamanho e peso.",
+      "Usar o papel mono (identificador) em prosa, rótulo ou título.",
+      "Carregar fonte ou ícone de terceiro em runtime: fonte é next/font/local, ícone vem empacotado (lucide-react em todo o sistema).",
       "Numerar seção com 01/02/03 nem abrir bloco com kicker ou eyebrow.",
       "Tratar atrasado como erro; erro é error (#A7241B).",
       "Vestir a coluna com o tom saturado nem o pingo com o tom lavado.",
