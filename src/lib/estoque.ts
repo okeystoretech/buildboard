@@ -27,11 +27,13 @@ import { CORES_ETAPA, corDaEtapa, type CorNaTela } from "@/lib/ordens";
  * ja passou no portao de contraste — uma segunda paleta so para o estoque
  * seria um segundo lugar para errar isso.
  */
+// As cores pedidas em 23/12/2026: azul, verde, marrom, roxo e laranja.
 export const SETORES = [
   { id: "almoxarifado", nome: "Almoxarifado", cor: "azul" },
-  { id: "criacao", nome: "Criação", cor: "roxo" },
-  { id: "corte", nome: "Corte", cor: "ambar" },
-  { id: "lavanderia", nome: "Lavanderia", cor: "turquesa" },
+  { id: "criacao", nome: "Criação", cor: "verde" },
+  { id: "corte", nome: "Corte", cor: "marrom" },
+  { id: "lavanderia", nome: "Lavanderia", cor: "roxo" },
+  { id: "financeiro", nome: "Financeiro", cor: "laranja" },
 ] as const satisfies readonly { id: string; nome: string; cor: (typeof CORES_ETAPA)[number]["id"] }[];
 
 /**
@@ -44,8 +46,10 @@ export const SETORES = [
  * pista de que faltava montar o fluxo a mao. Mesma forma de
  * SETORES_PADRAO_ESTOQUE no Kanban de Estoque.
  *
- * A ordem e a posicao: o rolo entra em 0 e sai na ultima, que encerra a
- * revisao. O `setor` e chave de SETORES, nao nome escrito.
+ * A ordem e a posicao: o rolo entra em 0 e sai pelo Concluir de "Revisar
+ * tecido", que encerra a revisao e da entrada no estoque. A Devolucao vem
+ * depois, fora do fluxo: so a reprovacao leva o pedido ate ela. O `setor` e
+ * chave de SETORES, nao nome escrito.
  */
 export const ETAPAS_PADRAO_REVISAO = [
   { rotulo: "Registrar entrada no sistema", setor: "almoxarifado" },
@@ -56,8 +60,10 @@ export const ETAPAS_PADRAO_REVISAO = [
   { rotulo: "Lavar amostras", setor: "lavanderia" },
   { rotulo: "Avaliar amostras após lavagem", setor: "criacao" },
   { rotulo: "Revisar tecido", setor: "almoxarifado" },
-  { rotulo: "Liberar saldo no estoque", setor: "almoxarifado" },
 ] as const satisfies readonly { rotulo: string; setor: (typeof SETORES)[number]["id"] }[];
+
+/** A coluna da Devolucao, que todo fluxo tem e que fica depois dele. */
+export const ETAPA_DEVOLUCAO = { rotulo: "Devolução", setor: "financeiro" } as const;
 
 export type Setor = (typeof SETORES)[number]["id"];
 
@@ -87,7 +93,19 @@ export type EtapaRevisaoNaTela = {
   readonly rotulo: string;
   readonly setor: string;
   readonly posicao: number;
+  /** A coluna da Devolucao: fora do fluxo, so recebe pela reprovacao. */
+  readonly devolucao: boolean;
 };
+
+/** As colunas por onde a seta anda, sem a da Devolucao. */
+export function fluxoDaRevisao<T extends { readonly devolucao?: boolean }>(etapas: readonly T[]): T[] {
+  return etapas.filter((e) => e.devolucao !== true);
+}
+
+/** A coluna da Devolucao, ou null num banco que ainda nao a tem. */
+export function etapaDeDevolucao<T extends { readonly devolucao?: boolean }>(etapas: readonly T[]): T | null {
+  return etapas.find((e) => e.devolucao === true) ?? null;
+}
 
 /** Nome em branco, so espaco ou igual ao de outra coluna nao e nome. */
 export const RotuloRevisaoSchema = z.string().trim().min(1).max(60);
@@ -111,8 +129,42 @@ export const EtapaRevisaoSchema = z.object({
  * libera nada sozinho. Ela diz que a revisao acabou, e quem confere a chegada
  * continua sendo o Registro de Compras, cor por cor.
  */
-export function ehEtapaFinalDaRevisao(etapas: readonly { readonly id: string }[], id: string): boolean {
-  return etapas.length > 0 && etapas[etapas.length - 1].id === id;
+export function ehEtapaFinalDaRevisao(
+  etapas: readonly { readonly id: string; readonly devolucao?: boolean }[],
+  id: string,
+): boolean {
+  const fluxo = fluxoDaRevisao(etapas);
+  return fluxo.length > 0 && fluxo[fluxo.length - 1].id === id;
+}
+
+/**
+ * A conferencia acabou: o Concluir da etapa final deu entrada no estoque, ou o
+ * pedido caiu inteiro e toda a devolucao dele esta finalizada. E o que tira o
+ * pedido da aba Pedidos e o poe no Historico do Controle de Entrada.
+ */
+export function conferenciaEncerrada(
+  compra: Pick<CompraNaTela, "revisaoConcluidaEm" | "cores">,
+  devolucoes: readonly { readonly posicao: number; readonly status: string }[],
+): boolean {
+  if (compra.revisaoConcluidaEm !== null) return true;
+  if (!pedidoReprovado(compra)) return false;
+  return compra.cores.every((c) => devolucoes.some((d) => d.posicao === c.posicao && d.status === "finalizado"));
+}
+
+/**
+ * Em que aba do Controle de Entrada o pedido aparece, ou null se em nenhuma.
+ *
+ * So o Aprovado entra: e a aprovacao que poe o pedido a caminho, e dali que a
+ * espera pela chegada comeca (23/12/2026). Em espera e em negociacao ainda
+ * nao sao assunto da doca. O Cancelado vai direto ao Historico.
+ */
+export function abaDoControleDeEntrada(
+  compra: Pick<CompraNaTela, "situacao" | "revisaoConcluidaEm" | "cores">,
+  devolucoes: readonly { readonly posicao: number; readonly status: string }[],
+): "pedidos" | "historico" | null {
+  if (compra.situacao === "cancelado") return "historico";
+  if (compra.situacao !== "aprovado") return null;
+  return conferenciaEncerrada(compra, devolucoes) ? "historico" : "pedidos";
 }
 
 /**
@@ -132,10 +184,19 @@ export const STATUS = [
     pilula: "bg-azul-container text-on-azul-container",
     ponto: "bg-azul",
   },
+  // A receber e Recebido separados em 23/12/2026: chegar a doca nao e entrar
+  // no estoque, e e a entrada que tira o pedido da lista e o leva ao Historico.
+  {
+    id: "a-receber",
+    nome: "A receber",
+    descricao: "Pedidos que já chegaram e aguardam a entrada no estoque.",
+    pilula: "bg-turquesa-container text-on-turquesa-container",
+    ponto: "bg-turquesa",
+  },
   {
     id: "recebido",
     nome: "Recebido",
-    descricao: "Todas as cores do pedido foram conferidas na chegada.",
+    descricao: "Pedidos que deram entrada no estoque. Ficam no Histórico.",
     pilula: "bg-verde-container text-on-verde-container",
     ponto: "bg-verde",
   },
@@ -164,8 +225,9 @@ export const STATUS = [
     id: "cancelado",
     nome: "Cancelado",
     descricao: "O pedido foi cancelado e não se espera mais a chegada.",
-    pilula: "bg-surface-container-high text-on-surface-variant",
-    ponto: "bg-outline",
+    // Vermelho como no Registro de Compras. So aparece no Historico, longe do atraso.
+    pilula: "bg-error-container text-on-error-container",
+    ponto: "bg-error",
   },
 ] as const;
 
@@ -184,6 +246,8 @@ export function statusDe(id: string): (typeof STATUS)[number] {
 export type PedidoComEstado = {
   readonly canceladaEm: Date | null;
   readonly chegadaEm: Date | null;
+  /** O Concluir da etapa final: a entrada no estoque. */
+  readonly revisaoConcluidaEm: Date | null;
   readonly cores: readonly { readonly chegou: boolean; readonly reprovadaEm: Date | null }[];
 };
 
@@ -209,10 +273,11 @@ export function statusDoPedido(pedido: PedidoComEstado, agora: Date): StatusDoPe
   // reprovado tem zero cores ativas e nunca seria "recebido" — mas sem este
   // ramo ele voltaria a "a-caminho" e a casa ficaria esperando o que nao vem.
   if (pedidoReprovado(pedido)) return "reprovado";
+  if (pedido.revisaoConcluidaEm !== null) return "recebido";
   // A mesma conta que separa a aba Historico do Registro de Compras, e nao uma
   // copia dela: as duas telas discordando tirariam o pedido de uma lista sem
   // o pôr na outra.
-  if (pedidoRecebido(pedido)) return "recebido";
+  if (pedidoRecebido(pedido)) return "a-receber";
   if (pedido.chegadaEm !== null && diaDe(pedido.chegadaEm) < diaDe(agora)) return "atrasado";
   return "a-caminho";
 }
@@ -258,7 +323,8 @@ function diaComoData(d: Date): Date {
 export function detalheDoStatus(pedido: PedidoComEstado, agora: Date): string {
   const status = statusDoPedido(pedido, agora);
   if (status === "cancelado") return formatarData(pedido.canceladaEm);
-  if (status === "recebido") return "Todas as cores conferidas";
+  if (status === "recebido") return `Entrada em ${formatarData(pedido.revisaoConcluidaEm)}`;
+  if (status === "a-receber") return "Falta a entrada no estoque";
   if (status === "atrasado") {
     const dias = diasDeAtraso(pedido.chegadaEm, agora);
     return dias === 1 ? "Venceu há 1 dia" : `Venceu há ${dias} dias`;
@@ -302,19 +368,6 @@ export function pedidosEmAberto<T extends PedidoComEstado>(pedidos: readonly T[]
     const s = statusDoPedido(p, agora);
     return s === "a-caminho" || s === "atrasado";
   });
-}
-
-/**
- * Pedido que chegou (ou esta para chegar) sem a nota fiscal anexada.
- *
- * Indicador do comprador e nao do revisor: nota que nao entrou e pagamento que
- * nao se confere, e o pedido ja cancelado nao deve nota nenhuma.
- */
-export function semNotaFiscal(
-  pedidos: readonly (PedidoComEstado & { readonly notaFiscalUrl: string })[],
-  agora: Date,
-): number {
-  return pedidos.filter((p) => statusDoPedido(p, agora) !== "cancelado" && p.notaFiscalUrl === "").length;
 }
 
 /**
@@ -377,6 +430,17 @@ export const EntradaContadaSchema = z.object({
   metros: z.number().nonnegative().max(1_000_000).nullable(),
   volumes: z.number().int().nonnegative().max(100_000).nullable(),
   rolos: z.number().int().nonnegative().max(100_000).nullable(),
+  // A contagem de cada cor (23/12/2026): metros no tecido, pecas no aviamento.
+  // Vindo, ela manda: o total do pedido vira a soma dela, no servidor.
+  cores: z
+    .array(
+      z.object({
+        posicao: z.number().int().nonnegative(),
+        quantidade: z.number().nonnegative().max(1_000_000).nullable(),
+      }),
+    )
+    .max(40)
+    .default([]),
 });
 
 export type EntradaContada = z.infer<typeof EntradaContadaSchema>;
@@ -483,12 +547,48 @@ export function rotuloDaEtapaRevisao(etapas: readonly EtapaRevisaoNaTela[], id: 
  * O volume nao entra: caixa e como o material viaja, nao o que ele mede. Dois
  * volumes podem trazer 300 m ou 30, e o estoque recebe metro.
  */
-export function contagemDaDoca(compra: {
+type ContagemDoPedido = {
   readonly tipo: string;
   readonly metrosRecebidos: number | null;
   readonly rolosRecebidos: number | null;
-}): number | null {
+  readonly cores?: readonly {
+    readonly corFornecedor?: string;
+    readonly quantidade?: number | null;
+    readonly quantidadeRecebida?: number | null;
+    readonly reprovadaEm: Date | null;
+  }[];
+};
+
+/** Contou cor por cor? Pedido contado antes de 23/12/2026 so tem o total. */
+const contouPorCor = (compra: ContagemDoPedido) => (compra.cores ?? []).some((c) => c.quantidadeRecebida != null);
+
+export function contagemDaDoca(compra: ContagemDoPedido): number | null {
+  // Por cor, so as de pe contam: a reprovada sai do pedido com os metros dela.
+  if (contouPorCor(compra)) {
+    const contadas = (compra.cores ?? []).filter((c) => c.reprovadaEm === null && c.quantidadeRecebida != null);
+    return contadas.length === 0 ? null : contadas.reduce((s, c) => s + (c.quantidadeRecebida ?? 0), 0);
+  }
   return compra.tipo === "aviamento" ? compra.rolosRecebidos : compra.metrosRecebidos;
+}
+
+/** Uma cor que chegou com menos do que foi pedido. `cor` vazia e o pedido inteiro. */
+export type FaltaDaDoca = { readonly cor: string; readonly contada: number; readonly pedida: number };
+
+/**
+ * Onde a doca contou menos que o pedido — so a falta, que e o que a casa pediu
+ * para marcar (a sobra nao). Cor por cor quando a contagem e por cor; no
+ * pedido contado antes disso, o total contra o total das cores de pe.
+ */
+export function faltasDaDoca(compra: ContagemDoPedido): FaltaDaDoca[] {
+  const dePe = (compra.cores ?? []).filter((c) => c.reprovadaEm === null);
+  if (contouPorCor(compra)) {
+    return dePe
+      .filter((c) => c.quantidadeRecebida != null && c.quantidadeRecebida < (c.quantidade ?? 0) - 0.005)
+      .map((c) => ({ cor: c.corFornecedor ?? "", contada: c.quantidadeRecebida ?? 0, pedida: c.quantidade ?? 0 }));
+  }
+  const pedida = dePe.reduce((s, c) => s + (c.quantidade ?? 0), 0);
+  const contada = contagemDaDoca(compra);
+  return contada !== null && contada < pedida - 0.005 ? [{ cor: "", contada, pedida }] : [];
 }
 
 /**
@@ -503,11 +603,7 @@ export function contagemDaDoca(compra: {
  * quando existir, le daqui e nao de `quantidadeTotal`.
  */
 export function quantidadeParaEstoque(
-  compra: {
-    readonly tipo: string;
-    readonly metrosRecebidos: number | null;
-    readonly rolosRecebidos: number | null;
-  },
+  compra: ContagemDoPedido,
   pedida: number,
 ): number {
   return contagemDaDoca(compra) ?? pedida;
@@ -525,11 +621,7 @@ export type Divergencia = "a-mais" | "a-menos" | "confere";
  * mandaria alguem conferir um rolo inteiro a toa.
  */
 export function divergenciaDaDoca(
-  compra: {
-    readonly tipo: string;
-    readonly metrosRecebidos: number | null;
-    readonly rolosRecebidos: number | null;
-  },
+  compra: ContagemDoPedido,
   pedida: number,
 ): Divergencia | null {
   const contada = contagemDaDoca(compra);

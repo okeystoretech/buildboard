@@ -15,7 +15,9 @@ import {
   CAMPOS_DA_NEGOCIACAO,
   CAMPOS_DO_ARTIGO,
   MAXIMO_NUMERO,
+  SITUACOES,
   TIPOS,
+  ehSituacao,
   chegadaDoPedido,
   ehFrete,
   ehTipoDeCompra,
@@ -57,6 +59,25 @@ import {
 import { ler } from "../ler";
 
 const falhas: string[] = [];
+
+// --- o status da compra (23/12/2026, 2) ---
+// Os quatro, na ordem em que a negociacao anda: e a ordem do menu da coluna
+// Status. Cada um com a sua tinta, e o Cancelado em vermelho (pedido de
+// 23/12/2026): o de erro, e nao o do atraso, que e o tom de cobrar fornecedor.
+{
+  const nomes = SITUACOES.map((s) => `${s.id}=${s.nome}`).join(", ");
+  const esperado = "espera=Em espera, negociacao=Em negociação, aprovado=Aprovado, cancelado=Cancelado";
+  if (nomes !== esperado) falhas.push(`status da compra: ${nomes} — esperado ${esperado}`);
+  if (new Set(SITUACOES.map((s) => s.pilula)).size !== SITUACOES.length) {
+    falhas.push("dois status da compra com a mesma cor: a pilula deixa de distinguir um do outro");
+  }
+  if (SITUACOES.find((s) => s.id === "cancelado")?.pilula !== "bg-error-container text-on-error-container") {
+    falhas.push("o Cancelado do botao de Status nao esta no vermelho de erro");
+  }
+  if (!ehSituacao("aprovado") || ehSituacao("recebido") || ehSituacao(1)) {
+    falhas.push("ehSituacao aceita o que nao e status da compra, ou recusa um que e");
+  }
+}
 
 // O que este portao criou, para a limpeza saber o que apagar. Por id: "o
 // pedido da Dohler" tambem descreve pedido de verdade da casa.
@@ -315,6 +336,11 @@ for (const campo of CAMPOS) {
     if (rotuloDoCampo(campo.chave, t.id).trim() === "") falhas.push(`o campo ${campo.chave} ficou sem rotulo`);
   }
 }
+// "O que é" nao dizia que a escolha e entre tecido e aviamento: o nome do
+// campo e o do material comprado, na folha e no visor de uma vez.
+if (rotuloDoCampo("tipo", "tecido") !== "Tipo de material") {
+  falhas.push(`o campo tipo se chama "${rotuloDoCampo("tipo", "tecido")}": o nome combinado e "Tipo de material"`);
+}
 /// O rotulo que depende da unidade muda com ela nos dois lugares de uma vez.
 // Era o valor ("Valor por m" / "Valor por pç"), que a casa mandou chamar so
 // de "Valor". Sobrou a quantidade, e nela a unidade e o que distingue 120
@@ -340,12 +366,15 @@ if (valido.success) {
       reprovadaEm: null,
       reprovadaNaEtapa: "",
       reprovadaMotivo: "",
+      quantidadeRecebida: null,
     })),
     // Os campos do estoque nao saem do CompraSchema: a folha de compra nao os
     // pergunta. Pedido novo nasce fora do fluxo de revisao, ativo e sem
     // contagem do almoxarifado.
     etapaRevisao: "",
+    situacao: "espera",
     canceladaEm: null,
+    revisaoConcluidaEm: null,
     metrosRecebidos: null,
     volumesRecebidos: null,
     rolosRecebidos: null,
@@ -431,6 +460,14 @@ if (!lista.includes("podeExcluir")) {
 // errado levaria um pedido de verdade.
 if (!lista.includes("confirmando !== ")) {
   falhas.push("a lixeira do pedido apaga no primeiro clique: exclusao sem volta precisa de confirmacao");
+}
+// Status e Cores na letra da tabela (14px), e nao na de etiqueta (12px):
+// pedido de 23/12/2026, eram as duas colunas que a casa mais le na lista.
+{
+  const coluna = (chave: string) => lista.slice(lista.indexOf(`chave: "${chave}"`), lista.indexOf("chave:", lista.indexOf(`chave: "${chave}"`) + 8));
+  if (!/appearance-none[^"]*text-label-lg/.test(coluna("situacao"))) falhas.push("o Status da lista de compras nao esta na letra de 14px");
+  const badges = coluna("cores").match(/<Badge[\s\S]*?>/g) ?? [];
+  if (badges.length < 2 || badges.some((b) => !b.includes("text-label-lg"))) falhas.push("as etiquetas da coluna Cores nao estao na letra de 14px");
 }
 // A coluna de data mostra `chegadaEm`, que a negociacao combina antes de o
 // tecido sair do fornecedor: e previsao, nao chegada. O titulo da coluna

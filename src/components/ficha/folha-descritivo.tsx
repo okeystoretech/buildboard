@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { CirclePlus, Undo2, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import { AvisoVazio, CabecalhoFolha, CampoTexto, Faixa, GRADE_FIO } from "@/components/ficha/folha";
+import { AvisoVazio, BotaoRemover, CabecalhoFolha, CampoTexto, Faixa, GRADE_FIO } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import {
   cliqueNoDesenho,
@@ -12,6 +12,7 @@ import {
   type ParteMolde,
   type SelecaoChamada,
 } from "@/lib/ficha";
+import { FormularioDescritivo } from "@/components/ficha/formulario-descritivo";
 import { cn } from "@/lib/utils";
 
 // Aba 2 da planilha. A legenda numerada e o desenho tecnico sao uma coisa so:
@@ -45,6 +46,127 @@ export function FolhaDescritivo({
   f: FichaTecnica;
   mudar: <K extends keyof FichaTecnica>(campo: K, valor: FichaTecnica[K]) => void;
 }) {
+  const edicao = useEdicaoDescritivo(f, mudar);
+  const { colocando, setColocando, selecao, setSelecao, anteriores, trocar, remover, desfazer, apagarSeta } = edicao;
+  const { selecionada, clicar, aguardandoSeta, chamadas } = edicao;
+
+  return (
+    <>
+      <FormularioDescritivo edicao={edicao} />
+      <div className="hidden print:contents">
+        <CabecalhoFolha marca={f.marca} />
+
+        {/* Mesma divisao da planilha: a legenda estreita a esquerda e o desenho
+            ocupando o resto da folha. */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(16rem,22rem)_1fr] papel:grid-cols-[18rem_1fr] gap-gutter-md papel:gap-px items-start papel:items-stretch papel:flex-1 papel:min-h-0">
+          <section className="flex flex-col border border-outline-variant">
+            <Faixa>Partes</Faixa>
+            {f.partesMolde.length === 0 ? (
+              <AvisoVazio>
+                Nenhuma parte listada. Use “Adicionar descrição” sobre o desenho: cada chamada
+                criada lá vira uma linha aqui, já numerada.
+              </AvisoVazio>
+            ) : (
+              <ol className={cn("grid grid-cols-1", GRADE_FIO, "border-t border-outline-variant")}>
+                {f.partesMolde.map((parte) => (
+                  <li
+                    key={parte.numero}
+                    // Focar a linha acende a chamada dela no desenho, e clicar na
+                    // chamada acende a linha: com vinte e cinco numeros, achar
+                    // qual e qual no olho e o trabalho todo.
+                    onFocusCapture={() => setSelecao({ numero: parte.numero, alvo: "circulo" })}
+                    className={cn(
+                      "relative bg-surface-container-lowest",
+                      parte.numero === selecao?.numero && "ring-2 ring-inset ring-primary",
+                    )}
+                  >
+                    <CampoTexto
+                      rotulo={String(parte.numero)}
+                      rotuloEstreito
+                      valor={parte.nome}
+                      placeholder="Ex.: frente central 2x"
+                      aoMudar={(v) => trocar(parte.numero, { nome: v })}
+                    />
+                    <BotaoRemover className="absolute right-1 top-1/2 -translate-y-1/2" rotulo={`Remover a parte ${parte.numero}${parte.nome === "" ? "" : `, ${parte.nome}`}`} onClick={() => remover(parte.numero)} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <section className="flex flex-col border border-outline-variant">
+            <Faixa>Desenho do molde</Faixa>
+            <div className="nao-imprime flex flex-wrap items-center gap-gutter-sm border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
+              <Button
+                variant={colocando ? "primary" : "secondary"}
+                size="sm"
+                aria-pressed={colocando}
+                disabled={f.molde === null}
+                onClick={() => {
+                  setColocando(!colocando);
+                  setSelecao(null);
+                }}
+              >
+                <CirclePlus className="size-[18px]" aria-hidden />
+                Adicionar descrição
+              </Button>
+              {/* O mesmo que a tecla Delete, para quem usa toque ou chega aqui
+                  pelo teclado a partir da lista. */}
+              {selecionada?.seta == null ? null : (
+                <Button variant="secondary" size="sm" onClick={() => apagarSeta(selecionada.numero)}>
+                  <X className="size-[18px]" aria-hidden />
+                  Apagar seta {selecionada.numero}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={anteriores.length === 0}
+                onClick={desfazer}
+                aria-keyshortcuts="Control+Z"
+              >
+                <Undo2 className="size-[18px]" aria-hidden />
+                Desfazer
+              </Button>
+              <p role="status" className="font-body text-label-sm text-on-surface-variant">
+                {f.molde === null
+                  ? "Anexe o desenho para numerar as partes sobre ele."
+                  : colocando
+                    ? "Clique sobre a peça para criar a chamada: o número sai sozinho, o texto vai na lista ao lado e o próximo clique vira a seta."
+                    : aguardandoSeta
+                      ? `Clique onde a seta da chamada ${selecionada?.numero} deve apontar.`
+                      : selecao?.alvo === "seta"
+                        ? `Seta ${selecao.numero} selecionada. Delete apaga; depois é só clicar no vazio para refazê-la.`
+                        : selecionada === null
+                          ? "Clique numa chamada para escolhê-la. Ctrl+Z desfaz."
+                          : `Chamada ${selecionada.numero} selecionada.`}
+              </p>
+            </div>
+            <div className="flex-1 border-t border-outline-variant papel:grid papel:min-h-0">
+              {/* Sem aoMudarMarcacoes: o quadrado e a seta livres do croqui nao
+                  servem aqui. O que esta folha anota sao as chamadas, que sao as
+                  proprias partes — o envio da imagem e o mesmo. */}
+              <Croqui
+                croqui={f.molde}
+                rotulo="desenho do molde"
+                aoTrocarImagem={(c) => mudar("molde", c)}
+                chamadas={(proporcao) => chamadas("papel", proporcao)}
+                aoClicarNaImagem={f.molde === null ? undefined : clicar}
+              />
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// A edicao da aba, que a folha e o formulario da tela dividem: a selecao, o
+// desfazer e o atalho de teclado existem uma vez so.
+export function useEdicaoDescritivo(
+  f: FichaTecnica,
+  mudar: <K extends keyof FichaTecnica>(campo: K, valor: FichaTecnica[K]) => void,
+) {
   // Id proprio: dois desenhos na mesma pagina com o mesmo id de marker fariam
   // um deles perder a ponta da seta.
   const idPonta = `ponta-chamada-${useId().replace(/:/g, "")}`;
@@ -119,11 +241,13 @@ export function FolhaDescritivo({
   const comCirculo = f.partesMolde.filter((p) => p.circulo !== null);
   const aguardandoSeta = selecionada?.circulo != null && selecionada.seta === null;
 
-  const chamadas = (proporcao: number) => (
+  // Uma marca de seta por desenho: o da tela some no papel, e um marker
+  // dentro de display:none deixaria a seta impressa sem ponta.
+  const chamadas = (onde: "tela" | "papel", proporcao: number) => (
     <g>
       <defs>
         <marker
-          id={idPonta}
+          id={`${idPonta}-${onde}`}
           viewBox="0 0 10 10"
           refX="8"
           refY="5"
@@ -172,7 +296,7 @@ export function FolhaDescritivo({
                   y2={`${parte.seta.y}%`}
                   stroke={TINTA}
                   strokeWidth={marcada && selecao?.alvo === "seta" ? "0.9%" : "0.55%"}
-                  markerEnd={`url(#${idPonta})`}
+                  markerEnd={`url(#${idPonta}-${onde})`}
                 />
               </g>
             )}
@@ -211,124 +335,23 @@ export function FolhaDescritivo({
     </g>
   );
 
-  return (
-    <>
-      <CabecalhoFolha
-        marca={f.marca}
-        aba="Descritivo do Molde"
-        descricao={f.descricao}
-        referencia={f.referencia}
-        identificaNoPapel
-      />
-
-      {/* Mesma divisao da planilha: a legenda estreita a esquerda e o desenho
-          ocupando o resto da folha. */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(16rem,22rem)_1fr] print:grid-cols-[18rem_1fr] gap-gutter-md print:gap-px items-start print:items-stretch print:flex-1 print:min-h-0">
-        <section className="flex flex-col border border-outline-variant">
-          <Faixa>Partes</Faixa>
-          {f.partesMolde.length === 0 ? (
-            <AvisoVazio>
-              Nenhuma parte listada. Use “Adicionar descrição” sobre o desenho: cada chamada
-              criada lá vira uma linha aqui, já numerada.
-            </AvisoVazio>
-          ) : (
-            <ol className={cn("grid grid-cols-1", GRADE_FIO, "border-t border-outline-variant")}>
-              {f.partesMolde.map((parte) => (
-                <li
-                  key={parte.numero}
-                  // Focar a linha acende a chamada dela no desenho, e clicar na
-                  // chamada acende a linha: com vinte e cinco numeros, achar
-                  // qual e qual no olho e o trabalho todo.
-                  onFocusCapture={() => setSelecao({ numero: parte.numero, alvo: "circulo" })}
-                  className={cn(
-                    "relative bg-surface-container-lowest",
-                    parte.numero === selecao?.numero && "ring-2 ring-inset ring-primary",
-                  )}
-                >
-                  <CampoTexto
-                    rotulo={String(parte.numero)}
-                    rotuloEstreito
-                    valor={parte.nome}
-                    placeholder="Ex.: frente central 2x"
-                    aoMudar={(v) => trocar(parte.numero, { nome: v })}
-                  />
-                  <Button
-                    variant="danger"
-                    size="icon"
-                    className="nao-imprime absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8"
-                    onClick={() => remover(parte.numero)}
-                    aria-label={`Remover a parte ${parte.numero}${parte.nome === "" ? "" : `, ${parte.nome}`}`}
-                  >
-                    <X className="size-[16px]" aria-hidden />
-                  </Button>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        <section className="flex flex-col border border-outline-variant">
-          <Faixa>Desenho do molde</Faixa>
-          <div className="nao-imprime flex flex-wrap items-center gap-gutter-sm border-t border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
-            <Button
-              variant={colocando ? "primary" : "secondary"}
-              size="sm"
-              aria-pressed={colocando}
-              disabled={f.molde === null}
-              onClick={() => {
-                setColocando(!colocando);
-                setSelecao(null);
-              }}
-            >
-              <CirclePlus className="size-[18px]" aria-hidden />
-              Adicionar descrição
-            </Button>
-            {/* O mesmo que a tecla Delete, para quem usa toque ou chega aqui
-                pelo teclado a partir da lista. */}
-            {selecionada?.seta == null ? null : (
-              <Button variant="secondary" size="sm" onClick={() => apagarSeta(selecionada.numero)}>
-                <X className="size-[18px]" aria-hidden />
-                Apagar seta {selecionada.numero}
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={anteriores.length === 0}
-              onClick={desfazer}
-              aria-keyshortcuts="Control+Z"
-            >
-              <Undo2 className="size-[18px]" aria-hidden />
-              Desfazer
-            </Button>
-            <p role="status" className="font-body text-label-sm text-on-surface-variant">
-              {f.molde === null
-                ? "Anexe o desenho para numerar as partes sobre ele."
-                : colocando
-                  ? "Clique sobre a peça para criar a chamada: o número sai sozinho, o texto vai na lista ao lado e o próximo clique vira a seta."
-                  : aguardandoSeta
-                    ? `Clique onde a seta da chamada ${selecionada.numero} deve apontar.`
-                    : selecao?.alvo === "seta"
-                      ? `Seta ${selecao.numero} selecionada. Delete apaga; depois é só clicar no vazio para refazê-la.`
-                      : selecionada === null
-                        ? "Clique numa chamada para escolhê-la. Ctrl+Z desfaz."
-                        : `Chamada ${selecionada.numero} selecionada.`}
-            </p>
-          </div>
-          <div className="flex-1 border-t border-outline-variant print:grid print:min-h-0">
-            {/* Sem aoMudarMarcacoes: o quadrado e a seta livres do croqui nao
-                servem aqui. O que esta folha anota sao as chamadas, que sao as
-                proprias partes — o envio da imagem e o mesmo. */}
-            <Croqui
-              croqui={f.molde}
-              rotulo="desenho do molde"
-              aoTrocarImagem={(c) => mudar("molde", c)}
-              chamadas={chamadas}
-              aoClicarNaImagem={f.molde === null ? undefined : clicar}
-            />
-          </div>
-        </section>
-      </div>
-    </>
-  );
+  return {
+    f,
+    mudar,
+    colocando,
+    setColocando,
+    selecao,
+    setSelecao,
+    anteriores,
+    trocar,
+    remover,
+    desfazer,
+    apagarSeta,
+    selecionada,
+    clicar,
+    aguardandoSeta,
+    chamadas,
+  };
 }
+
+export type EdicaoDescritivo = ReturnType<typeof useEdicaoDescritivo>;

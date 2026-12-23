@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { conteudoComCroqui, limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { prisma } from "@/lib/db";
+import { MarcacaoSchema, type Marcacao } from "@/lib/ficha";
 
 type Transacao = Prisma.TransactionClient;
 import {
@@ -58,6 +59,12 @@ export type ResumoOrdem = {
   // ainda nao tem desenho — e ai o card simplesmente nao mostra miniatura.
   readonly croquiUrl: string | null;
   readonly croquiAlt: string | null;
+  // As costas e as marcacoes dos dois lados, para o card aberto mostrar o par
+  // com os comentarios da ficha (23/12/2026). A miniatura segue so a Frente.
+  readonly croquiCostasUrl: string | null;
+  readonly croquiCostasAlt: string | null;
+  readonly marcacoes: readonly Marcacao[];
+  readonly marcacoesCostas: readonly Marcacao[];
   // As etiquetas do lote, na ordem do nome: o card desenha e o dialogo marca.
   readonly tags: readonly TagNaTela[];
   // Quantos recados, nao os recados: mesma razao da primeiraLinha — o card
@@ -89,7 +96,17 @@ const LIMITE_QUADROS = 20;
 const comoJson = (c: Conteudo) => c as unknown as Prisma.InputJsonObject;
 
 const DA_FICHA = {
-  select: { descricao: true, grade: true, croquiUrl: true, croquiAlt: true, pasta: { select: { marca: true } } },
+  select: {
+    descricao: true,
+    grade: true,
+    croquiUrl: true,
+    croquiAlt: true,
+    croquiCostasUrl: true,
+    croquiCostasAlt: true,
+    marcacoes: true,
+    marcacoesCostas: true,
+    pasta: { select: { marca: true } },
+  },
 } as const;
 
 /**
@@ -139,6 +156,11 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     grade: o.ficha?.grade ?? [],
     croquiUrl: o.ficha?.croquiUrl ?? null,
     croquiAlt: o.ficha?.croquiAlt ?? null,
+    croquiCostasUrl: o.ficha?.croquiCostasUrl ?? null,
+    croquiCostasAlt: o.ficha?.croquiCostasAlt ?? null,
+    // JSONB sem tipo em runtime: marcacao corrompida perde a anotacao, nao o card.
+    marcacoes: MarcacaoSchema.array().safeParse(o.ficha?.marcacoes ?? []).data ?? [],
+    marcacoesCostas: MarcacaoSchema.array().safeParse(o.ficha?.marcacoesCostas ?? []).data ?? [],
     tags: o.tags.map((t) => ({ id: t.tag.id, nome: t.tag.nome, cor: t.tag.cor })),
     recados: o._count.comentarios,
     anexos: o._count.anexos,

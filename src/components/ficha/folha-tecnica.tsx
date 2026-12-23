@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
-import { Croqui } from "@/components/ficha/croqui";
+import { Plus } from "lucide-react";
+import { ParDeCroquis } from "@/components/ficha/croqui";
+import { FormularioTecnica } from "@/components/ficha/formulario-tecnica";
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
-import { AvisoVazio, CabecalhoFolha, CampoArea, CampoData, CampoLido, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, BotaoRemover, CabecalhoFolha, CampoArea, CampoData, CampoLido, CampoTexto, ENTRADA, Faixa, GRADE_FIO, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { carregarCatalogo } from "@/lib/acoes-catalogo";
-import { enviarCroqui } from "@/lib/acoes-croqui";
 import { acharLinha, sugerir, type LinhaCatalogo } from "@/lib/catalogo";
 import {
   acabamentoVazio,
@@ -55,7 +55,7 @@ function BlocoTira({
   return (
     <section
       className={cn(
-        "flex flex-col border border-outline-variant print:break-inside-avoid",
+        "flex flex-col border border-outline-variant papel:break-inside-avoid",
         // Sem um campo sequer, no papel sobra a faixa do titulo sobre cinco
         // rotulos em branco. Na tela ela fica: e onde se preenche.
         !tiraEscrita(tira) && "print:hidden",
@@ -102,14 +102,14 @@ function ListaMarcavel<T extends string>({
   return (
     <section
       className={cn(
-        "flex flex-col border border-outline-variant print:break-inside-avoid",
+        "flex flex-col border border-outline-variant papel:break-inside-avoid",
         // A lista imprime so o que foi marcado (print:hidden no <li>), entao
         // sem nada marcado o papel recebe a faixa do titulo e mais nada.
         marcados.length === 0 && "print:hidden",
       )}
     >
       <Faixa nivel="h3">{titulo}</Faixa>
-      <ul className={cn("grid grid-cols-1 border-t border-outline-variant print:grid-cols-2", GRADE_FIO)}>
+      <ul className={cn("grid grid-cols-1 border-t border-outline-variant papel:grid-cols-2", GRADE_FIO)}>
         {nomes.map((nome) => {
           const marcado = marcados.includes(nome);
           return (
@@ -129,6 +129,11 @@ function ListaMarcavel<T extends string>({
             </li>
           );
         })}
+        {/* Em duas colunas, numero impar de marcados deixaria a ultima celula
+            vazia mostrando o fundo da grade, que e o fio: sai um bloco azul. */}
+        {nomes.filter((nome) => marcados.includes(nome)).length % 2 === 0 ? null : (
+          <li aria-hidden className="hidden bg-surface-container-lowest print:block" />
+        )}
       </ul>
     </section>
   );
@@ -142,33 +147,15 @@ function SecaoAviamentos({
   linhas,
   inicio,
   ultima,
-  mudarFicha,
-  catalogo,
-  pedirCatalogo,
+  edicao,
 }: {
   titulo: string;
   linhas: readonly Aviamento[];
   inicio: number;
   ultima: boolean;
-  mudarFicha: (muda: (atual: FichaTecnica) => FichaTecnica) => void;
-  catalogo: readonly LinhaCatalogo[];
-  pedirCatalogo: () => void;
+  edicao: EdicaoTecnica;
 }) {
-  const mudarAviamento = (i: number, muda: (a: Aviamento) => Aviamento) =>
-    mudarFicha((ficha) => ({ ...ficha, aviamentos: ficha.aviamentos.map((a, j) => (j === i ? muda(a) : a)) }));
-
-  // Escolher uma sugestao preenche o par que o catalogo conhece: nome e
-  // codigo, um achando o outro. Tamanho e quantidade ficam como estao — sao
-  // desta peca e nao do aviamento, e o catalogo nao os tem para dar.
-  const escolherAviamento = (i: number, campo: "nome" | "codigo", valor: string) => {
-    const achada = acharLinha(catalogo, valor, campo);
-    mudarAviamento(i, (a) =>
-      achada === undefined
-        ? { ...a, [campo]: valor }
-        : { ...a, nome: achada.valores.nome ?? a.nome, codigo: achada.valores.codigo ?? a.codigo },
-    );
-  };
-
+  const { mudarFicha, catalogo, pedirCatalogo, mudarAviamento, escolherAviamento } = edicao;
   return (
 <section className="flex flex-col border border-outline-variant">
         <Faixa>{titulo}</Faixa>
@@ -204,7 +191,7 @@ function SecaoAviamentos({
               {linhas.map((av, k) => {
             const i = inicio + k;
             return (
-                <tr key={i} className="print:break-inside-avoid">
+                <tr key={i} className="papel:break-inside-avoid">
                   <td className={CELULA}>
                     <input
                       type="text"
@@ -273,20 +260,12 @@ function SecaoAviamentos({
                     <ValorImpresso valor={av.quantidade} className={VALOR} />
                   </td>
                   <td className="nao-imprime border border-outline-variant">
-                    <Button
-                      variant="danger"
-                      size="icon"
-                      className="w-8 h-8"
-                      onClick={() =>
+                    <BotaoRemover rotulo={`Remover o aviamento ${i + 1}${av.nome === "" ? "" : `, ${av.nome}`}`} onClick={() =>
                         mudarFicha((ficha) => ({
                           ...ficha,
                           aviamentos: ficha.aviamentos.filter((_, j) => j !== i),
                         }))
-                      }
-                      aria-label={`Remover o aviamento ${i + 1}${av.nome === "" ? "" : `, ${av.nome}`}`}
-                    >
-                      <X className="size-[16px]" aria-hidden />
-                    </Button>
+                      } />
                   </td>
                 </tr>
                 );
@@ -312,13 +291,12 @@ function SecaoAviamentos({
   );
 }
 
-export function FolhaTecnica({
-  rascunho,
-  atualizar,
-}: {
-  rascunho: Rascunho;
-  atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
-}) {
+/**
+ * O que se muda na Ficha Tecnica, igual para o formulario de tela e para a
+ * folha: os dois escrevem o mesmo rascunho pelas mesmas funcoes. E um hook
+ * porque o catalogo de aviamentos e estado: chega no primeiro foco.
+ */
+export function useEdicaoTecnica(rascunho: Rascunho, atualizar: (muda: (atual: Rascunho) => Rascunho) => void) {
   const f = rascunho.ficha;
 
   const mudarFicha = (muda: (atual: FichaTecnica) => FichaTecnica) =>
@@ -346,21 +324,47 @@ export function FolhaTecnica({
     void carregarCatalogo("aviamentos").then(setCatalogo, () => setCatalogo([]));
   };
 
+  const mudarAviamento = (i: number, muda: (a: Aviamento) => Aviamento) =>
+    mudarFicha((ficha) => ({ ...ficha, aviamentos: ficha.aviamentos.map((a, j) => (j === i ? muda(a) : a)) }));
+
+  // Escolher uma sugestao preenche o par que o catalogo conhece: nome e
+  // codigo, um achando o outro. Tamanho e quantidade ficam como estao — sao
+  // desta peca e nao do aviamento, e o catalogo nao os tem para dar.
+  const escolherAviamento = (i: number, campo: "nome" | "codigo", valor: string) => {
+    const achada = acharLinha(catalogo, valor, campo);
+    mudarAviamento(i, (a) =>
+      achada === undefined
+        ? { ...a, [campo]: valor }
+        : { ...a, nome: achada.valores.nome ?? a.nome, codigo: achada.valores.codigo ?? a.codigo },
+    );
+  };
+
+  return { f, mudarFicha, mudarAgulha, mudarAcabamento, catalogo, pedirCatalogo, mudarAviamento, escolherAviamento };
+}
+export type EdicaoTecnica = ReturnType<typeof useEdicaoTecnica>;
+
+export function FolhaTecnica({
+  rascunho,
+  atualizar,
+}: {
+  rascunho: Rascunho;
+  atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
+}) {
+  const edicao = useEdicaoTecnica(rascunho, atualizar);
+  const { f, mudarFicha, mudarAgulha, mudarAcabamento } = edicao;
+
   const folhasDeAviamento = emFolhas(f.aviamentos, AVIAMENTOS_POR_FOLHA);
   const [primeira = [], ...continuacoes] = folhasDeAviamento;
 
   const cabecalho = (
-    <CabecalhoFolha
-      marca={f.marca}
-      aba="Ficha Técnica"
-      descricao={f.descricao}
-      referencia={f.referencia}
-      identificaNoPapel
-    />
+    <CabecalhoFolha marca={f.marca} />
   );
 
   return (
     <>
+      <FormularioTecnica edicao={edicao} />
+      {/* A folha so existe no papel; na tela a aba e o formulario acima. */}
+      <div className="hidden print:contents">
       {cabecalho}
 
       {/* A identificacao da peca, na ordem pedida. Nove campos so de leitura:
@@ -369,7 +373,7 @@ export function FolhaTecnica({
           mesmo campo, e quem so tem a Tecnica digitaria sem gravar nada.
           A data de liberacao e a excecao: ela so existe aqui.
 
-          print:grid-cols-4 pela mesma razao da Protótipo: o breakpoint mede o
+          papel:grid-cols-4 pela mesma razao da Protótipo: o breakpoint mede o
           viewport, e a caixa do A4 e mais estreita que xl. Os dois ultimos
           campos ocupam duas colunas cada para a terceira linha fechar sem
           celula vazia — dez campos nao dividem por quatro. */}
@@ -379,7 +383,7 @@ export function FolhaTecnica({
           // uma terceira fileira so com o Ticket e o Tam. piloto, cada um
           // esticado no dobro da largura dos outros. Em cinco as duas
           // fileiras fecham cheias e todo campo tem a mesma medida.
-          "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 print:grid-cols-5",
+          "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 papel:grid-cols-5",
           GRADE_FIO,
           "border border-outline-variant",
         )}
@@ -404,20 +408,18 @@ export function FolhaTecnica({
 
       {/* Quatro das doze colunas da planilha a esquerda: as listas sao
           estreitas e o croqui e que precisa de largura. */}
-      <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] print:gap-px">
-        <div className="flex flex-col gap-gutter-md print:gap-px">
+      <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] papel:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] papel:gap-px">
+        <div className="flex flex-col gap-gutter-md papel:gap-px">
           <SecaoAviamentos
             titulo="Aviamentos"
             linhas={primeira}
             inicio={0}
             ultima={continuacoes.length === 0}
-            mudarFicha={mudarFicha}
-            catalogo={catalogo}
-            pedirCatalogo={pedirCatalogo}
+            edicao={edicao}
           />
 
 
-          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
+          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 papel:grid-cols-2 papel:gap-px">
             <ListaMarcavel
               titulo="Calçadores"
               nomes={CALCADORES}
@@ -446,7 +448,7 @@ export function FolhaTecnica({
 
           {/* Lado a lado: sao os mesmos cinco campos, e empilhados gastavam
               7,6cm da folha — a altura que faltava para caber numa pagina. */}
-          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
+          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 papel:grid-cols-2 papel:gap-px">
             <BlocoTira
               titulo="Tiras/Rolotê"
               tira={f.tiras}
@@ -461,8 +463,10 @@ export function FolhaTecnica({
 
         </div>
 
-        <div className="flex flex-col gap-gutter-md print:gap-px">
-          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 print:grid-cols-2 print:gap-px">
+        <div className="flex flex-col gap-gutter-md papel:gap-px">
+          {/* 2/3 para o croqui e 1/3 para a Combinacao (24/12/2026): o desenho e
+              as notas saem maiores, e a Combinacao em pe tem a altura dele. */}
+          <div className="grid grid-cols-1 gap-gutter-md papel:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] papel:gap-px">
             {/* Na tela os dois dividem a linha sempre, escrita ou nao a
                 Combinacao: lugar de campo nao muda conforme o que ha dentro
                 dele. No papel, Combinacao em branco nao e dado e sai; a
@@ -471,7 +475,7 @@ export function FolhaTecnica({
                 existe dentro do @media print). */}
             <section
               className={cn(
-                "flex flex-col border border-outline-variant print:break-inside-avoid",
+                "flex flex-col border border-outline-variant papel:break-inside-avoid",
                 !combinacaoEscrita(f) && "croqui-largo print:col-span-2",
               )}
             >
@@ -479,37 +483,36 @@ export function FolhaTecnica({
               {/* O mesmo croqui da aba Protótipo, com as mesmas marcacoes: e a
                   mesma peca, e duas imagens poderiam discordar. Sem as
                   ferramentas de anotacao — quem anota e a prova, na aba 1. */}
-              <Croqui
-                croqui={f.croqui}
-                marcacoes={f.marcacoes}
-                aoTrocarImagem={(c) => mudarFicha((ficha) => ({ ...ficha, croqui: c }))}
+              <ParDeCroquis
+                frente={f.croqui}
+                marcacoesFrente={f.marcacoes}
+                costas={f.croquiCostas}
+                marcacoesCostas={f.marcacoesCostas}
+                aoTrocarFrente={(c) => mudarFicha((ficha) => ({ ...ficha, croqui: c }))}
+                aoTrocarCostas={(c) => mudarFicha((ficha) => ({ ...ficha, croquiCostas: c }))}
               />
             </section>
             <section
               className={cn(
-                "flex flex-col border border-outline-variant print:break-inside-avoid",
+                "flex flex-col border border-outline-variant papel:break-inside-avoid",
                 !combinacaoEscrita(f) && "nao-imprime",
               )}
             >
               <Faixa nivel="h3">Combinação</Faixa>
-              {/* O mesmo editor da descricao do lote, na mesma proporcao do
-                  quadro do croqui ao lado (209/135): caixa de tamanho fixo, a
-                  mesma na tela e no papel, para a linha do grid nao crescer
-                  com o que se escreve e empurrar a ficha para a folha 2. E por
-                  ser fixa que existe MAXIMO_COMBINACAO — o que nao coubesse
-                  nela sairia da folha sem avisar. */}
-              <div className="p-gutter-sm print:p-0">
+              {/* O mesmo editor da descricao do lote, numa caixa em pe
+                  (209/270) do tamanho do croqui ao lado: tamanho fixo, para a
+                  linha do grid nao crescer com o que se escreve e empurrar a
+                  ficha para a folha 2. E por ser fixa que existe
+                  MAXIMO_COMBINACAO — o que nao coubesse nela sairia da folha
+                  sem avisar. So negrito, cor e realce, como na tela. */}
+              <div className="p-gutter-sm papel:p-0">
                 <EditorConteudo
                   inicial={f.combinacao}
                   aoMudar={(c) => mudarFicha((ficha) => ({ ...ficha, combinacao: c }))}
                   dica="Ex.: Preto com viés off white; Marsala com viés preto"
-                  altura="aspect-[209/135] overflow-y-auto [&_.ProseMirror]:min-h-full"
+                  altura="aspect-[209/270] overflow-y-auto [&_.ProseMirror]:min-h-full"
+                  enxuto
                   limite={MAXIMO_COMBINACAO}
-                  enviarImagem={async (f) => {
-                    const dados = new FormData();
-                    dados.append("croqui", f);
-                    return enviarCroqui(dados);
-                  }}
                 />
               </div>
             </section>
@@ -517,15 +520,15 @@ export function FolhaTecnica({
 
           <section
             className={cn(
-              "flex flex-col border border-outline-variant print:break-inside-avoid",
+              "flex flex-col border border-outline-variant papel:break-inside-avoid",
               // Quadro de texto livre em branco: no papel so a faixa e uma
               // tira cinza. Na tela fica, que e onde se escreve.
               f.informacoesPeca.trim() === "" && "print:hidden",
             )}
           >
-            <Faixa>Informações sobre a peça</Faixa>
+            <Faixa>Cuidados com a peça</Faixa>
             <CampoArea
-              rotulo="Informações sobre a peça"
+              rotulo="Cuidados com a peça"
               valor={f.informacoesPeca}
               linhas={3}
               className={cn(VALOR, "border-t border-outline-variant")}
@@ -533,7 +536,7 @@ export function FolhaTecnica({
             />
           </section>
 
-          <section className="flex flex-col border border-outline-variant print:break-inside-avoid">
+          <section className="flex flex-col border border-outline-variant papel:break-inside-avoid">
             <Faixa>Detalhes</Faixa>
             {/* Derivado da Base da aba Protótipo, nunca digitado aqui: a
                 planilha repete o tecido nas duas folhas porque uma folha nao
@@ -604,7 +607,7 @@ export function FolhaTecnica({
                 </thead>
                 <tbody>
                   {f.agulhas.map((ag, i) => (
-                    <tr key={i} className="print:break-inside-avoid">
+                    <tr key={i} className="papel:break-inside-avoid">
                       <td className={CELULA}>
                         <input
                           type="text"
@@ -628,17 +631,9 @@ export function FolhaTecnica({
                         <ValorImpresso valor={ag.agulha} className={VALOR} />
                       </td>
                       <td className="nao-imprime border border-outline-variant">
-                        <Button
-                          variant="danger"
-                          size="icon"
-                          className="w-8 h-8"
-                          onClick={() =>
+                        <BotaoRemover rotulo={`Remover a máquina ${i + 1}${ag.maquina === "" ? "" : `, ${ag.maquina}`}`} onClick={() =>
                             mudarFicha((ficha) => ({ ...ficha, agulhas: ficha.agulhas.filter((_, j) => j !== i) }))
-                          }
-                          aria-label={`Remover a máquina ${i + 1}${ag.maquina === "" ? "" : `, ${ag.maquina}`}`}
-                        >
-                          <X className="size-[16px]" aria-hidden />
-                        </Button>
+                          } />
                       </td>
                     </tr>
                   ))}
@@ -669,14 +664,14 @@ export function FolhaTecnica({
             ele ganha a largura que faltava as seis colunas de cor sem a folha
             crescer um milimetro — a altura continua sendo a da coluna mais
             alta, que e a da direita. */}
-        <div className="flex flex-col gap-gutter-md lg:col-span-2 print:col-span-2 print:grid print:grid-cols-3 print:gap-px">
+        <div className="flex flex-col gap-gutter-md lg:col-span-2 papel:col-span-2 papel:grid papel:grid-cols-3 papel:gap-px">
           {TIPOS_ACABAMENTO.map((tipo) => {
             const doTipo = f.acabamentos.map((a, i) => ({ a, i })).filter(({ a }) => a.tipo === tipo);
             return (
               <section
                 key={tipo}
                 className={cn(
-                  "flex flex-col border border-outline-variant print:break-inside-avoid",
+                  "flex flex-col border border-outline-variant papel:break-inside-avoid",
                   // Tipo sem nenhuma cor e so a faixa no papel. Os outros dois
                   // esticam e ficam com as colunas de cor mais largas.
                   doTipo.length === 0 && "print:hidden",
@@ -708,7 +703,7 @@ export function FolhaTecnica({
                     </thead>
                     <tbody>
                       {doTipo.map(({ a, i }, n) => (
-                        <tr key={i} className="print:break-inside-avoid">
+                        <tr key={i} className="papel:break-inside-avoid">
                           <td className={CELULA}>
                             <input
                               type="text"
@@ -743,22 +738,14 @@ export function FolhaTecnica({
                             <ValorImpresso valor={a.codigoCor} className={cn(VALOR, "tabular-nums")} />
                           </td>
                           <td className="nao-imprime border border-outline-variant">
-                            <Button
-                              variant="danger"
-                              size="icon"
-                              className="w-8 h-8"
-                              onClick={() =>
+                            <BotaoRemover rotulo={`Remover a cor de ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}${
+                                a.cor === "" ? "" : `, ${a.cor}`
+                              }`} onClick={() =>
                                 mudarFicha((ficha) => ({
                                   ...ficha,
                                   acabamentos: ficha.acabamentos.filter((_, j) => j !== i),
                                 }))
-                              }
-                              aria-label={`Remover a cor de ${NOME_ACABAMENTO[tipo].toLowerCase()} ${n + 1}${
-                                a.cor === "" ? "" : `, ${a.cor}`
-                              }`}
-                            >
-                              <X className="size-[16px]" aria-hidden />
-                            </Button>
+                              } />
                           </td>
                         </tr>
                       ))}
@@ -784,19 +771,18 @@ export function FolhaTecnica({
       </div>
 
       {continuacoes.map((linhas, k) => (
-        <div key={k} className="flex flex-col gap-gutter-md print:gap-px print:break-before-page">
+        <div key={k} className="flex flex-col gap-gutter-md papel:gap-px papel:break-before-page">
           {cabecalho}
           <SecaoAviamentos
             titulo={`Aviamentos (continuação ${k + 2}/${folhasDeAviamento.length})`}
             linhas={linhas}
             inicio={(k + 1) * AVIAMENTOS_POR_FOLHA}
             ultima={k === continuacoes.length - 1}
-            mudarFicha={mudarFicha}
-            catalogo={catalogo}
-            pedirCatalogo={pedirCatalogo}
+            edicao={edicao}
           />
         </div>
       ))}
+      </div>
     </>
   );
 }

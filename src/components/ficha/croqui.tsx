@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ImagePlus, Minus, Spline, StickyNote, Trash2 } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { ImagePlus, Minus, Redo2, Spline, StickyNote, Trash2, Undo2 } from "lucide-react";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,6 +17,7 @@ import {
   molduraDoDesenho,
   pontoNoRabisco,
   PROPORCAO_CAIXA,
+  PROPORCAO_RETRATO,
   saidaDaSeta,
   moverMarcacao,
   type CorMarcacao,
@@ -80,10 +81,13 @@ export function Croqui({
   chamadas,
   aoClicarNaImagem,
   ferramentas = FERRAMENTAS_CROQUI,
+  retrato = false,
 }: {
   croqui: Imagem;
   marcacoes?: Marcacao[];
-  aoTrocarImagem: (c: Imagem) => void;
+  // Sem este callback o quadro so mostra: nem barra, nem envio, nem colagem.
+  // E a Ficha Tecnica, que le o croqui da aba Protótipo (24/12/2026).
+  aoTrocarImagem?: (c: Imagem) => void;
   // Sem este callback a imagem nao e anotavel e as ferramentas somem: o
   // desenho do molde usa o mesmo envio, mas quem marca nele e o CAD, nao a
   // prova. Duplicar o componente so por isso seria duplicar o upload inteiro.
@@ -105,9 +109,57 @@ export function Croqui({
   // componente proprio: separar duplicaria o envio, o arraste, a colagem e o
   // desenho da marcacao, que sao os mesmos nas duas.
   ferramentas?: readonly Marcacao["tipo"][];
+  // A Frente e as Costas (23/12/2026): caixa em pe, de metade da largura, e as
+  // acoes numa barra lateral de icones, porque a caixa estreita nao tem largura
+  // para a fileira de botoes com texto.
+  retrato?: boolean;
 }) {
   const anotavel = aoMudarMarcacoes !== undefined;
-  const mudarMarcacoes = aoMudarMarcacoes ?? (() => {});
+  const trocavel = aoTrocarImagem !== undefined;
+  const gravarMarcacoes = aoMudarMarcacoes ?? (() => {});
+  // Desfazer e refazer: cada mudanca das notas guarda o estado de antes. Um
+  // gesto continuo (arrastar, desenhar, digitar na mesma nota) e um passo so:
+  // as mudancas do mesmo `grupo` seguidas nao empilham de novo.
+  const [historico, setHistorico] = useState<{ antes: Marcacao[][]; depois: Marcacao[][] }>({ antes: [], depois: [] });
+  const ultimoGrupo = useRef<string | null>(null);
+  const gesto = useRef(0);
+  const mudarMarcacoes = (novas: Marcacao[], grupo?: string) => {
+    if (grupo === undefined || grupo !== ultimoGrupo.current) {
+      const antes = marcacoes;
+      setHistorico((h) => ({ antes: [...h.antes, antes].slice(-100), depois: [] }));
+    }
+    ultimoGrupo.current = grupo ?? null;
+    gravarMarcacoes(novas);
+  };
+  const andarNoHistorico = (de: "antes" | "depois") => {
+    const pilha = historico[de];
+    const alvoDoPasso = pilha.at(-1);
+    if (alvoDoPasso === undefined) return;
+    const para = de === "antes" ? "depois" : "antes";
+    setHistorico({ ...historico, [de]: pilha.slice(0, -1), [para]: [...historico[para], marcacoes] } as typeof historico);
+    ultimoGrupo.current = null;
+    gravarMarcacoes(alvoDoPasso);
+    // A nota escolhida continua escolhida: desfeita a seta, o proximo clique
+    // no vazio a poe de novo em outro ponto, como na primeira vez.
+    setAlvo("forma");
+    if (selecionada !== null && selecionada >= alvoDoPasso.length) {
+      setSelecionada(null);
+      setEditando(false);
+    }
+  };
+  const desfazer = () => andarNoHistorico("antes");
+  const refazer = () => andarNoHistorico("depois");
+  // Ctrl+Z / Ctrl+Y (e Ctrl+Shift+Z) em qualquer ponto do croqui, menos no
+  // campo de texto da nota, onde o desfazer e o do proprio texto.
+  const atalho = (e: KeyboardEvent) => {
+    if (!anotavel || !(e.ctrlKey || e.metaKey)) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    const tecla = e.key.toLowerCase();
+    if (tecla === "z" && !e.shiftKey) desfazer();
+    else if (tecla === "y" || (tecla === "z" && e.shiftKey)) refazer();
+    else return;
+    e.preventDefault();
+  };
   const idSeta = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const arraste = useRef<Arraste | null>(null);
@@ -121,6 +173,13 @@ export function Croqui({
   // escolhida (e disso que o clique no vazio tira a ponta da seta), mas o
   // painel de texto so abre quando se clica nela de novo para escrever.
   const [editando, setEditando] = useState(false);
+  const campoTexto = useRef<HTMLInputElement>(null);
+  // A nota recem-criada ja abre o painel com o cursor no texto: desenhou,
+  // digitou. O foco espera o painel montar, que e o quadro seguinte.
+  const escreverNaNota = () => {
+    setEditando(true);
+    requestAnimationFrame(() => campoTexto.current?.focus());
+  };
   const [sobrevoando, setSobrevoando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -142,7 +201,7 @@ export function Croqui({
       dados.append("croqui", arquivo);
       const r = await enviarCroqui(dados);
       if (!r.ok) setErro(r.erro);
-      else aoTrocarImagem({ url: r.url, alt: altDoArquivo(arquivo.name, rotulo) });
+      else aoTrocarImagem?.({ url: r.url, alt: altDoArquivo(arquivo.name, rotulo) });
     } catch {
       setErro("Não foi possível enviar a imagem para o servidor.");
     } finally {
@@ -150,13 +209,42 @@ export function Croqui({
     }
   }
 
-  const trocar = (i: number, m: Marcacao) => mudarMarcacoes(marcacoes.map((o, j) => (j === i ? m : o)));
+  const trocar = (i: number, m: Marcacao, grupo?: string) =>
+    mudarMarcacoes(
+      marcacoes.map((o, j) => (j === i ? m : o)),
+      grupo,
+    );
 
-  const remover = (i: number) => {
-    mudarMarcacoes(marcacoes.filter((_, j) => j !== i));
+  const remover = (i: number, grupo?: string) => {
+    mudarMarcacoes(
+      marcacoes.filter((_, j) => j !== i),
+      grupo,
+    );
     setSelecionada(null);
     setEditando(false);
   };
+
+  // A nota cresce para baixo ate o texto caber nela. A altura nova e gravada,
+  // e nao so desenhada, para a seta, a alca e o papel usarem a mesma caixa.
+  // So cresce: texto apagado nao encolhe a nota que alguem dimensionou. A
+  // letra e a caixa sao medidas em % do mesmo quadro, entao a altura em %
+  // vale em qualquer tamanho de tela e no papel.
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!anotavel || svg === null) return;
+    const altura = svg.getBoundingClientRect().height;
+    if (altura === 0) return;
+    const novas = marcacoes.map((m, i) => {
+      if (m.tipo !== "quadrado" || m.texto === "") return m;
+      const texto = svg.querySelector<HTMLElement>(`[data-rotulo="${i}"]`);
+      if (texto === null) return m;
+      const respiro = parseFloat(getComputedStyle(texto).fontSize) * 0.6;
+      const h = Math.min(100 - m.y, ((texto.offsetHeight + respiro) / altura) * 100);
+      return h > m.h + 0.1 ? { ...m, h } : m;
+    });
+    // Crescer nao e um passo do desfazer: vem junto do texto que o pediu.
+    if (novas.some((m, i) => m !== marcacoes[i])) gravarMarcacoes(novas);
+  });
 
   // clientX/Y -> porcentagem da caixa do croqui, que e a unidade da marcacao.
   function emPorcento(e: PointerEvent): { px: number; py: number } | null {
@@ -172,7 +260,8 @@ export function Croqui({
     if (p === null || ferramenta === null) return;
     const nova = marcacaoEm(ferramenta, p.px, p.py);
     const i = marcacoes.length;
-    mudarMarcacoes([...marcacoes, nova]);
+    gesto.current += 1;
+    mudarMarcacoes([...marcacoes, nova], `gesto-${gesto.current}`);
     setSelecionada(i);
     setEditando(false);
     arraste.current = { i, modo: "desenhar", ...p, inicial: nova };
@@ -217,6 +306,7 @@ export function Croqui({
     const p = emPorcento(e);
     if (p === null || !marcacoes[i]) return;
     setSelecionada(i);
+    gesto.current += 1;
     arraste.current = { i, modo, ...p, inicial: marcacoes[i] };
     // Captura no svg: o ponteiro pode sair da forma sem perder o arraste.
     svgRef.current?.setPointerCapture(e.pointerId);
@@ -233,10 +323,10 @@ export function Croqui({
     // inteiro por moverMarcacao.
     const atual = marcacoes[a.i];
     if (a.modo === "desenhar" && atual?.tipo === "rabisco") {
-      trocar(a.i, pontoNoRabisco(atual, p.px, p.py));
+      trocar(a.i, pontoNoRabisco(atual, p.px, p.py), `gesto-${gesto.current}`);
       return;
     }
-    trocar(a.i, moverMarcacao(a.inicial, a.modo, p.px - a.px, p.py - a.py));
+    trocar(a.i, moverMarcacao(a.inicial, a.modo, p.px - a.px, p.py - a.py), `gesto-${gesto.current}`);
   }
 
   function soltar() {
@@ -247,7 +337,8 @@ export function Croqui({
     // Clique sem arrastar deixaria uma forma de tamanho zero, invisivel e
     // impossivel de selecionar para apagar depois.
     const m = marcacoes[a.i];
-    if (m !== undefined && marcacaoDegenerada(m)) remover(a.i);
+    if (m !== undefined && marcacaoDegenerada(m)) remover(a.i, `gesto-${gesto.current}`);
+    else if (m?.tipo === "quadrado") escreverNaNota();
   }
 
   function teclado(i: number, e: KeyboardEvent) {
@@ -293,14 +384,19 @@ export function Croqui({
         : { ...marcacaoEm(tipo, 30, 30), x2: 60, y2: 55 };
     mudarMarcacoes([...marcacoes, centro]);
     setSelecionada(marcacoes.length);
-    setEditando(false);
+    if (tipo === "quadrado") escreverNaNota();
+    else setEditando(false);
     setFerramenta(null);
   }
 
   const sel = selecionada === null ? undefined : marcacoes[selecionada];
   const desenhando = ferramenta !== null;
   const proporcao = useProporcaoCroqui(croqui?.url ?? null);
-  const moldura = molduraDoDesenho(proporcao);
+  const caixa = retrato ? PROPORCAO_RETRATO : PROPORCAO_CAIXA;
+  const moldura = molduraDoDesenho(proporcao, caixa);
+  // A letra e o traco sao medidos na largura da caixa (cqw). Na caixa em pe,
+  // de metade da largura, eles dobram para sair do tamanho que tinham.
+  const fator = PROPORCAO_CAIXA / caixa;
   const escolhida = selecionada === null ? undefined : marcacoes[selecionada];
   // A nota so espera a ponta da seta onde a folha oferece seta. Na aba Imagens
   // ela nao oferece: ali o clique seguinte a uma nota nao vira flecha, que e o
@@ -323,112 +419,168 @@ export function Croqui({
             }
           : { x: Math.min(escolhida.x, escolhida.x2), y: Math.max(escolhida.y, escolhida.y2) };
 
-  return (
-    <div className="flex flex-col">
-      <div className="nao-imprime flex flex-wrap items-center gap-gutter-sm border-b border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-sm">
-        <label className={cn(estiloBotao({ variant: "secondary", size: "sm" }), "cursor-pointer")}>
-          <ImagePlus className="size-[18px]" aria-hidden />
-          {croqui ? "Trocar imagem" : "Escolher imagem"}
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => {
-              void receber(primeiraImagem(e.target.files));
-              e.target.value = "";
-            }}
-          />
-        </label>
+  const textoImagem = croqui ? "Trocar imagem" : "Escolher imagem";
+  const ajuda = (
+    <p className={cn("nao-imprime font-body text-label-sm text-on-surface-variant", retrato && "px-gutter-sm py-gutter-xs")}>
+      {!anotavel
+        ? croqui === null
+          ? "Anexe uma imagem."
+          : ""
+        : croqui === null
+          ? "Anexe uma imagem para anotar pontos dela."
+          : desenhando
+            ? `Arraste sobre a imagem para marcar ${ferramenta === "quadrado" ? "a nota" : `${ferramenta === "linha" ? "a" : "o"} ${NOME_TIPO[ferramenta].toLowerCase()}`}.`
+            : selecionadaEhQuadradoSemSeta
+              ? `Clique onde a seta da nota ${(selecionada ?? 0) + 1} deve apontar. Ela sai da borda mais perto.`
+              : alvo === "seta"
+                ? "Seta selecionada. Delete apaga; depois é só clicar no vazio para refazê-la."
+                : "Use “Adicionar nota” e arraste sobre a imagem. Tab e as setas também movem."}
+    </p>
+  );
+  const barra = (
+    <div
+      className={cn(
+        "nao-imprime flex gap-gutter-sm bg-surface-container-low",
+        retrato
+          ? "flex-col items-center border-r border-outline-variant p-gutter-xs"
+          : "flex-wrap items-center border-b border-outline-variant px-gutter-sm py-gutter-sm",
+      )}
+    >
+      <label
+        title={retrato ? textoImagem : undefined}
+        className={cn(estiloBotao({ variant: "secondary", size: retrato ? "icon" : "sm" }), "cursor-pointer")}
+      >
+        <ImagePlus className="size-[18px]" aria-hidden />
+        <span className={cn(retrato && "sr-only")}>{textoImagem}</span>
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={(e) => {
+            void receber(primeiraImagem(e.target.files));
+            e.target.value = "";
+          }}
+        />
+      </label>
 
-        {!anotavel
-          ? null
-          : // A seta nao entra aqui mesmo quando a folha a oferece: ela deixou
-            // de ser forma avulsa e virou parte da nota, saindo da borda mais
-            // perto do que aponta. O que a lista decide e quais formas se
-            // desenham do zero — e e por ela que a aba Imagens ganha linha e
-            // rabisco e perde a seta.
-            ferramentas
-              .filter((tipo) => tipo !== "seta")
-              .map((tipo) => (
-          <Button
-            key={tipo}
-            variant={ferramenta === tipo ? "primary" : "secondary"}
-            size="sm"
-            aria-pressed={ferramenta === tipo}
-            disabled={croqui === null}
-            onClick={(e) => acionarFerramenta(tipo, e.detail === 0)}
-          >
-            {tipo === "quadrado" ? (
-              <StickyNote className="size-[18px]" aria-hidden />
-            ) : tipo === "rabisco" ? (
-              <Spline className="size-[18px]" aria-hidden />
-            ) : (
-              <Minus className="size-[18px]" aria-hidden />
-            )}
-              Adicionar {NOME_TIPO[tipo].toLowerCase()}
-            </Button>
-          ))}
+      {!anotavel
+        ? null
+        : // A seta nao entra aqui mesmo quando a folha a oferece: ela deixou
+          // de ser forma avulsa e virou parte da nota, saindo da borda mais
+          // perto do que aponta. O que a lista decide e quais formas se
+          // desenham do zero — e e por ela que a aba Imagens ganha linha e
+          // rabisco e perde a seta.
+          ferramentas
+            .filter((tipo) => tipo !== "seta")
+            .map((tipo) => (
+        <Button
+          key={tipo}
+          variant={ferramenta === tipo ? "primary" : "secondary"}
+          size={retrato ? "icon" : "sm"}
+          title={retrato ? `Adicionar ${NOME_TIPO[tipo].toLowerCase()}` : undefined}
+          aria-pressed={ferramenta === tipo}
+          disabled={croqui === null}
+          onClick={(e) => acionarFerramenta(tipo, e.detail === 0)}
+        >
+          {tipo === "quadrado" ? (
+            <StickyNote className="size-[18px]" aria-hidden />
+          ) : tipo === "rabisco" ? (
+            <Spline className="size-[18px]" aria-hidden />
+          ) : (
+            <Minus className="size-[18px]" aria-hidden />
+          )}
+            <span className={cn(retrato && "sr-only")}>Adicionar {NOME_TIPO[tipo].toLowerCase()}</span>
+          </Button>
+        ))}
 
-        {croqui === null ? null : (
+      {!anotavel ? null : (
+        <>
           <Button
             variant="secondary"
-            size="sm"
-            onClick={() => {
-              aoTrocarImagem(null);
-              setSelecionada(null);
-              setFerramenta(null);
-            }}
+            size={retrato ? "icon" : "sm"}
+            title="Desfazer (Ctrl+Z)"
+            disabled={historico.antes.length === 0}
+            onClick={() => desfazer()}
           >
-            Remover imagem
+            <Undo2 className="size-[18px]" aria-hidden />
+            <span className={cn(retrato && "sr-only")}>Desfazer</span>
           </Button>
-        )}
+          <Button
+            variant="secondary"
+            size={retrato ? "icon" : "sm"}
+            title="Refazer (Ctrl+Y)"
+            disabled={historico.depois.length === 0}
+            onClick={() => refazer()}
+          >
+            <Redo2 className="size-[18px]" aria-hidden />
+            <span className={cn(retrato && "sr-only")}>Refazer</span>
+          </Button>
+        </>
+      )}
 
-        <p className="font-body text-label-sm text-on-surface-variant">
-          {!anotavel
-            ? croqui === null
-              ? "Anexe uma imagem."
-              : ""
-            : croqui === null
-              ? "Anexe uma imagem para anotar pontos dela."
-              : desenhando
-                ? `Arraste sobre a imagem para marcar ${ferramenta === "quadrado" ? "a nota" : `${ferramenta === "linha" ? "a" : "o"} ${NOME_TIPO[ferramenta].toLowerCase()}`}.`
-                : selecionadaEhQuadradoSemSeta
-                  ? `Clique onde a seta da nota ${(selecionada ?? 0) + 1} deve apontar. Ela sai da borda mais perto.`
-                  : alvo === "seta"
-                    ? "Seta selecionada. Delete apaga; depois é só clicar no vazio para refazê-la."
-                    : "Use “Adicionar nota” e arraste sobre a imagem. Tab e as setas também movem."}
-        </p>
-      </div>
+      {croqui === null ? null : (
+        <Button
+          variant="secondary"
+          size={retrato ? "icon" : "sm"}
+          title={retrato ? "Remover imagem" : undefined}
+          onClick={() => {
+            // As notas vao junto: sem a imagem nao apontam para nada.
+            aoTrocarImagem?.(null);
+            gravarMarcacoes([]);
+            setHistorico({ antes: [], depois: [] });
+            setSelecionada(null);
+            setEditando(false);
+            setFerramenta(null);
+          }}
+        >
+          {retrato ? <Trash2 className="size-[18px]" aria-hidden /> : null}
+          <span className={cn(retrato && "sr-only")}>Remover imagem</span>
+        </Button>
+      )}
 
+      {retrato ? null : ajuda}
+    </div>
+  );
+  const corpo = (
+    <>
       {/* O involucro nao corta: o painel de formato e ancorado ao
           quadrado e, perto da borda de baixo, ele sai da caixa. */}
       <div className="relative">
         <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setSobrevoando(true);
-          }}
-          onDragLeave={() => setSobrevoando(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setSobrevoando(false);
-            void receber(primeiraImagem(e.dataTransfer.files));
-          }}
-          onPaste={(e) => {
-            const img = primeiraImagem(e.clipboardData.files);
-            if (img === null) return;
-            e.preventDefault();
-            void receber(img);
-          }}
-          tabIndex={0}
-          role="group"
-          aria-label={`${Rotulo}: cole, arraste ou escolha uma imagem`}
+          {...(!trocavel
+            ? { role: "img", "aria-label": croqui?.alt ?? `${Rotulo}: sem imagem` }
+            : {
+                onDragOver: (e: DragEvent<HTMLDivElement>) => {
+                  e.preventDefault();
+                  setSobrevoando(true);
+                },
+                onDragLeave: () => setSobrevoando(false),
+                onDrop: (e: DragEvent<HTMLDivElement>) => {
+                  e.preventDefault();
+                  setSobrevoando(false);
+                  void receber(primeiraImagem(e.dataTransfer.files));
+                },
+                onPaste: (e: ClipboardEvent<HTMLDivElement>) => {
+                  const img = primeiraImagem(e.clipboardData.files);
+                  if (img === null) return;
+                  e.preventDefault();
+                  void receber(img);
+                },
+                tabIndex: 0,
+                role: "group",
+                "aria-label": `${Rotulo}: cole, arraste ou escolha uma imagem`,
+              })}
           className={cn(
             // grid-rows-[minmax(0,1fr)]: sem uma linha de altura propria, a
             // linha mede a imagem e o h-full dela nao tem contra o que
             // resolver — a imagem fica maior que o quadro e o overflow-hidden
             // corta o croqui, mesmo com object-contain.
             "croqui-caixa relative overflow-hidden grid grid-rows-[minmax(0,1fr)] bg-surface-container-lowest",
+            // Com imagem a caixa inteira e papel branco, tambem no tema escuro:
+            // a nota posta na faixa ao lado do desenho fica sobre o mesmo
+            // branco dele, sem a moldura escura vazando em volta.
+            croqui !== null && "bg-white",
+            retrato && "croqui-retrato",
             "focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
             sobrevoando && "outline-2 -outline-offset-2 outline-dashed outline-primary",
           )}
@@ -438,9 +590,13 @@ export function Croqui({
             // conteudo da ficha. Quadro sem imagem sai vazio, que e a verdade
             // — a mesma regra do placeholder dos campos.
             <EmptyState
-              className="nao-imprime self-center"
-              titulo="Nada anexado"
-              descricao="Arraste uma imagem para cá, clique nesta área e cole (Ctrl+V) ou use “Escolher imagem”. A imagem fica neste navegador junto com o rascunho."
+              className="nao-imprime croqui-vazio self-center"
+              titulo={trocavel ? "Nada anexado" : "Sem imagem"}
+              descricao={
+                trocavel
+                  ? "Arraste uma imagem para cá, clique nesta área e cole (Ctrl+V) ou use “Escolher imagem”. A imagem fica neste navegador junto com o rascunho."
+                  : "A imagem é anexada na aba Ficha de Protótipo."
+              }
             />
           )}
 
@@ -508,7 +664,10 @@ export function Croqui({
 
               {marcacoes.map((m, i) => {
                 const hex = HEX_MARCACAO[m.cor];
-                const escala = ESCALA_MARCACAO[m.tamanho];
+                const base = ESCALA_MARCACAO[m.tamanho];
+                // Na caixa em pe so a letra dobra (fator): o traco fica o da
+                // escala, fino como o das notas desenhadas no proprio croqui.
+                const escala = { traco: base.traco, fonte: base.fonte * fator };
                 const ativa = selecionada === i;
                 // Onde o texto da marcacao pousa. No rabisco e o meio do
                 // caminho andado, e nao a media dos pontos: num traco com uma
@@ -537,8 +696,9 @@ export function Croqui({
                 // quebra linha em vez de escorrer pelos dois lados. As outras
                 // marcacoes nao tem caixa, e para elas continua valendo a
                 // estimativa acima, que so serve para nao sair do quadro.
+                // Na nota, meia letra de respiro de cada lado do texto.
                 const maxRotulo =
-                  m.tipo === "quadrado" ? `calc(${m.w}% - ${escala.traco * 2}cqw)` : `${larguraRotulo}%`;
+                  m.tipo === "quadrado" ? `calc(${m.w}% - ${escala.traco * 2 + escala.fonte}cqw)` : `${larguraRotulo}%`;
                 const xRotulo = m.tipo === "quadrado" ? tx : centroRotulo;
                 return (
                   <g
@@ -590,9 +750,10 @@ export function Croqui({
                           y={`${m.y}%`}
                           width={`${m.w}%`}
                           height={`${m.h}%`}
-                          rx={3}
-                          fill={hex}
-                          fillOpacity={0.08}
+                          // Fundo cheio, como as notas desenhadas no croqui: o
+                          // desenho embaixo nao vaza pelo texto. A cor e a da
+                          // aureola, branca (escura so na nota de tinta branca).
+                          fill={halo(m.cor)}
                           stroke={hex}
                           style={{ strokeWidth: `${ativa && alvo === "forma" ? escala.traco * DESTAQUE_TRACO : escala.traco}cqw` }}
                           strokeDasharray={ativa && alvo === "forma" ? "6 4" : undefined}
@@ -677,6 +838,7 @@ export function Croqui({
                       <foreignObject x="0" y="0" width="100%" height="100%" overflow="visible" className="pointer-events-none">
                         <div style={{ position: "relative", width: "100%", height: "100%" }}>
                           <div
+                            data-rotulo={i}
                             className="font-body select-none absolute text-center"
                             style={{
                               // So o rotulo volta a receber ponteiro: o
@@ -690,7 +852,7 @@ export function Croqui({
                               // A nota escreve no meio da propria caixa; a
                               // seta, a linha e o rabisco escrevem acima do
                               // traco, para o texto nao sentar em cima dele.
-                              transform: `translate(-50%, ${m.tipo === "quadrado" ? "-50%" : "calc(-50% - 0.8cqw)"})`,
+                              transform: `translate(-50%, ${m.tipo === "quadrado" ? "-50%" : `calc(-50% - ${0.8 * fator}cqw)`})`,
                               // max-content antes do maxWidth: so com left,
                               // uma caixa absoluta se encolhe ao que sobra ate
                               // a borda direita, e o rotulo perto dela quebrava
@@ -700,6 +862,9 @@ export function Croqui({
                               maxWidth: maxRotulo,
                               fontSize: `${escala.fonte}cqw`,
                               lineHeight: 1.15,
+                              // Palavra maior que a nota quebra no meio em vez
+                              // de sair pela borda.
+                              overflowWrap: "anywhere",
                               color: hex,
                               // A aureola do <text> era stroke + paintOrder,
                               // que nao existe em HTML. A mesma sombra curta
@@ -761,7 +926,7 @@ export function Croqui({
                   se quem o desenha souber a proporcao da camada. Ela agora e a
                   caixa, cuja proporcao e fixa — passar a da imagem desenharia
                   elipse em todo croqui que nao fosse 209/135. */}
-              {chamadas?.(PROPORCAO_CAIXA)}
+              {chamadas?.(caixa)}
             </svg>
           )}
         </div>
@@ -785,12 +950,13 @@ export function Croqui({
             </span>
 
             <Input
+              ref={campoTexto}
               value={sel.texto}
               aria-label="Texto dentro da marcação"
               placeholder="Ex.: pence"
               maxLength={60}
               className="w-44"
-              onChange={(e) => trocar(selecionada, { ...sel, texto: e.target.value })}
+              onChange={(e) => trocar(selecionada, { ...sel, texto: e.target.value }, `texto-${selecionada}`)}
             />
 
             <span className="flex items-center gap-1" role="group" aria-label="Cor da marcação">
@@ -852,6 +1018,63 @@ export function Croqui({
           {erro}
         </p>
       )}
+    </>
+  );
+
+  // Em pe, a barra fica ao lado e a ajuda desce para baixo da imagem; deitado,
+  // e a fileira de sempre em cima, com a mesma estrutura de antes no papel.
+  if (!trocavel) return <div className="flex flex-col">{corpo}</div>;
+
+  return retrato ? (
+    <div className="flex" onKeyDown={atalho}>
+      {barra}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {corpo}
+        {ajuda}
+      </div>
+    </div>
+  ) : (
+    <div className="flex flex-col" onKeyDown={atalho}>
+      {barra}
+      {corpo}
+    </div>
+  );
+}
+
+/**
+ * Frente e Costas no quadro deitado de sempre (23/12/2026): cada uma na sua
+ * caixa em pe, de metade da largura, entao as duas juntas tem a largura e a
+ * altura do quadro de antes, e o layout da folha nao muda. E o que a folha
+ * impressa da Protótipo e a Ficha Tecnica mostram; as regras de largura do
+ * papel valem para .croqui-par como valiam para a caixa deitada.
+ *
+ * Costas vazias somem do papel (a Frente fica no meio do quadro), mas na tela
+ * o lugar delas fica, que e onde se anexa: campo nao muda de lugar conforme o
+ * conteudo.
+ */
+export function ParDeCroquis({
+  frente,
+  marcacoesFrente,
+  costas,
+  marcacoesCostas,
+  aoTrocarFrente,
+  aoTrocarCostas,
+}: {
+  frente: Imagem;
+  marcacoesFrente: Marcacao[];
+  costas: Imagem;
+  marcacoesCostas: Marcacao[];
+  aoTrocarFrente?: (c: Imagem) => void;
+  aoTrocarCostas?: (c: Imagem) => void;
+}) {
+  return (
+    <div className="croqui-par flex w-full justify-center">
+      <div className="w-1/2 min-w-0">
+        <Croqui retrato croqui={frente} marcacoes={marcacoesFrente} rotulo="croqui da frente" aoTrocarImagem={aoTrocarFrente} />
+      </div>
+      <div className={cn("w-1/2 min-w-0 border-l border-outline-variant", costas === null && "print:hidden")}>
+        <Croqui retrato croqui={costas} marcacoes={marcacoesCostas} rotulo="croqui das costas" aoTrocarImagem={aoTrocarCostas} />
+      </div>
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, type MouseEventHandler, type ReactNode } from "react";
+import { X } from "lucide-react";
 import { formatarData, paraInputData, deInputData, textoOuTraco } from "@/lib/format";
+import { marcaPorNome } from "@/lib/marcas";
 import { cn } from "@/lib/utils";
 
 // A folha usa o truque de grade com gap de 1px: o fundo do container aparece
@@ -292,37 +294,21 @@ export function CampoArea({
   );
 }
 
-// Toda aba imprime a mesma identificacao no topo: na faccao as folhas se
-// separam, e folha solta sem referencia nao diz de que peca fala.
-export function CabecalhoFolha({
-  marca,
-  aba,
-  descricao,
-  referencia,
-  identificaNoPapel = false,
-}: {
-  marca: string;
-  aba: string;
-  descricao: string;
-  referencia: string;
-  // Folha que nao tem os campos de identificacao precisa dize-los no topo: na
-  // faccao as folhas se separam, e folha solta sem referencia nao diz de que
-  // peca fala. A aba 1 ja traz referencia e descricao na primeira linha de
-  // campos, e repetir ali so gastaria altura da pagina.
-  identificaNoPapel?: boolean;
-}) {
+// Toda aba imprime o logotipo da marca no topo, o mesmo do alto da ficha na
+// tela, numa barra branca no lugar da faixa colorida (pedido de 23/12/2026,
+// que tirou dali tambem o nome da aba, a descricao e a referencia). Marca sem
+// logotipo (desconhecida) sai com o nome escrito na fonte da marca.
+export function CabecalhoFolha({ marca }: { marca: string }) {
+  const daMarca = marcaPorNome(marca);
   return (
-    <Faixa nivel="h1" className="flex flex-col">
-      <span className="font-marca text-headline-md print:text-title-md leading-tight">{textoOuTraco(marca)}</span>
-      <span className="nao-imprime font-body text-label-sm opacity-70">
-        {aba} · {textoOuTraco(descricao)} · {textoOuTraco(referencia)}
-      </span>
-      {!identificaNoPapel ? null : (
-        <span className="hidden print:block font-body text-label-sm">
-          {aba} · {textoOuTraco(descricao)} · {textoOuTraco(referencia)}
-        </span>
+    <h1 className="flex items-center justify-center border border-outline-variant bg-surface-container-lowest px-gutter-sm py-1.5 text-on-surface">
+      {daMarca === null ? (
+        <span className="font-marca text-headline-md papel:text-title-md leading-tight">{textoOuTraco(marca)}</span>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- mesmo <img> do alto da ficha: arquivo estatico pequeno, sem otimizacao a ganhar
+        <img src={`/marcas/${daMarca.slug}.png`} alt={daMarca.nome} className="h-8 w-auto print:h-[7mm]" />
       )}
-    </Faixa>
+    </h1>
   );
 }
 
@@ -345,5 +331,38 @@ export function CampoCalculado({ rotulo, valor }: { rotulo: string; valor: strin
         {valor}
       </output>
     </div>
+  );
+}
+
+/**
+ * O "x" de tirar uma linha: so o caractere, sem caixa nem fundo, no meio da
+ * celula. Numa tabela de 20 linhas a caixa vermelha de cada uma pesava mais
+ * que o que estava escrito nelas (23/12/2026). O anel de foco fica: e por ele
+ * que quem anda de Tab sabe onde esta. Nunca sai no papel.
+ */
+export function BotaoRemover({
+  rotulo,
+  onClick,
+  className,
+}: {
+  rotulo: string;
+  onClick: MouseEventHandler<HTMLButtonElement>;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={rotulo}
+      title={rotulo}
+      className={cn(
+        "nao-imprime inline-flex size-8 shrink-0 items-center justify-center rounded-sm align-middle text-error transition-colors",
+        "hover:text-on-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-error",
+        "disabled:pointer-events-none disabled:opacity-40 [@media(pointer:coarse)]:size-11",
+        className,
+      )}
+    >
+      <X className="size-[18px]" aria-hidden />
+    </button>
   );
 }

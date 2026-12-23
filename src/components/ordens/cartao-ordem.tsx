@@ -6,7 +6,7 @@ import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatarDuracao } from "@/lib/estoque";
-import { marcaPorNome } from "@/lib/marcas";
+import { corDaMarca, marcaPorNome } from "@/lib/marcas";
 import { atrasada, corDaEtapa, diaDaEntrega, type EtapaOrdem, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
 import type { ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
@@ -153,7 +153,7 @@ export function CartaoOrdem({
 
           <h3 className="flex items-start gap-gutter-xs font-headline text-label-lg text-balance text-on-surface">
             {cor === null ? null : (
-              <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor.faixa }} />
+              <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: corDaMarca(cor).faixa }} />
             )}
             {/* O gatilho e um botao so, com a sobreposicao cobrindo o cartao
                 inteiro: clicar em qualquer canto abre, e mesmo assim nao ha

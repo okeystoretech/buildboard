@@ -6,6 +6,7 @@ import { Settings, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { marcaPorNome } from "@/lib/marcas";
 import type { ResumoPasta } from "@/lib/pasta-db";
+import { coresDaFaixa } from "@/lib/pastas";
 import { apagarFicha, moverFichaDePasta } from "@/lib/acoes-ficha";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
@@ -114,7 +115,7 @@ export function MenuFicha({
             </p>
           ) : (
             outras.map((p) => {
-              const cor = marcaPorNome(p.marca);
+              const cor = coresDaFaixa(p.cor, marcaPorNome(p.marca));
               return (
                 <label
                   key={p.id}

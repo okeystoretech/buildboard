@@ -435,6 +435,8 @@ export type CorCompraParaGeracao = {
   readonly quantidade: number | null;
   readonly chegou?: boolean;
   readonly reprovadaEm?: Date | null;
+  /** Metros que a doca contou desta cor; nulo e "nao contaram". */
+  readonly quantidadeRecebida?: number | null;
 };
 
 export type CompraParaGeracaoRolos = {
@@ -500,11 +502,23 @@ export function gerarRolosDaCompra(
   const coresChegadas = coresAtivas.filter((c) => c.chegou === true);
   const coresUsadas = coresChegadas.length > 0 ? coresChegadas : coresAtivas;
 
-  const sugeridos = sugerirRolosDaConferencia({
-    metrosRecebidos: compra.metrosRecebidos,
-    rolosRecebidos: compra.rolosRecebidos,
-    cores: coresUsadas,
-  });
+  // Contada por cor, cada cor de pe vira um rolo com os metros DELA: a
+  // reprovada ja saiu de coresUsadas, e com ela os metros que trouxe. Cor
+  // contada em zero nao chegou e nao vira rolo vazio.
+  const porCor = coresUsadas.some((c) => c.quantidadeRecebida != null);
+  const sugeridos = porCor
+    ? coresUsadas
+        .filter((c) => c.quantidadeRecebida == null || c.quantidadeRecebida > 0)
+        .map((c) => ({
+          metragemFornecedorM: c.quantidadeRecebida ?? c.quantidade,
+          corFornecedor: c.corFornecedor,
+          corAlpha: c.corAlpha,
+        }))
+    : sugerirRolosDaConferencia({
+        metrosRecebidos: compra.metrosRecebidos,
+        rolosRecebidos: compra.rolosRecebidos,
+        cores: coresUsadas,
+      });
 
   const dataEntrada = compra.chegadaEm ?? dataEntradaPadrao;
   const composicao = compra.composicoes.join(" / ");

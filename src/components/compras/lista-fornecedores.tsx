@@ -93,7 +93,6 @@ export function ListaFornecedores({ fornecedores }: { fornecedores: readonly For
     {
       chave: "pedidos",
       titulo: "Pedidos",
-      numerica: true,
       celula: (f) => String(f.pedidos),
     },
     {

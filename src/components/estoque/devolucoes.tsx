@@ -127,7 +127,6 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
     {
       chave: "metros",
       titulo: "Metros",
-      numerica: true,
       // "99.999.999,00" numa linha e "m" sozinho na outra: a unidade seguia o
       // numero ate a metragem no teto do schema caber apertada.
       celula: (d) => <span className="whitespace-nowrap">{formatarMetros(d.metros)}</span>,
@@ -135,7 +134,6 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
     {
       chave: "total",
       titulo: "Valor total devolvido",
-      numerica: true,
       // Derivado na hora, como o total do pedido: guardado, discordaria da
       // metragem no dia em que alguém corrigisse a metragem.
       celula: (d) => formatarReais(valorTotalDevolvido(d)),
@@ -159,7 +157,6 @@ export function Devolucoes({ devolucoes }: { devolucoes: readonly DevolucaoNaTel
     {
       chave: "codigo",
       titulo: "Código operacional",
-      numerica: true,
       celula: (d) => (d.codigoOperacional === null ? SEM_VALOR : d.codigoOperacional),
     },
     {
@@ -250,9 +247,11 @@ const paraCampos = (d: DevolucaoNaTela): Campos => ({
  *
  * O que a Conferência gravou (pedido, cor, avaria) aparece em cima, só de
  * leitura: o motivo da reprovação é do momento em que o rolo foi recusado, e
- * reescrevê-lo daqui mudaria o fato depois do fato.
+ * reescrevê-lo daqui mudaria o fato depois do fato. Abre aqui, na aba
+ * Devoluções, e na Conferência do Pedido no instante da reprovação
+ * (23/12/2026).
  */
-function FichaDaDevolucao({
+export function FichaDaDevolucao({
   devolucao,
   aoFechar,
 }: {

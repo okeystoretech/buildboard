@@ -82,6 +82,10 @@
     --on-laranja: 38.6 38.9% 92.9%; /* #F4EFE6 */
     --laranja-container: 24 43.5% 91%; /* #F2E6DE */
     --on-laranja-container: 23 41.6% 22.2%; /* #503321 */
+    --marrom: 26.1 45.2% 32.9%; /* #7A4F2E */
+    --on-marrom: 38.6 38.9% 92.9%; /* #F4EFE6 */
+    --marrom-container: 28.4 27.5% 86.5%; /* #E6DCD3 */
+    --on-marrom-container: 26.8 38.0% 19.6%; /* #45301F */
     --ambar: 43.5 83.3% 28.2%; /* #84630C */
     --on-ambar: 38.6 38.9% 92.9%; /* #F4EFE6 */
     --ambar-container: 42 43.5% 91%; /* #F2ECDE */
@@ -194,6 +198,10 @@
     --on-laranja: 24 29.4% 10%; /* #211812 */
     --laranja-container: 10.9 20.0% 21.6%; /* #42302C */
     --on-laranja-container: 23.7 84.3% 90%; /* #FBE1D0 */
+    --marrom: 26.7 52.3% 66.3%; /* #D6A47C */
+    --on-marrom: 26.7 37.5% 9.4%; /* #21170F */
+    --marrom-container: 27.0 23.8% 16.5%; /* #342920 */
+    --on-marrom-container: 28.2 58.6% 88.6%; /* #F3E1D1 */
     --ambar: 43.1 88.2% 70%; /* #F6D06F */
     --on-ambar: 44 29.4% 10%; /* #211D12 */
     --ambar-container: 45.7 18.9% 21.8%; /* #423D2D */
@@ -535,6 +543,22 @@
   container-type: inline-size;
 }
 
+/* A caixa em pe da Frente e das Costas: metade da largura do quadro deitado
+   (PROPORCAO_RETRATO), na tela, no papel e na Ficha Tecnica, para a nota cair
+   no mesmo ponto nas tres. Lado a lado, as duas sao o quadro de antes. */
+.croqui-caixa.croqui-retrato {
+  aspect-ratio: 209 / 270;
+}
+
+/* Caixa estreita (a Ficha Tecnica na tela divide a coluna em duas): o texto
+   longo do quadro vazio nao cabe e transborda; fica so o titulo, e a barra
+   lateral e a linha de ajuda dizem o resto. */
+@container (max-width: 16rem) {
+  .croqui-vazio p {
+    display: none;
+  }
+}
+
 /* A caixa acima reserva o espaco na folha; esta moldura, dentro dela, abraca o
    desenho. A largura e a altura vem em % da caixa, calculadas por
    molduraDoDesenho a partir da proporcao da imagem — e por isso nao ha medida
@@ -628,9 +652,13 @@
     border-color: hsl(var(--on-surface)) !important;
   }
 
-  /* Textura e da tela: no papel ela sairia como sujeira de toner. */
+  /* Textura e da tela: no papel ela sairia como sujeira de toner. O fundo
+     azul-claro da mesa tambem: com "Graficos de fundo" ligado no dialogo de
+     impressao, ele pintava todo espaco vazio da folha. */
+  body,
   .textura-mesa {
     background-image: none;
+    background-color: transparent;
   }
   .nao-imprime {
     display: none !important;
@@ -648,6 +676,28 @@
   .ficha * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  /* No papel todo contorno e preto (pedido de 23/12/2026): bordas e o fio de
+     1px das grades (GRADE_FIO) saem do mesmo token, entao basta troca-lo. */
+  .ficha {
+    --outline-variant: 0 0% 0%;
+    --outline: 0 0% 0%;
+    /* 285mm nao e um numero inteiro de px (1077,17), e o Chrome corta o papel
+       no px inteiro: a borda da direita de toda caixa encostada nela sumia
+       (medido no PDF). 1px de folga a traz de volta. */
+    padding-right: 1px;
+  }
+
+  /* Toda linha fina no papel. Repetido por pagina, o thead nao colapsa a borda
+     com o corpo e o PDF mostrava duas linhas com 1px de vao sob o cabecalho; a
+     ficha cabe numa folha, entao nao ha o que repetir. E a borda de fora das
+     celulas encostava no contorno da secao: hidden a apaga e o contorno fica. */
+  .ficha thead {
+    display: table-row-group;
+  }
+  .ficha table {
+    border-style: hidden;
   }
 
   /* O quadro nao tem medida propria no papel: ocupa a largura da coluna e a
@@ -670,19 +720,11 @@
      ser 209/135 e a marcacao, que e gravada em % da caixa, passa a cair ao
      lado do desenho (medido: 32,24% onde a tela diz 36,47%). Pela largura o
      desenho sai do mesmo tamanho; o que some e so a faixa vazia dos lados. */
-  .ficha .croqui-largo .croqui-caixa {
+  /* .croqui-par: Frente e Costas lado a lado (ParDeCroquis) ocupam o quadro
+     que era da caixa deitada, e o teto e o mesmo. */
+  .ficha .croqui-largo .croqui-caixa,
+  .ficha .croqui-largo .croqui-par {
     max-width: calc(70mm * 209 / 135);
-  }
-
-  /* O mesmo na folha de prova: sem as tres Alteracoes escritas, o Croqui toma
-     a linha inteira (croqui-prova na secao). O teto e outro porque a folga da
-     pagina e outra — aqui so o cabecalho de identificacao e a Base dividem a
-     folha com o desenho. Medido em PDF nesta folha: a Base pula para a pagina
-     2 a partir de 153mm, e 140mm deixa 18mm de sobra, que absorve umas cinco
-     linhas de valor que quebrem no cabecalho. Com a largura, a anotacao cresce
-     junto: ela e medida em cqw, e o quadro passa de 209mm para 285mm. */
-  .ficha .croqui-prova .croqui-caixa {
-    max-width: calc(140mm * 209 / 135);
   }
 
   .ficha input[type="date"]::-webkit-calendar-picker-indicator {
@@ -719,7 +761,13 @@
      valor sairia com o respiro de tela e o alvo de toque de 44px, e cada
      celula de texto da folha ganharia meio centimetro de altura — o que
      desfaz a compactacao e joga a Base para a segunda folha. */
-  .ficha .valor-impresso {
+  .ficha .valor-impresso,
+  /* O titulo das colunas das tabelas (py-2) e as celulas so de leitura (py-1)
+     levavam o respiro de tela: a fileira de titulos saia com quase o dobro da
+     altura das linhas de dado. */
+  .ficha th,
+  .ficha .py-1,
+  .ficha .py-2 {
     min-height: 0 !important;
     padding-top: 1px !important;
     padding-bottom: 1px !important;
@@ -805,6 +853,19 @@
     gap: var(--papel-xs);
   }
 
+  .ficha .p-gutter-xs {
+    padding: var(--papel-xs);
+  }
+
+  .ficha .py-gutter-xs {
+    padding-top: var(--papel-xs);
+    padding-bottom: var(--papel-xs);
+  }
+
+  .ficha .pb-gutter-xs {
+    padding-bottom: var(--papel-xs);
+  }
+
   .ficha .gap-gutter-sm {
     gap: var(--papel-sm);
   }
@@ -849,11 +910,72 @@
     padding-block: var(--papel-md);
   }
 
+  .ficha .pt-gutter-sm {
+    padding-top: var(--papel-sm);
+  }
+
   .ficha .pt-gutter-md {
     padding-top: var(--papel-md);
   }
 
   .ficha .pb-gutter-sm {
     padding-bottom: var(--papel-sm);
+  }
+}
+
+/* A FICHA NA TELA GRANDE (22/12/2026). Na tela a ficha nao e uma A4
+   encolhida: ela toma a largura que a tela da, com letra de tela, e o A4 so
+   vale na impressao. Do papel ela leva o arranjo (as colunas `papel:`, croqui
+   grande com as alteracoes ao lado) e as linhas justas de planilha: o alvo de
+   44px e o respiro de tela dobravam cada linha e jogavam a ficha para baixo
+   da dobra. Os controles de editar (+ Medida, o x da linha, Trocar imagem)
+   seguem a mesma medida. */
+/* A Protótipo virou formulario de tela (23/12/2026), com os campos e o
+   tamanho do resto do sistema: nada deste bloco de planilha vale dentro dele
+   (:not(.formulario *)). */
+@media screen and (min-width: 1024px) {
+  .papel-tela label:not(.formulario *),
+  .papel-tela .rotulo-celula:not(.formulario *),
+  .papel-tela input:not(.formulario *),
+  .papel-tela textarea:not(.formulario *),
+  .papel-tela select:not(.formulario *),
+  .papel-tela .valor-impresso:not(.formulario *),
+  .papel-tela .py-2:not(.formulario *) {
+    min-height: 0;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  /* O texto livre mede o que tem escrito, como a celula da planilha: com as
+     linhas fixas de tela, um passo de uma linha da sequencia operacional
+     ocupava tres. Quem precisa encher um quadro (as Alteracoes) continua
+     enchendo pelo flex. No Firefox, sem field-sizing, fica a altura de antes. */
+  .papel-tela textarea:not(.formulario *) {
+    field-sizing: content;
+  }
+  .papel-tela .faixa:not(.formulario *) {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .papel-tela button:not(.formulario *) {
+    height: auto;
+    width: auto;
+    min-height: 0;
+    min-width: 0;
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  .papel-tela button svg:not(.formulario *) {
+    width: 16px;
+    height: 16px;
+  }
+  /* O croqui cresce com a tela, mas pela altura que sobra: a planilha mostra
+     cabecalho, desenho e Bases de uma vez, e um croqui na largura toda
+     empurrava as Bases para fora. 34rem e o que a Ficha de Prototipo tem fora
+     do desenho, medido em 1440x900: barra, abas, cabecalho e Bases. O teto vai na largura pela mesma razao do
+     papel: a caixa tem aspect-ratio e a marcacao e gravada em % dela. */
+  .papel-tela .croqui-caixa:not(.formulario *),
+  .papel-tela .croqui-par:not(.formulario *) {
+    max-width: calc((100dvh - 34rem) * 209 / 135);
+    margin-inline: auto;
   }
 }

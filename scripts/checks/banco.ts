@@ -22,6 +22,8 @@ const MODELO: FichaTecnica = {
   referencia: SENTINELA,
   croqui: IMAGEM("a"),
   molde: IMAGEM("b"),
+  croquiCostas: IMAGEM("d"),
+  marcacoesCostas: [marcacaoEm("quadrado", 40, 55)],
   // Com circulo e seta posicionados nas duas primeiras partes, nao como
   // FICHA_EXEMPLO as tem. Sem valor, as quatro colunas da chamada comparariam
   // null com null — passariam provando nada, que foi o que ja aconteceu com a
@@ -147,6 +149,8 @@ async function main() {
   conferir("marcacoes", lido!.marcacoes);
   // Colunas separadas de um lado, objeto do outro.
   conferir("croqui", lido!.croquiUrl === null ? null : { url: lido!.croquiUrl, alt: lido!.croquiAlt });
+  conferir("croquiCostas", lido!.croquiCostasUrl === null ? null : { url: lido!.croquiCostasUrl, alt: lido!.croquiCostasAlt });
+  conferir("marcacoesCostas", lido!.marcacoesCostas);
   conferir("alteracoes", lido!.alteracoes.map((texto) => ({ texto })));
   // A ordem e coluna, nao sorte: sem ela os tecidos trocariam de folha.
   conferir("tecidos", lido!.tecidos.map(({ nome, composicao, larguraM, consumoM }) =>

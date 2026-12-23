@@ -42,6 +42,9 @@ export const estiloBotao = cva(
         md: "px-gutter-md py-2.5 rounded-md min-h-touch",
         // 40px no mouse, 44px no toque: a linha de tabela no tablet da oficina.
         icon: "w-10 h-10 shrink-0 rounded-md [@media(pointer:coarse)]:size-11",
+        // A paginacao, um degrau abaixo do icone de linha (23/12/2026): 32px no
+        // mouse, e os mesmos 44px no toque.
+        pagina: "w-8 h-8 shrink-0 rounded-md [@media(pointer:coarse)]:size-11",
       },
     },
     // A lixeira de linha de tabela fica quieta: folha com o icone em `error`, e

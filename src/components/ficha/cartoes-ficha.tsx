@@ -96,13 +96,15 @@ export function CartoesFicha({
                       vazias que respondiam por metade da altura do card.
                       object-contain, nao cover: croqui e desenho, cortar a
                       peca pela metade tira justamente o que se quer
-                      reconhecer. */}
+                      reconhecer. O fundo e papel branco nos dois temas: o
+                      croqui e desenhado em folha branca, e qualquer tom da mesa
+                      aparecia como faixa vazada dos lados do desenho. */}
                   {ficha.croquiUrl !== null ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={ficha.croquiUrl}
                       alt={ficha.croquiAlt ?? "Croqui anexado"}
-                      className="aspect-[209/135] w-full object-contain bg-surface-container-low"
+                      className="aspect-[209/135] w-full object-contain bg-white"
                     />
                   ) : (
                     <span
@@ -140,24 +142,24 @@ export function CartoesFicha({
         <nav aria-label="Paginação das fichas" className="flex items-center justify-center gap-gutter-md">
           <Button
             variant="icon"
-            size="icon"
+            size="pagina"
             aria-label="Página anterior"
             disabled={atual === 1}
             onClick={() => setPagina(atual - 1)}
           >
-            <ChevronLeft className="size-5" aria-hidden />
+            <ChevronLeft className="size-4" aria-hidden />
           </Button>
           <span aria-live="polite" className="font-body text-body-sm text-on-surface-variant">
             Página {atual} de {paginas}
           </span>
           <Button
             variant="icon"
-            size="icon"
+            size="pagina"
             aria-label="Próxima página"
             disabled={atual === paginas}
             onClick={() => setPagina(atual + 1)}
           >
-            <ChevronRight className="size-5" aria-hidden />
+            <ChevronRight className="size-4" aria-hidden />
           </Button>
         </nav>
       ) : null}

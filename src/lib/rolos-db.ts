@@ -1008,8 +1008,8 @@ export async function registrarRolosDaConferenciaConcluida(
 
   try {
     const etapas = await prisma.etapaRevisao.findMany({
-      orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
-      select: { id: true },
+      orderBy: [{ devolucao: "asc" }, { posicao: "asc" }, { rotulo: "asc" }],
+      select: { id: true, devolucao: true },
     });
     if (!ehEtapaFinalDaRevisao(etapas, etapaDestinoId)) {
       return { ok: true, criados: 0 };
@@ -1055,6 +1055,7 @@ export async function registrarRolosDaConferenciaConcluida(
             quantidade: c.quantidade?.toNumber() ?? null,
             chegou: c.chegou,
             reprovadaEm: c.reprovadaEm,
+            quantidadeRecebida: c.quantidadeRecebida?.toNumber() ?? null,
           })),
         },
         primeiroCpf,

@@ -136,6 +136,7 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     // Rascunho gravado antes de existir marcacao no croqui, ou antes dela ter
     // texto e cor: sem completar, o schema recusaria o que a pessoa ja criou.
     o.ficha.marcacoes = (o.ficha.marcacoes ?? []).map((m) => ({ ...MARCACAO_PADRAO, ...m }) as Marcacao);
+    o.ficha.marcacoesCostas = (o.ficha.marcacoesCostas ?? []).map((m) => ({ ...MARCACAO_PADRAO, ...m }) as Marcacao);
     // O mesmo um nivel abaixo: a mescla de topo troca a lista inteira ou
     // mantem a antiga, mas nao alcanca dentro dela. Item gravado antes de um
     // campo existir chega sem ele e derruba a tela no primeiro uso.
@@ -171,6 +172,7 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar
     // de novo, agora para valer.
     if (o.ficha.croqui !== null && !CAMINHO_CROQUI.test(o.ficha.croqui?.url ?? "")) o.ficha.croqui = null;
+    if (o.ficha.croquiCostas !== null && !CAMINHO_CROQUI.test(o.ficha.croquiCostas?.url ?? "")) o.ficha.croquiCostas = null;
     // A Combinacao e documento rico e vem do localStorage, que qualquer script
     // da pagina escreve: ela nao tem conserto por caminho de arquivo como o
     // croqui, e sim pelo mesmo limpador do servidor. Sem isto um rascunho

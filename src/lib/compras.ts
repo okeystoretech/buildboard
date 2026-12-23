@@ -45,6 +45,27 @@ export function ehTipoDeCompra(v: unknown): v is TipoDeCompra {
   return typeof v === "string" && TIPOS.some((t) => t.id === v);
 }
 
+/**
+ * O status da compra, na ordem em que a negociacao anda. E gravado (coluna
+ * `situacao`), e nao derivado como os estados do Controle de Entrada: nada no
+ * pedido diz se o fornecedor ja aprovou. So o Aprovado vai a doca.
+ *
+ * As tintas sao da paleta que ja passa no portao de contraste. O Cancelado
+ * veste a mesma do Cancelado do Controle de Entrada.
+ */
+export const SITUACOES = [
+  { id: "espera", nome: "Em espera", pilula: "bg-ambar-container text-on-ambar-container" },
+  { id: "negociacao", nome: "Em negociação", pilula: "bg-indigo-container text-on-indigo-container" },
+  { id: "aprovado", nome: "Aprovado", pilula: "bg-verde-container text-on-verde-container" },
+  { id: "cancelado", nome: "Cancelado", pilula: "bg-error-container text-on-error-container" },
+] as const;
+
+export type Situacao = (typeof SITUACOES)[number]["id"];
+
+export function ehSituacao(v: unknown): v is Situacao {
+  return typeof v === "string" && SITUACOES.some((s) => s.id === v);
+}
+
 /** Em que unidade o tipo se compra: metro no tecido, peca no aviamento. */
 export function unidadeDoTipo(tipo: TipoDeCompra): string {
   return TIPOS.find((t) => t.id === tipo)?.unidade ?? "m";
@@ -251,6 +272,8 @@ export type CorNaTela = DadosCor & {
   reprovadaNaEtapa: string;
   /** Por que foi reprovada, ate 250 caracteres. Vazio e "sem justificativa". */
   reprovadaMotivo: string;
+  /** O que a doca contou desta cor (metros ou pecas); nulo e "ainda nao contaram". */
+  quantidadeRecebida: number | null;
 };
 
 /** Um pedido como a lista e o formulario o leem. */
@@ -271,8 +294,12 @@ export type CompraNaTela = Omit<DadosCompra, "cores"> & {
   // O id da coluna da revisao, "" enquanto o almoxarifado nao registrou a
   // entrada. Quem o le e src/lib/estoque.ts.
   etapaRevisao: string;
+  /** O status da compra, escolhido na coluna Status do Registro de Compras. */
+  situacao: Situacao;
   /** Quando o pedido foi cancelado; nulo e "ativo". */
   canceladaEm: Date | null;
+  /** Quando o Concluir da etapa final encerrou a conferencia; nulo e "em conferencia". */
+  revisaoConcluidaEm: Date | null;
   // O que o almoxarifado contou ao registrar a entrada. Nulo e "ainda nao
   // contaram"; zero e uma contagem que diz que chegou vazio.
   metrosRecebidos: number | null;
@@ -335,7 +362,7 @@ export const NotaFiscalSchema = z.object({
 
 /** Os campos de cima da folha, na ordem em que ela os pergunta. */
 export const CAMPOS_DO_ARTIGO = [
-  { chave: "tipo", rotulo: "O que é", ler: (c) => TIPOS.find((t) => t.id === c.tipo)?.nome ?? c.tipo },
+  { chave: "tipo", rotulo: "Tipo de material", ler: (c) => TIPOS.find((t) => t.id === c.tipo)?.nome ?? c.tipo },
   { chave: "artigo", rotulo: "Artigo", ler: (c) => textoOuTraco(c.artigo) },
   // Sem soTecido: o rotulo diz "tecido" porque e o que a casa compra quase
   // sempre, mas aviamento tambem tem codigo la, e escondido o campo nao

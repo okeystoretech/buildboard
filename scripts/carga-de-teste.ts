@@ -33,7 +33,7 @@ import { salvarCroqui } from "@/lib/croqui-arquivo";
 import { totalDePaginas } from "@/lib/busca";
 import { anexarNota, criarCompra, proximoNumero } from "@/lib/compras-db";
 import {
-  cancelarPedido,
+  alterarSituacao,
   listarEtapasRevisao,
   moverPedido,
   registrarEntrada,
@@ -311,6 +311,9 @@ async function criarCompras(): Promise<string[]> {
       cores: p.cores.map((c) => ({ ...c })),
     });
     if (!r.ok) throw new Error(`pedido ${numero}: ${r.erros.join("; ")}`);
+    // Pedido novo nasce em espera; a carga os aprova para chegarem a doca.
+    const aprovado = await alterarSituacao(r.id, "aprovado");
+    if (!aprovado.ok) throw new Error(`pedido ${numero}: ${aprovado.erros.join("; ")}`);
     ids.push(r.id);
     console.log(`carga: pedido ${numero} — ${p.artigo} (${p.cores.length} cor/cores)`);
     numero += 1;
@@ -369,8 +372,8 @@ async function encaminharNoEstoque(ids: readonly string[]) {
     );
   }
 
-  // 6. Um cancelado, para a pilula "Cancelado" do filtro ter o que filtrar.
-  erro("cancelar o ultimo pedido", await cancelarPedido(ids[ids.length - 1], true));
+  // 6. Um cancelado, para o Historico do Controle de Entrada ter o que mostrar.
+  erro("cancelar o ultimo pedido", await alterarSituacao(ids[ids.length - 1], "cancelado"));
 
   console.log(
     "carga: fluxo de revisao — 1 entrada contada, 3 pedidos adiantados, 1 recebido, 4 cores reprovadas (1 pedido inteiro), 1 cancelado.\n",

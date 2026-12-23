@@ -71,11 +71,13 @@ function Perfil() {
         {`${nome[0] ?? ""}${sobrenome[0] ?? ""}`.toUpperCase()}
       </span>
       {/* So o perfil, e o nome quebra em vez de cortar: na gaveta do celular os
-          dois botoes ao lado deixam pouco espaco. O login (MarcosLucas#BB) saiu
+          dois botoes ao lado deixam pouco espaco. Na barra do desktop ele corta
+          (lg:truncate): quebrado enquanto a barra abre, o rodape cresceria e o
+          avatar subiria. O login (MarcosLucas#BB) saiu
           daqui a pedido: quem esta dentro ja entrou; quem administra ve os dois
           em Configuracoes. */}
-      <span className="flex flex-col min-w-0 lg:recolhido:sr-only">
-        <span className="font-body text-label-lg leading-tight text-on-trilho break-words">
+      <span className="flex flex-col min-w-0 transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">
+        <span className="font-body text-label-lg leading-tight text-on-trilho break-words lg:truncate">
           {nome} {sobrenome}
         </span>
         <span className="font-body text-label-sm text-on-trilho-variant truncate">{nomeDoPerfil(perfil)}</span>
@@ -112,7 +114,7 @@ function RodapeTrilho() {
         <span className={ICONE_ACAO}>
           <Moon className="size-5" />
         </span>
-        <span className="lg:recolhido:sr-only">Modo noturno</span>
+        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">Modo noturno</span>
       </button>
       <button
         type="button"
@@ -122,14 +124,14 @@ function RodapeTrilho() {
         <span className={ICONE_ACAO}>
           <Sun className="size-5" />
         </span>
-        <span className="lg:recolhido:sr-only">Modo claro</span>
+        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">Modo claro</span>
       </button>
       <form action={sair}>
         <button type="submit" className={ACAO_ICONE}>
           <span className={ICONE_ACAO}>
             <LogOut className="size-5" />
           </span>
-          <span className="lg:recolhido:sr-only">Sair</span>
+          <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">Sair</span>
         </button>
       </form>
     </div>

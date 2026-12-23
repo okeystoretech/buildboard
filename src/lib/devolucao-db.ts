@@ -26,9 +26,9 @@ const numero = (d: { toNumber(): number } | null): number | null => (d === null 
  * Mais nova primeiro: a devolução que acabou de nascer é a que alguém veio
  * procurar.
  */
-export async function listarDevolucoes(): Promise<DevolucaoNaTela[]> {
+export async function listarDevolucoes(compraId?: string): Promise<DevolucaoNaTela[]> {
   const cores = await prisma.corDaCompra.findMany({
-    where: { reprovadaEm: { not: null } },
+    where: { reprovadaEm: { not: null }, compraId },
     orderBy: [{ reprovadaEm: "desc" }, { posicao: "asc" }],
     include: {
       devolucao: true,

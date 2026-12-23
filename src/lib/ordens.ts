@@ -76,6 +76,7 @@ export type EtapaOrdem = {
 export const CORES_ETAPA = [
   { id: "coral", nome: "Coral", pilula: "bg-coral-container text-on-coral-container", ponto: "bg-coral" },
   { id: "laranja", nome: "Laranja", pilula: "bg-laranja-container text-on-laranja-container", ponto: "bg-laranja" },
+  { id: "marrom", nome: "Marrom", pilula: "bg-marrom-container text-on-marrom-container", ponto: "bg-marrom" },
   { id: "ambar", nome: "Âmbar", pilula: "bg-ambar-container text-on-ambar-container", ponto: "bg-ambar" },
   { id: "limao", nome: "Limão", pilula: "bg-limao-container text-on-limao-container", ponto: "bg-limao" },
   { id: "verde", nome: "Verde", pilula: "bg-verde-container text-on-verde-container", ponto: "bg-verde" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type SelectHTMLAttributes } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
@@ -27,6 +27,7 @@ import {
   Strikethrough,
   Underline as UnderlineIcon,
   Undo2,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -77,6 +78,7 @@ export function EditorConteudo({
   altura = "min-h-[24rem] [&_.ProseMirror]:min-h-[22rem]",
   limite,
   enviarImagem,
+  enxuto = false,
 }: {
   inicial: Conteudo;
   aoMudar: (c: Conteudo) => void;
@@ -91,7 +93,11 @@ export function EditorConteudo({
   // Quem guarda a imagem colada. Nao e detalhe de estilo: a acao do lote exige
   // permissao de edicao em /ordens, e quem so tem a ficha nao conseguiria
   // colar imagem na Combinacao — o editor e o mesmo, a porta nao.
-  enviarImagem: (f: File) => Promise<{ ok: true; url: string } | { ok: false; erro: string }>;
+  // Sem ele o editor nao recebe imagem (nem botao, nem colar, nem arrastar).
+  enviarImagem?: (f: File) => Promise<{ ok: true; url: string } | { ok: false; erro: string }>;
+  // So negrito, cor e realce: a Combinacao da ficha (24/12/2026), uma caixa
+  // pequena de tamanho fixo onde titulo, lista e alinhamento nao cabem.
+  enxuto?: boolean;
 }) {
   const arquivo = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -147,7 +153,18 @@ export function EditorConteudo({
     onUpdate: ({ editor: e }) => aoMudar(JSON.parse(JSON.stringify(e.getJSON())) as Conteudo),
   });
 
+  // O conteudo chega de fora tambem depois de montado: a Ficha Tecnica tem um
+  // editor na tela e outro na folha impressa, e o da folha so lia `inicial` ao
+  // nascer — o que se escrevia na tela nao saia no papel ate recarregar. O
+  // editor onde se digita ja tem esse conteudo, e a comparacao o deixa quieto.
+  useEffect(() => {
+    if (editor === null) return;
+    const doc = inicial.content.length === 0 ? { type: "doc", content: [{ type: "paragraph" }] } : inicial;
+    if (JSON.stringify(editor.getJSON()) !== JSON.stringify(doc)) editor.commands.setContent(doc, { emitUpdate: false });
+  }, [editor, inicial]);
+
   function enviarDoEvento(dados: DataTransfer | null): boolean {
+    if (enviarImagem === undefined) return false;
     const imagens = Array.from(dados?.files ?? []).filter((f) => f.type.startsWith("image/"));
     if (imagens.length === 0) return false;
     void subir(imagens[0]);
@@ -157,6 +174,7 @@ export function EditorConteudo({
   }
 
   async function subir(f: File) {
+    if (enviarImagem === undefined) return;
     setEnviando(true);
     setErro(null);
     const r = await enviarImagem(f);
@@ -173,6 +191,8 @@ export function EditorConteudo({
   return (
     <div className="flex flex-col gap-gutter-sm">
       <Barra
+        enxuto={enxuto}
+        comImagem={enviarImagem !== undefined}
         editor={editor}
         enviando={enviando}
         aoPedirImagem={() => arquivo.current?.click()}
@@ -214,6 +234,22 @@ export function EditorConteudo({
 
 const BOTAO = "size-8 rounded-sm";
 
+// Os seletores da barra na altura dos botoes dela (32px). !min-h-0 porque o
+// min-h-touch do campo nao se funde com min-h-0 no cn e passava por cima: o
+// seletor saia com 44px ao lado do negrito de 32. A seta e a do proprio
+// componente, afastada da borda, e nao a do navegador, que encosta nela.
+function SelectDaBarra({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative inline-flex">
+      <Select {...props} className={cn("h-8 !min-h-0 appearance-none py-0 pl-2.5 pr-8 text-label-sm", className)} />
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-on-surface-variant"
+      />
+    </span>
+  );
+}
+
 function Ferramenta({
   rotulo,
   icone: Icone,
@@ -246,12 +282,16 @@ function Ferramenta({
 }
 
 function Barra({
+  enxuto,
+  comImagem,
   editor,
   enviando,
   aoPedirImagem,
   link,
   aoLink,
 }: {
+  enxuto: boolean;
+  comImagem: boolean;
   editor: Editor;
   enviando: boolean;
   aoPedirImagem: () => void;
@@ -272,17 +312,21 @@ function Barra({
     // da folha porque sem ele o texto passaria por tras dos botoes.
     // nao-imprime: a Combinacao da ficha sai no papel, e vinte botoes de
     // formatacao impressos no meio da folha nao sao dado nenhum.
-    <div className="nao-imprime sticky top-0 z-10 flex flex-col gap-gutter-xs bg-surface-container-lowest pt-gutter-md">
+    <div
+      data-enxuto={enxuto || undefined}
+      className="nao-imprime sticky top-0 z-10 flex flex-col gap-gutter-xs bg-surface-container-lowest pt-gutter-md data-[enxuto]:static data-[enxuto]:pt-0"
+    >
       {/* role=toolbar junta os botoes num grupo so para quem navega por
           teclado, em vez de vinte paradas de Tab antes do texto. */}
       <div role="toolbar" aria-label="Ferramentas de texto" className="flex flex-wrap items-center gap-gutter-xs">
+        {enxuto ? null : (
+          <>
         <Ferramenta rotulo="Desfazer" icone={Undo2} aoClicar={() => editor.chain().focus().undo().run()} desabilitado={!editor.can().undo()} />
         <Ferramenta rotulo="Refazer" icone={Redo2} aoClicar={() => editor.chain().focus().redo().run()} desabilitado={!editor.can().redo()} />
 
-        <Select
+        <SelectDaBarra
           aria-label="Nível do título"
           value={nivel}
-          className="h-8 min-h-0 py-0 text-label-sm"
           onChange={(e) => {
             const v = e.target.value;
             if (v === "0") editor.chain().focus().setParagraph().run();
@@ -293,20 +337,25 @@ function Barra({
           <option value="1">Título 1</option>
           <option value="2">Título 2</option>
           <option value="3">Título 3</option>
-        </Select>
+        </SelectDaBarra>
+          </>
+        )}
 
         <Ferramenta rotulo="Negrito" icone={Bold} ativo={editor.isActive("bold")} aoClicar={() => editor.chain().focus().toggleBold().run()} />
+        {enxuto ? null : (
+          <>
         <Ferramenta rotulo="Itálico" icone={Italic} ativo={editor.isActive("italic")} aoClicar={() => editor.chain().focus().toggleItalic().run()} />
         <Ferramenta rotulo="Sublinhado" icone={UnderlineIcon} ativo={editor.isActive("underline")} aoClicar={() => editor.chain().focus().toggleUnderline().run()} />
         <Ferramenta rotulo="Tachado" icone={Strikethrough} ativo={editor.isActive("strike")} aoClicar={() => editor.chain().focus().toggleStrike().run()} />
+          </>
+        )}
 
         {/* Paleta fechada nas duas: a cor vai para um style inline, e valor
             livre ali e CSS de terceiro dentro da pagina. O servidor recusa o
             que nao estiver nesta lista. */}
-        <Select
+        <SelectDaBarra
           aria-label="Cor do texto"
           value={CORES_TEXTO.find((c) => editor.isActive("textStyle", { color: c.id }))?.id ?? ""}
-          className="h-8 min-h-0 py-0 text-label-sm"
           onChange={(e) => {
             const v = e.target.value;
             if (v === "") editor.chain().focus().unsetColor().run();
@@ -319,12 +368,11 @@ function Barra({
               {c.nome}
             </option>
           ))}
-        </Select>
+        </SelectDaBarra>
 
-        <Select
+        <SelectDaBarra
           aria-label="Realce"
           value={CORES_REALCE.find((c) => editor.isActive("highlight", { color: c.id }))?.id ?? ""}
-          className="h-8 min-h-0 py-0 text-label-sm"
           onChange={(e) => {
             const v = e.target.value;
             if (v === "") editor.chain().focus().unsetHighlight().run();
@@ -337,8 +385,10 @@ function Barra({
               {c.nome}
             </option>
           ))}
-        </Select>
+        </SelectDaBarra>
 
+        {enxuto ? null : (
+          <>
         <Ferramenta
           rotulo="Link"
           icone={Link2}
@@ -359,7 +409,11 @@ function Barra({
 
         <Ferramenta rotulo="Citação" icone={Quote} ativo={editor.isActive("blockquote")} aoClicar={() => editor.chain().focus().toggleBlockquote().run()} />
         <Ferramenta rotulo="Código" icone={Code} ativo={editor.isActive("codeBlock")} aoClicar={() => editor.chain().focus().toggleCodeBlock().run()} />
-        <Ferramenta rotulo="Imagem" icone={ImagePlus} aoClicar={aoPedirImagem} desabilitado={enviando} />
+          </>
+        )}
+        {enxuto || !comImagem ? null : (
+          <Ferramenta rotulo="Imagem" icone={ImagePlus} aoClicar={aoPedirImagem} desabilitado={enviando} />
+        )}
       </div>
 
       {link === null ? null : (

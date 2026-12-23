@@ -5,11 +5,14 @@ import { Trash2 } from "lucide-react";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { MARCAS, marcaPorNome, type Marca } from "@/lib/marcas";
+import { Paleta } from "@/components/ordens/paleta";
+import { MARCAS, corDaMarca, marcaPorNome, type Marca } from "@/lib/marcas";
+import { coresDaFaixa } from "@/lib/pastas";
 
-// O mesmo formulario cria e edita a pasta: sao os mesmos tres campos com as
-// mesmas regras, e duas copias acabariam divergindo na validacao.
-export type DadosPasta = { nome: string; marca: string; ano: number };
+// O mesmo formulario cria e edita a pasta: sao os mesmos campos com as mesmas
+// regras, e duas copias acabariam divergindo na validacao. `cor` "" e a cor
+// da marca.
+export type DadosPasta = { nome: string; marca: string; ano: number; cor: string };
 type Resposta = { ok: true } | { ok: false; erros: string[] };
 
 // Tres anos em volta do escolhido: colecao nasce no ano ou no seguinte, e
@@ -51,6 +54,7 @@ export function DialogoPasta({
   const [marca, setMarca] = useState<Marca>(() => (inicial && marcaPorNome(inicial.marca)) || MARCAS[0]);
   const [ano, setAno] = useState<number | null>(inicial?.ano ?? null);
   const [nome, setNome] = useState(inicial?.nome ?? "");
+  const [cor, setCor] = useState(inicial?.cor ?? "");
   const [erros, setErros] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
   // O passo de apagar mora no mesmo <dialog>: abrir um segundo por cima do
@@ -74,6 +78,7 @@ export function DialogoPasta({
     setMarca((inicial && marcaPorNome(inicial.marca)) || MARCAS[0]);
     setAno(inicial?.ano ?? new Date().getFullYear());
     setNome(inicial?.nome ?? "");
+    setCor(inicial?.cor ?? "");
     setErros([]);
     setExcluindo(false);
     setSenha("");
@@ -83,7 +88,7 @@ export function DialogoPasta({
   const confirmarAgora = async () => {
     if (ano === null) return;
     setOcupado(true);
-    const r = await aoConfirmar({ nome, marca: marca.nome, ano });
+    const r = await aoConfirmar({ nome, marca: marca.nome, ano, cor });
     setOcupado(false);
     if (!r.ok) {
       setErros(r.erros);
@@ -165,12 +170,41 @@ export function DialogoPasta({
               <span
                 aria-hidden
                 className="h-4 w-1.5 rounded-full"
-                style={{ backgroundColor: m.faixa }}
+                style={{ backgroundColor: corDaMarca(m).faixa }}
               />
               <span className="font-body text-label-lg">{m.nome}</span>
             </label>
           ))}
         </fieldset>
+        )}
+
+        {excluindo ? null : (
+          // A cor da pasta (23/12/2026): a mesma Paleta das colunas e tags, com
+          // o "+" para um hex. Ela pinta as faixas da ficha no papel e a capa
+          // da pasta. Sem escolha, vale a cor da marca.
+          <div className="flex flex-col gap-gutter-xs">
+            <Paleta nome={`${idTitulo}-cor`} valor={cor} aoEscolher={setCor} />
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              {/* A previa e a propria faixa da ficha, com a tinta que vai junto. */}
+              <span
+                className="rounded-sm border border-outline-variant px-gutter-sm py-1 font-headline text-label-lg"
+                style={(() => {
+                  const c = coresDaFaixa(cor, marca);
+                  return c === null ? undefined : { backgroundColor: c.faixa, color: c.tinta };
+                })()}
+              >
+                Faixa da ficha
+              </span>
+              <span className="font-body text-label-sm text-on-surface-variant">
+                {cor === "" ? "Na cor da marca." : "Na cor escolhida para esta pasta."}
+              </span>
+              {cor === "" ? null : (
+                <Button variant="ghost" size="sm" onClick={() => setCor("")}>
+                  Usar a cor da marca
+                </Button>
+              )}
+            </div>
+          </div>
         )}
 
         {excluindo || ano === null ? null : (

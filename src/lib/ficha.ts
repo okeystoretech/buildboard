@@ -382,8 +382,12 @@ export const FichaTecnicaSchema = z
     // Aba 3. A unica identificacao que se preenche na Ficha Tecnica: as outras
     // nove do cabecalho dela sao da Protótipo, e a Tecnica so mostra.
     dataLiberacao: z.date().nullable(),
+    // A Frente. As Costas tem campo proprio desde 23/12/2026, com a mesma
+    // ferramenta de anotar e as marcacoes dela.
     croqui: imagem.nullable(),
     marcacoes: z.array(MarcacaoSchema),
+    croquiCostas: imagem.nullable(),
+    marcacoesCostas: z.array(MarcacaoSchema),
     // Aba 2. Vazio e valido aqui de proposito: cada aba fecha por conta
     // propria, senao a Protótipo deixaria de poder ser salva ate alguem
     // digitar o molde. Quem decide se a aba 2 esta pronta e completudeDaAba.
@@ -540,6 +544,8 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   dataLiberacao: new Date("2026-08-11T12:00:00Z"),
   croqui: null,
   marcacoes: [],
+  croquiCostas: null,
+  marcacoesCostas: [],
   tecidos: [
     {
       nome: "Alfaiataria Fendi",
@@ -820,6 +826,8 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   dataLiberacao: null,
   croqui: null,
   marcacoes: [],
+  croquiCostas: null,
+  marcacoesCostas: [],
   tecidos: [],
   alteracoes: [{ texto: "" }, { texto: "" }, { texto: "" }],
   partesMolde: [],
@@ -873,7 +881,7 @@ export const ROTULOS: Record<string, string> = {
   vies: "Viés",
   agulhas: "Agulha por máquina",
   acabamentos: "Linha, fio e zíper",
-  informacoesPeca: "Informações sobre a peça",
+  informacoesPeca: "Cuidados com a peça",
   combinacao: "Combinação",
 };
 
@@ -1129,17 +1137,23 @@ export const MARCACAO_PADRAO = {
 // CSS: a marcacao e gravada em % da moldura, e as duas medidas discordando
 // poriam a anotacao fora do lugar no papel.
 export const PROPORCAO_CAIXA = 209 / 135;
+// A caixa em pe da Frente e das Costas (23/12/2026): metade do quadro deitado,
+// para as duas, lado a lado, ocuparem no papel exatamente o quadro de antes.
+export const PROPORCAO_RETRATO = PROPORCAO_CAIXA / 2;
 
 // O encaixe que o object-contain da imagem ja fazia, agora em numero, para a
 // borda e a camada de marcacao acompanharem o desenho em vez da caixa: quanto
 // da caixa a moldura ocupa, em %. Croqui quase quadrado encolhe na largura,
 // croqui deitado na altura, e nenhum dos dois passa de 100% — crescer alem da
 // caixa esticaria a secao e empurraria a Base para a segunda folha.
-export function molduraDoDesenho(proporcao: number): { largura: number; altura: number } {
+export function molduraDoDesenho(
+  proporcao: number,
+  caixa: number = PROPORCAO_CAIXA,
+): { largura: number; altura: number } {
   if (!Number.isFinite(proporcao) || proporcao <= 0) return { largura: 100, altura: 100 };
-  return proporcao < PROPORCAO_CAIXA
-    ? { largura: (proporcao / PROPORCAO_CAIXA) * 100, altura: 100 }
-    : { largura: 100, altura: (PROPORCAO_CAIXA / proporcao) * 100 };
+  return proporcao < caixa
+    ? { largura: (proporcao / caixa) * 100, altura: 100 }
+    : { largura: 100, altura: (caixa / proporcao) * 100 };
 }
 
 // Nasce sem tamanho no ponto onde a pessoa comecou a arrastar: quem escolhe
@@ -1244,8 +1258,9 @@ export type Completude = "vazia" | "parcial" | "completa";
 // ---------------------------------------------------------------------------
 
 /**
- * O dono de cada campo da ficha. Dois tem mais de um: o croqui se troca na
- * aba 1 e na Ficha Tecnica (e a mesma imagem, e duas discordariam), e
+ * O dono de cada campo da ficha. Alguns tem mais de um: o croqui, Frente e
+ * Costas, se troca na aba 1 e na Ficha Tecnica (e a mesma imagem, e duas
+ * discordariam), e
  * `medidas` e lista unica das abas Medidas e Medidas do Molde — essa tem
  * regra propria logo abaixo.
  *
@@ -1269,6 +1284,8 @@ export const CAMPOS_POR_ABA: Record<keyof FichaTecnica, readonly AbaFicha[]> = {
   dataLiberacao: ["tecnica"],
   croqui: ["prototipo", "tecnica"],
   marcacoes: ["prototipo"],
+  croquiCostas: ["prototipo", "tecnica"],
+  marcacoesCostas: ["prototipo"],
   tecidos: ["prototipo"],
   alteracoes: ["prototipo"],
   materiasPrimas: ["pre-custo"],

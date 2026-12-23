@@ -229,7 +229,7 @@ export function PainelBalanco({
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Saldo no sistema
                   </th>
@@ -253,7 +253,7 @@ export function PainelBalanco({
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Ações
                   </th>
@@ -290,7 +290,7 @@ export function PainelBalanco({
                           {textoOuTraco(r.corFornecedor)}
                         </span>
                       </td>
-                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle font-body font-semibold text-on-surface tabular whitespace-nowrap">
+                      <td className="border-l border-t border-outline-variant px-gutter-md py-3 text-left align-middle font-body font-semibold text-on-surface tabular whitespace-nowrap">
                         {formatarMetros(saldo)}
                       </td>
                       <td className="border-l border-t border-outline-variant px-gutter-md py-3 align-middle">
@@ -325,7 +325,7 @@ export function PainelBalanco({
                           {badge.texto}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-left align-middle">
                         <div className="inline-flex items-center gap-1.5">
                           <Button
                             variant="secondary"
@@ -363,12 +363,12 @@ export function PainelBalanco({
             >
               <Button
                 variant="icon"
-                size="icon"
+                size="pagina"
                 aria-label="Página anterior"
                 disabled={atual === 1}
                 onClick={() => setPagina(atual - 1)}
               >
-                <ChevronLeft className="size-5" aria-hidden />
+                <ChevronLeft className="size-4" aria-hidden />
               </Button>
               <span aria-live="polite" className="sr-only">
                 Página {atual} de {paginas}
@@ -387,11 +387,11 @@ export function PainelBalanco({
                     <li key={n}>
                       <Button
                         variant={n === atual ? "secondary" : "ghost"}
-                        size="icon"
+                        size="pagina"
                         aria-label={`Página ${n}`}
                         aria-current={n === atual ? "page" : undefined}
                         onClick={() => setPagina(n)}
-                        className={cn("tabular w-auto min-w-10 px-gutter-sm justify-center", n === atual && "font-medium")}
+                        className={cn("tabular w-auto min-w-8 px-gutter-xs justify-center", n === atual && "font-medium")}
                       >
                         {n}
                       </Button>
@@ -401,12 +401,12 @@ export function PainelBalanco({
               </ol>
               <Button
                 variant="icon"
-                size="icon"
+                size="pagina"
                 aria-label="Próxima página"
                 disabled={atual === paginas}
                 onClick={() => setPagina(atual + 1)}
               >
-                <ChevronRight className="size-5" aria-hidden />
+                <ChevronRight className="size-4" aria-hidden />
               </Button>
             </nav>
           ) : null}

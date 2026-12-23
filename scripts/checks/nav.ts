@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { ler } from "../ler";
 import { NAVEGACAO, ROTA_INICIAL, ativoNoGrupo, somaContadores } from "@/lib/nav";
+import { DatabaseCog } from "lucide-react";
+import { ShieldArrowRightEnter } from "@/components/ui/icones";
 
 const falhas: string[] = [];
 const grupos = NAVEGACAO.map((g) => g.grupo);
@@ -60,8 +62,25 @@ for (const grupo of NAVEGACAO) {
 // `sr-only`, nunca com `hidden`: `display: none` tiraria o nome do link e o
 // leitor de tela anunciaria seis links sem nome.
 const fonteNav = ler("src/components/shell/nav.tsx");
-if (!/<span className="min-w-0 lg:recolhido:sr-only">\{item\.rotulo\}<\/span>/.test(fonteNav)) {
+const rotuloDoItem = /<span className="([^"]*)">\{item\.rotulo\}<\/span>/.exec(fonteNav)?.[1] ?? "";
+if (!rotuloDoItem.split(" ").includes("lg:recolhido:sr-only")) {
   falhas.push("o rotulo do item nao fica como sr-only na barra recolhida: o link perde o nome");
+}
+// Ao abrir (video de 23/12/2026) o rotulo aparecia na barra ainda estreita e
+// quebrava em tres linhas, empurrando os icones para baixo e puxando de volta.
+// Agora ele nao quebra (a borda corta enquanto a barra cresce) e surge
+// esmaecendo junto com a largura.
+for (const classe of ["whitespace-nowrap", "lg:recolhido:opacity-0", "transition-opacity", "duration-surface-enter"]) {
+  if (!rotuloDoItem.split(" ").includes(classe)) falhas.push(`o rotulo do item perdeu ${classe}: volta a quebrar ou a saltar ao abrir a barra`);
+}
+// Fechada, os icones ficavam longe demais (48px por linha e 88px entre grupos).
+// A linha tem 40px no mouse e 44px no toque, e o vao entre grupos e de 8px.
+const linkDoItem = /<Link\s+key=\{item\.href\}[\s\S]*?className="([^"]*)"/.exec(fonteNav)?.[1] ?? "";
+if (!linkDoItem.split(" ").includes("min-h-10") || !linkDoItem.includes("[@media(pointer:coarse)]:min-h-touch")) {
+  falhas.push("a linha do item da barra nao tem 40px no mouse e 44px no toque");
+}
+if (!/<nav aria-label="Navegação principal" className="flex flex-col gap-gutter-sm">/.test(fonteNav)) {
+  falhas.push("o vao entre os grupos da barra nao e de 8px: os icones fechados voltam a se espalhar");
 }
 // A barra do desktop nasce recolhida e abre com o mouse ou com o Tab: e CSS
 // puro, sem estado em JS, entao nao pisca no carregamento. Se o `recolhido:`
@@ -106,6 +125,61 @@ for (const [arquivo, estado] of [
   if (new RegExp(`${estado}\\(null\\);\\s*if \\(r === null\\) return;`).test(ler(arquivo))) {
     falhas.push(`${arquivo}: desistir da senha some com o botao de confirmar e o foco cai na pagina`);
   }
+}
+
+// Os icones pedidos pela casa em 23/12/2026: o escudo com a seta de entrar
+// para o Controle de Entrada, e o banco com a engrenagem para a Gestao.
+const icone = (href: string) => itens.find((i) => i.href === href)?.icone;
+if (icone("/estoque") !== ShieldArrowRightEnter) falhas.push("o Controle de Entrada nao usa o shield-arrow-right-enter");
+
+// O quadro de producao se chama Build.it (pedido de 23/12/2026): no menu, no
+// titulo da pagina e nos textos que falam da ferramenta pelo nome.
+if (itens.find((i) => i.href === "/ordens")?.rotulo !== "Build.it") falhas.push("o item /ordens do menu nao se chama Build.it");
+for (const arquivo of ["src/app/(app)/ordens/page.tsx", "src/components/ficha/ficha-prototipo.tsx", "src/lib/nav.ts"]) {
+  const texto = ler(arquivo).split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+  if (/quadro de produ[cç][aã]o/i.test(texto)) falhas.push(`${arquivo}: a tela ainda diz "Quadro de Produção" — a ferramenta se chama Build.it`);
+}
+if (!ler("src/app/(app)/ordens/page.tsx").includes('titulo="Build.it"')) falhas.push("a pagina /ordens nao se titula Build.it");
+if (icone("/estoque-tecidos") !== DatabaseCog) falhas.push("a Gestao de Estoque nao usa o database-cog");
+
+// A paginacao e um pouco menor que o botao de icone da linha (23/12/2026):
+// todo botao dentro de um <nav> de paginacao usa o tamanho `pagina`.
+for (const arquivo of [
+  "src/components/ui/data-table.tsx",
+  "src/components/estoque/rolos/lista-rolos.tsx",
+  "src/components/estoque/rolos/painel-balanco.tsx",
+  "src/components/ficha/cartoes-ficha.tsx",
+]) {
+  const bloco = /<nav[^>]*aria-label=[^>]*Paginação[\s\S]*?<\/nav>/.exec(ler(arquivo))?.[0] ?? "";
+  if (bloco === "") falhas.push(`${arquivo}: a paginacao nao foi achada; ajuste esta checagem`);
+  else if (bloco.includes('size="icon"') || !bloco.includes('size="pagina"')) {
+    falhas.push(`${arquivo}: a paginacao nao usa o tamanho menor "pagina"`);
+  }
+}
+if (!/pagina: "[^"]*h-8[^"]*\[@media\(pointer:coarse\)\]:size-11/.test(ler("src/components/ui/button.tsx"))) {
+  falhas.push('o tamanho "pagina" do botao sumiu, ou perdeu os 44px no toque');
+}
+
+// Toda tabela alinha titulo e dado a esquerda, numero tambem (pedido de
+// 23/12/2026). A DataTable nao tem mais coluna "numerica" que vire a direita.
+const TABELAS = [
+  "src/components/ui/data-table.tsx",
+  "src/components/compras/lista-compras.tsx",
+  "src/components/compras/lista-fornecedores.tsx",
+  "src/components/estoque/painel-estoque.tsx",
+  "src/components/estoque/devolucoes.tsx",
+  "src/components/estoque/conferencia-pedido.tsx",
+  "src/components/estoque/rolos/lista-rolos.tsx",
+  "src/components/estoque/rolos/painel-balanco.tsx",
+  "src/components/ficha/tabela-catalogo.tsx",
+];
+for (const arquivo of TABELAS) {
+  const fonte = ler(arquivo);
+  if (/\btext-right\b/.test(fonte)) falhas.push(`${arquivo}: tabela com coluna alinhada a direita — o combinado e tudo a esquerda`);
+  if (/\bnumerica\??:|c\.numerica/.test(fonte)) falhas.push(`${arquivo}: ainda marca coluna "numerica", que alinhava a direita`);
+}
+if (/<td[^>]*>\s*<div className="inline-flex items-center justify-end/.test(ler("src/components/estoque/rolos/lista-rolos.tsx"))) {
+  falhas.push("lista-rolos: as acoes da linha encostam a direita da celula");
 }
 
 if (falhas.length) {

@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Paperclip, Pencil, Trash2, X } from "lucide-react";
+import { ChevronDown, Eye, Pencil, Trash2 } from "lucide-react";
 import { DialogoCompra } from "@/components/compras/dialogo-compra";
-import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
 import { VisorCompra } from "@/components/compras/visor-compra";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
@@ -14,16 +13,16 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Badge } from "@/components/ui/badge";
 import { filtrarCompras } from "@/lib/busca";
 import { excluirCompra } from "@/lib/acoes-compras";
-// Cancelar e do estoque e nao das compras, porque e la que a acao foi escrita
-// e e la que ela revalida as duas rotas. Um segundo cancelarPedido aqui seria
-// um segundo lugar para discordar sobre o que "cancelado" faz.
-import { cancelarPedido } from "@/lib/acoes-estoque";
+// O status mora nas acoes do estoque porque e la que se revalidam as duas
+// rotas: aprovar ou cancelar aqui muda a lista do Controle de Entrada.
+import { alterarSituacao } from "@/lib/acoes-estoque";
 import {
   chegadaDoPedido,
   coresReprovadas,
   formatarNumeroCompra,
   formatarQuantidadeDoPedido,
   quantidadeTotal,
+  SITUACOES,
   textoDoFornecedor,
   totalDoPedido,
   type CompraNaTela,
@@ -36,10 +35,7 @@ export function ListaCompras({
   compras,
   fornecedores,
   proximoNumero,
-  historico = false,
 }: {
-  /** A aba Historico: mesma lista, sem a porta de criar pedido. */
-  historico?: boolean;
   compras: readonly CompraNaTela[];
   // Para o campo de fornecedor sugerir quem ja esta cadastrado. Desce do
   // servidor com a lista: buscar a cada tecla seria ida ao banco para
@@ -55,15 +51,14 @@ export function ListaCompras({
   // edicao fica atras do lapis e do botao "Editar" de dentro do visor.
   const [vendo, setVendo] = useState<CompraNaTela | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
-  const [anexando, setAnexando] = useState<CompraNaTela | null>(null);
   // Apagar pedido nao tem volta e nao pede senha como a pasta, entao pede o
   // segundo clique: o primeiro arma a linha, o segundo apaga. Sem isto, a
   // lixeira fica a um toque de levar um pedido de verdade, e o botao vizinho
   // e o de abrir.
   const [confirmando, setConfirmando] = useState<string | null>(null);
-  // Cancelar NAO pede o segundo clique da lixeira: cancelar tem volta — o
-  // pedido fica na lista com o estado trocado e o mesmo botao reativa.
-  const [cancelando, setCancelando] = useState<string | null>(null);
+  // Trocar o status NAO pede o segundo clique da lixeira: tem volta — o
+  // pedido fica na lista com o status trocado, e o mesmo controle o desfaz.
+  const [mudando, setMudando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [termo, setTermo] = useState("");
   const achados = filtrarCompras(compras, termo);
@@ -89,10 +84,11 @@ export function ListaCompras({
     else setErro(r.erros.join(" "));
   };
 
-  const cancelar = async (c: CompraNaTela) => {
-    setCancelando(c.id);
-    const r = await cancelarPedido(c.id, c.canceladaEm === null);
-    setCancelando(null);
+  const mudarSituacao = async (c: CompraNaTela, situacao: string) => {
+    setMudando(c.id);
+    setErro(null);
+    const r = await alterarSituacao(c.id, situacao);
+    setMudando(null);
     // A recusa do servidor manda, como no apagar: a tela so desenha.
     if (r.ok) router.refresh();
     else setErro(r.erros.join(" "));
@@ -122,6 +118,40 @@ export function ListaCompras({
       ),
     },
     {
+      chave: "situacao",
+      titulo: "Status",
+      celula: (c) => {
+        const atual = SITUACOES.find((s) => s.id === c.situacao) ?? SITUACOES[0];
+        return (
+          // Um <select> vestido de pilula: abre as quatro opcoes num clique,
+          // anda pelas setas do teclado e o leitor de tela anuncia o valor. O
+          // nome vai escrito na pilula, a cor so acompanha.
+          <span className="relative inline-flex items-center">
+            <select
+              value={c.situacao}
+              disabled={mudando === c.id}
+              onChange={(e) => void mudarSituacao(c, e.target.value)}
+              aria-label={`Status do pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}
+              title="Trocar o status do pedido"
+              className={cn(
+                "appearance-none cursor-pointer rounded-sm py-1 pl-2 pr-7 font-body text-label-lg whitespace-nowrap",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                "disabled:cursor-wait disabled:opacity-60 [@media(pointer:coarse)]:min-h-touch",
+                atual.pilula,
+              )}
+            >
+              {SITUACOES.map((s) => (
+                <option key={s.id} value={s.id} className="bg-surface-container-lowest text-on-surface">
+                  {s.nome}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 size-4" aria-hidden />
+          </span>
+        );
+      },
+    },
+    {
       chave: "cores",
       titulo: "Cores",
       celula: (c) => {
@@ -137,25 +167,21 @@ export function ListaCompras({
           // aba Devolucao de pedidos trata por extenso.
           <span className="flex items-center gap-gutter-xs flex-wrap">
             <Badge
-              className={
+              className={cn(
+                "text-label-lg",
                 completo
                   ? "bg-verde-container text-on-verde-container"
                   : chegaram > 0
                     ? "bg-limao-container text-on-limao-container"
-                    : "bg-ambar-container text-on-ambar-container"
-              }
+                    : "bg-ambar-container text-on-ambar-container",
+              )}
             >
               {chegaram} de {total} chegaram
             </Badge>
             {reprovadas === 0 ? null : (
-              <Badge className="bg-roxo-container text-on-roxo-container">
+              <Badge className="bg-roxo-container text-on-roxo-container text-label-lg">
                 {reprovadas} {reprovadas === 1 ? "reprovada" : "reprovadas"}
               </Badge>
-            )}
-            {c.canceladaEm === null ? null : (
-              // A MESMA tinta da pilula "Cancelado" do estoque: o estado e o
-              // mesmo, e duas cores para ele fariam cada tela ensinar a sua.
-              <Badge className="bg-surface-container-high text-on-surface-variant">Cancelado</Badge>
             )}
           </span>
         );
@@ -164,13 +190,11 @@ export function ListaCompras({
     {
       chave: "quantidade",
       titulo: "Quantidade",
-      numerica: true,
       celula: (c) => formatarQuantidadeDoPedido(c.tipo, quantidadeTotal(c.cores)),
     },
     {
       chave: "total",
       titulo: "Total",
-      numerica: true,
       celula: (c) => formatarReais(totalDoPedido(c)),
     },
     // O titulo repete a letra do rotulo de `chegadaEm` no catalogo de campos:
@@ -183,38 +207,19 @@ export function ListaCompras({
       titulo: "Ações",
       celula: (c) => (
         <span className="flex flex-wrap items-center gap-gutter-xs">
-          {/* O clipe diz no rotulo se a nota ja esta anexada: a lista nao tem
-              coluna para a nota, e sem isso o conferente abre pedido por
-              pedido para descobrir qual ainda falta. */}
+          {/* Dar entrada saiu daqui (23/12/2026): quem recebe e o Controle de
+              Entrada. No lugar, Visualizar abre o registro completo do pedido. */}
           <Button
             variant="icon"
             size="icon"
-            onClick={() => setAnexando(c)}
-            aria-label={`Anexar nota fiscal ao pedido ${formatarNumeroCompra(c.numero)}${c.notaFiscalUrl === "" ? "" : " (já anexada)"}`}
+            onClick={() => setVendo(c)}
+            aria-label={`Visualizar o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}
+            title="Visualizar o registro completo do pedido"
           >
-            <Paperclip className={cn("size-[16px]", c.notaFiscalUrl === "" ? "" : "text-primary")} aria-hidden />
+            <Eye className="size-[16px]" aria-hidden />
           </Button>
           <Button variant="edit" size="icon" onClick={() => setEditando(c)} aria-label={`Abrir o pedido ${formatarNumeroCompra(c.numero)}, ${c.artigo}`}>
             <Pencil className="size-[16px]" aria-hidden />
-          </Button>
-          {/* O X do cancelamento. Mora aqui desde 18/12/2026, e nao mais na
-              Conferencia do Pedido: quem cancela um pedido e quem o lancou, e
-              la a acao ficava a dois cliques de quem so confere rolo na doca.
-              O rotulo diz qual dos dois gestos vai acontecer, porque o mesmo
-              botao cancela e reativa — icone sozinho nao conta estado. */}
-          <Button
-            variant="icon"
-            size="icon"
-            carregando={cancelando === c.id}
-            onClick={() => void cancelar(c)}
-            aria-label={
-              c.canceladaEm === null
-                ? `Cancelar o pedido ${formatarNumeroCompra(c.numero)}: ele fica na lista, marcado como cancelado`
-                : `Reativar o pedido ${formatarNumeroCompra(c.numero)}`
-            }
-            title={c.canceladaEm === null ? "Cancelar este pedido" : "Reativar este pedido"}
-          >
-            <X className={cn("size-[16px]", c.canceladaEm === null ? "" : "text-primary")} aria-hidden />
           </Button>
           {!podeExcluir ? null : confirmando === c.id ? (
             <>
@@ -262,9 +267,7 @@ export function ListaCompras({
           onChange={(e) => setTermo(e.target.value)}
           className="w-full sm:w-[22rem]"
         />
-        {historico ? null : (
-          <DialogoCompra fornecedores={fornecedores} proximoNumero={proximoNumero} aoGravar={() => router.refresh()} />
-        )}
+        <DialogoCompra fornecedores={fornecedores} proximoNumero={proximoNumero} aoGravar={() => router.refresh()} />
       </div>
 
       {erro === null ? null : (
@@ -281,10 +284,8 @@ export function ListaCompras({
         vazio={
           termo.trim() === ""
             ? {
-                titulo: historico ? "Nenhum pedido recebido ainda" : "Nenhum pedido registrado",
-                descricao: historico
-                  ? "O pedido vem para cá sozinho quando todas as cores dele forem marcadas como chegadas."
-                  : "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
+                titulo: "Nenhum pedido registrado",
+                descricao: "Use “Novo pedido” para registrar o que foi comprado: o artigo, o fornecedor e as cores.",
               }
             : {
                 // Busca sem achado nao e cadastro vazio: o convite a criar
@@ -294,17 +295,6 @@ export function ListaCompras({
               }
         }
       />
-
-      {anexando === null ? null : (
-        <DialogoNotaFiscal
-          compra={anexando}
-          aoFechar={() => setAnexando(null)}
-          aoGravar={() => {
-            setAnexando(null);
-            router.refresh();
-          }}
-        />
-      )}
 
       {vendo === null ? null : (
         <VisorCompra

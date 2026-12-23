@@ -4,22 +4,48 @@
 import { PastaSchema, formatarReferencia, proximaSequencia } from "@/lib/pastas";
 import { prisma } from "@/lib/db";
 import type { Resultado } from "@/lib/ficha-db";
+import type { Prisma } from "@/generated/prisma/client";
 
 export type ResumoPasta = {
   readonly id: string;
   readonly nome: string;
   readonly marca: string;
   readonly ano: number;
+  // A cor que a pasta escolheu; "" e a cor da marca.
+  readonly cor: string;
   readonly fichas: number;
+  // A ficha mexida por ultimo diz se a colecao esta viva; pasta vazia fica com
+  // a data em que nasceu.
+  readonly alteradaEm: Date;
 };
 
 // Ano desc e depois nome: a colecao em que se trabalha hoje fica em cima.
 export async function listarPastas(): Promise<ResumoPasta[]> {
   const pastas = await prisma.pasta.findMany({
     orderBy: [{ ano: "desc" }, { nome: "asc" }],
-    include: { _count: { select: { fichas: true } } },
+    include: {
+      _count: { select: { fichas: true } },
+      fichas: { select: { atualizadaEm: true }, orderBy: { atualizadaEm: "desc" }, take: 1 },
+    },
   });
-  return pastas.map((p) => ({ id: p.id, nome: p.nome, marca: p.marca, ano: p.ano, fichas: p._count.fichas }));
+  return pastas.map((p) => ({
+    id: p.id,
+    nome: p.nome,
+    marca: p.marca,
+    ano: p.ano,
+    cor: p.cor,
+    fichas: p._count.fichas,
+    alteradaEm: p.fichas[0]?.atualizadaEm ?? p.criadaEm,
+  }));
+}
+
+/**
+ * A cor escolhida na pasta passa a ser a da marca (23/12/2026): a barra da
+ * marca, a bolinha do dialogo, o card do quadro e a ficha de pasta sem cor
+ * seguem a ultima escolhida. "Usar a cor da marca" (cor vazia) nao mexe nela.
+ */
+function darCorAMarca(tx: Prisma.TransactionClient, marca: string, cor: string) {
+  return tx.corDaMarca.upsert({ where: { marca }, create: { marca, cor }, update: { cor } });
 }
 
 export function pastaPorId(id: string) {
@@ -32,7 +58,11 @@ export async function criarPasta(entrada: unknown): Promise<{ ok: true; id: stri
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
 
   try {
-    const p = await prisma.pasta.create({ data: r.data });
+    const p = await prisma.$transaction(async (tx) => {
+      const criada = await tx.pasta.create({ data: r.data });
+      if (r.data.cor !== "") await darCorAMarca(tx, r.data.marca, r.data.cor);
+      return criada;
+    });
     return { ok: true, id: p.id };
   } catch (erro) {
     if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
@@ -58,7 +88,14 @@ export async function editarPasta(
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
 
   try {
-    const p = await prisma.pasta.update({ where: { id }, data: r.data });
+    const p = await prisma.$transaction(async (tx) => {
+      const antes = await tx.pasta.findUnique({ where: { id }, select: { cor: true } });
+      const editada = await tx.pasta.update({ where: { id }, data: r.data });
+      // So a cor que MUDOU vai para a marca: renomear a pasta nao pode
+      // desfazer a cor que outra pasta deu a marca depois desta.
+      if (r.data.cor !== "" && r.data.cor !== antes?.cor) await darCorAMarca(tx, r.data.marca, r.data.cor);
+      return editada;
+    });
     return { ok: true, id: p.id };
   } catch (erro) {
     const codigo = typeof erro === "object" && erro !== null && "code" in erro ? erro.code : null;

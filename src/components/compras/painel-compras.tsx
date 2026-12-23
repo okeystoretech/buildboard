@@ -4,12 +4,11 @@ import { useState, type KeyboardEvent } from "react";
 import { ListaCompras } from "@/components/compras/lista-compras";
 import { ListaFornecedores } from "@/components/compras/lista-fornecedores";
 import { BadgeNumeric } from "@/components/ui/badge";
-import { pedidoRecebido, type CompraNaTela, type FornecedorNaTela } from "@/lib/compras";
+import type { CompraNaTela, FornecedorNaTela } from "@/lib/compras";
 import { cn } from "@/lib/utils";
 
 const ABAS = [
   { id: "pedidos", nome: "Pedidos" },
-  { id: "historico", nome: "Histórico" },
   { id: "fornecedores", nome: "Fornecedores" },
 ] as const;
 
@@ -34,13 +33,9 @@ export function PainelCompras({
 }) {
   const [ativa, setAtiva] = useState<Aba>("pedidos");
 
-  // Pedido que chegou inteiro sai da lista de andamento e passa a viver no
-  // Historico. A conta vem de `pedidoRecebido`, a mesma que o Controle de
-  // Entrada e Avarias usa para pintar "Recebido": duas contas iguais em dois
-  // lugares acabariam tirando o pedido de uma lista sem o por na outra.
-  const recebidos = compras.filter(pedidoRecebido);
-  const andamento = compras.filter((c) => !pedidoRecebido(c));
-  const quantas = { pedidos: andamento.length, historico: recebidos.length, fornecedores: fornecedores.length };
+  // O Historico saiu daqui em 23/12/2026 e foi para o Controle de Entrada:
+  // Pedidos mostra todos, recebidos ou nao.
+  const quantas = { pedidos: compras.length, fornecedores: fornecedores.length };
 
   // Setas andam entre as abas e o foco segue a selecao, como nas abas da
   // ficha: e o que um tablist promete ao leitor de tela.
@@ -101,20 +96,7 @@ export function PainelCompras({
         // duas abas apareciam uma embaixo da outra.
         className={cn("flex-col gap-gutter-md", ativa === "pedidos" ? "flex" : "hidden")}
       >
-        <ListaCompras compras={andamento} fornecedores={fornecedores} proximoNumero={proximoNumero} />
-      </div>
-
-      <div
-        id="painel-compras-historico"
-        role="tabpanel"
-        aria-labelledby="aba-compras-historico"
-        hidden={ativa !== "historico"}
-        className={cn("flex-col gap-gutter-md", ativa === "historico" ? "flex" : "hidden")}
-      >
-        {/* Mesma lista, mesma tabela, mesma busca: o historico e a lista de
-            pedidos olhada mais tarde, nao outra tela. So nao nasce pedido
-            aqui — pedido novo nasce em andamento. */}
-        <ListaCompras compras={recebidos} fornecedores={fornecedores} proximoNumero={proximoNumero} historico />
+        <ListaCompras compras={compras} fornecedores={fornecedores} proximoNumero={proximoNumero} />
       </div>
 
       <div

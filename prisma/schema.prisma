@@ -19,6 +19,15 @@ datasource db {
 // total do pre-custo: guardada nas duas pontas, uma ficha Lov Club poderia
 // ficar dentro da pasta Okey e o separador por marca mostraria a peca na
 // marca errada. Trocar a marca de uma ficha e mover a ficha de pasta.
+// A cor da marca que a ultima pasta escolheu (23/12/2026): a barra da marca,
+// a bolinha no dialogo, o card do quadro e a ficha de pasta sem cor seguem
+// esta. Sem linha, vale a cor de fabrica de MARCAS. A marca e o nome como
+// MARCAS o escreve, como em Pasta.marca.
+model CorDaMarca {
+  marca String @id @db.VarChar(40)
+  cor   String @db.VarChar(16)
+}
+
 model Pasta {
   id       String   @id @default(uuid())
   nome     String
@@ -28,6 +37,10 @@ model Pasta {
   // Entra na referencia: sequencia 1 na pasta de 2027 e "0012027". Int e nao
   // String porque a lista ordena por ano.
   ano      Int
+  // A cor das faixas da ficha no papel e da capa da pasta: id da paleta das
+  // colunas ("azul") ou hex ("#2E7D32"). "" e a cor da marca. Quem confere e o
+  // PastaSchema; o valor vai para um style inline.
+  cor      String   @default("") @db.VarChar(16)
   criadaEm DateTime @default(now())
 
   fichas Ficha[]
@@ -74,6 +87,12 @@ model Ficha {
   // MarcacaoSchema. Em tabela virariam colunas nulaveis por tipo sem ganho:
   // nada consulta marcacao fora da ficha que a desenha.
   marcacoes               Json      @default("[]")
+  // As costas da peca, desde que a Protótipo separou Frente e Costas
+  // (23/12/2026). O croqui de cima e a Frente: as fichas antigas, com frente e
+  // costas na mesma imagem, ficaram com ela inteira ali.
+  croquiCostasUrl         String?
+  croquiCostasAlt         String?
+  marcacoesCostas         Json      @default("[]")
   // Pautas da prova, em branco ate alguem escrever. O indice e a ordem na folha.
   alteracoes              String[]
   // Cabecalho da Ficha Operacional: valem para a sequencia inteira, nao para
@@ -707,6 +726,10 @@ model EtapaRevisao {
   // revisao — a mesma regra do quadro de producao —, e coluna nova entra
   // sempre antes dela.
   posicao Int
+  // A coluna da Devolucao (23/12/2026): fica depois do fluxo e so recebe o
+  // pedido pela reprovacao, nunca pela seta. Fora dela, "a ultima encerra"
+  // continua valendo para as colunas do fluxo.
+  devolucao Boolean @default(false)
 
   @@index([posicao])
 }
@@ -797,6 +820,15 @@ model Compra {
   // recebido, atrasado) nao moram aqui: saem das cores e da previsao de
   // chegada, e guardados seriam um segundo lugar para discordar.
   canceladaEm DateTime?
+  // O status da compra (23/12/2026): "espera", "negociacao", "aprovado" ou
+  // "cancelado", escolhido na coluna Status do Registro de Compras. So o
+  // aprovado entra no Controle de Entrada. Duas travas no banco (CHECK, na
+  // migracao): o valor e um dos quatro, e "cancelado" anda junto com
+  // canceladaEm preenchida — a data continua sendo o "quando".
+  situacao String @default("espera") @db.VarChar(20)
+  // Quando o Concluir da etapa final encerrou a conferencia e o tecido entrou
+  // no estoque. Nulo e "ainda em conferencia".
+  revisaoConcluidaEm DateTime?
 
   cores    CorDaCompra[]
   eventos  EventoRevisao[]
@@ -821,6 +853,11 @@ model CorDaCompra {
   corAlpha      String   @default("") @db.VarChar(120)
   quantidade    Decimal? @db.Decimal(12, 4)
   chegou        Boolean  @default(false)
+  // O que a doca contou DESTA cor, na unidade do artigo (metros no tecido,
+  // pecas no aviamento). Nulo e "ainda nao contaram". Por cor e nao so no
+  // pedido: com a contagem do pedido inteiro, os metros de uma cor reprovada
+  // entravam no estoque como se fossem das boas.
+  quantidadeRecebida Decimal? @db.Decimal(12, 4)
 
   // A reprovacao e por cor: um rolo com defeito nao condena os outros do mesmo
   // pedido, e so com todas as cores reprovadas o pedido inteiro cai. A linha

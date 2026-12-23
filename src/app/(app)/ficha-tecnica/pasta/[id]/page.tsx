@@ -32,7 +32,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     <>
       <PageHeader
         titulo={pasta.nome}
-        descricao={`${pasta.marca} · ${pasta.ano} · ${fichas.length} referência(s). A numeração vai de 001 a 500 e é do ano, compartilhada pelas pastas de ${pasta.ano}.`}
+        descricao={`${pasta.marca} · ${pasta.ano} · ${fichas.length} referência(s).`}
         acoes={
           <>
             <Link href="/ficha-tecnica" className={estiloBotao({ variant: "secondary", size: "sm" })}>
@@ -41,7 +41,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
             </Link>
             <BotaoEditarPasta
               id={pasta.id}
-              pasta={{ nome: pasta.nome, marca: pasta.marca, ano: pasta.ano }}
+              pasta={{ nome: pasta.nome, marca: pasta.marca, ano: pasta.ano, cor: pasta.cor }}
               fichas={fichas.length}
             />
             <BotaoNovaReferencia pastaId={pasta.id} proxima={proxima} />

@@ -6,9 +6,10 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { filtrarPastas } from "@/lib/busca";
-import { MARCAS, marcaPorNome } from "@/lib/marcas";
-import { PAPEL_KRAFT } from "@/lib/pastas";
+import { formatarData } from "@/lib/format";
+import { MARCAS, corDaMarca, marcaPorNome } from "@/lib/marcas";
 import type { ResumoPasta } from "@/lib/pasta-db";
+import { coresDaFaixa } from "@/lib/pastas";
 
 // Na ordem de MARCAS, nao alfabetica: e a ordem em que a casa lista as marcas.
 // Marca fora da lista (renomeada no cadastro, pasta antiga) vai para o fim em
@@ -59,27 +60,22 @@ function Pastas({ encontradas, termo }: { encontradas: readonly ResumoPasta[]; t
   }
 
   return (
-    // Kanban: uma coluna por marca, lado a lado. auto-fit em vez de um numero
-    // de colunas porque MARCAS ainda vai crescer — com tres marcas a terceira
-    // entra sozinha, sem mexer aqui. items-start para que a coluna curta nao
-    // estique ate a altura da maior.
-    <div className="grid grid-cols-1 gap-gutter-lg items-start">
+    // Uma secao por marca, uma embaixo da outra.
+    <div className="flex flex-col gap-gutter-lg">
       {porMarca(encontradas).map(([marca, suas]) => {
         const cor = marcaPorNome(marca);
         return (
-          // Folha branca (`-lowest`) como todo cartao do sistema: o `-low`
-          // (#F3F4F1) ao lado das tabelas brancas parecia outro papel.
-          <section
-            key={marca}
-            className="flex flex-col gap-gutter-md rounded-lg bg-surface-container-lowest p-gutter-md"
-          >
+          // A regra do quadro (22/12/2026): o fundo da marca e um conteiner
+          // arredondado, como a coluna, e as pastas por cima sao quadradas,
+          // como os cards.
+          <section key={marca} className="flex flex-col gap-gutter-md rounded-xl bg-surface-container-high p-gutter-md">
             {/* O separador leva a cor da marca, como a faixa da ficha: e o
                 mesmo tom no claro, no noturno e no papel. */}
             <h2 className="flex items-center gap-gutter-sm font-headline text-headline-md text-on-surface">
               <span
                 aria-hidden
                 className="h-6 w-1.5 rounded-full bg-surface-container-high"
-                style={cor ? { backgroundColor: cor.faixa } : undefined}
+                style={cor ? { backgroundColor: corDaMarca(cor).faixa } : undefined}
               />
               {marca}
               <span className="font-body text-body-sm text-on-surface-variant">
@@ -87,15 +83,10 @@ function Pastas({ encontradas, termo }: { encontradas: readonly ResumoPasta[]; t
               </span>
             </h2>
 
-            <ul className="grid grid-cols-[repeat(auto-fill,7.5rem)] gap-gutter-md">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-gutter-sm">
               {suas.map((p) => (
                 <li key={p.id} className="flex">
-                  <PastaKraft
-                    href={`/ficha-tecnica/pasta/${p.id}`}
-                    nome={p.nome}
-                    detalhe={`${p.ano} · ${p.fichas} ficha${p.fichas === 1 ? "" : "s"}`}
-                    corAba={cor?.faixa ?? null}
-                  />
+                  <CartaoPasta pasta={p} cor={coresDaFaixa(p.cor, cor)} />
                 </li>
               ))}
             </ul>
@@ -106,46 +97,46 @@ function Pastas({ encontradas, termo }: { encontradas: readonly ResumoPasta[]; t
   );
 }
 
-// A pasta de papel kraft, minimalista: corpo, etiqueta com o nome e a aba
-// lateral na cor da marca, como a faixa da ficha.
-function PastaKraft({
-  href,
-  nome,
-  detalhe,
-  corAba,
-}: {
-  href: string;
-  nome: string;
-  detalhe: string;
-  corAba: string | null;
-}) {
+// A pasta com cara de pasta (23/12/2026): a orelha em cima a esquerda, o
+// fundo da pasta aparecendo atras, as folhas das fichas saindo pela boca e a
+// capa na frente, na cor da pasta (ou da marca) com a tinta dela — o mesmo par
+// da faixa da ficha, que ja passa no contraste. No hover a capa desce um pouco e mostra
+// as folhas, como a pasta que se abre.
+function CartaoPasta({ pasta, cor }: { pasta: ResumoPasta; cor: { faixa: string; tinta: string } | null }) {
+  const tinta = cor ? { backgroundColor: cor.faixa, color: cor.tinta } : undefined;
   return (
     <Link
-      href={href}
-      title={nome}
-      className="group relative flex-1 rounded-md pr-[10%] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+      href={`/ficha-tecnica/pasta/${pasta.id}`}
+      className="group relative isolate flex min-h-36 flex-1 flex-col pt-4 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
     >
-      {/* A aba sai de tras do corpo: so a ponta colorida aparece. */}
+      {/* A orelha e o fundo: a mesma cor da capa, um tom abaixo. */}
       <span
         aria-hidden
-        className="absolute right-0 top-[14%] h-[26%] w-[13%] rounded-r-sm"
-        style={{ backgroundColor: corAba ?? PAPEL_KRAFT.dobra }}
+        className="absolute left-0 top-0 h-5 w-[45%] rounded-t-md bg-surface-container-highest brightness-90 [clip-path:polygon(0_0,85%_0,100%_100%,0_100%)]"
+        style={tinta}
       />
       <span
-        className="relative z-10 flex aspect-[4/5] flex-col gap-1.5 rounded-sm p-2 transition-transform duration-state-change ease-state-change group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
-        style={{
-          backgroundColor: PAPEL_KRAFT.corpo,
-          boxShadow: `inset -2px 0 0 ${PAPEL_KRAFT.dobra}`,
-          color: PAPEL_KRAFT.tinta,
-        }}
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 top-4 rounded-md rounded-tl-none bg-surface-container-highest brightness-90"
+        style={tinta}
+      />
+      {/* As folhas das fichas, saindo pela boca da pasta. */}
+      <span aria-hidden className="absolute inset-x-3 top-5 h-8 rounded-sm border border-black/10 bg-white" />
+      <span aria-hidden className="absolute inset-x-5 top-6 h-8 rounded-sm border border-black/10 bg-white" />
+
+      <span
+        className="relative mt-4 flex flex-1 flex-col gap-gutter-sm rounded-md border border-black/10 bg-surface-container-highest p-gutter-md text-on-surface shadow-sm transition-transform duration-state-change ease-state-change group-hover:translate-y-1 motion-reduce:transition-none"
+        style={tinta}
       >
-        <span
-          className="line-clamp-2 break-words rounded-[2px] px-1.5 py-1 font-body text-label-sm font-semibold"
-          style={{ backgroundColor: PAPEL_KRAFT.etiqueta }}
-        >
-          {nome}
+        <span className="flex flex-col">
+          <span className="line-clamp-2 break-words font-headline text-title-md font-semibold">{pasta.nome}</span>
+          <span className="font-body text-body-sm tabular-nums">
+            {pasta.ano} · {pasta.fichas} ficha{pasta.fichas === 1 ? "" : "s"}
+          </span>
         </span>
-        <span className="mt-auto font-body text-label-sm">{detalhe}</span>
+        <span className="mt-auto border-t border-black/15 pt-gutter-sm font-body text-label-sm tabular-nums">
+          Alterada em {formatarData(pasta.alteradaEm)}
+        </span>
       </span>
     </Link>
   );

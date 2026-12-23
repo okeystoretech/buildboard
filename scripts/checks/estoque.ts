@@ -15,14 +15,20 @@ import {
   MotivoReprovacaoSchema,
   SETORES,
   STATUS,
+  abaDoControleDeEntrada,
   contagemDaDoca,
   contarPorStatus,
   corDoSetor,
   detalheDoStatus,
   divergenciaDaDoca,
+  faltasDaDoca,
   multilancamentos,
   diasDeAtraso,
   ehEtapaFinalDaRevisao,
+  conferenciaEncerrada,
+  etapaDeDevolucao,
+  fluxoDaRevisao,
+  ETAPA_DEVOLUCAO,
   ehSetor,
   ehStatus,
   etapaDeEntrada,
@@ -32,7 +38,6 @@ import {
   passagensDaRevisao,
   pedidosEmAberto,
   quantidadeParaEstoque,
-  semNotaFiscal,
   setorDe,
   statusDe,
   statusDoPedido,
@@ -46,7 +51,8 @@ import { CompraSchema, chegadaDoPedido } from "@/lib/compras";
 import { prisma } from "@/lib/db";
 import { acharCompra, anexarNota, criarCompra, editarCompra } from "@/lib/compras-db";
 import {
-  cancelarPedido,
+  alterarSituacao,
+  concluirRevisao,
   criarEtapaRevisao,
   definirEtapaFinal,
   eventosDaRevisao,
@@ -73,6 +79,7 @@ const dia = (n: number) => new Date(2026, 11, 17 + n, 9, 0);
 const pedido = (p: Partial<PedidoComEstado> = {}): PedidoComEstado => ({
   canceladaEm: null,
   chegadaEm: null,
+  revisaoConcluidaEm: null,
   cores: [{ chegou: false, reprovadaEm: null }, { chegou: false, reprovadaEm: null }],
   ...p,
 });
@@ -82,8 +89,26 @@ const pedido = (p: Partial<PedidoComEstado> = {}): PedidoComEstado => ({
 igual(statusDoPedido(pedido(), HOJE), "a-caminho", "pedido novo sem previsao esta a caminho");
 igual(
   statusDoPedido(pedido({ cores: [{ chegou: true, reprovadaEm: null }, { chegou: true, reprovadaEm: null }] }), HOJE),
+  "a-receber",
+  "pedido com todas as cores chegadas, sem entrada no estoque, esta a receber",
+);
+// Recebido e o que deu entrada no estoque (23/12/2026): o Concluir da etapa
+// final grava revisaoConcluidaEm, e e dali que o pedido vai ao Historico.
+const ENTROU = new Date(2026, 11, 16, 11, 0);
+igual(
+  statusDoPedido(pedido({ revisaoConcluidaEm: ENTROU, cores: [{ chegou: true, reprovadaEm: null }] }), HOJE),
   "recebido",
-  "pedido com todas as cores conferidas esta recebido",
+  "pedido que deu entrada no estoque esta recebido",
+);
+igual(
+  statusDoPedido(pedido({ revisaoConcluidaEm: ENTROU, chegadaEm: dia(-9), cores: [{ chegou: true, reprovadaEm: null }] }), HOJE),
+  "recebido",
+  "pedido que entrou no estoque depois da previsao e recebido, nao atrasado",
+);
+igual(
+  statusDoPedido(pedido({ revisaoConcluidaEm: ENTROU, canceladaEm: dia(-1), cores: [{ chegou: true, reprovadaEm: null }] }), HOJE),
+  "cancelado",
+  "cancelado ganha ate de quem deu entrada",
 );
 igual(
   statusDoPedido(pedido({ cores: [{ chegou: true, reprovadaEm: null }, { chegou: false, reprovadaEm: null }] }), HOJE),
@@ -123,8 +148,8 @@ igual(
 // Chegou inteiro, ainda que tarde: o que a casa precisa conferir agora e outro.
 igual(
   statusDoPedido(pedido({ chegadaEm: dia(-9), cores: [{ chegou: true, reprovadaEm: null }, { chegou: true, reprovadaEm: null }] }), HOJE),
-  "recebido",
-  "pedido que chegou inteiro depois da previsao e recebido, nao atrasado",
+  "a-receber",
+  "pedido que chegou inteiro depois da previsao esta a receber, nao atrasado",
 );
 // Pedido sem cor nenhuma o schema recusa, mas a lista le do banco, que pode ser
 // mais velho que o schema. Zero de zero conferidas nao e "recebido".
@@ -142,10 +167,11 @@ const CARTEIRA: PedidoComEstado[] = [
   pedido({ chegadaEm: dia(-3) }),
   pedido({ cores: [{ chegou: true, reprovadaEm: null }] }),
   pedido({ canceladaEm: dia(-1) }),
+  pedido({ revisaoConcluidaEm: ENTROU, cores: [{ chegou: true, reprovadaEm: null }] }),
 ];
 igual(
   contarPorStatus(CARTEIRA, HOJE),
-  { "a-caminho": 1, recebido: 1, atrasado: 2, reprovado: 0, cancelado: 1 },
+  { "a-caminho": 1, "a-receber": 1, recebido: 1, atrasado: 2, reprovado: 0, cancelado: 1 },
   "contarPorStatus soma cada estado uma vez",
 );
 // Todo estado aparece mesmo zerado: "Atrasados" ausente se le como "ninguem
@@ -157,7 +183,7 @@ igual(
 );
 igual(
   Object.values(contarPorStatus([], HOJE)),
-  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0],
   "carteira vazia conta zero em todo estado",
 );
 
@@ -174,8 +200,8 @@ igual(
 );
 igual(
   statusDoPedido(pedido({ cores: [{ chegou: true, reprovadaEm: null }, { chegou: false, reprovadaEm: caida }] }), HOJE),
-  "recebido",
-  "a cor reprovada sai da conta: com a outra conferida o pedido esta recebido",
+  "a-receber",
+  "a cor reprovada sai da conta: com a outra chegada o pedido esta a receber",
 );
 igual(
   statusDoPedido(pedido({ canceladaEm: dia(-1), cores: [{ chegou: false, reprovadaEm: caida }] }), HOJE),
@@ -191,16 +217,13 @@ igual(
   "pedido reprovado com previsao vencida nao e atrasado: nao ha o que cobrar",
 );
 
-igual(filtrarPorStatus(CARTEIRA, null, HOJE).length, 5, "estado nulo nao filtra pedido nenhum");
+igual(filtrarPorStatus(CARTEIRA, null, HOJE).length, 6, "estado nulo nao filtra pedido nenhum");
 igual(filtrarPorStatus(CARTEIRA, "atrasado", HOJE).length, 2, "o filtro por estado devolve so os daquele estado");
 igual(filtrarPorStatus(CARTEIRA, "cancelado", HOJE).length, 1, "o filtro acha o pedido cancelado");
 
 // Em aberto e o que ainda se espera. Somar cancelado no "a receber" faria a
 // casa planejar compra que nao vem.
-igual(pedidosEmAberto(CARTEIRA, HOJE).length, 3, "em aberto exclui recebido e cancelado");
-
-const COM_NOTA = CARTEIRA.map((p, i) => ({ ...p, notaFiscalUrl: i === 0 ? "/croqui/a.pdf" : "" }));
-igual(semNotaFiscal(COM_NOTA, HOJE), 3, "sem nota ignora o cancelado e o que ja tem arquivo");
+igual(pedidosEmAberto(CARTEIRA, HOJE).length, 3, "em aberto exclui o que ja chegou, o recebido e o cancelado");
 
 // --- multilancamento: pedido com mais de um material ---
 //
@@ -242,8 +265,13 @@ igual(detalheDoStatus(pedido({ chegadaEm: dia(-1) }), HOJE), "Venceu há 1 dia",
 igual(detalheDoStatus(pedido({ chegadaEm: dia(-3) }), HOJE), "Venceu há 3 dias", "tres dias de atraso vao no plural");
 igual(
   detalheDoStatus(pedido({ cores: [{ chegou: true, reprovadaEm: null }] }), HOJE),
-  "Todas as cores conferidas",
-  "o pedido recebido diz por que esta recebido",
+  "Falta a entrada no estoque",
+  "o pedido a receber diz o que falta",
+);
+igual(
+  detalheDoStatus(pedido({ revisaoConcluidaEm: new Date("2026-12-16T12:00:00-03:00"), cores: [{ chegou: true, reprovadaEm: null }] }), HOJE),
+  "Entrada em 16/12/2026",
+  "o pedido recebido diz o dia em que entrou no estoque",
 );
 // A data vem com fuso escrito e nao como meia-noite da maquina: o formatador
 // fixa America/Sao_Paulo, entao meia-noite em UTC (o CI) e 21h do dia anterior
@@ -270,6 +298,7 @@ for (const s of STATUS) {
     pedido(),
     pedido({ chegadaEm: dia(-2) }),
     pedido({ cores: [{ chegou: true, reprovadaEm: null }] }),
+    pedido({ revisaoConcluidaEm: ENTROU, cores: [{ chegou: true, reprovadaEm: null }] }),
     pedido({ canceladaEm: dia(-1) }),
   ];
   for (const ex of exemplos) {
@@ -319,22 +348,61 @@ igual(statusDe("inventado").id, STATUS[0].id, "estado desconhecido cai no primei
 // indicadores leem esta lista, e um renomeado aqui muda os tres de uma vez.
 igual(
   STATUS.map((s) => s.id),
-  ["a-caminho", "recebido", "atrasado", "reprovado", "cancelado"],
-  "os cinco estados pedidos estao na lista, nesta ordem",
+  ["a-caminho", "a-receber", "recebido", "atrasado", "reprovado", "cancelado"],
+  "os seis estados pedidos estao na lista, nesta ordem",
 );
 
 // --- as colunas do fluxo ---
 
 const COLUNAS: EtapaRevisaoNaTela[] = [
-  { id: "a", rotulo: "Registrar entrada", setor: "almoxarifado", posicao: 0 },
-  { id: "b", rotulo: "Revisar tecido", setor: "almoxarifado", posicao: 1 },
-  { id: "c", rotulo: "Liberar saldo", setor: "almoxarifado", posicao: 2 },
+  { id: "a", rotulo: "Registrar entrada", setor: "almoxarifado", posicao: 0, devolucao: false },
+  { id: "b", rotulo: "Separar", setor: "almoxarifado", posicao: 1, devolucao: false },
+  { id: "c", rotulo: "Revisar tecido", setor: "almoxarifado", posicao: 2, devolucao: false },
+  { id: "d", rotulo: "Devolução", setor: "financeiro", posicao: 3, devolucao: true },
 ];
-igual(ehEtapaFinalDaRevisao(COLUNAS, "c"), true, "a ultima coluna encerra a revisao");
+igual(ehEtapaFinalDaRevisao(COLUNAS, "c"), true, "a ultima coluna do fluxo encerra a revisao");
+// A Devolucao vem depois na tela, mas fica fora do fluxo: so a reprovacao leva
+// o pedido ate ela, e concluir la daria entrada no estoque de tecido reprovado.
+igual(ehEtapaFinalDaRevisao(COLUNAS, "d"), false, "a Devolucao nao encerra a revisao");
+igual(fluxoDaRevisao(COLUNAS).map((e) => e.id), ["a", "b", "c"], "o fluxo deixa a Devolucao de fora");
+igual(etapaDeDevolucao(COLUNAS)?.id, "d", "a Devolucao e achada pela marca, nao pelo nome");
+
+// O Historico do Controle de Entrada: conferencia concluida, ou pedido todo
+// reprovado com todas as devolucoes finalizadas. O resto fica em Pedidos.
+const cor = (reprovada: boolean, posicao = 0) =>
+  ({ posicao, chegou: true, reprovadaEm: reprovada ? HOJE : null }) as never;
+igual(conferenciaEncerrada({ revisaoConcluidaEm: HOJE, cores: [cor(false)] }, []), true, "concluida vai para o historico");
+igual(conferenciaEncerrada({ revisaoConcluidaEm: null, cores: [cor(false)] }, []), false, "em andamento fica em Pedidos");
+igual(
+  conferenciaEncerrada({ revisaoConcluidaEm: null, cores: [cor(true, 0), cor(true, 1)] }, [
+    { posicao: 0, status: "finalizado" },
+    { posicao: 1, status: "andamento" },
+  ]),
+  false,
+  "toda reprovada com devolucao em andamento fica em Pedidos",
+);
+igual(
+  conferenciaEncerrada({ revisaoConcluidaEm: null, cores: [cor(true, 0), cor(true, 1)] }, [
+    { posicao: 0, status: "finalizado" },
+    { posicao: 1, status: "finalizado" },
+  ]),
+  true,
+  "toda reprovada com as devolucoes finalizadas vai para o historico",
+);
+// 23/12/2026 (2): o Controle de Entrada so acompanha o pedido Aprovado — e
+// dali que a espera pela chegada comeca. Em espera e em negociacao nao estao
+// em aba nenhuma; o Cancelado sai para o Historico.
+const naAba = (situacao: string, concluida = false) =>
+  abaDoControleDeEntrada({ situacao, revisaoConcluidaEm: concluida ? HOJE : null, cores: [cor(false)] } as never, []);
+igual(naAba("espera"), null, "pedido em espera nao entra no Controle de Entrada");
+igual(naAba("negociacao"), null, "pedido em negociacao nao entra no Controle de Entrada");
+igual(naAba("aprovado"), "pedidos", "pedido aprovado entra em Pedidos");
+igual(naAba("aprovado", true), "historico", "aprovado com a conferencia concluida vai para o Historico");
+igual(naAba("cancelado"), "historico", "pedido cancelado vai para o Historico");
 igual(ehEtapaFinalDaRevisao(COLUNAS, "a"), false, "a primeira coluna nao encerra a revisao");
 igual(ehEtapaFinalDaRevisao([], "a"), false, "fluxo sem coluna nenhuma nao tem etapa final");
 
-igual(etapaDoPedido(COLUNAS, { etapaRevisao: "b" })?.rotulo, "Revisar tecido", "o pedido acha a coluna em que esta");
+igual(etapaDoPedido(COLUNAS, { etapaRevisao: "c" })?.rotulo, "Revisar tecido", "o pedido acha a coluna em que esta");
 // "" e "ainda nao entrou no fluxo", que e o que a primeira coluna existe para
 // resolver: pousar o pedido la sozinho faria o sistema afirmar um trabalho que
 // ninguem fez.
@@ -367,8 +435,17 @@ for (const m of linhas) {
   if (m[1].trim() === "") falhas.push(`${SQL}: ha coluna nascendo sem rotulo`);
 }
 igual(new Set(linhas.map((m) => m[1])).size, linhas.length, `${SQL}: nao ha duas colunas de mesmo rotulo`);
-// A ultima encerra a revisao, e e ela que a casa nomeou por ultimo.
-igual(linhas[linhas.length - 1]?.[1], "Liberar saldo no estoque", `${SQL}: a revisao termina liberando o saldo`);
+// A ultima nasceu "Liberar saldo no estoque" e a 20261223 a fez Devolucao: o
+// fluxo vivo termina em Revisar tecido, e a Devolucao fica fora dele.
+igual(linhas[linhas.length - 1]?.[1], "Liberar saldo no estoque", `${SQL}: a revisao nascia liberando o saldo`);
+const SQL_DEVOLUCAO = "prisma/migrations/20261223T150000_conferencia_devolucao/migration.sql";
+if (
+  !ler(SQL_DEVOLUCAO).includes(
+    `SET "rotulo" = '${ETAPA_DEVOLUCAO.rotulo}', "setor" = '${ETAPA_DEVOLUCAO.setor}', "devolucao" = true\nWHERE "rotulo" = 'Liberar saldo no estoque'`,
+  )
+) {
+  falhas.push(`${SQL_DEVOLUCAO}: "Liberar saldo no estoque" deixa de virar a Devolucao do Financeiro`);
+}
 if (!sql.includes('ON CONFLICT ("rotulo") DO NOTHING')) {
   falhas.push(`${SQL}: sem ON CONFLICT, um banco que ja tenha a coluna derruba o deploy inteiro no entrypoint`);
 }
@@ -382,7 +459,7 @@ if (!sql.includes('ON CONFLICT ("rotulo") DO NOTHING')) {
 // instala um fluxo e se recupera com outro, e ninguem percebe ate comparar.
 igual(
   ETAPAS_PADRAO_REVISAO.map((e) => [e.rotulo, e.setor]),
-  linhas.map((m) => [m[1], m[2]]),
+  linhas.slice(0, -1).map((m) => [m[1], m[2]]),
   `${SQL}: ETAPAS_PADRAO_REVISAO fora de sincronia com a migracao — a casa se recuperaria com um fluxo diferente do que instala`,
 );
 
@@ -414,7 +491,7 @@ const analisada = CompraSchema.safeParse(COMPRA_VALIDA);
 if (!analisada.success) {
   falhas.push(`o pedido de referencia deste portao parou de ser valido: ${analisada.error.issues[0]?.message}`);
 } else {
-  for (const campo of ["etapaRevisao", "canceladaEm"]) {
+  for (const campo of ["etapaRevisao", "canceladaEm", "situacao"]) {
     if (campo in analisada.data) {
       falhas.push(
         `${campo} entrou no CompraSchema: gravar pelo lapis da folha de compra passaria a desfazer a revisao e a ressuscitar pedido cancelado`,
@@ -430,7 +507,7 @@ const paraBanco = db.match(/function paraBanco\([\s\S]*?\n\}/)?.[0] ?? "";
 if (paraBanco === "") {
   falhas.push("compras-db: paraBanco() nao encontrado; ajuste esta checagem");
 } else {
-  for (const campo of ["etapaRevisao", "canceladaEm"]) {
+  for (const campo of ["etapaRevisao", "canceladaEm", "situacao"]) {
     if (paraBanco.includes(campo)) {
       falhas.push(`compras-db: paraBanco() grava ${campo} — a folha de compra passaria por cima do estoque`);
     }
@@ -441,7 +518,7 @@ const daBase = db.match(/function daBase\([\s\S]*?\n\}/)?.[0] ?? "";
 if (daBase === "") {
   falhas.push("compras-db: daBase() nao encontrado; ajuste esta checagem");
 } else {
-  for (const campo of ["etapaRevisao", "canceladaEm"]) {
+  for (const campo of ["etapaRevisao", "canceladaEm", "situacao"]) {
     if (!daBase.includes(campo)) falhas.push(`compras-db: daBase() nao le ${campo} — o estoque leria o pedido sem estado`);
   }
 }
@@ -463,9 +540,9 @@ let compraDoPortao: string | null = null;
 igual(etapaDeEntrada([]), null, "fluxo sem coluna nenhuma nao tem coluna de entrada");
 igual(
   etapaDeEntrada([
-    { id: "meio", rotulo: "Meio", setor: "corte", posicao: 5 },
-    { id: "entra", rotulo: "Entrada", setor: "almoxarifado", posicao: 0 },
-    { id: "fim", rotulo: "Fim", setor: "corte", posicao: 9 },
+    { id: "meio", rotulo: "Meio", setor: "corte", posicao: 5, devolucao: false },
+    { id: "entra", rotulo: "Entrada", setor: "almoxarifado", posicao: 0, devolucao: false },
+    { id: "fim", rotulo: "Fim", setor: "corte", posicao: 9, devolucao: false },
   ])?.id,
   "entra",
   "a coluna de entrada sai da menor posicao, nao da ordem em que a lista chegou",
@@ -571,14 +648,70 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   if (!painel.includes("<DialogoNotaFiscal")) {
     falhas.push("a lista do estoque recebe por outra porta que nao o dialogo da nota do Registro de Compras");
   }
+  // O titulo diz de qual pedido e a nota (pedido de 23/12/2026): com o modal
+  // aberto sobre a lista, "Nota fiscal" sozinho deixava o conferente perdido.
+  if (!ler("src/components/compras/dialogo-nota-fiscal.tsx").includes("Pedido n° {formatarNumeroCompra(compra.numero)} (Nota Fiscal)")) {
+    falhas.push('o titulo do dialogo da nota deixou de ser "Pedido n° xxxx (Nota Fiscal)"');
+  }
   if (!/chave: "receber"/.test(painel)) {
     falhas.push("a coluna de acao de receber saiu da tabela do estoque");
+  }
+  // 23/12/2026: a coluna virou "Ações" (receber + Visualizar a conferencia),
+  // e a aba Devolucao de pedidos virou o Historico da conferencia encerrada.
+  if (!/titulo: "Ações"/.test(painel) || !painel.includes("href={`/estoque/${c.id}`}\n                aria-label={`Visualizar")) {
+    falhas.push("a coluna Ações do Controle de Entrada perdeu o Visualizar que abre a conferencia");
+  }
+  // Tres abas desde 23/12/2026: Pedidos · Histórico · Devoluções. A lista das
+  // devolucoes voltou como aba propria, com o nome curto.
+  if (
+    !painel.includes('{ id: "historico", nome: "Histórico" }') ||
+    !painel.includes('{ id: "devolucoes", nome: "Devoluções" }') ||
+    !painel.includes("<Devolucoes devolucoes={devolucoes} />") ||
+    painel.includes("Devolução de pedidos")
+  ) {
+    falhas.push("o Controle de Entrada tem de ter as abas Pedidos, Histórico e Devoluções, com a lista das devolucoes");
+  }
+  // 23/12/2026 (2): so o Aprovado entra no Controle de Entrada, e o Cancelado
+  // vai ao Historico. Quem parte a lista e a funcao, nao um filtro na tela.
+  if (
+    !painel.includes("abaDoControleDeEntrada(") ||
+    !painel.includes('const abertos = compras.filter((c) => abaDe(c) === "pedidos");') ||
+    !painel.includes('const historico = compras.filter((c) => abaDe(c) === "historico");')
+  ) {
+    falhas.push("o Controle de Entrada nao parte a lista por abaDoControleDeEntrada: pedido em espera apareceria na doca");
+  }
+  // O receber e o square-arrow-down-enter do Lucide, nao mais a caixa conferida.
+  if (!painel.includes("<SquareArrowDownEnter") || painel.includes("PackageCheck")) {
+    falhas.push("o botao de receber do Controle de Entrada nao e o square-arrow-down-enter");
+  }
+  // A receber e Recebido sao estados (23/12/2026): o que chegou e espera a
+  // entrada no estoque, e o que entrou. Nenhum dos dois e mais "sem nota".
+  if (painel.includes("semNotaFiscal") || painel.includes("Sem nota fiscal")) {
+    falhas.push("o indicador A receber voltou a contar pedido sem nota fiscal");
+  }
+  // O Recebido mora no Historico: o indicador conta la, e nao na lista de
+  // Pedidos, que nunca o tem.
+  if (!painel.includes('filtrarPorStatus(historico, "recebido", momento).length')) {
+    falhas.push("o indicador Recebido nao conta os recebidos do Historico");
+  }
+  if (!painel.includes('INDICADORES = ["a-caminho", "a-receber", "recebido", "atrasado", "reprovado", "multilancamentos"]')) {
+    falhas.push("os indicadores do Controle de Entrada sairam da ordem do fluxo (a caminho, a receber, recebido...)");
   }
 
   // Visto no navegador: o dialogo escondia a metragem do aviamento e dizia
   // "Pecas", e a gaveta respondia "Metros recebidos —" e "Rolos". Perguntar
   // numa palavra e responder noutra faz duvidar do numero, nao do rotulo.
   const conferencia = ler("src/components/estoque/conferencia-pedido.tsx");
+
+  // A conferencia segue a Ficha Tecnica (pedido de 23/12/2026): fundo azul
+  // arredondado e, sobre ele, as secoes brancas — o quadro em cima e as
+  // Informacoes do pedido embaixo, as duas no mesmo fundo.
+  if (
+    !/rounded-xl bg-surface-container-high p-gutter-sm[\s\S]*rounded-t-lg bg-surface-container-lowest[\s\S]*Revisão do tecido[\s\S]*estagios\.map[\s\S]*rounded-b-lg bg-surface-container-lowest[\s\S]*Informações do pedido/.test(conferencia) ||
+    conferencia.includes("<MolduraTabela>")
+  ) {
+    falhas.push("a conferencia saiu do fundo sobre fundo da Ficha Tecnica: quadro e informacoes do pedido sao secoes brancas no fundo azul");
+  }
 
   // A PULSACAO. Primeira animacao da casa, entao a regra do movimento tem de
   // viajar com ela: quem pediu "sem animacao" no sistema recebe o ponto aceso
@@ -610,19 +743,23 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   if (!conferencia.includes("e.stopPropagation()")) {
     falhas.push("o clique dos botoes do card voltou a subir para o card, que abre o historico");
   }
-  for (const [onde, trecho] of [
-    ["o dialogo", 'compra.tipo === "aviamento" ? "Peças recebidas" : "Rolos recebidos"'],
-    ["a gaveta", 'compra.tipo === "aviamento" ? "Peças" : "Rolos"'],
-  ] as const) {
-    if (!conferencia.includes(trecho)) {
-      falhas.push(`${onde} da contagem parou de trocar o rotulo dos rolos no aviamento`);
-    }
+  if (!conferencia.includes('compra.tipo === "aviamento" ? "Peças" : "Rolos"')) {
+    falhas.push("a gaveta da contagem parou de trocar o rotulo dos rolos no aviamento");
+  }
+  // O dialogo da entrada pergunta UMA coisa pelo tipo (23/12/2026): metros no
+  // tecido, pecas no aviamento. Volume e rolo sairam da pergunta.
+  // E desde 23/12/2026 um campo POR COR de pe: cada cor vira o rolo dela.
+  if (!conferencia.includes("{dePe.map((c) => (") || !conferencia.includes("cores: dePe.map((c) => {")) {
+    falhas.push("o dialogo da entrada parou de contar cor por cor, e a reprovada volta a levar metros ao estoque");
+  }
+  for (const fora of ['label="Volumes recebidos"', '"Rolos recebidos"']) {
+    if (conferencia.includes(fora)) falhas.push(`o dialogo da entrada voltou a perguntar ${fora}: a casa pediu so metros ou pecas`);
   }
   // Os dois lugares que escrevem metragem — o dialogo e a gaveta — ficam cada
   // um atras da sua guarda de tipo. Contar ocorrencias quebraria a cada rotulo
   // movido; o que importa e que nenhuma escape da guarda.
   for (const [onde, guarda] of [
-    ["o dialogo", "{!comMetros ? null : ("],
+    ["o dialogo", '${comMetros ? "metros recebidos" : "peças recebidas"}'],
     ["a gaveta", 'compra.tipo === "aviamento"'],
   ] as const) {
     if (!conferencia.includes(guarda)) {
@@ -630,16 +767,17 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
     }
   }
 
-  // O CARD DIZ O RECEBIDO, E SO ISSO (casa, 18/12/2026). A frase comparativa
-  // saiu, e a cor da divergencia saiu com ela: cor sem palavra ao lado nao
-  // carrega significado, e aqui nao sobrou palavra nenhuma para carregar.
-  for (const comparativo of ["a menos que", "a mais que", "do pedido</span>"]) {
-    if (conferencia.includes(comparativo)) {
-      falhas.push(`a frase comparativa "${comparativo}" voltou ao card: a casa pediu so a quantidade recebida`);
-    }
+  // O CARD DIZ O RECEBIDO (casa, 18/12/2026), e desde 23/12/2026 marca a
+  // FALTA: veio menos que o pedido, o numero fica vermelho e uma nota escreve
+  // "Divergência" ao lado. Cor sem a palavra engana, e a sobra nao se marca.
+  if (!conferencia.includes("const faltas = faltasDaDoca(compra);") || !conferencia.includes("const faltou = faltas.length > 0;")) {
+    falhas.push("o card parou de marcar quando a doca contou menos que o pedido");
   }
-  if (/divergencia === "a-(menos|mais)" \? "text-/.test(conferencia)) {
-    falhas.push("a cor da divergencia voltou ao card sem a palavra ao lado: tinta sem legenda engana");
+  if (!conferencia.includes('faltou && "text-error"') || !conferencia.includes("Divergência:")) {
+    falhas.push("a falta no card precisa do numero em vermelho E da nota Divergência: cor sozinha nao diz nada");
+  }
+  if (/divergencia(DaDoca\([^)]*\))? === "a-mais"/.test(conferencia)) {
+    falhas.push("a sobra virou divergencia no card: a casa pediu so a falta");
   }
   // O numero sozinho nao diz se e o que chegou ou o que se pediu. Sem esta
   // palavra o card afirma uma contagem que pode nao ter acontecido.
@@ -651,37 +789,47 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   // "X" do Registro de Compras. Os dois lados sao cobrados — so apagar de la
   // deixaria a casa sem cancelamento nenhum, e so acrescentar aqui deixaria a
   // acao em duas telas.
-  if (conferencia.includes("cancelarPedido")) {
-    falhas.push("o cancelamento voltou a Conferencia do Pedido: ele mora no X do Registro de Compras");
+  if (conferencia.includes("alterarSituacao")) {
+    falhas.push("o cancelamento voltou a Conferencia do Pedido: ele mora no Status do Registro de Compras");
   }
   const listaDeCompras = ler("src/components/compras/lista-compras.tsx");
-  // A CHAMADA, e nao o nome: procurar so por "cancelarPedido" passava com a
-  // palavra escrita num comentario e a acao trocada por outra — foi o que a
-  // 7a mutacao desta leva mostrou. Portao que um comentario satisfaz nao
-  // vigia codigo nenhum.
-  if (!/await cancelarPedido\(c\.id, c\.canceladaEm === null\)/.test(listaDeCompras)) {
-    falhas.push("o X do cancelamento sumiu do Registro de Compras: a casa ficou sem como cancelar pedido");
+  // A CHAMADA, e nao o nome: procurar so pelo nome passava com a palavra
+  // escrita num comentario e a acao trocada por outra — foi o que a 7a
+  // mutacao desta leva mostrou. Portao que um comentario satisfaz nao vigia
+  // codigo nenhum. Desde 23/12/2026 o X virou a coluna Status, que cancela,
+  // reativa e aprova pelo mesmo controle.
+  if (!/titulo: "Status"/.test(listaDeCompras) || !/await alterarSituacao\(c\.id, /.test(listaDeCompras)) {
+    falhas.push("a coluna Status sumiu do Registro de Compras: a casa ficou sem como aprovar ou cancelar pedido");
+  }
+  // 23/12/2026: dar entrada saiu do Registro de Compras (o Controle de Entrada
+  // recebe), no lugar entrou o Visualizar, e o Historico mudou para o estoque.
+  if (listaDeCompras.includes("<DialogoNotaFiscal") || !listaDeCompras.includes("onClick={() => setVendo(c)}")) {
+    falhas.push("o Registro de Compras voltou a dar entrada ou perdeu o Visualizar do pedido");
+  }
+  if (ler("src/components/compras/painel-compras.tsx").includes('id: "historico"')) {
+    falhas.push("a aba Histórico voltou ao Registro de Compras: ela mora no Controle de Entrada");
   }
   if (!listaDeCompras.includes('from "@/lib/acoes-estoque"')) {
-    falhas.push("o Registro de Compras parou de usar a acao de cancelar do estoque");
+    falhas.push("o Registro de Compras parou de usar a acao de status do estoque");
   }
-  // Icone sozinho nao conta estado: clicado o X, a linha precisa dizer que o
-  // pedido esta cancelado, senao o botao e um interruptor sem lampada.
-  if (!listaDeCompras.includes(">Cancelado</Badge>")) {
-    falhas.push("a etiqueta Cancelado sumiu da lista: o X ficaria sem mostrar o que fez");
+  // Cor sozinha nao conta estado: a pilula do Status escreve o nome.
+  if (!/<option key=\{s\.id\} value=\{s\.id\}[^>]*>\s*\{s\.nome\}/.test(listaDeCompras)) {
+    falhas.push("o Status do Registro de Compras deixou de escrever o nome de cada opcao");
   }
 
   // O INDICADOR DE CANCELADOS VIROU MULTILANCAMENTOS (casa, 18/12/2026). O
   // cartao sai, a PILULA fica: deixar de destacar o numero nao e deixar de
   // poder achar a lista.
-  if (!painel.includes('STATUS.filter((s) => s.id !== "cancelado")')) {
+  if (!painel.includes('STATUS.filter((s) => s.id !== "cancelado"')) {
     falhas.push("o cartao de cancelados voltou a faixa de indicadores");
   }
-  if (!painel.includes("multilancamentos(compras)")) {
+  if (!painel.includes("multilancamentos(abertos)")) {
     falhas.push("o indicador de multilancamentos sumiu da faixa");
   }
-  if (!painel.includes("{STATUS.map((s) => (")) {
-    falhas.push("a pilula de filtro perdeu algum estado: cancelado tem de continuar achavel");
+  // Desde 23/12/2026 o cancelado mora no Historico, entao a pilula dele sai
+  // do filtro de Pedidos: filtraria uma lista que nunca o tem.
+  if (!painel.includes('{STATUS.filter((s) => s.id !== "cancelado" && s.id !== "recebido").map((s) => (')) {
+    falhas.push("a pilula de filtro de Pedidos oferece Cancelado ou Recebido, que moram no Historico");
   }
 }
 
@@ -712,6 +860,38 @@ igual(formatarDuracao(2 * 86_400_000), "2 dias", "dois dias no plural");
   igual(quantidadeParaEstoque(tecido(328.5), 330), 328.5, "o estoque recebe o que a doca contou");
   igual(quantidadeParaEstoque(tecido(null), 330), 330, "sem contagem o estoque cai no pedido");
   igual(quantidadeParaEstoque(tecido(0), 330), 0, "contagem zerada lanca zero, e nao os 330 do pedido");
+
+  // CONTADA POR COR (23/12/2026). O total gravado no pedido ainda carrega os
+  // 100 m da Cru, reprovada depois da contagem: a reprovada sai da conta.
+  const cor = (corFornecedor: string, quantidade: number, quantidadeRecebida: number | null, reprovada = false) => ({
+    corFornecedor,
+    quantidade,
+    quantidadeRecebida,
+    reprovadaEm: reprovada ? new Date() : null,
+  });
+  const porCor = (...cores: ReturnType<typeof cor>[]) => ({ ...tecido(320), cores });
+  igual(
+    contagemDaDoca(porCor(cor("Cru", 100, 100, true), cor("Areia", 140, 120))),
+    120,
+    "contada por cor, a contagem e a soma das cores de pe, sem os metros da reprovada",
+  );
+  igual(
+    faltasDaDoca(porCor(cor("Cru", 100, 100, true), cor("Areia", 140, 120))),
+    [{ cor: "Areia", contada: 120, pedida: 140 }],
+    "a falta diz a cor que veio curta, e nao o pedido inteiro",
+  );
+  igual(
+    faltasDaDoca(porCor(cor("Cru", 100, 80), cor("Areia", 140, 160))),
+    [{ cor: "Cru", contada: 80, pedida: 100 }],
+    "uma cor sobrando nao esconde a outra que faltou",
+  );
+  igual(faltasDaDoca(porCor(cor("Cru", 100, 50, true), cor("Areia", 140, 140))), [], "a reprovada curta nao e falta");
+  igual(contagemDaDoca(porCor(cor("Cru", 100, null), cor("Areia", 140, null))), 320, "ninguem contou por cor: vale o total do pedido");
+  igual(
+    faltasDaDoca({ ...tecido(200), cores: [cor("Cru", 100, null), cor("Areia", 140, null)] }),
+    [{ cor: "", contada: 200, pedida: 240 }],
+    "pedido contado antes da contagem por cor compara o total com as cores de pe",
+  );
 }
 
 async function limpar() {
@@ -751,6 +931,20 @@ async function main() {
     // primeira coluna, e pousa-lo la sozinho afirmaria um trabalho nao feito.
     igual((await lerPedido()).etapaRevisao, "", "pedido novo nasce fora do fluxo de revisao");
     igual((await lerPedido()).canceladaEm, null, "pedido novo nasce ativo");
+    // 23/12/2026 (2): o status da compra. Nasce em espera e anda pela coluna
+    // Status do Registro de Compras ate Aprovado, que o leva a doca.
+    igual((await lerPedido()).situacao, "espera", "pedido novo nasce em espera");
+    igual((await alterarSituacao(nova.id, "negociacao")).ok, true, "pedido fora do fluxo vai para negociacao");
+    igual((await lerPedido()).situacao, "negociacao", "a negociacao ficou gravada");
+    igual((await alterarSituacao(nova.id, "aprovado")).ok, true, "aprovar o pedido e aceito");
+    igual((await lerPedido()).situacao, "aprovado", "a aprovacao ficou gravada");
+    // A trava mora no banco: cancelado sem data (ou data sem cancelado) seriam
+    // dois lugares discordando sobre o mesmo pedido.
+    const furou = await prisma.compra
+      .update({ where: { id: nova.id }, data: { situacao: "cancelado" } })
+      .then(() => true, () => false);
+    igual(furou, false, "o banco recusa pedido cancelado sem a data do cancelamento");
+    if (furou) await prisma.compra.update({ where: { id: nova.id }, data: { situacao: "aprovado" } });
 
     const destino = antes[1];
     igual((await moverPedido(nova.id, destino.id)).ok, true, "mover o pedido para uma coluna e aceito");
@@ -771,7 +965,7 @@ async function main() {
 
     // Mover NAO confere a chegada: quem a confere e o Registro de Compras, cor
     // por cor, e um atalho aqui faria o sistema afirmar o que ninguem fez.
-    const ultima = antes[antes.length - 1];
+    const ultima = fluxoDaRevisao(antes)[fluxoDaRevisao(antes).length - 1];
     await moverPedido(nova.id, ultima.id);
     const naUltima = await lerPedido();
     igual(
@@ -781,8 +975,16 @@ async function main() {
     );
     igual(statusDoPedido(naUltima, HOJE), "a-caminho", "pedido na etapa final nao vira recebido sozinho");
 
+    // Pedido que ja entrou na revisao nao volta a negociar: sumiria da doca no
+    // meio da conferencia. Cancelar continua podendo.
+    igual(
+      (await alterarSituacao(nova.id, "negociacao")).ok,
+      false,
+      "pedido que ja entrou na revisao nao volta para negociacao",
+    );
+
     // --- cancelar e reativar ---
-    igual((await cancelarPedido(nova.id, true)).ok, true, "cancelar o pedido e aceito");
+    igual((await alterarSituacao(nova.id, "cancelado")).ok, true, "cancelar o pedido e aceito");
     const cancelada = (await lerPedido()).canceladaEm;
     igual(cancelada === null, false, "o cancelamento gravou a data");
     igual(statusDoPedido(await lerPedido(), HOJE), "cancelado", "o pedido cancelado aparece como cancelado");
@@ -790,10 +992,12 @@ async function main() {
     // meio da revisao e justamente o que o almoxarifado precisa ver para parar.
     igual((await lerPedido()).etapaRevisao, ultima.id, "cancelar nao tira o pedido da coluna em que estava");
 
-    igual((await cancelarPedido(nova.id, false)).ok, true, "reativar o pedido e aceito");
+    igual((await lerPedido()).situacao, "cancelado", "o status virou cancelado");
+    igual((await alterarSituacao(nova.id, "aprovado")).ok, true, "reativar o pedido e aceito");
     igual((await lerPedido()).canceladaEm, null, "reativar limpa a data do cancelamento");
-    igual((await cancelarPedido(nova.id, "sim")).ok, false, "cancelar exige booleano, nao texto");
-    igual((await cancelarPedido("nao-existe", true)).ok, false, "cancelar pedido inexistente e recusado");
+    igual((await alterarSituacao(nova.id, "sim")).ok, false, "status fora da lista e recusado");
+    igual((await alterarSituacao(nova.id, true)).ok, false, "status exige texto, nao booleano");
+    igual((await alterarSituacao("nao-existe", "cancelado")).ok, false, "cancelar pedido inexistente e recusado");
 
     // --- reprovar cor ---
     // A casa decidiu em 18/12/2026 que se reprova COR e nao pedido: um rolo
@@ -803,7 +1007,7 @@ async function main() {
     // guarda em que coluna o rolo caiu. Ate a aba de devolucao de materiais
     // existir, esses dois campos sao o unico rastro do que saiu do pedido;
     // apagar a linha perderia quanto foi reprovado e de qual cor.
-    await cancelarPedido(nova.id, false);
+    await alterarSituacao(nova.id, "aprovado");
     const duasCores = await editarCompra(nova.id, {
       ...COMPRA_VALIDA,
       numero: String(999_999),
@@ -828,12 +1032,20 @@ async function main() {
     igual(comUma.cores.length, 2, "a cor reprovada NAO sai da tabela: e o rastro ate a aba de devolucao existir");
     igual(comUma.cores[1]?.reprovadaEm !== null, true, "a cor marcada ficou reprovada");
     igual(comUma.cores[1]?.reprovadaNaEtapa, destino.id, "a reprovacao guardou em que coluna o rolo caiu");
+    // Reprovou, foi para a Devolucao, de qualquer coluna (23/12/2026). A seta
+    // nao leva ninguem para la: so a reprovacao.
+    const devolucao = etapaDeDevolucao(antes);
+    igual(comUma.etapaRevisao, devolucao?.id, "reprovar uma cor levou o pedido para a Devolucao");
+    if (devolucao !== null) {
+      igual((await moverPedido(nova.id, devolucao.id)).ok, false, "a seta nao leva o pedido para a Devolucao");
+    }
+    igual((await concluirRevisao(nova.id)).ok, false, "concluir fora da etapa final e recusado");
     igual(
       chegadaDoPedido(comUma.cores),
       { chegaram: 1, total: 1, completo: true },
       "a cor reprovada sai da contagem da chegada, e nao conta como nao-chegada",
     );
-    igual(statusDoPedido(comUma, HOJE), "recebido", "com a cor que sobrou conferida o pedido esta recebido");
+    igual(statusDoPedido(comUma, HOJE), "a-receber", "com a cor que sobrou chegada o pedido esta a receber");
 
     igual((await reprovarCores(nova.id, [0], true)).ok, true, "reprovar a cor que sobrou e aceito");
     const caido = await lerPedido();
@@ -849,6 +1061,7 @@ async function main() {
       true,
       "desfazer limpou a data e a coluna das duas cores",
     );
+    igual(devolta.etapaRevisao, destino.id, "desfazer a ultima reprovacao devolveu o pedido a coluna em que caiu");
 
     // A JUSTIFICATIVA: guardada com a reprovacao, apagada no desfazer. Sem a
     // terceira ponta, sobraria o motivo de uma reprovacao que nao existe mais —
@@ -955,6 +1168,30 @@ async function main() {
           false,
           "pedido inventado e recusado",
         );
+        // POR COR: o total do pedido e a soma das cores, feita no servidor, e
+        // cor que nao existe no pedido nao entra na soma.
+        igual(
+          (
+            await registrarEntrada(nova.id, entrada.id, {
+              metros: 999,
+              volumes: null,
+              rolos: null,
+              cores: [
+                { posicao: 0, quantidade: 1.5 },
+                { posicao: 7, quantidade: 99 },
+              ],
+            })
+          ).ok,
+          true,
+          "a entrada contada por cor e aceita",
+        );
+        const porCor = await lerPedido();
+        igual(porCor.cores[0].quantidadeRecebida, 1.5, "a contagem da cor foi gravada nela");
+        igual(porCor.metrosRecebidos, 1.5, "o total do pedido e a soma das cores, e nao o numero que o navegador mandou");
+        await registrarEntrada(nova.id, entrada.id, { metros: null, volumes: null, rolos: null, cores: [{ posicao: 0, quantidade: null }] });
+        igual((await lerPedido()).cores[0].quantidadeRecebida, null, "a cor apagada volta a ser nao contada");
+        await registrarEntrada(nova.id, entrada.id, { metros: 0, volumes: 0, rolos: 0 });
+
         // Devolve o pedido de teste a coluna de onde o resto do portao o espera.
         await moverPedido(nova.id, destino.id);
       }
@@ -971,11 +1208,12 @@ async function main() {
     // A folha de compra nao pode desfazer o que o kanban gravou — e a prova
     // viva da regra que o CompraSchema e o paraBanco ja guardam no texto.
     await moverPedido(nova.id, destino.id);
-    await cancelarPedido(nova.id, true);
+    await alterarSituacao(nova.id, "cancelado");
     // Reprovada AQUI, e nao la em cima: as checagens do meio desfazem o que
     // marcam, e um teste que dependesse delas passaria a provar outra coisa
     // assim que uma fosse mexida.
     await reprovarCores(nova.id, [1], true, MOTIVO_DO_PORTAO);
+    const etapaAntesDoLapis = (await lerPedido()).etapaRevisao;
     const reeditado = await editarCompra(nova.id, {
       ...COMPRA_VALIDA,
       numero: String(999_999),
@@ -992,7 +1230,7 @@ async function main() {
     igual(reeditado.ok, true, "a edicao do pedido de teste foi aceita");
     const depoisDaEdicao = await lerPedido();
     igual(depoisDaEdicao.artigo, "Linho Misto editado", "a edicao gravou o artigo novo");
-    igual(depoisDaEdicao.etapaRevisao, destino.id, "gravar pelo lapis nao devolveu a revisao ao comeco");
+    igual(depoisDaEdicao.etapaRevisao, etapaAntesDoLapis, "gravar pelo lapis nao devolveu a revisao ao comeco");
     igual(depoisDaEdicao.canceladaEm === null, false, "gravar pelo lapis nao ressuscitou o pedido cancelado");
 
     // E nem o que a doca gravou NA COR. A edicao apaga e recria as linhas, e
@@ -1020,15 +1258,18 @@ async function main() {
   igual(criada.ok, true, "criar coluna com rotulo e setor validos e aceito");
   if (criada.ok) {
     const comNova = await listarEtapasRevisao();
+    const fluxoNovo = fluxoDaRevisao(comNova);
+    const fluxoAntes = fluxoDaRevisao(antes);
     igual(comNova.length, antes.length + 1, "a coluna nova entrou no fluxo");
     // Antes da ultima: a ultima encerra a revisao, e coluna nova no fim
     // mudaria o fim do fluxo sem ninguem pedir.
     igual(
-      comNova[comNova.length - 1].rotulo,
-      ordemOriginal[ordemOriginal.length - 1],
+      fluxoNovo[fluxoNovo.length - 1].rotulo,
+      fluxoAntes[fluxoAntes.length - 1].rotulo,
       "a coluna nova entrou ANTES da ultima, que continua encerrando a revisao",
     );
-    igual(comNova[comNova.length - 2].rotulo, COLUNA_DO_PORTAO, "a coluna nova ficou na penultima posicao");
+    igual(fluxoNovo[fluxoNovo.length - 2].rotulo, COLUNA_DO_PORTAO, "a coluna nova ficou na penultima posicao do fluxo");
+    igual(comNova[comNova.length - 1].devolucao, true, "a Devolucao continua depois do fluxo");
     igual(
       comNova.map((e) => e.posicao),
       comNova.map((_, i) => i),
@@ -1048,7 +1289,13 @@ async function main() {
     // num campo a parte que pudesse discordar da posicao.
     igual((await definirEtapaFinal(criada.id)).ok, true, "definir a etapa final e aceito");
     const comFinal = await listarEtapasRevisao();
-    igual(comFinal[comFinal.length - 1].rotulo, COLUNA_DO_PORTAO, "a coluna escolhida foi para o fim do fluxo");
+    const fluxoFinal = fluxoDaRevisao(comFinal);
+    igual(fluxoFinal[fluxoFinal.length - 1].rotulo, COLUNA_DO_PORTAO, "a coluna escolhida foi para o fim do fluxo");
+    igual(comFinal[comFinal.length - 1].devolucao, true, "a Devolucao continua depois do fluxo novo");
+    const daDevolucao = etapaDeDevolucao(comFinal);
+    if (daDevolucao !== null) {
+      igual((await definirEtapaFinal(daDevolucao.id)).ok, false, "a Devolucao nao vira etapa final");
+    }
     igual(ehEtapaFinalDaRevisao(comFinal, criada.id), true, "e agora ela encerra a revisao");
     igual(
       comFinal.map((e) => e.posicao),
@@ -1073,10 +1320,16 @@ async function main() {
   // O vermelho cheio e so do atraso (critica de 22/12/2026): a pilula de
   // atraso usa o token `atrasado`, e nenhum outro estado do pedido veste
   // vermelho — `error` e `coral` se liam como o mesmo atraso na lista.
+  // Excecao decidida em 23/12/2026: o Cancelado e vermelho como no Registro
+  // de Compras. Ele so aparece no Historico, nunca ao lado do atraso.
   for (const st of STATUS) {
     const vermelho = /\b(bg|text)-(atrasado|error|coral)\b/.test(`${st.pilula} ${st.ponto}`);
     if (st.id === "atrasado" && !/bg-atrasado-container/.test(st.pilula)) {
       falhas.push("a pilula de atraso saiu do token atrasado");
+    } else if (st.id === "cancelado") {
+      if (st.pilula !== "bg-error-container text-on-error-container" || st.ponto !== "bg-error") {
+        falhas.push("o Cancelado do Historico precisa do mesmo vermelho do Registro de Compras");
+      }
     } else if (st.id !== "atrasado" && vermelho) {
       falhas.push(`o estado ${st.id} veste vermelho: o vermelho cheio e so do atraso`);
     }
@@ -1089,7 +1342,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `estoque: os ${STATUS.length} estados do pedido saem por precedencia (cancelado ganha do atraso e do recebido, recebido ganha do atraso) com o atraso contado por dia — previsao de hoje ainda chega hoje —, pedido sem cor nao se declara recebido, os indicadores contam todo estado mesmo zerado e deixam cancelado fora do que se espera; os ${SETORES.length} setores tem chave, nome e cor unicos e todos na paleta da casa, e setor ou estado desconhecido cai no primeiro em vez de estourar; a ultima coluna encerra a revisao, pedido fora do fluxo nao e pousado na primeira, coluna com setor de fora e recusada, as 9 colunas padrao nascem na propria migracao em posicao 0-8 sem buraco e terminando em "Liberar saldo no estoque"; o detalhe da coluna de status conta o atraso em dias de calendario (singular no primeiro) e nunca repete o nome que a pilula ao lado ja escreve; os dois campos do estoque ficam fora do CompraSchema e do paraBanco, e dentro do daBase; e contra o banco: o pedido nasce fora do fluxo e ativo, anda para a coluna e volta para fora dela, recusa coluna e pedido inexistentes e destino nulo, chega na etapa final sem conferir cor nenhuma nem virar recebido, cancela e reativa guardando a data sem sair da coluna, reprova COR guardando em que coluna o rolo caiu e sem apagar a linha (a reprovada sai da contagem em vez de contar como nao-chegada, com todas caidas o pedido inteiro vira reprovado, e desfazer limpa as TRES pontas, justificativa incluida, e acima de ${MAXIMO_MOTIVO_REPROVACAO} caracteres a reprovacao e recusada em vez de cortada; lista vazia, posicao quebrada ou negativa e pedido inventado recusados), e GRAVADO PELO LAPIS da folha de compra nao perde a revisao nem ressuscita cancelado; a coluna de entrada sai da menor posicao e nao do rotulo, mover grava um evento por movimento (e nenhum ao mover para a mesma coluna), a estadia em cada coluna sai do log e acaba no proximo evento (volta para coluna ja visitada e outra estadia, duracao negativa presa em zero) com a duracao em um degrau so, registrar entrada move e conta na mesma transacao guardando zero como zero e nulo como "ainda nao contaram" (metragem negativa, campo faltando, coluna vazia, coluna e pedido inventados recusados), e a lista recebe pelo MESMO dialogo da nota do Registro de Compras; a coluna nova entra antes da ultima com as posicoes renumeradas, nome repetido e setor de fora sao recusados, definir a etapa final move a coluna para o fim sem buraco — e o fluxo da casa volta a ordem original, sem residuo; o card da conferencia diz a quantidade RECEBIDA e so ela — a frase comparativa e a cor da divergencia sairam juntas, porque cor sem palavra ao lado nao significa nada, e a palavra "recebidos"/"pedidos" fica para o numero nao mentir contagem que nao houve; o cancelamento saiu da Conferencia e virou o X do Registro de Compras, com a etiqueta Cancelado na linha e cobrado pela CHAMADA e nao pelo nome escrito num comentario; e o indicador de cancelados virou o de multilancamentos (pedido com mais de uma cor, cancelado incluido, contando pedidos e nao cores), com a pilula de cancelado ainda no filtro.`,
+    `estoque: os ${STATUS.length} estados do pedido saem por precedencia (cancelado ganha do atraso e do recebido, recebido ganha do atraso) com o atraso contado por dia — previsao de hoje ainda chega hoje —, pedido sem cor nao se declara recebido, os indicadores contam todo estado mesmo zerado e deixam cancelado fora do que se espera; os ${SETORES.length} setores tem chave, nome e cor unicos e todos na paleta da casa, e setor ou estado desconhecido cai no primeiro em vez de estourar; a ultima coluna encerra a revisao, pedido fora do fluxo nao e pousado na primeira, coluna com setor de fora e recusada, as 9 colunas padrao nascem na propria migracao em posicao 0-8 sem buraco e a ultima vira a Devolucao do Financeiro, fora do fluxo, que so a reprovacao alcanca; o detalhe da coluna de status conta o atraso em dias de calendario (singular no primeiro) e nunca repete o nome que a pilula ao lado ja escreve; os dois campos do estoque ficam fora do CompraSchema e do paraBanco, e dentro do daBase; e contra o banco: o pedido nasce fora do fluxo e ativo, anda para a coluna e volta para fora dela, recusa coluna e pedido inexistentes e destino nulo, chega na etapa final sem conferir cor nenhuma nem virar recebido, cancela e reativa guardando a data sem sair da coluna, reprova COR guardando em que coluna o rolo caiu e sem apagar a linha (a reprovada sai da contagem em vez de contar como nao-chegada, com todas caidas o pedido inteiro vira reprovado, e desfazer limpa as TRES pontas, justificativa incluida, e acima de ${MAXIMO_MOTIVO_REPROVACAO} caracteres a reprovacao e recusada em vez de cortada; lista vazia, posicao quebrada ou negativa e pedido inventado recusados), e GRAVADO PELO LAPIS da folha de compra nao perde a revisao nem ressuscita cancelado; a coluna de entrada sai da menor posicao e nao do rotulo, mover grava um evento por movimento (e nenhum ao mover para a mesma coluna), a estadia em cada coluna sai do log e acaba no proximo evento (volta para coluna ja visitada e outra estadia, duracao negativa presa em zero) com a duracao em um degrau so, registrar entrada move e conta na mesma transacao guardando zero como zero e nulo como "ainda nao contaram" (metragem negativa, campo faltando, coluna vazia, coluna e pedido inventados recusados), e a lista recebe pelo MESMO dialogo da nota do Registro de Compras; a coluna nova entra antes da ultima com as posicoes renumeradas, nome repetido e setor de fora sao recusados, definir a etapa final move a coluna para o fim sem buraco — e o fluxo da casa volta a ordem original, sem residuo; o card da conferencia diz a quantidade RECEBIDA e marca a falta com o numero em vermelho e a nota Divergência ao lado, e a palavra "recebidos"/"pedidos" fica para o numero nao mentir contagem que nao houve; o status da compra (espera, negociacao, aprovado, cancelado) mora na coluna Status do Registro de Compras, cobrado pela CHAMADA, com o banco travando cancelado e data juntos e o pedido da doca sem voltar a negociar; so o Aprovado entra no Controle de Entrada e o Cancelado vai ao Historico; e os indicadores seguem o fluxo (a caminho, a receber, recebido, atrasado, reprovado, multilancamentos), sem a pilula de cancelado no filtro de Pedidos.`,
   );
   process.exit(0);
 }

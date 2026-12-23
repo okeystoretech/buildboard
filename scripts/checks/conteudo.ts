@@ -312,13 +312,18 @@ if (!/content: inicial\.content\.length === 0 \?/.test(editor)) {
 // chama tem de passar uma acao do cofre — sem isso a imagem colada iria parar
 // dentro do documento ou em lugar nenhum.
 if (!/enviarImagem\(f\)/.test(editor)) falhas.push("o editor nao manda a imagem para o cofre do sistema");
-for (const [arquivo, acao] of [
-  ["src/components/ordens/dialogo-ordem.tsx", "enviarImagemDaOrdem"],
-  ["src/components/ficha/folha-tecnica.tsx", "enviarCroqui"],
-] as const) {
+for (const [arquivo, acao] of [["src/components/ordens/dialogo-ordem.tsx", "enviarImagemDaOrdem"]] as const) {
   if (!new RegExp(`enviarImagem=\\{[\\s\\S]{0,200}${acao}\\(`).test(ler(arquivo))) {
     falhas.push(`${arquivo} abre o editor sem ligar o envio de imagem a ${acao}: a imagem colada nao chega ao cofre`);
   }
+}
+// A Combinacao da ficha (24/12/2026) e uma caixa pequena de tamanho fixo:
+// so negrito, cor e realce, e imagem nenhuma — nem botao, nem colar, nem
+// arrastar. Na tela e no papel, os dois editores da Ficha Tecnica.
+for (const arquivo of ["src/components/ficha/folha-tecnica.tsx", "src/components/ficha/formulario-tecnica.tsx"]) {
+  const tsx = ler(arquivo);
+  if (/enviarImagem=/.test(tsx)) falhas.push(`${arquivo}: a Combinacao aceita imagem, e na caixa fixa dela imagem nao cabe`);
+  if (!/<EditorConteudo[\s\S]{0,600}\benxuto\b/.test(tsx)) falhas.push(`${arquivo}: a Combinacao com a barra inteira, e ela pede so negrito, cor e realce`);
 }
 
 

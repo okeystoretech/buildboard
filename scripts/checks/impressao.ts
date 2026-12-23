@@ -4,11 +4,35 @@
 import { readdirSync } from "node:fs";
 
 const FOLHAS = "src/components/ficha";
-import { ler } from "../ler";
-import { AVIAMENTOS_POR_FOLHA, molduraDoDesenho, PROPORCAO_CAIXA, TECIDOS_POR_FOLHA } from "@/lib/ficha";
+import { ler as lerArquivo } from "../ler";
+import { AVIAMENTOS_POR_FOLHA, molduraDoDesenho, PROPORCAO_CAIXA, PROPORCAO_RETRATO, TECIDOS_POR_FOLHA } from "@/lib/ficha";
+
+const falhas: string[] = [];
+
+// O arranjo das folhas e `papel:` (23/12/2026): vale na impressao E na tela
+// grande, onde a ficha e formulario com as colunas do papel. Para as regras
+// abaixo `papel:` e um `print:`, desde que a variante continue incluindo print.
+const variantePapel = lerArquivo("tailwind.config.ts").match(/addVariant\("papel", "([^"]*)"\)/)?.[1] ?? "";
+if (!variantePapel.startsWith("@media print,")) {
+  falhas.push(`tailwind.config.ts: a variante papel nao comeca por "@media print," ("${variantePapel}") — o arranjo das folhas deixa de valer no papel`);
+}
+const ler = (caminho: string) =>
+  caminho.startsWith(FOLHAS) ? lerArquivo(caminho).replaceAll("papel:", "print:") : lerArquivo(caminho);
+
+// O que depende do que esta escrito (secao opcional que some no papel) muda o
+// arranjo so no papel. Na tela campo nao muda de lugar conforme o conteudo:
+// `papel:` numa classe condicional levava a Combinacao vazia para baixo do
+// croqui e a Ficha Tecnica rolava 753px em vez de 301px. Aceito so se a tela
+// ja troca junto (`lg:`).
+for (const nome of readdirSync(FOLHAS).filter((n) => n.endsWith(".tsx"))) {
+  for (const [, classes] of lerArquivo(`${FOLHAS}/${nome}`).matchAll(/&&\s*"([^"]*\bpapel:[^"]*)"/g)) {
+    if (!/\blg:/.test(classes)) {
+      falhas.push(`${nome}: "${classes}" e condicional ao conteudo e usa papel: — na tela o campo mudaria de lugar; use print:`);
+    }
+  }
+}
 
 const css = ler("src/app/globals.css");
-const falhas: string[] = [];
 
 const i = css.indexOf("@media print {");
 if (i < 0) falhas.push("globals.css nao tem bloco @media print");
@@ -89,6 +113,12 @@ if (proporcao !== null) {
     falhas.push(`PROPORCAO_CAIXA e ${PROPORCAO_CAIXA} e o CSS diz ${doCss}: a marcacao sai do lugar ao imprimir`);
   }
 }
+// O mesmo para a caixa em pe da Frente e das Costas (ParDeCroquis).
+const retrato = css.match(/\.croqui-caixa\.croqui-retrato \{\s*\n\s*aspect-ratio: (\d+) \/ (\d+);/);
+if (retrato === null) falhas.push("globals.css: .croqui-retrato sem aspect-ratio — a Frente e as Costas sairiam na caixa deitada");
+else if (Math.abs(Number(retrato[1]) / Number(retrato[2]) - PROPORCAO_RETRATO) > 1e-9) {
+  falhas.push(`PROPORCAO_RETRATO e ${PROPORCAO_RETRATO} e o CSS diz ${retrato[1]}/${retrato[2]}: a marcacao sai do lugar ao imprimir`);
+}
 
 // O aspect-ratio acima so vale enquanto nada corta a altura da caixa. Um
 // max-height encolhe a altura sem encolher a largura: a caixa fica mais
@@ -159,7 +189,7 @@ if (!/<svg[\s\S]{0,600}absolute inset-0 w-full h-full/.test(croquiTsx)) {
 // O teto e escrito como largura (max-width: calc(Xmm * 209 / 135)) e nao como
 // altura: max-height quebraria o aspect-ratio e tiraria a marcacao de cima do
 // desenho. O X capturado continua sendo a altura que a caixa passa a ter.
-const teto = css.match(/\.ficha \.croqui-largo \.croqui-caixa \{\s*\n\s*max-width: calc\((\d+)mm \* 209 \/ 135\);/);
+const teto = css.match(/\.ficha \.croqui-largo \.croqui-caixa,?[^{]*\{\s*\n\s*max-width: calc\((\d+)mm \* 209 \/ 135\);/);
 if (teto === null) {
   falhas.push("globals.css sem teto para .croqui-largo: o croqui de largura inteira estoura a folha");
 } else if (Number(teto[1]) > 70) {
@@ -185,12 +215,18 @@ const editorTsx = ler("src/components/ordens/editor-conteudo.tsx");
 if (!/className="nao-imprime sticky/.test(editorTsx)) {
   falhas.push("a barra do editor sai no papel: vinte botoes de formatacao impressos no meio da ficha");
 }
-// A caixa da Combinacao tem tamanho fixo, na proporcao do quadro do croqui ao
-// lado. Com altura minima em vez de proporcao ela cresceria com o que se
-// escreve, esticaria a linha do grid e empurraria a ficha para a folha 2 — e e
-// essa caixa fixa que da sentido ao teto de caracteres.
-if (!/altura="aspect-\[209\/135\]/.test(tecnicaTsx)) {
-  falhas.push("a Combinacao nao tem caixa de tamanho fixo: ela cresce com o texto e empurra a ficha para a segunda folha");
+// A caixa da Combinacao tem tamanho fixo. Com altura minima em vez de
+// proporcao ela cresceria com o que se escreve, esticaria a linha do grid e
+// empurraria a ficha para a folha 2 — e e essa caixa fixa que da sentido ao
+// teto de caracteres. No papel (24/12/2026) o croqui fica com 2/3 da linha e
+// a Combinacao com 1/3: o par de croquis em pe tem a altura de UMA caixa em pe
+// de 1/3, entao a Combinacao na proporcao em pe (209/270) mede o mesmo que o
+// croqui ao lado — nem mais alta, nem com faixa em branco embaixo.
+if (!/altura="aspect-\[209\/270\]/.test(tecnicaTsx)) {
+  falhas.push("a Combinacao nao tem a caixa fixa em pe (209/270): no terco da linha ela fica mais alta ou mais baixa que o croqui ao lado");
+}
+if (!/print:grid-cols-\[minmax\(0,2fr\)_minmax\(0,1fr\)\]/.test(tecnicaTsx)) {
+  falhas.push("croqui e Combinacao dividem a linha ao meio no papel: a Combinacao e que deve ser estreita, para o croqui e as notas sairem maiores");
 }
 if (!/limite=\{MAXIMO_COMBINACAO\}/.test(tecnicaTsx)) {
   falhas.push("a Combinacao abre sem teto de caracteres: o que passar da caixa some do papel sem avisar");
@@ -327,7 +363,6 @@ if (!/type="date"[\s\S]{0,300}print:hidden[\s\S]{0,400}<ValorImpresso/.test(avis
 // tolerancia. Nenhum deles muda contagem de pagina — mudam o que a faccao le.
 // Na tela todos continuam: e neles que se preenche.
 const quadrosVazios: readonly (readonly [string, string, RegExp])[] = [
-  ["folha-prototipo.tsx", "1a, 2a e 3a Alteracao", /alteracao\.texto\.trim\(\) === ""\s*&&\s*"print:hidden"/],
   ["folha-tecnica.tsx", "Tiras/Rolote e Vies", /!tiraEscrita\(tira\)\s*&&\s*"print:hidden"/],
   ["folha-tecnica.tsx", "Calcadores e Gabaritos", /marcados\.length === 0\s*&&\s*"print:hidden"/],
   ["folha-tecnica.tsx", "Linha, Fio e Ziper", /doTipo\.length === 0\s*&&\s*"print:hidden"/],
@@ -348,25 +383,14 @@ if (!/const semTolerancia =\s*\n?\s*tabela\.tolerancia && linhas\.every\(\(l\) =
   falhas.push("semTolerancia nao e mais 'nenhuma linha tem tolerancia': a coluna pode sumir com dado dentro");
 }
 
-// Sem Alteracao escrita o Croqui toma a linha inteira da folha de prova, em
-// vez de deixar 18rem de branco ao lado. As tres pontas tem de andar juntas:
-// a linha vira uma coluna so, a secao do croqui ganha o teto de altura, e a
-// coluna das Alteracoes sai da folha. Sem o teto o quadro seguiria o
-// aspect-ratio na largura nova (~184mm) e a Base cairia na pagina 2.
+// As tres Alteracoes saem SEMPRE no papel, escritas ou nao (23/12/2026): sao
+// preenchidas a lapis na prova, depois de impressa, e na tela nem existem mais.
+// Ate entao a Alteracao em branco saia da folha e, sem nenhuma escrita, o
+// Croqui tomava a linha inteira (croqui-prova) — o quadro onde se anotava a
+// prova nao chegava ao papel.
 const prova = ler("src/components/ficha/folha-prototipo.tsx");
-for (const [parte, regra] of [
-  ["a linha nao vira coluna unica", /semAlteracoes && "print:grid-cols-1"/],
-  ["a secao do croqui nao ganha o teto", /semAlteracoes && "croqui-prova"/],
-  ["a coluna das Alteracoes continua na folha", /semAlteracoes && "print:hidden"/],
-] as const) {
-  if (!regra.test(prova)) falhas.push(`croqui largo na folha de prova: ${parte}`);
-}
-// O teto existe mesmo, e e o medido: a Base pula para a pagina 2 a partir de
-// 153mm nesta folha.
-const tetoProva = /\.ficha \.croqui-prova \.croqui-caixa \{\s*\n\s*max-width: calc\((\d+)mm \* 209 \/ 135\);/.exec(print);
-if (tetoProva === null) falhas.push("croqui-prova sem teto: a Base cai na pagina 2 da folha de prova");
-else if (Number(tetoProva[1]) > 145) {
-  falhas.push(`teto do croqui-prova em ${tetoProva[1]}mm: medido, a Base cai na pagina 2 a partir de 153mm`);
+if (/semAlteracoes|alteracao\.texto\.trim\(\)|croqui-prova/.test(prova)) {
+  falhas.push("folha-prototipo.tsx: Alteracao em branco saindo da folha, mas e nela que a prova e anotada a lapis");
 }
 
 // O canto de arrastar do textarea vira tres pontinhos soltos dentro do quadro.
@@ -374,10 +398,27 @@ if (!/\.ficha textarea \{\s*\n\s*resize: none/.test(print)) {
   falhas.push("textarea sem resize: none no papel: o canto de arrastar sai impresso");
 }
 
-// O subtitulo repete marca, descricao e referencia, que a folha ja traz na
-// faixa e na primeira linha de campos. Na folha ele so gasta altura.
-if (!/className="nao-imprime[^"]*"\s*>\s*\n\s*\{aba\} ·/.test(ficha)) {
-  falhas.push("subtitulo 'Ficha Protótipo · ...' sem nao-imprime: repete na folha o que ja esta nos campos");
+// O topo de cada folha e a barra com o logotipo da marca, e nao a faixa
+// colorida com marca, aba, descricao e referencia (pedido de 23/12/2026).
+const topo = ficha.match(/export function CabecalhoFolha[\s\S]*?\n\}\n/)?.[0] ?? "";
+if (!topo.includes("/marcas/${") || /<Faixa|\{aba\}/.test(topo)) {
+  falhas.push("CabecalhoFolha voltou a ser a faixa da marca com a identificacao: o topo impresso e o logotipo");
+}
+
+// Contorno impresso e sempre preto: borda e fio das grades vem do mesmo token.
+if (!/\.ficha \{\s*\n\s*--outline-variant: 0 0% 0%;/.test(print)) {
+  falhas.push("o papel nao troca --outline-variant por preto: os contornos da ficha saem azuis");
+}
+
+// Toda linha da ficha sai fina (pedido de 23/12/2026). Duas coisas dobravam a
+// espessura no PDF: o cabecalho da tabela, repetido por pagina, nao colapsa a
+// borda com o corpo e deixa 1px de vao entre as duas linhas; e a borda de fora
+// das celulas encosta no contorno da secao.
+if (!/\.ficha thead \{\s*\n\s*display: table-row-group;/.test(print)) {
+  falhas.push("o thead da ficha sai como table-header-group no papel: a linha sob o cabecalho dobra");
+}
+if (!/\.ficha table \{\s*\n\s*border-style: hidden;/.test(print)) {
+  falhas.push("a tabela da ficha mostra a borda de fora no papel: ela dobra com o contorno da secao");
 }
 
 // Dois tecidos por folha: o terceiro vai para a proxima em vez de encolher a

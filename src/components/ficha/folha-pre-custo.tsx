@@ -1,7 +1,8 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
-import { AvisoVazio, CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { Plus } from "lucide-react";
+import { AvisoVazio, BotaoRemover, CabecalhoFolha, ENTRADA, Faixa, RESULTADO, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { FormularioPreCusto } from "@/components/ficha/formulario-pre-custo";
 import { Button } from "@/components/ui/button";
 import { interpretarDecimal, preCustoTotal, totalDaLinha } from "@/lib/ficha";
 import { formatarReais, semUnidade } from "@/lib/format";
@@ -23,13 +24,11 @@ const formatarFator = (n: number | undefined) =>
   n === undefined ? "" : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const TITULO = "border border-outline-variant bg-surface-container px-gutter-sm py-2 font-body text-label-lg text-on-surface text-left";
 
-export function FolhaPreCusto({
-  rascunho,
-  atualizar,
-}: {
-  rascunho: Rascunho;
-  atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
-}) {
+/**
+ * O que se muda no Pre Custo, igual para o formulario de tela e para a folha:
+ * os dois escrevem o mesmo rascunho pelas mesmas funcoes.
+ */
+export function edicaoDoPreCusto(rascunho: Rascunho, atualizar: (muda: (atual: Rascunho) => Rascunho) => void) {
   const f = rascunho.ficha;
   const texto = (k: string) => rascunho.textos[k] ?? "";
 
@@ -101,16 +100,26 @@ export function FolhaPreCusto({
   // Derivado na hora, nunca gravado: guardado, o preco sugerido discordaria do
   // custo na primeira materia-prima que mudasse de valor.
   const sugerido = precoSugerido(total, marcaPorNome(f.marca));
+  return { f, texto, mudarNome, mudarNumero, escreverEmReais, limparUnidade, adicionar, remover, total, sugerido, formatarFator };
+}
+export type EdicaoPreCusto = ReturnType<typeof edicaoDoPreCusto>;
+
+export function FolhaPreCusto({
+  rascunho,
+  atualizar,
+}: {
+  rascunho: Rascunho;
+  atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
+}) {
+  const edicao = edicaoDoPreCusto(rascunho, atualizar);
+  const { f, texto, mudarNome, mudarNumero, escreverEmReais, limparUnidade, adicionar, remover, total, sugerido } = edicao;
 
   return (
     <>
-      <CabecalhoFolha
-        marca={f.marca}
-        aba="Pré Custo"
-        descricao={f.descricao}
-        referencia={f.referencia}
-        identificaNoPapel
-      />
+      <FormularioPreCusto edicao={edicao} />
+      {/* A folha so existe no papel; na tela a aba e o formulario acima. */}
+      <div className="hidden print:contents">
+      <CabecalhoFolha marca={f.marca} />
 
       <section className="flex flex-col border border-outline-variant">
         <Faixa>Matérias-primas</Faixa>
@@ -119,7 +128,7 @@ export function FolhaPreCusto({
             Nenhuma matéria-prima listada. O total da peça sai da soma destas linhas.
           </AvisoVazio>
         ) : (
-          <div className="overflow-x-auto print:overflow-visible">
+          <div className="overflow-x-auto papel:overflow-visible">
             <table className="w-full border-collapse">
               <caption className="sr-only">
                 Matérias-primas do pré-custo: quantidade, valor unitário e total por linha
@@ -191,15 +200,7 @@ export function FolhaPreCusto({
                       </output>
                     </td>
                     <td className="nao-imprime border border-outline-variant text-center">
-                      <Button
-                        variant="danger"
-                        size="icon"
-                        className="w-8 h-8"
-                        onClick={() => remover(i)}
-                        aria-label={`Remover a linha ${i + 1}${materia.nome === "" ? "" : `, ${materia.nome}`}`}
-                      >
-                        <X className="size-[16px]" aria-hidden />
-                      </Button>
+                      <BotaoRemover rotulo={`Remover a linha ${i + 1}${materia.nome === "" ? "" : `, ${materia.nome}`}`} onClick={() => remover(i)} />
                     </td>
                   </tr>
                 ))}
@@ -255,6 +256,7 @@ export function FolhaPreCusto({
           </Button>
         </div>
       </section>
+      </div>
     </>
   );
 }

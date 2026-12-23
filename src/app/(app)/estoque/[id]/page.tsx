@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { acharCompra } from "@/lib/compras-db";
 import { pedidoRecebido } from "@/lib/compras";
+import { listarDevolucoes } from "@/lib/devolucao-db";
 import { eventosDaRevisao, listarEtapasRevisao } from "@/lib/estoque-db";
 import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
@@ -22,11 +23,12 @@ async function Conferencia({ params }: { params: Promise<{ id: string }> }) {
   // href e a chave da permissao gravada, e uma chave nova orfanaria quem ja
   // tem acesso ao Controle de Entrada.
   await exigirFerramentaNaPagina("/estoque");
-  // Numa ida so: as tres leituras nao dependem uma da outra.
-  const [compra, etapas, eventos] = await Promise.all([
+  // Numa ida so: as quatro leituras nao dependem uma da outra.
+  const [compra, etapas, eventos, devolucoes] = await Promise.all([
     acharCompra(id),
     listarEtapasRevisao(),
     eventosDaRevisao(id),
+    listarDevolucoes(id),
   ]);
   if (compra === null) notFound();
   // Mesma regra da lista, e aqui tambem: a conferencia e do rolo que chegou.
@@ -44,7 +46,13 @@ async function Conferencia({ params }: { params: Promise<{ id: string }> }) {
   // dia e hoje, e calculado no navegador daria um resultado no servidor e
   // outro na hidratacao.
   return (
-    <ConferenciaPedido compra={compra} etapas={etapas} eventos={eventos} agora={new Date().toISOString()} />
+    <ConferenciaPedido
+      compra={compra}
+      etapas={etapas}
+      eventos={eventos}
+      devolucoes={devolucoes}
+      agora={new Date().toISOString()}
+    />
   );
 }
 

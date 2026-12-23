@@ -300,13 +300,13 @@ export function ListaRolos({
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Saldo
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-right font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
                   >
                     Ações
                   </th>
@@ -439,7 +439,7 @@ export function ListaRolos({
                       </td>
 
                       {/* Saldo */}
-                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-left align-middle">
                         <span className="block font-body text-label-lg font-semibold text-on-surface tabular">
                           {formatarMetros(saldo)}
                         </span>
@@ -451,8 +451,8 @@ export function ListaRolos({
                       </td>
 
                       {/* Acoes */}
-                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-right align-middle">
-                        <div className="inline-flex items-center justify-end gap-1">
+                      <td className="whitespace-nowrap border-l border-t border-outline-variant px-gutter-md py-3 text-left align-middle">
+                        <div className="inline-flex items-center gap-1">
                           <Button
                             variant="icon"
                             size="icon"
@@ -487,12 +487,12 @@ export function ListaRolos({
             >
               <Button
                 variant="icon"
-                size="icon"
+                size="pagina"
                 aria-label="Página anterior"
                 disabled={atual === 1}
                 onClick={() => setPagina(atual - 1)}
               >
-                <ChevronLeft className="size-5" aria-hidden />
+                <ChevronLeft className="size-4" aria-hidden />
               </Button>
               <span aria-live="polite" className="sr-only">
                 Página {atual} de {paginas}
@@ -511,11 +511,11 @@ export function ListaRolos({
                     <li key={n}>
                       <Button
                         variant={n === atual ? "secondary" : "ghost"}
-                        size="icon"
+                        size="pagina"
                         aria-label={`Página ${n}`}
                         aria-current={n === atual ? "page" : undefined}
                         onClick={() => setPagina(n)}
-                        className={cn("tabular w-auto min-w-10 px-gutter-sm justify-center", n === atual && "font-medium")}
+                        className={cn("tabular w-auto min-w-8 px-gutter-xs justify-center", n === atual && "font-medium")}
                       >
                         {n}
                       </Button>
@@ -525,12 +525,12 @@ export function ListaRolos({
               </ol>
               <Button
                 variant="icon"
-                size="icon"
+                size="pagina"
                 aria-label="Próxima página"
                 disabled={atual === paginas}
                 onClick={() => setPagina(atual + 1)}
               >
-                <ChevronRight className="size-5" aria-hidden />
+                <ChevronRight className="size-4" aria-hidden />
               </Button>
             </nav>
           ) : null}

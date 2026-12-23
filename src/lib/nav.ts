@@ -1,7 +1,9 @@
 // Um icone por ferramenta, o mais literal possivel: o quadro e um kanban, a ficha e
-// a peca de roupa, compra e carrinho, a entrada e a caixa conferida, o estoque e o
-// deposito. O Lucide nao tem agulha; a camiseta diz "peca" sem ambiguidade.
-import { type LucideIcon, PackageCheck, Settings, Shirt, ShoppingCart, SquareKanban, Warehouse } from "lucide-react";
+// a peca de roupa, compra e carrinho, a entrada e o escudo com a seta de entrar, o
+// estoque e o banco com a engrenagem (pedidos da casa, 23/12/2026). O Lucide nao
+// tem agulha; a camiseta diz "peca" sem ambiguidade.
+import { DatabaseCog, type LucideIcon, Settings, Shirt, ShoppingCart, SquareKanban } from "lucide-react";
+import { ShieldArrowRightEnter } from "@/components/ui/icones";
 
 export type ItemNav = {
   href: string;
@@ -36,7 +38,7 @@ export const NAVEGACAO: GrupoNav[] = [
       },
       {
         href: "/ordens",
-        rotulo: "Quadro de Produção",
+        rotulo: "Build.it",
         icone: SquareKanban,
         descricao: "O quadro por etapa: onde cada lote esta e o que passou do prazo.",
       },
@@ -57,13 +59,13 @@ export const NAVEGACAO: GrupoNav[] = [
       {
         href: "/estoque",
         rotulo: "Controle de Entrada",
-        icone: PackageCheck,
+        icone: ShieldArrowRightEnter,
         descricao: "Revisão do rolo que chegou: metragem conferida e avaria apontada.",
       },
       {
         href: "/estoque-tecidos",
         rotulo: "Gestão de Estoque",
-        icone: Warehouse,
+        icone: DatabaseCog,
         descricao: "Estoque de rolos por CPF, movimentação por setor no Kanban e balanço anual.",
       },
     ],

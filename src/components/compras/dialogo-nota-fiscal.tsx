@@ -84,14 +84,10 @@ export function DialogoNotaFiscal({
       className="m-auto w-[min(32rem,92vw)] bg-surface-container-lowest text-on-surface rounded-md p-0 backdrop:bg-inverse-surface/40 open:flex flex-col"
     >
       <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
-        <div className="flex items-baseline gap-gutter-sm min-w-0">
-          <h2 id="nota-fiscal-titulo" className="font-headline text-headline-md truncate">
-            Nota fiscal
-          </h2>
-          <span className="font-mono text-mono-sm text-on-surface-variant shrink-0">
-            {formatarNumeroCompra(compra.numero)}
-          </span>
-        </div>
+        {/* O pedido no titulo: aberto sobre a lista, "Nota fiscal" sozinho nao dizia de qual. */}
+        <h2 id="nota-fiscal-titulo" className="min-w-0 font-headline text-headline-md truncate">
+          Pedido n° {formatarNumeroCompra(compra.numero)} (Nota Fiscal)
+        </h2>
         <Button variant="icon" size="icon" onClick={() => dialogo.current?.close()} aria-label="Fechar">
           <X className="size-[18px]" aria-hidden />
         </Button>

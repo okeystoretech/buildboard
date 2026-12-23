@@ -168,11 +168,14 @@ if (!/<dialog[\s\S]{0,400}nao-imprime/.test(gaveta)) {
 }
 if (/role="tab"/.test(gaveta)) falhas.push("a gaveta se declara aba: ela nao e uma folha da ficha");
 const prototipo = ler("src/components/ficha/ficha-prototipo.tsx");
-if (/<AbasFicha[^>]*>[\s\S]*<GavetaCatalogo/.test(prototipo.replace(/\s+/g, " ").replace(/\/>/g, ">"))) {
-  // AbasFicha e um tablist: um botao que nao e aba dentro dele quebra o que o
-  // leitor de tela promete.
-  const dentro = /role="tablist"[\s\S]*GavetaCatalogo[\s\S]*<\/div>\s*<\/div>/.test(prototipo);
-  if (dentro) falhas.push("a gaveta esta dentro do tablist das abas");
+// AbasFicha e um tablist: um botao que nao e aba dentro dele quebra o que o
+// leitor de tela promete. O tablist mora em abas.tsx, e na ficha AbasFicha
+// fecha em si mesma; a gaveta so entraria nele por um desses dois caminhos.
+if (/GavetaCatalogo/.test(ler("src/components/ficha/abas.tsx"))) {
+  falhas.push("a gaveta esta dentro do tablist das abas (abas.tsx)");
+}
+if (/<AbasFicha\b(?:(?!\/>)[\s\S])*?>[\s\S]*?<GavetaCatalogo[\s\S]*?<\/AbasFicha>/.test(prototipo)) {
+  falhas.push("a gaveta esta dentro do tablist das abas (filha de AbasFicha)");
 }
 
 // 4. A fronteira: campo desconhecido, valor que nao e texto e obrigatorio em

@@ -14,6 +14,7 @@ import {
   Tag as TagIcone,
   X,
 } from "lucide-react";
+import { ParDeCroquis } from "@/components/ficha/croqui";
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { Button, estiloBotao } from "@/components/ui/button";
@@ -60,6 +61,7 @@ import { cn } from "@/lib/utils";
 // e o lote (sem autor, e quem edita por cima apaga o que estava), e o historico
 // e o que o sistema registrou.
 const ABAS = [
+  { id: "croqui", nome: "Croqui" },
   { id: "descricao", nome: "Descrição" },
   { id: "comentarios", nome: "Recados" },
   { id: "anexos", nome: "Anexos" },
@@ -121,7 +123,12 @@ export function DialogoOrdem({
   // null enquanto nao chegou: historico vazio e "nunca aconteceu nada", que e
   // outra coisa e nao existe (toda OP nasce com o evento "criou").
   const [historico, setHistorico] = useState<EventoNaTela[] | null>(null);
-  const [aba, setAba] = useState<Aba>("descricao");
+  // Lote com desenho abre no Croqui (23/12/2026): frente e costas com as
+  // marcacoes da ficha sao o que se confere antes de costurar. Sem desenho a
+  // aba nem aparece, e o card abre na Descricao como antes.
+  const temCroqui = o.croquiUrl !== null || o.croquiCostasUrl !== null;
+  const abas = ABAS.filter((a) => a.id !== "croqui" || temCroqui);
+  const [aba, setAba] = useState<Aba>(temCroqui ? "croqui" : "descricao");
 
   // Seta anda entre as abas, como na ficha: numa barra de abas o Tab entra e
   // sai, e quem navega por teclado troca de aba com as setas.
@@ -129,8 +136,8 @@ export function DialogoOrdem({
     const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (passo === 0) return;
     e.preventDefault();
-    const i = ABAS.findIndex((a) => a.id === aba);
-    const proxima = ABAS[(i + passo + ABAS.length) % ABAS.length];
+    const i = abas.findIndex((a) => a.id === aba);
+    const proxima = abas[(i + passo + abas.length) % abas.length];
     setAba(proxima.id);
     document.getElementById(`aba-${proxima.id}-${o.numero}`)?.focus();
   };
@@ -247,7 +254,7 @@ export function DialogoOrdem({
       <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1fr_24rem]">
         <div className="flex min-h-0 flex-col overflow-hidden">
           <div role="tablist" aria-label={`Conteúdo de ${o.numero}`} className="flex gap-gutter-md border-b border-outline-variant px-gutter-lg" onKeyDown={teclado}>
-            {ABAS.map((a) => (
+            {abas.map((a) => (
               <button
                 key={a.id}
                 type="button"
@@ -275,7 +282,25 @@ export function DialogoOrdem({
           {/* Sem folga em cima: a barra do editor gruda no topo daqui, e a folga
               do container ficaria acima dela, com o texto passando por la. */}
           <div className="min-h-0 flex-1 overflow-y-auto px-gutter-lg pb-gutter-md">
-            {aba === "descricao" ? (
+            {aba === "croqui" ? (
+              <div
+                role="tabpanel"
+                id={`painel-croqui-${o.numero}`}
+                aria-labelledby={`aba-croqui-${o.numero}`}
+                className="pt-gutter-md"
+              >
+                {/* So leitura: quem troca o croqui e a ficha. bg-white cru, como
+                    a miniatura do card: o croqui e desenho sobre branco. */}
+                <div className="mx-auto max-w-3xl overflow-hidden rounded-md border border-outline-variant bg-white">
+                  <ParDeCroquis
+                    frente={o.croquiUrl === null ? null : { url: o.croquiUrl, alt: o.croquiAlt ?? "" }}
+                    marcacoesFrente={[...o.marcacoes]}
+                    costas={o.croquiCostasUrl === null ? null : { url: o.croquiCostasUrl, alt: o.croquiCostasAlt ?? "" }}
+                    marcacoesCostas={[...o.marcacoesCostas]}
+                  />
+                </div>
+              </div>
+            ) : aba === "descricao" ? (
               <div role="tabpanel" id={`painel-descricao-${o.numero}`} aria-labelledby={`aba-descricao-${o.numero}`}>
                 {/* Espaco livre, nao campo: texto formatado e imagem, com a
                     barra de ferramentas em cima. O que ele devolve e o

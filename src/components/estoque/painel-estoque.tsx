@@ -3,10 +3,10 @@
 import { useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Paperclip } from "lucide-react";
+import { Eye, SquareArrowDownEnter } from "lucide-react";
 import { DialogoNotaFiscal } from "@/components/compras/dialogo-nota-fiscal";
 import { Devolucoes } from "@/components/estoque/devolucoes";
-import { Button } from "@/components/ui/button";
+import { Button, estiloBotao } from "@/components/ui/button";
 import { Card, CardLabel, CardValue } from "@/components/ui/card";
 import { DataTable, type Coluna } from "@/components/ui/data-table";
 import { SearchInput } from "@/components/ui/search-input";
@@ -14,15 +14,16 @@ import { Badge, BadgeNumeric } from "@/components/ui/badge";
 import { filtrarCompras } from "@/lib/busca";
 import {
   STATUS,
+  abaDoControleDeEntrada,
   contarPorStatus,
   corDoSetor,
   detalheDoStatus,
   divergenciaDaDoca,
+  faltasDaDoca,
   etapaDoPedido,
   filtrarPorStatus,
   multilancamentos,
   quantidadeParaEstoque,
-  semNotaFiscal,
   statusDe,
   statusDoPedido,
   type EtapaRevisaoNaTela,
@@ -44,10 +45,14 @@ import { cn } from "@/lib/utils";
 
 const ABAS = [
   { id: "pedidos", nome: "Pedidos" },
-  { id: "devolucoes", nome: "Devolução de pedidos" },
+  { id: "historico", nome: "Histórico" },
+  { id: "devolucoes", nome: "Devoluções" },
 ] as const;
 
 type Aba = (typeof ABAS)[number]["id"];
+
+// A ordem dos cartoes: o fluxo do pedido primeiro, as excecoes depois.
+const INDICADORES = ["a-caminho", "a-receber", "recebido", "atrasado", "reprovado", "multilancamentos"] as const;
 
 /**
  * O estoque e a revisao de tecido: em que pe esta cada pedido depois da
@@ -72,9 +77,8 @@ export function PainelEstoque({
   // As colunas do fluxo descem junto: o kanban do pedido escolhido le desta
   // lista, e uma leitura por pedido seria uma consulta por linha da tabela.
   etapas: readonly EtapaRevisaoNaTela[];
-  // As cores reprovadas, com a papelada da devolucao quando ja existe. Descem
-  // com o resto porque a aba troca sem ida ao banco — e o que faz a aba
-  // parecer aba, e nao outra pagina.
+  // As cores reprovadas, com a papelada da devolucao: e o status delas que diz
+  // se um pedido reprovado inteiro ja saiu para o Historico.
   devolucoes: readonly DevolucaoNaTela[];
   agora: string;
 }) {
@@ -91,7 +95,19 @@ export function PainelEstoque({
   const router = useRouter();
 
   const momento = new Date(agora);
-  const contas = contarPorStatus(compras, momento);
+  // So o Aprovado entra (23/12/2026): Pedidos e o que a doca espera, e o
+  // Historico e a conferencia encerrada ou o pedido cancelado. Em espera e em
+  // negociacao ainda nao sao assunto daqui.
+  const abaDe = (c: CompraNaTela) =>
+    abaDoControleDeEntrada(
+      c,
+      devolucoes.filter((d) => d.compraId === c.id),
+    );
+  const abertos = compras.filter((c) => abaDe(c) === "pedidos");
+  const historico = compras.filter((c) => abaDe(c) === "historico");
+  const contas = contarPorStatus(abertos, momento);
+  // O recebido ja deu entrada no estoque e mora no Historico: e la que se conta.
+  const recebidos = filtrarPorStatus(historico, "recebido", momento).length;
 
   // Setas andam entre as abas e o foco segue a selecao, como nas abas da ficha
   // e nas do Registro de Compras: e o que um tablist promete ao leitor de tela.
@@ -106,7 +122,7 @@ export function PainelEstoque({
   };
 
   // As duas peneiras na mesma passagem: o estado primeiro porque corta mais.
-  const achados = filtrarCompras(filtrarPorStatus(compras, status, momento), termo);
+  const achados = filtrarCompras(filtrarPorStatus(abertos, status, momento), termo);
 
   const colunas: Coluna<CompraNaTela>[] = [
     { chave: "numero", titulo: "Pedido", celula: (c) => formatarNumeroCompra(c.numero) },
@@ -214,8 +230,8 @@ export function PainelEstoque({
         return (
           // A reprovada vai escrita ao lado e nao somada na contagem: ela saiu
           // do pedido. Sem esta segunda etiqueta o rolo reprovado sumiria
-          // desta lista — ele continua na aba ao lado, Devolucao de pedidos,
-          // mas quem olha os pedidos nao deveria ter de ir la para saber.
+          // desta lista — a papelada dele mora na Devolucao da conferencia,
+          // mas quem olha os pedidos nao deveria ter de abrir o card para saber.
           <span className="flex items-center gap-gutter-xs flex-wrap">
             <Badge
               className={
@@ -240,20 +256,21 @@ export function PainelEstoque({
     {
       chave: "quantidade",
       titulo: "Quantidade",
-      numerica: true,
       // A MESMA regra do card da conferencia, pela mesma funcao: contada
       // manda sobre pedida. Esta lista e o card olham para o mesmo pedido, e
       // dois numeros diferentes para a mesma coisa mandam conferir qual dos
       // dois mente. O title traz o do pedido, para a divergencia nao esconder
       // o combinado com o fornecedor.
       celula: (c) => {
-        const pedida = quantidadeTotal(c.cores);
+        // Cores de pe so, e a falta cor por cor: a mesma conta do card.
+        const pedida = quantidadeTotal(c.cores.filter((cor) => cor.reprovadaEm === null));
         const divergencia = divergenciaDaDoca(c, pedida);
+        const faltou = faltasDaDoca(c).length > 0;
         return (
           <span
             className={cn(
-              divergencia === "a-mais" ? "text-primary" : "",
-              divergencia === "a-menos" ? "text-error" : "",
+              divergencia === "a-mais" && !faltou ? "text-primary" : "",
+              faltou ? "text-error" : "",
             )}
             title={
               divergencia === null || divergencia === "confere"
@@ -269,26 +286,51 @@ export function PainelEstoque({
     { chave: "chegada", titulo: "Previsão de chegada", celula: (c) => formatarData(c.chegadaEm) },
     {
       chave: "receber",
-      titulo: "Receber",
+      titulo: "Ações",
       celula: (c) => {
-        // Recebido ja nao se recebe: o clipe continua abrindo para corrigir o
+        // Recebido ja nao se recebe: o botao continua abrindo para corrigir o
         // numero da nota, mas o que ele diz muda — senao a coluna convidaria a
         // "receber" o que ja entrou.
         const entrou = pedidoRecebido(c);
+        const numero = formatarNumeroCompra(c.numero);
         return (
-          <Button
-            variant="icon"
-            size="icon"
-            onClick={() => setRecebendo(c)}
-            aria-label={
-              entrou
-                ? `Rever a nota fiscal do pedido ${formatarNumeroCompra(c.numero)}`
-                : `Receber o pedido ${formatarNumeroCompra(c.numero)}: anexar a nota e marcar o que chegou`
-            }
-            title={entrou ? "Rever a nota e o que chegou" : "Anexar a nota e marcar o que chegou"}
-          >
-            <Paperclip className={cn("size-[18px]", entrou && "opacity-60")} aria-hidden />
-          </Button>
+          <span className="flex items-center gap-gutter-xs">
+            <Button
+              variant="icon"
+              size="icon"
+              onClick={() => setRecebendo(c)}
+              aria-label={
+                entrou
+                  ? `Rever a nota fiscal do pedido ${numero}`
+                  : `Receber o pedido ${numero}: anexar a nota e marcar o que chegou`
+              }
+              title={entrou ? "Rever a nota e o que chegou" : "Receber: anexar a nota e marcar o que chegou"}
+            >
+              <SquareArrowDownEnter className={cn("size-[18px]", entrou && "opacity-60")} aria-hidden />
+            </Button>
+            {/* Visualizar abre o kanban da conferencia, que so existe para o
+                pedido que chegou: antes disso o botao fica apagado e diz por que. */}
+            {entrou ? (
+              <Link
+                href={`/estoque/${c.id}`}
+                aria-label={`Visualizar a conferência do pedido ${numero}`}
+                title="Visualizar a conferência do pedido"
+                className={estiloBotao({ variant: "icon", size: "icon" })}
+              >
+                <Eye className="size-[18px]" aria-hidden />
+              </Link>
+            ) : (
+              <Button
+                variant="icon"
+                size="icon"
+                disabled
+                aria-label={`Visualizar a conferência do pedido ${numero}: abre quando o pedido for recebido`}
+                title="A conferência abre quando o pedido é recebido"
+              >
+                <Eye className="size-[18px]" aria-hidden />
+              </Button>
+            )}
+          </span>
         );
       },
     },
@@ -310,13 +352,11 @@ export function PainelEstoque({
         />
       )}
 
-      {/* Mesma ferramenta e mesma porta, como no Registro de Compras: o que se
-          devolve ao fornecedor so se le onde se confere o que chegou dele. A
-          lista da devolucao desce junto com os pedidos — e pequena, e trocar
-          de aba sem ida ao banco e o que faz a aba parecer aba. */}
+      {/* Pedidos e Historico: a mesma tabela, partida pela conferencia
+          encerrada. Trocar de aba nao vai ao banco. */}
       <div
         role="tablist"
-        aria-label="Abas do controle de entrada e avarias"
+        aria-label="Abas do controle de entrada"
         onKeyDown={teclado}
         className="flex flex-wrap gap-1 border-b border-outline-variant"
       >
@@ -343,7 +383,10 @@ export function PainelEstoque({
               )}
             >
               {a.nome}
-              <BadgeNumeric valor={a.id === "pedidos" ? compras.length : devolucoes.length} ativo={selecionada} />
+              <BadgeNumeric
+                valor={a.id === "pedidos" ? abertos.length : a.id === "historico" ? historico.length : devolucoes.length}
+                ativo={selecionada}
+              />
             </button>
           );
         })}
@@ -360,14 +403,41 @@ export function PainelEstoque({
         className={cn("flex-col gap-gutter-md", aba === "pedidos" ? "flex" : "hidden")}
       >
 
-      {/* Os indicadores. Os estados vem sempre, mesmo zerados: um "Atrasados"
-          que some no dia tranquilo se le como "ninguem sabe", e faria a faixa
-          trocar de forma justamente quando esta tudo em ordem.
-          CANCELADO NAO TEM CARTAO desde 18/12/2026 — a casa trocou o indicador
-          pelo de multilancamentos. A pilula de cancelado fica logo abaixo, nos
-          filtros: deixar de destacar o numero nao e deixar de poder acha-lo. */}
+      {/* Os indicadores, na ordem do fluxo (23/12/2026): a caminho, a
+          receber, recebido, e depois as excecoes (atrasado, reprovado) e o
+          multilancamento. Os estados vem sempre, mesmo zerados: um "Atrasados"
+          que some no dia tranquilo se le como "ninguem sabe". Cancelado nao tem
+          cartao: ele mora no Historico. */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
-        {STATUS.filter((s) => s.id !== "cancelado").map((s) => {
+        {INDICADORES.map((id) => {
+          if (id === "recebido") {
+            // Nao filtra: o recebido saiu da lista de Pedidos e foi ao
+            // Historico, entao filtrar Pedidos por ele daria sempre vazio.
+            const s = statusDe(id);
+            return (
+              <Card key={id} className="p-gutter-md flex flex-col items-start gap-gutter-xs">
+                <CardLabel className="flex items-center gap-1.5">
+                  <span className={cn("size-2 rounded-full", s.ponto)} aria-hidden />
+                  {s.nome}
+                </CardLabel>
+                <CardValue className="font-headline text-headline-lg font-bold">{recebidos}</CardValue>
+                <span className="font-body text-label-sm text-on-surface-variant">{s.descricao}</span>
+              </Card>
+            );
+          }
+          if (id === "multilancamentos") {
+            // Tambem nao filtra: quem quiser a lista acha pela coluna "Cores".
+            return (
+              <Card key={id} className="p-gutter-md flex flex-col items-start gap-gutter-xs">
+                <CardLabel>Multilançamentos</CardLabel>
+                <CardValue className="font-headline text-headline-lg font-bold">{multilancamentos(abertos)}</CardValue>
+                <span className="font-body text-label-sm text-on-surface-variant">
+                  Pedidos com mais de um material: chegam e conferem por partes.
+                </span>
+              </Card>
+            );
+          }
+          const s = statusDe(id);
           const escolhido = status === s.id;
           return (
             <Card
@@ -375,9 +445,7 @@ export function PainelEstoque({
               // O indicador tambem filtra: o numero que a pessoa quer entender
               // e o caminho mais curto para a lista por tras dele.
               // ring e nao outline: `outline` e `outline-2` caem no mesmo
-              // grupo do tailwind-merge e so o ultimo sobrevive, entao o
-              // estilo ficava em `none` e o cartao escolhido nunca mostrou
-              // contorno. Mesma troca do seletor-quadro.
+              // grupo do tailwind-merge e so o ultimo sobrevive.
               className={cn("p-gutter-md", escolhido && "ring-2 ring-inset ring-primary")}
             >
               <button
@@ -390,35 +458,12 @@ export function PainelEstoque({
                   <span className={cn("size-2 rounded-full", s.ponto)} aria-hidden />
                   {s.nome}
                 </CardLabel>
-                {/* text-headline-lg (24px) e nao display-lg: sao seis cartoes
-                    numa faixa, e os 36px empurravam a descricao para fora. Os
-                    20px de antes ficavam do tamanho do rotulo de cima. */}
                 <CardValue className="font-headline text-headline-lg font-bold">{contas[s.id]}</CardValue>
                 <span className="font-body text-label-sm text-on-surface-variant">{s.descricao}</span>
               </button>
             </Card>
           );
         })}
-
-        {/* Nao filtra, como o "Sem nota fiscal" ao lado: multilancamento nao e
-            estado do pedido, e uma pilula a mais no grupo de filtros faria o
-            leitor de tela anunciar "filtrar por status" sobre algo que nao e
-            status. Quem quiser a lista acha pela coluna "Cores". */}
-        <Card className="p-gutter-md flex flex-col items-start gap-gutter-xs">
-          <CardLabel>Multilançamentos</CardLabel>
-          <CardValue className="font-headline text-headline-lg font-bold">{multilancamentos(compras)}</CardValue>
-          <span className="font-body text-label-sm text-on-surface-variant">
-            Pedidos com mais de um material: chegam e conferem por partes.
-          </span>
-        </Card>
-
-        <Card className="p-gutter-md flex flex-col items-start gap-gutter-xs">
-          <CardLabel>Sem nota fiscal</CardLabel>
-          <CardValue className="font-headline text-headline-lg font-bold">{semNotaFiscal(compras, momento)}</CardValue>
-          <span className="font-body text-label-sm text-on-surface-variant">
-            Pedidos ativos sem o arquivo da nota anexado.
-          </span>
-        </Card>
       </div>
 
 
@@ -442,9 +487,9 @@ export function PainelEstoque({
         <div className="flex items-center gap-gutter-xs flex-wrap" role="group" aria-label="Filtrar por status">
           <Pilula ligada={status === null} aoClicar={() => setStatus(null)}>
             Todos
-            <span className="font-body text-label-sm tabular">{compras.length}</span>
+            <span className="font-body text-label-sm tabular">{abertos.length}</span>
           </Pilula>
-          {STATUS.map((s) => (
+          {STATUS.filter((s) => s.id !== "cancelado" && s.id !== "recebido").map((s) => (
             <Pilula key={s.id} ligada={status === s.id} aoClicar={() => setStatus(status === s.id ? null : s.id)}>
               <span className={cn("size-1.5 rounded-full", s.ponto)} aria-hidden />
               {s.nome}
@@ -475,6 +520,40 @@ export function PainelEstoque({
               }
         }
       />
+      </div>
+
+      <div
+        id="painel-estoque-historico"
+        role="tabpanel"
+        aria-labelledby="aba-estoque-historico"
+        hidden={aba !== "historico"}
+        className={cn("flex-col gap-gutter-md", aba === "historico" ? "flex" : "hidden")}
+      >
+        <SearchInput
+          rotulo="Buscar no histórico"
+          placeholder="Artigo, fornecedor, cor, coleção, nota ou nº"
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+          className="w-full sm:w-[22rem]"
+        />
+        <DataTable
+          legenda="Pedidos com a conferência encerrada"
+          colunas={colunas}
+          linhas={[...filtrarCompras(historico, termo)]}
+          chaveDe={(c) => c.id}
+          vazio={
+            termo.trim() === ""
+              ? {
+                  titulo: "Nenhuma conferência encerrada",
+                  descricao:
+                    "O pedido vem para cá quando a conferência é concluída na etapa final, quando foi reprovado inteiro e todas as devoluções estão finalizadas, ou quando é cancelado.",
+                }
+              : {
+                  titulo: "Nada encontrado no histórico",
+                  descricao: `Nada combina com “${termo.trim()}”.`,
+                }
+          }
+        />
       </div>
 
       <div

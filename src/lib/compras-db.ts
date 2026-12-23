@@ -5,6 +5,7 @@ import {
   FornecedorSchema,
   NotaFiscalSchema,
   ehFrete,
+  ehSituacao,
   ehTipoDeCompra,
   formatarNumeroCompra,
   type CompraNaTela,
@@ -70,7 +71,10 @@ function daBase(l: LinhaCompra): CompraNaTela {
     // nos campos do estoque, entao gravar pelo lapis nao desfaz a revisao nem
     // ressuscita pedido cancelado.
     etapaRevisao: l.etapaRevisao,
+    // O CHECK do banco ja garante um dos quatro; o estreitamento e para o tipo.
+    situacao: ehSituacao(l.situacao) ? l.situacao : "espera",
     canceladaEm: l.canceladaEm,
+    revisaoConcluidaEm: l.revisaoConcluidaEm,
     metrosRecebidos: l.metrosRecebidos?.toNumber() ?? null,
     volumesRecebidos: l.volumesRecebidos,
     rolosRecebidos: l.rolosRecebidos,
@@ -85,6 +89,7 @@ function daBase(l: LinhaCompra): CompraNaTela {
       reprovadaEm: c.reprovadaEm,
       reprovadaNaEtapa: c.reprovadaNaEtapa,
       reprovadaMotivo: c.reprovadaMotivo,
+      quantidadeRecebida: c.quantidadeRecebida?.toNumber() ?? null,
     })),
   };
 }
@@ -223,8 +228,18 @@ export async function editarCompra(id: unknown, entrada: unknown): Promise<Resul
       // meio renumera as de baixo e as duas andam junto: o lapis mexe na
       // negociacao, e a conferencia da doca fica onde estava.
       const conferidas = await tx.corDaCompra.findMany({
-        where: { compraId: id, OR: [{ reprovadaEm: { not: null } }, { chegou: true }] },
-        select: { posicao: true, chegou: true, reprovadaEm: true, reprovadaNaEtapa: true, reprovadaMotivo: true },
+        where: {
+          compraId: id,
+          OR: [{ reprovadaEm: { not: null } }, { chegou: true }, { quantidadeRecebida: { not: null } }],
+        },
+        select: {
+          posicao: true,
+          chegou: true,
+          reprovadaEm: true,
+          reprovadaNaEtapa: true,
+          reprovadaMotivo: true,
+          quantidadeRecebida: true,
+        },
       });
       await tx.corDaCompra.deleteMany({ where: { compraId: id } });
       await tx.compra.update({
@@ -239,6 +254,7 @@ export async function editarCompra(id: unknown, entrada: unknown): Promise<Resul
             reprovadaEm: v.reprovadaEm,
             reprovadaNaEtapa: v.reprovadaNaEtapa,
             reprovadaMotivo: v.reprovadaMotivo,
+            quantidadeRecebida: v.quantidadeRecebida,
           },
         });
       }

@@ -37,6 +37,15 @@ export function precoSugerido(custo: number, marca: Marca | null): { atacado: nu
   return { atacado: custo * marca.atacado, varejo: custo * marca.varejo };
 }
 
+/**
+ * A cor da marca na tela: a variavel que o layout escreve com a cor que a
+ * ultima pasta escolheu (CoresDasMarcas), caindo na de fabrica sem ela. Os
+ * hex de MARCAS ficam como reserva e como o par que o portao de contraste mede.
+ */
+export function corDaMarca(m: Marca): { faixa: string; tinta: string } {
+  return { faixa: `var(--marca-${m.slug}-faixa, ${m.faixa})`, tinta: `var(--marca-${m.slug}-tinta, ${m.tinta})` };
+}
+
 // A ficha guarda o nome da marca, nao o slug: e por ele que a folha acha a cor.
 export function marcaPorNome(nome: string | null | undefined): Marca | null {
   if (typeof nome !== "string") return null;

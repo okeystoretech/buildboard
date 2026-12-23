@@ -44,7 +44,7 @@ async function Quadro({ busca }: { busca: Busca }) {
   if (atual === null) {
     return (
       <Card>
-        <EmptyState titulo="Nenhum quadro" descricao="O sistema está sem quadro de produção." />
+        <EmptyState titulo="Nenhum quadro" descricao="O Build.it ainda não tem nenhum quadro." />
       </Card>
     );
   }
@@ -81,7 +81,7 @@ export default function Pagina({ searchParams }: { searchParams: Busca }) {
       <Porta ferramenta="/ordens">
         <>
           <PageHeader
-            titulo="Quadro de Produção"
+            titulo="Build.it"
             descricao="O quadro por etapa, com a entrega mais próxima em cima de cada coluna."
           />
 

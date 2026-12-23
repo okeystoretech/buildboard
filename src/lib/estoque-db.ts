@@ -8,13 +8,18 @@
 import { prisma } from "@/lib/db";
 import {
   EntradaContadaSchema,
+  ETAPA_DEVOLUCAO,
   ETAPAS_PADRAO_REVISAO,
   EtapaRevisaoSchema,
+  ehEtapaFinalDaRevisao,
+  fluxoDaRevisao,
   MAXIMO_MOTIVO_REPROVACAO,
   MotivoReprovacaoSchema,
   type EtapaRevisaoNaTela,
   type EventoRevisaoNaTela,
 } from "@/lib/estoque";
+import { ehSituacao } from "@/lib/compras";
+import { registrarRolosDaConferenciaConcluida } from "@/lib/rolos-db";
 
 export type Resultado = { ok: true; id: string } | { ok: false; erros: string[] };
 
@@ -43,10 +48,19 @@ export async function listarEtapasRevisao(): Promise<EtapaRevisaoNaTela[]> {
       skipDuplicates: true,
     });
   }
+  // Todo fluxo tem a sua Devolucao, depois da ultima coluna: e para la que a
+  // reprovacao leva o pedido. Banco que nunca a teve ganha aqui, como o fluxo.
+  if ((await prisma.etapaRevisao.count({ where: { devolucao: true } })) === 0) {
+    const ultima = await prisma.etapaRevisao.aggregate({ _max: { posicao: true } });
+    await prisma.etapaRevisao.createMany({
+      data: [{ ...ETAPA_DEVOLUCAO, devolucao: true, posicao: (ultima._max.posicao ?? -1) + 1 }],
+      skipDuplicates: true,
+    });
+  }
   const etapas = await prisma.etapaRevisao.findMany({
-    orderBy: [{ posicao: "asc" }, { rotulo: "asc" }],
+    orderBy: [{ devolucao: "asc" }, { posicao: "asc" }, { rotulo: "asc" }],
   });
-  return etapas.map((e) => ({ id: e.id, rotulo: e.rotulo, setor: e.setor, posicao: e.posicao }));
+  return etapas.map((e) => ({ id: e.id, rotulo: e.rotulo, setor: e.setor, posicao: e.posicao, devolucao: e.devolucao }));
 }
 
 /**
@@ -73,7 +87,7 @@ export async function listarEtapasRevisao(): Promise<EtapaRevisaoNaTela[]> {
  * A linha nao e apagada. "Removido do pedido" e o que a tela faz: a cor
  * reprovada sai da conta da chegada e do fluxo da conferencia. Apagar
  * perderia quanto foi reprovado, de qual cor e em que etapa — que e
- * exatamente o que a aba Devolucao de pedidos le, cor por cor. A linha
+ * exatamente o que a ficha da Devolucao le, cor por cor. A linha
  * reprovada E a linha da devolucao: apaga-la apagaria a devolucao junto.
  *
  * `reprovar: false` desfaz, porque o conferente marca a cor errada: a tela
@@ -90,6 +104,7 @@ export async function reprovarCores(
   posicoes: unknown,
   reprovar: unknown,
   motivo: unknown = "",
+  usuarioId: string | null = null,
 ): Promise<Resultado> {
   const compra = id(compraId);
   if (compra === null) return { ok: false, erros: ["Pedido não informado."] };
@@ -103,17 +118,57 @@ export async function reprovarCores(
     return { ok: false, erros: [`A justificativa passa de ${MAXIMO_MOTIVO_REPROVACAO} caracteres.`] };
   }
 
-  const atual = await prisma.compra.findUnique({ where: { id: compra }, select: { etapaRevisao: true } });
-  if (atual === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
-
-  const feito = await prisma.corDaCompra.updateMany({
-    where: { compraId: compra, posicao: { in: posicoes as number[] } },
-    // A etapa so e gravada ao reprovar: desfazer apaga as duas pontas, senao
-    // sobra em qual coluna o rolo caiu de uma reprovacao que nao existe mais.
-    data: reprovar
-      ? { reprovadaEm: new Date(), reprovadaNaEtapa: atual.etapaRevisao, reprovadaMotivo: texto.data }
-      : { reprovadaEm: null, reprovadaNaEtapa: "", reprovadaMotivo: "" },
+  const atual = await prisma.compra.findUnique({
+    where: { id: compra },
+    select: {
+      etapaRevisao: true,
+      revisaoConcluidaEm: true,
+      cores: { select: { posicao: true, reprovadaEm: true, reprovadaNaEtapa: true } },
+    },
   });
+  if (atual === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+  if (atual.revisaoConcluidaEm !== null) {
+    return { ok: false, erros: ["A conferência deste pedido já foi concluída e o tecido entrou no estoque."] };
+  }
+
+  // A reprovacao leva o pedido para a Devolucao, de qualquer coluna em que ele
+  // esteja (23/12/2026). A coluna em que a cor caiu continua sendo a de antes
+  // da Devolucao: e para ela que o Voltar devolve as cores boas ao fluxo.
+  const devolucao = await prisma.etapaRevisao.findFirst({ where: { devolucao: true }, select: { id: true } });
+  const naDevolucao = devolucao !== null && atual.etapaRevisao === devolucao.id;
+  const ondeCaiu = naDevolucao
+    ? (atual.cores.find((c) => c.reprovadaEm !== null)?.reprovadaNaEtapa ?? "")
+    : atual.etapaRevisao;
+  const escolhidas = posicoes as number[];
+
+  // Para onde o card vai: reprovou, para a Devolucao; desfez a ultima cor
+  // reprovada com o card na Devolucao, de volta a coluna em que ela caiu.
+  let destino: string | null = null;
+  if (reprovar && devolucao !== null) destino = devolucao.id;
+  if (!reprovar && naDevolucao) {
+    const sobram = atual.cores.some((c) => c.reprovadaEm !== null && !escolhidas.includes(c.posicao));
+    if (!sobram) destino = ondeCaiu;
+  }
+  const anda = destino !== null && destino !== atual.etapaRevisao;
+
+  const [feito] = await prisma.$transaction([
+    prisma.corDaCompra.updateMany({
+      where: { compraId: compra, posicao: { in: escolhidas } },
+      // A etapa so e gravada ao reprovar: desfazer apaga as duas pontas, senao
+      // sobra em qual coluna o rolo caiu de uma reprovacao que nao existe mais.
+      data: reprovar
+        ? { reprovadaEm: new Date(), reprovadaNaEtapa: ondeCaiu, reprovadaMotivo: texto.data }
+        : { reprovadaEm: null, reprovadaNaEtapa: "", reprovadaMotivo: "" },
+    }),
+    ...(anda
+      ? [
+          prisma.compra.update({ where: { id: compra }, data: { etapaRevisao: destino as string } }),
+          prisma.eventoRevisao.create({
+            data: { compraId: compra, usuarioId, de: atual.etapaRevisao, para: destino as string },
+          }),
+        ]
+      : []),
+  ]);
   if (feito.count === 0) return { ok: false, erros: ["Estas cores não existem mais. Recarregue a página."] };
   return { ok: true, id: compra };
 }
@@ -130,11 +185,22 @@ export async function moverPedido(
   if (typeof destino !== "string") return { ok: false, erros: ["Coluna não informada."] };
   const etapa = destino.trim();
 
-  if (etapa !== "" && (await prisma.etapaRevisao.count({ where: { id: etapa } })) === 0) {
+  const coluna = etapa === "" ? null : await prisma.etapaRevisao.findUnique({ where: { id: etapa } });
+  if (etapa !== "" && coluna === null) {
     return { ok: false, erros: ["Esta coluna não existe mais. Recarregue a página."] };
   }
-  const antes = await prisma.compra.findUnique({ where: { id: compra }, select: { etapaRevisao: true } });
+  // A Devolucao recebe o pedido so pela reprovacao (reprovarCores), nunca pela seta.
+  if (coluna?.devolucao === true) {
+    return { ok: false, erros: ["O pedido vai para a Devolução só quando uma cor é reprovada."] };
+  }
+  const antes = await prisma.compra.findUnique({
+    where: { id: compra },
+    select: { etapaRevisao: true, revisaoConcluidaEm: true },
+  });
   if (antes === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+  if (antes.revisaoConcluidaEm !== null) {
+    return { ok: false, erros: ["A conferência deste pedido já foi concluída e o tecido entrou no estoque."] };
+  }
   // Mover para onde ja esta nao e movimento: gravaria um evento de 0 minuto e
   // partiria a estadia em duas, fazendo o card parecer recem-chegado.
   if (antes.etapaRevisao === etapa) return { ok: true, id: compra };
@@ -175,20 +241,47 @@ export async function registrarEntrada(
   const r = EntradaContadaSchema.safeParse(contagem);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
 
-  if ((await prisma.etapaRevisao.count({ where: { id: etapa } })) === 0) {
+  if ((await prisma.etapaRevisao.count({ where: { id: etapa, devolucao: false } })) === 0) {
     return { ok: false, erros: ["Esta coluna não existe mais. Recarregue a página."] };
   }
-  const antes = await prisma.compra.findUnique({ where: { id: compra }, select: { etapaRevisao: true } });
+  const antes = await prisma.compra.findUnique({
+    where: { id: compra },
+    select: {
+      etapaRevisao: true,
+      revisaoConcluidaEm: true,
+      tipo: true,
+      cores: { where: { reprovadaEm: null }, select: { posicao: true } },
+    },
+  });
   if (antes === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+  if (antes.revisaoConcluidaEm !== null) {
+    return { ok: false, erros: ["A conferência deste pedido já foi concluída e o tecido entrou no estoque."] };
+  }
+
+  // Contada por cor, o total do pedido e a soma das cores, feita aqui e nao no
+  // navegador: os dois numeros nao podem discordar. Todas em branco, nulo.
+  // So cor de pe e que existe: a reprovada nao recebe contagem nem entra na soma.
+  const porCor = r.data.cores.filter((c) => antes.cores.some((x) => x.posicao === c.posicao));
+  const contadas = porCor.filter((c) => c.quantidade !== null);
+  const soma = contadas.length === 0 ? null : contadas.reduce((s, c) => s + (c.quantidade ?? 0), 0);
+  const aviamento = antes.tipo === "aviamento";
+  const metros = porCor.length === 0 ? r.data.metros : aviamento ? null : soma;
+  const rolos = porCor.length === 0 || !aviamento ? r.data.rolos : soma === null ? null : Math.round(soma);
 
   await prisma.$transaction([
+    ...porCor.map((c) =>
+      prisma.corDaCompra.updateMany({
+        where: { compraId: compra, posicao: c.posicao },
+        data: { quantidadeRecebida: c.quantidade },
+      }),
+    ),
     prisma.compra.update({
       where: { id: compra },
       data: {
         etapaRevisao: etapa,
-        metrosRecebidos: r.data.metros,
+        metrosRecebidos: metros,
         volumesRecebidos: r.data.volumes,
-        rolosRecebidos: r.data.rolos,
+        rolosRecebidos: rolos,
       },
     }),
     prisma.eventoRevisao.create({
@@ -222,31 +315,49 @@ export async function eventosDaRevisao(compraId: unknown): Promise<EventoRevisao
 }
 
 /**
- * Cancela o pedido, ou o reativa.
+ * Troca o status da compra: em espera, em negociacao, aprovado ou cancelado.
  *
- * Guardado como data e nao como booleano: pedido de compra e papel que a casa
- * confere meses depois, e "quando foi cancelado" e a primeira pergunta de quem
- * acha o pedido parado na lista.
+ * Cancelar continua guardando a data em canceladaEm: pedido de compra e papel
+ * que a casa confere meses depois, e "quando foi cancelado" e a primeira
+ * pergunta de quem acha o pedido parado na lista. O banco trava os dois juntos.
  *
- * Reativar existe porque cancelar e um clique e engano acontece — sem isto, o
- * conserto seria no banco. Nao e exclusao: o pedido fica na lista, e e o
- * `excluirCompra` do Registro de Compras que o apaga de vez.
+ * Sair do cancelado (reativar) existe porque engano acontece. Nao e exclusao:
+ * o pedido fica na lista, e e o `excluirCompra` que o apaga de vez.
  */
-export async function cancelarPedido(compraId: unknown, cancelar: unknown): Promise<Resultado> {
+export async function alterarSituacao(compraId: unknown, situacao: unknown): Promise<Resultado> {
   const compra = id(compraId);
   if (compra === null) return { ok: false, erros: ["Pedido não informado."] };
-  if (typeof cancelar !== "boolean") return { ok: false, erros: ["Diga se é para cancelar ou reativar."] };
+  if (!ehSituacao(situacao)) {
+    return { ok: false, erros: ["Escolha um status da lista: em espera, em negociação, aprovado ou cancelado."] };
+  }
+
+  const atual = await prisma.compra.findUnique({
+    where: { id: compra },
+    select: { canceladaEm: true, etapaRevisao: true, revisaoConcluidaEm: true, cores: { select: { chegou: true } } },
+  });
+  if (!atual) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+  // Pedido que ja chegou a doca nao volta a negociar: sumiria do Controle de
+  // Entrada no meio da conferencia. Ficar aprovado ou cancelar, sim.
+  const naDoca = atual.etapaRevisao !== "" || atual.revisaoConcluidaEm !== null || atual.cores.some((c) => c.chegou);
+  if (naDoca && (situacao === "espera" || situacao === "negociacao")) {
+    return {
+      ok: false,
+      erros: ["Este pedido já chegou à doca: ele pode ficar aprovado ou ser cancelado, mas não volta à negociação."],
+    };
+  }
 
   const feito = await prisma.compra.updateMany({
     where: { id: compra },
-    data: { canceladaEm: cancelar ? new Date() : null },
+    // Cancelar de novo nao troca a data: o "quando" e o do primeiro cancelamento.
+    data: { situacao, canceladaEm: situacao === "cancelado" ? (atual.canceladaEm ?? new Date()) : null },
   });
   if (feito.count === 0) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
   return { ok: true, id: compra };
 }
 
 /**
- * Cria uma coluna no fluxo, sempre ANTES da ultima.
+ * Cria uma coluna no fluxo, sempre ANTES da ultima. A Devolucao fica fora do
+ * fluxo e sempre depois dele, entao conta como "dali para a frente".
  *
  * A ultima encerra a revisao — a mesma regra do quadro de producao —, entao
  * coluna nova entrando no fim mudaria o fim do fluxo sem ninguem pedir. As
@@ -259,10 +370,12 @@ export async function criarEtapaRevisao(entrada: unknown): Promise<Resultado> {
 
   try {
     return await prisma.$transaction(async (tx) => {
-      const etapas = await tx.etapaRevisao.findMany({ orderBy: [{ posicao: "asc" }, { rotulo: "asc" }] });
+      const etapas = await tx.etapaRevisao.findMany({
+        orderBy: [{ devolucao: "asc" }, { posicao: "asc" }, { rotulo: "asc" }],
+      });
       // Fluxo vazio: a coluna nova e a primeira e tambem a ultima. Math.max
       // porque `length - 1` daria -1 e o Postgres aceitaria a posicao negativa.
-      const posicao = Math.max(etapas.length - 1, 0);
+      const posicao = Math.max(fluxoDaRevisao(etapas).length - 1, 0);
       const criada = await tx.etapaRevisao.create({
         data: { rotulo: r.data.rotulo, setor: r.data.setor, posicao },
       });
@@ -300,16 +413,65 @@ export async function definirEtapaFinal(etapaId: unknown): Promise<Resultado> {
   if (alvo === null) return { ok: false, erros: ["Coluna não informada."] };
 
   return prisma.$transaction(async (tx) => {
-    const etapas = await tx.etapaRevisao.findMany({ orderBy: [{ posicao: "asc" }, { rotulo: "asc" }] });
-    if (!etapas.some((e) => e.id === alvo)) {
+    const etapas = await tx.etapaRevisao.findMany({
+      orderBy: [{ devolucao: "asc" }, { posicao: "asc" }, { rotulo: "asc" }],
+    });
+    const escolhida = etapas.find((e) => e.id === alvo);
+    if (escolhida === undefined) {
       return { ok: false as const, erros: ["Esta coluna não existe mais. Recarregue a página."] };
     }
-    // A ordem nova: todas menos a escolhida, e ela no fim. Renumerado de uma
-    // vez, pelo mesmo motivo da criacao.
-    const ordenadas = [...etapas.filter((e) => e.id !== alvo), ...etapas.filter((e) => e.id === alvo)];
+    if (escolhida.devolucao) {
+      return { ok: false as const, erros: ["A Devolução fica fora do fluxo e não pode ser a etapa final."] };
+    }
+    // A ordem nova: o fluxo menos a escolhida, ela no fim do fluxo, e a
+    // Devolucao depois. Renumerado de uma vez, pelo mesmo motivo da criacao.
+    const fluxo = fluxoDaRevisao(etapas);
+    const ordenadas = [
+      ...fluxo.filter((e) => e.id !== alvo),
+      escolhida,
+      ...etapas.filter((e) => e.devolucao),
+    ];
     for (const [i, e] of ordenadas.entries()) {
       if (e.posicao !== i) await tx.etapaRevisao.update({ where: { id: e.id }, data: { posicao: i } });
     }
     return { ok: true as const, id: alvo };
   });
+}
+
+/**
+ * Conclui a conferencia: o pedido esta na etapa final do fluxo (Revisar
+ * tecido) e o botao Concluir da entrada no estoque, um rolo por cor boa.
+ * Depois disso o card nao anda mais e o pedido vai para o Historico.
+ */
+export async function concluirRevisao(compraId: unknown): Promise<Resultado> {
+  const compra = id(compraId);
+  if (compra === null) return { ok: false, erros: ["Pedido não informado."] };
+
+  const atual = await prisma.compra.findUnique({
+    where: { id: compra },
+    select: {
+      etapaRevisao: true,
+      revisaoConcluidaEm: true,
+      canceladaEm: true,
+      cores: { select: { reprovadaEm: true } },
+    },
+  });
+  if (atual === null) return { ok: false, erros: ["Este pedido não existe mais. Recarregue a página."] };
+  if (atual.revisaoConcluidaEm !== null) return { ok: false, erros: ["A conferência deste pedido já foi concluída."] };
+  if (atual.canceladaEm !== null) return { ok: false, erros: ["Pedido cancelado não entra no estoque."] };
+  if (atual.cores.length > 0 && atual.cores.every((c) => c.reprovadaEm !== null)) {
+    return { ok: false, erros: ["Todas as cores foram reprovadas: não há o que dar entrada no estoque."] };
+  }
+  const etapas = await prisma.etapaRevisao.findMany({
+    orderBy: [{ devolucao: "asc" }, { posicao: "asc" }, { rotulo: "asc" }],
+    select: { id: true, devolucao: true },
+  });
+  if (!ehEtapaFinalDaRevisao(etapas, atual.etapaRevisao)) {
+    return { ok: false, erros: ["Só dá para concluir com o pedido na etapa final do fluxo."] };
+  }
+
+  const r = await registrarRolosDaConferenciaConcluida(compra, atual.etapaRevisao);
+  if (!r.ok) return r;
+  await prisma.compra.update({ where: { id: compra }, data: { revisaoConcluidaEm: new Date() } });
+  return { ok: true, id: compra };
 }

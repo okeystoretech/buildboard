@@ -1,10 +1,11 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import { AvisoVazio, CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, BotaoRemover, CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { FERRAMENTAS_IMAGENS, imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
+import { FormularioImagens } from "@/components/ficha/formulario-imagens";
 import { type Rascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
 
@@ -33,13 +34,9 @@ export function FolhaImagens({
 
   return (
     <>
-      <CabecalhoFolha
-        marca={f.marca}
-        aba="Imagens auxiliares de medidas"
-        descricao={f.descricao}
-        referencia={f.referencia}
-        identificaNoPapel
-      />
+      <FormularioImagens rascunho={rascunho} atualizar={atualizar} />
+      <div className="hidden print:contents">
+      <CabecalhoFolha marca={f.marca} />
 
       {f.imagens.length === 0 ? (
         <AvisoVazio className="border">
@@ -48,31 +45,23 @@ export function FolhaImagens({
       ) : (
         // Duas por folha, como na planilha: uma por linha desperdicaria metade
         // da largura do A4 deitado e dobraria o numero de paginas.
-        <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-2 print:grid-cols-2 print:gap-px">
+        <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-2 papel:grid-cols-2 papel:gap-px">
           {f.imagens.map((img, i) => (
             // A imagem nao se parte na virada da pagina: metade da foto numa
             // folha e a legenda noutra nao diz nada a quem confere a peca.
             <section
               key={i}
-              className="flex flex-col border border-outline-variant print:break-inside-avoid"
+              className="flex flex-col border border-outline-variant papel:break-inside-avoid"
             >
               <Faixa>
                 <span className="flex items-center justify-between gap-gutter-sm">
                   <span>Imagem {i + 1}</span>
-                  <Button
-                    variant="danger"
-                    size="icon"
-                    className="nao-imprime w-7 h-7"
-                    onClick={() =>
+                  <BotaoRemover rotulo={`Remover a imagem ${i + 1}${img.titulo === "" ? "" : `, ${img.titulo}`}`} onClick={() =>
                       atualizar((a) => ({
                         ...a,
                         ficha: { ...a.ficha, imagens: a.ficha.imagens.filter((_, j) => j !== i) },
                       }))
-                    }
-                    aria-label={`Remover a imagem ${i + 1}${img.titulo === "" ? "" : `, ${img.titulo}`}`}
-                  >
-                    <X className="size-[16px]" aria-hidden />
-                  </Button>
+                    } />
                 </span>
               </Faixa>
 
@@ -115,6 +104,7 @@ export function FolhaImagens({
           <Plus className="size-[18px]" aria-hidden />
           Imagem
         </Button>
+      </div>
       </div>
     </>
   );

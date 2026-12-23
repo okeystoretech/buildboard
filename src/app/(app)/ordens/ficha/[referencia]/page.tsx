@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { FichaPrototipo } from "@/components/ficha/ficha-prototipo";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { acharFicha } from "@/lib/ficha-db";
+import { acharFicha, pastaDaFicha } from "@/lib/ficha-db";
 import { exigirFerramentaNaPagina } from "@/lib/sessao";
 
 type Params = Promise<{ referencia: string }>;
@@ -23,7 +23,8 @@ type Busca = Promise<{ [chave: string]: string | string[] | undefined }>;
 async function Folha({ params, busca }: { params: Params; busca: Busca }) {
   await exigirFerramentaNaPagina("/ordens");
   const [{ referencia }, { quadro }] = await Promise.all([params, busca]);
-  const ficha = await acharFicha(referencia);
+  // A pasta junto, pela cor que ela da as faixas da ficha no papel.
+  const [ficha, pasta] = await Promise.all([acharFicha(referencia), pastaDaFicha(referencia)]);
   if (!ficha) notFound();
   // Voltar cai no quadro de onde se veio. So o formato de um id: o valor vai
   // para um href, e o resto do endereco nao e desta pagina decidir.
@@ -36,6 +37,7 @@ async function Folha({ params, busca }: { params: Params; busca: Busca }) {
       chave={`leitura:${ficha.referencia}`}
       inicial={{ ...ficha, materiasPrimas: [] }}
       voltarPara={deQuadro === null ? "/ordens" : `/ordens?quadro=${deQuadro}`}
+      corDaPasta={pasta?.cor ?? ""}
     />
   );
 }

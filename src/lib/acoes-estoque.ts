@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import {
-  cancelarPedido as gravarCancelamento,
+  alterarSituacao as gravarSituacao,
+  concluirRevisao as gravarConclusao,
   criarEtapaRevisao as gravarEtapa,
   definirEtapaFinal as gravarEtapaFinal,
   moverPedido as gravarMovimento,
   registrarEntrada as gravarEntrada,
   reprovarCores as gravarReprovacao,
 } from "@/lib/estoque-db";
-import { registrarRolosDaConferenciaConcluida } from "@/lib/rolos-db";
 import { exigirEdicao } from "@/lib/sessao";
 
 // Fronteira fina, como acoes-compras e acoes-ordens: a validacao e a gravacao
@@ -35,14 +35,6 @@ export async function moverPedido(compraId: unknown, destino: unknown) {
   const s = await exigirEdicao(ROTA);
   const r = await gravarMovimento(compraId, destino, s.usuario.id);
   if (r.ok) {
-    if (typeof compraId === "string" && typeof destino === "string") {
-      try {
-        await registrarRolosDaConferenciaConcluida(compraId, destino);
-        revalidatePath(ROTA_ESTOQUE_TECIDOS);
-      } catch (e) {
-        console.error("Erro ao gerar rolos da conferência concluída:", e);
-      }
-    }
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);
   }
@@ -58,14 +50,6 @@ export async function registrarEntrada(compraId: unknown, destino: unknown, cont
   const s = await exigirEdicao(ROTA);
   const r = await gravarEntrada(compraId, destino, contagem, s.usuario.id);
   if (r.ok) {
-    if (typeof compraId === "string" && typeof destino === "string") {
-      try {
-        await registrarRolosDaConferenciaConcluida(compraId, destino);
-        revalidatePath(ROTA_ESTOQUE_TECIDOS);
-      } catch (e) {
-        console.error("Erro ao gerar rolos da conferência concluída:", e);
-      }
-    }
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);
   }
@@ -83,8 +67,8 @@ export async function reprovarCores(
   reprovar: unknown,
   motivo: unknown = "",
 ) {
-  await exigirEdicao(ROTA);
-  const r = await gravarReprovacao(compraId, posicoes, reprovar, motivo);
+  const s = await exigirEdicao(ROTA);
+  const r = await gravarReprovacao(compraId, posicoes, reprovar, motivo, s.usuario.id);
   if (r.ok) {
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);
@@ -92,9 +76,22 @@ export async function reprovarCores(
   return r;
 }
 
-export async function cancelarPedido(compraId: unknown, cancelar: unknown) {
+/** O Concluir da etapa final: o tecido entra no estoque, um rolo por cor boa. */
+export async function concluirRevisao(compraId: unknown) {
   await exigirEdicao(ROTA);
-  const r = await gravarCancelamento(compraId, cancelar);
+  const r = await gravarConclusao(compraId);
+  if (r.ok) {
+    revalidatePath(ROTA);
+    revalidatePath(ROTA_COMPRAS);
+    revalidatePath(ROTA_ESTOQUE_TECIDOS);
+  }
+  return r;
+}
+
+// O status e da compra, entao quem o troca e quem edita o Registro de Compras.
+export async function alterarSituacao(compraId: unknown, situacao: unknown) {
+  await exigirEdicao(ROTA_COMPRAS);
+  const r = await gravarSituacao(compraId, situacao);
   if (r.ok) {
     revalidatePath(ROTA);
     revalidatePath(ROTA_COMPRAS);

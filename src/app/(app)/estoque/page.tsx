@@ -32,7 +32,7 @@ export default function Pagina() {
     <>
       <PageHeader
         titulo="Controle de Entrada"
-        descricao="Em que pé está cada pedido depois da compra, e por onde o rolo passa até ter saldo liberado."
+        descricao="Em que pé está cada pedido depois da compra, e por onde o rolo passa até entrar no estoque."
       />
 
       {/* A lista vem do Postgres, que com cacheComponents e dinamico por

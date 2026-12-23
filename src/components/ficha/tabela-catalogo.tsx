@@ -193,7 +193,7 @@ export function TabelaCatalogo({
                   {coluna.rotulo}
                 </th>
               ))}
-              <th scope="col" className="px-gutter-sm py-2 text-right font-body text-label-sm text-on-surface-variant">
+              <th scope="col" className="px-gutter-sm py-2 text-left font-body text-label-sm text-on-surface-variant">
                 <span className="sr-only">Ações</span>
               </th>
             </tr>
@@ -202,7 +202,7 @@ export function TabelaCatalogo({
             {editando === NOVO ? (
               <tr className="border-t border-outline-variant bg-secondary-container/40">
                 {celulas(NOVO, vazias)}
-                <td className="px-gutter-sm py-1.5 text-right whitespace-nowrap">{acoes(NOVO, vazias)}</td>
+                <td className="px-gutter-sm py-1.5 text-left whitespace-nowrap">{acoes(NOVO, vazias)}</td>
               </tr>
             ) : null}
 
@@ -215,7 +215,7 @@ export function TabelaCatalogo({
                 )}
               >
                 {celulas(linha.id, linha.valores)}
-                <td className="px-gutter-sm py-1.5 text-right whitespace-nowrap">{acoes(linha.id, linha.valores)}</td>
+                <td className="px-gutter-sm py-1.5 text-left whitespace-nowrap">{acoes(linha.id, linha.valores)}</td>
               </tr>
             ))}
           </tbody>

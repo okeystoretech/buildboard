@@ -60,6 +60,9 @@ export function paraBanco(f: FichaTecnica): Omit<Prisma.FichaUncheckedCreateInpu
     moldeUrl: f.molde?.url ?? null,
     moldeAlt: f.molde?.alt ?? null,
     marcacoes: f.marcacoes,
+    croquiCostasUrl: f.croquiCostas?.url ?? null,
+    croquiCostasAlt: f.croquiCostas?.alt ?? null,
+    marcacoesCostas: f.marcacoesCostas,
     alteracoes: f.alteracoes.map((a) => a.texto),
     tecidos: { create: f.tecidos.map((t, ordem) => ({ ordem, ...t })) },
     // numero vem da parte, nao do indice: e a chamada do desenho, e uma
@@ -137,6 +140,10 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
   if (!marcacoes.success) {
     console.error(`ficha ${l.referencia}: marcacoes invalidas no banco, ignoradas.`);
   }
+  const marcacoesCostas = MarcacaoSchema.array().safeParse(l.marcacoesCostas);
+  if (!marcacoesCostas.success) {
+    console.error(`ficha ${l.referencia}: marcacoes das costas invalidas no banco, ignoradas.`);
+  }
 
   return {
     referencia: l.referencia,
@@ -158,6 +165,8 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
     croqui: l.croquiUrl === null ? null : { url: l.croquiUrl, alt: l.croquiAlt ?? "" },
     molde: l.moldeUrl === null ? null : { url: l.moldeUrl, alt: l.moldeAlt ?? "" },
     marcacoes: marcacoes.success ? marcacoes.data : [],
+    croquiCostas: l.croquiCostasUrl === null ? null : { url: l.croquiCostasUrl, alt: l.croquiCostasAlt ?? "" },
+    marcacoesCostas: marcacoesCostas.success ? marcacoesCostas.data : [],
     alteracoes: l.alteracoes.map((texto) => ({ texto })),
     tecidos: [...l.tecidos]
       .sort((a, b) => a.ordem - b.ordem)
@@ -318,13 +327,16 @@ export async function excluirFicha(referencia: string): Promise<Resultado> {
   }
 }
 
-/** A pasta onde a ficha mora, para o "Voltar" da ficha cair nela. */
-export async function pastaDaFicha(referencia: string): Promise<string | null> {
+/**
+ * A pasta onde a ficha mora: o id, para o "Voltar" da ficha cair nela, e a
+ * cor, que pinta as faixas da ficha no papel.
+ */
+export async function pastaDaFicha(referencia: string): Promise<{ id: string; cor: string } | null> {
   const f = await prisma.ficha.findFirst({
     where: { referencia: { equals: referencia.trim(), mode: "insensitive" } },
-    select: { pastaId: true },
+    select: { pasta: { select: { id: true, cor: true } } },
   });
-  return f?.pastaId ?? null;
+  return f?.pasta ?? null;
 }
 
 export type Resultado = { ok: true; referencia: string } | { ok: false; erros: string[] };

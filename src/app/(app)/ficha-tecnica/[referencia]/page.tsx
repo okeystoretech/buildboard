@@ -18,14 +18,15 @@ async function Folha({ params }: { params: Promise<{ referencia: string }> }) {
   // Em paralelo: a ficha e a pasta de onde ela veio, que e para onde o
   // "Voltar" tem de cair. Em serie seriam duas idas ao banco uma depois da
   // outra para montar o mesmo cabecalho.
-  const [ficha, pastaId] = await Promise.all([acharFicha(referencia), pastaDaFicha(referencia)]);
+  const [ficha, pasta] = await Promise.all([acharFicha(referencia), pastaDaFicha(referencia)]);
   if (!ficha) notFound();
   return (
     <FichaPrototipo
       abasPermitidas={sessao.abas as AbaFicha[]}
       chave={`ficha:${ficha.referencia}`}
       inicial={ficha}
-      voltarPara={pastaId === null ? "/ficha-tecnica" : `/ficha-tecnica/pasta/${pastaId}`}
+      voltarPara={pasta === null ? "/ficha-tecnica" : `/ficha-tecnica/pasta/${pasta.id}`}
+      corDaPasta={pasta?.cor ?? ""}
     />
   );
 }

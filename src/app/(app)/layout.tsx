@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { CoresDasMarcas } from "@/components/shell/cores-das-marcas";
 import { AppShell } from "@/components/shell/app-shell";
 import { ProvedorBusca } from "@/components/shell/contexto-busca";
 import { ProvedorSenhaAdmin } from "@/components/shell/contexto-senha-admin";
@@ -16,6 +17,10 @@ import { atrasadasDaTela, sessaoDaTela } from "@/lib/sessao";
 export default function LayoutApp({ children }: { children: ReactNode }) {
   return (
     <ProvedorSessao sessao={sessaoDaTela()}>
+      {/* Num <Suspense> proprio: a leitura do banco nao segura a casca. */}
+      <Suspense fallback={null}>
+        <CoresDasMarcas />
+      </Suspense>
       <ProvedorBusca>
         <ProvedorSenhaAdmin>
           <AppShell atrasadas={atrasadasDaTela()}>{children}</AppShell>

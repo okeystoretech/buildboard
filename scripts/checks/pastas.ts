@@ -3,13 +3,17 @@
 // pecas com o mesmo numero nao e detalhe de tela — e a faccao cortando a peca
 // errada. O pool de 001 a 500 e do ano e nao da pasta justamente por isso.
 import { existsSync } from "node:fs";
+import { ler } from "../ler";
 import {
   PastaSchema,
   SEQUENCIA_MAXIMA,
   formatarReferencia,
   proximaSequencia,
+  coresDaFaixa,
+  cssDasMarcas,
   sequenciaDaReferencia,
 } from "@/lib/pastas";
+import { corDaMarca, marcaPorNome } from "@/lib/marcas";
 
 const falhas: string[] = [];
 
@@ -79,6 +83,95 @@ for (const morta of [
   "src/components/ficha/botao-nova-ficha.tsx",
 ]) {
   if (existsSync(morta)) falhas.push(`${morta} ainda existe: da para criar ficha fora de pasta`);
+}
+
+// --- a cor da pasta (23/12/2026) ---
+// A pasta escolhe a cor das faixas da ficha no papel: um tom da paleta das
+// colunas e tags, um hex digitado, ou nada — e ai vale a cor da marca.
+{
+  const base = { nome: "Verao", marca: "OKEY", ano: 2027 };
+  for (const cor of ["", "azul", "#2E7D32"]) {
+    if (!PastaSchema.safeParse({ ...base, cor }).success) falhas.push(`a pasta recusou a cor valida "${cor}"`);
+  }
+  for (const cor of ["#FFF", "red", "#2E7D32;color:red", "url(x)", 7]) {
+    if (PastaSchema.safeParse({ ...base, cor }).success) falhas.push(`a pasta aceitou a cor invalida ${JSON.stringify(cor)}`);
+  }
+  // Sem o campo (cliente antigo) a pasta fica na cor da marca.
+  const semCor = PastaSchema.safeParse(base);
+  if (!semCor.success || semCor.data.cor !== "") falhas.push("pasta sem cor nao caiu na cor da marca");
+
+  const okey = marcaPorNome("OKEY")!;
+  const igualA = (achado: unknown, esperado: unknown, o_que: string) => {
+    if (JSON.stringify(achado) !== JSON.stringify(esperado)) {
+      falhas.push(`${o_que}: esperava ${JSON.stringify(esperado)}, veio ${JSON.stringify(achado)}`);
+    }
+  };
+  // A cor da marca e a que a ultima pasta escolheu (23/12/2026): mora numa
+  // variavel que o layout escreve, com a cor de fabrica como reserva.
+  igualA(
+    corDaMarca(okey),
+    { faixa: "var(--marca-okey-faixa, #F0E6A8)", tinta: "var(--marca-okey-tinta, #1F1C10)" },
+    "a cor da marca e a variavel do layout, caindo na de fabrica",
+  );
+  igualA(coresDaFaixa("", okey), corDaMarca(okey), "pasta sem cor usa a cor da marca");
+  // A paleta vai pelos tokens: no papel eles sempre resolvem no tema claro, e
+  // o par -container/on-container ja passou no portao de contraste.
+  igualA(
+    coresDaFaixa("azul", okey),
+    { faixa: "hsl(var(--azul-container))", tinta: "hsl(var(--on-azul-container))" },
+    "tom da paleta vira o par de tokens",
+  );
+  // O hex sai como foi digitado, com a tinta que mais contrasta com ele.
+  igualA(coresDaFaixa("#F0E6A8", okey)?.faixa, "#F0E6A8", "o hex digitado sai como veio");
+  igualA(coresDaFaixa("#F0E6A8", okey)?.tinta, "#1A0F0A", "hex claro leva tinta escura");
+  igualA(coresDaFaixa("#1E3A8A", okey)?.tinta, "#FFFFFF", "hex escuro leva tinta branca");
+  igualA(coresDaFaixa("lixo", okey), corDaMarca(okey), "cor estranha no banco cai na da marca");
+  // O CSS que o layout escreve: so marca conhecida e cor que passa no schema.
+  // O texto vai dentro de um <style>, e cor do banco sem conferir abriria a
+  // porta para fechar a tag e escrever o que quiser na pagina.
+  igualA(
+    cssDasMarcas(new Map([["OKEY", "#7b1fa2"], ["LOV CLUB", "azul"]])),
+    ":root{--marca-okey-faixa:#7B1FA2;--marca-okey-tinta:#FFFFFF;--marca-lov-club-faixa:hsl(var(--azul-container));--marca-lov-club-tinta:hsl(var(--on-azul-container))}",
+    "a cor gravada de cada marca vira as duas variaveis dela",
+  );
+  igualA(
+    cssDasMarcas(new Map([["OKEY", "red}</style><script>"], ["Pirata", "#123456"]])),
+    "",
+    "cor fora do schema e marca fora da lista nao entram no CSS",
+  );
+  igualA(coresDaFaixa("", null), null, "sem cor e sem marca, a faixa fica no token do tema");
+
+  // A tela escolhe pela mesma Paleta das colunas e tags, e a cor chega a folha.
+  const dialogo = ler("src/components/ficha/dialogo-pasta.tsx");
+  if (!dialogo.includes("<Paleta") || !/aoConfirmar\(\{[^}]*\bcor\b[^}]*\}\)/.test(dialogo)) {
+    falhas.push("o dialogo da pasta nao escolhe a cor pela Paleta, ou nao a envia");
+  }
+  if (!ler("src/components/ficha/ficha-prototipo.tsx").includes("coresDaFaixa(corDaPasta")) {
+    falhas.push("a ficha nao pinta as faixas com a cor da pasta");
+  }
+  // Tudo que pinta a marca le a variavel, e o layout a escreve.
+  if (!ler("src/app/(app)/layout.tsx").includes("<CoresDasMarcas")) {
+    falhas.push("o layout nao escreve as cores das marcas: a cor escolhida na pasta nao chega as outras telas");
+  }
+  for (const arquivo of [
+    "src/components/ficha/cartoes-pasta.tsx",
+    "src/components/ficha/dialogo-pasta.tsx",
+    "src/components/ordens/cartao-ordem.tsx",
+  ]) {
+    if (!ler(arquivo).includes("corDaMarca(")) falhas.push(`${arquivo}: pinta a marca com a cor de fabrica, e nao com a escolhida`);
+  }
+  for (const pagina of [
+    "src/app/(app)/ficha-tecnica/[referencia]/page.tsx",
+    "src/app/(app)/ficha-tecnica/pasta/[id]/nova/page.tsx",
+    "src/app/(app)/ordens/ficha/[referencia]/page.tsx",
+  ]) {
+    if (!ler(pagina).includes("corDaPasta=")) falhas.push(`${pagina}: a ficha abre sem a cor da pasta`);
+  }
+}
+
+// 23/12/2026: a explicacao da numeracao saiu de dentro da pasta, a pedido.
+if (ler("src/app/(app)/ficha-tecnica/pasta/[id]/page.tsx").includes("A numeração vai de 001 a 500")) {
+  falhas.push("a pasta voltou a explicar a numeracao no subtitulo");
 }
 
 if (falhas.length) {

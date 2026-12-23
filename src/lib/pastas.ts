@@ -3,17 +3,9 @@
 // Estas contas sao puras de proposito, como as da busca: o portao
 // scripts/checks/pastas.ts as exercita sem banco nem navegador.
 import { z } from "zod";
-import { marcaPorNome } from "@/lib/marcas";
-
-// A pasta de papel kraft da tela de Ficha Tecnica. E objeto, nao tema: o mesmo
-// tom no claro e no noturno, como a faixa da marca. A tinta e conferida contra
-// a etiqueta e contra o kraft no portao de contraste.
-export const PAPEL_KRAFT = {
-  corpo: "#C9A26B",
-  dobra: "#9C7444",
-  etiqueta: "#F3EBD9",
-  tinta: "#2B1D10",
-} as const;
+import { ehHex, razao } from "@/lib/cor-livre";
+import { corDaMarca, marcaPorNome, type Marca } from "@/lib/marcas";
+import { ehCorDeEtapa, ehCorValida } from "@/lib/ordens";
 
 /** O ultimo numero do pool de uma pasta. A planilha nunca passou de 500. */
 export const SEQUENCIA_MAXIMA = 500;
@@ -29,7 +21,54 @@ export const PastaSchema = z.object({
   // Limites largos de proposito: a faixa serve para recusar 20 e 202600, nao
   // para adivinhar de que ano o usuario precisa.
   ano: z.int().min(2000, "Ano fora da faixa").max(2100, "Ano fora da faixa"),
+  // A cor das faixas da ficha no papel (23/12/2026): um tom da paleta das
+  // colunas e tags, ou um hex de seis digitos. Vazio e "a cor da marca". O
+  // valor termina num style inline, entao so passa o que ehCorValida aceita.
+  cor: z
+    .string()
+    .default("")
+    .refine((c) => c === "" || ehCorValida(c), "Escolha uma cor da paleta ou um hex de seis dígitos, como #2E7D32."),
 });
+
+// As duas tintas que um hex digitado pode levar: o on-surface do tema claro e
+// o branco. Fica a que mais contrasta com o fundo.
+const TINTA_ESCURA = "#1A0F0A";
+const TINTA_CLARA = "#FFFFFF";
+
+/**
+ * A faixa e a tinta das secoes da ficha: a cor da pasta, ou a da marca se a
+ * pasta nao escolheu uma. Null deixa a faixa no token do tema.
+ *
+ * O tom da paleta vai pelos tokens, e nao por um hex copiado: no papel eles
+ * sempre resolvem no tema claro, e o par -container/on-container ja passou no
+ * portao de contraste. O hex digitado sai como veio — e a cor que a casa quer
+ * ver impressa —, e so a tinta e escolhida aqui.
+ */
+export function coresDaFaixa(cor: string, marca: Marca | null): { faixa: string; tinta: string } | null {
+  if (ehCorDeEtapa(cor)) return { faixa: `hsl(var(--${cor}-container))`, tinta: `hsl(var(--on-${cor}-container))` };
+  if (ehHex(cor)) {
+    const faixa = cor.toUpperCase();
+    return { faixa, tinta: razao(faixa, TINTA_ESCURA) >= razao(faixa, TINTA_CLARA) ? TINTA_ESCURA : TINTA_CLARA };
+  }
+  return marca === null ? null : corDaMarca(marca);
+}
+
+/**
+ * As variaveis de cor de cada marca, para o <style> do layout: a cor gravada
+ * vira faixa e tinta pela mesma conta da pasta. Marca fora de MARCAS e cor
+ * que o schema recusaria ficam de fora — o texto vai dentro de um <style>, e
+ * uma cor do banco sem conferir poderia fechar a tag.
+ */
+export function cssDasMarcas(cores: ReadonlyMap<string, string>): string {
+  const linhas: string[] = [];
+  for (const [nome, cor] of cores) {
+    const marca = marcaPorNome(nome);
+    const par = marca !== null && ehCorValida(cor) ? coresDaFaixa(cor, null) : null;
+    if (marca === null || par === null) continue;
+    linhas.push(`--marca-${marca.slug}-faixa:${par.faixa}`, `--marca-${marca.slug}-tinta:${par.tinta}`);
+  }
+  return linhas.length === 0 ? "" : `:root{${linhas.join(";")}}`;
+}
 
 /** Tres digitos mais o ano, como a planilha escreve: (1, 2027) -> "0012027". */
 export function formatarReferencia(sequencia: number, ano: number): string {

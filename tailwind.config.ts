@@ -89,6 +89,10 @@ const config: Config = {
         "on-laranja": "hsl(var(--on-laranja) / <alpha-value>)",
         "laranja-container": "hsl(var(--laranja-container) / <alpha-value>)",
         "on-laranja-container": "hsl(var(--on-laranja-container) / <alpha-value>)",
+        "marrom": "hsl(var(--marrom) / <alpha-value>)",
+        "on-marrom": "hsl(var(--on-marrom) / <alpha-value>)",
+        "marrom-container": "hsl(var(--marrom-container) / <alpha-value>)",
+        "on-marrom-container": "hsl(var(--on-marrom-container) / <alpha-value>)",
         "ambar": "hsl(var(--ambar) / <alpha-value>)",
         "on-ambar": "hsl(var(--on-ambar) / <alpha-value>)",
         "ambar-container": "hsl(var(--ambar-container) / <alpha-value>)",
@@ -207,6 +211,16 @@ const config: Config = {
     plugin(({ addVariant }) =>
       addVariant("recolhido", ".trilho-recolhivel:not(:hover):not(:has(:focus-visible)) &"),
     ),
+    // A ficha na tela grande e um formulario, nao uma folha (23/12/2026): do
+    // papel ela leva so o arranjo das colunas, e o A4 vale so na impressao.
+    // `papel:` e esse arranjo, que vale nos dois; `tela:` e so o conteiner da
+    // tela, que na impressao nao pode valer. `screen and` e de proposito: a
+    // pagina A4 mede 1077px, e um `min-width` sozinho valeria tambem no papel.
+    // Abaixo de lg a ficha continua corrida, em uma coluna.
+    plugin(({ addVariant }) => {
+      addVariant("papel", "@media print, screen and (min-width: 1024px)");
+      addVariant("tela", "@media screen and (min-width: 1024px)");
+    }),
   ],
 };
 

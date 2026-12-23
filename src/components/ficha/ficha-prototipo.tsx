@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
@@ -26,6 +26,7 @@ import {
   type FichaTecnica,
 } from "@/lib/ficha";
 import { marcaPorNome } from "@/lib/marcas";
+import { coresDaFaixa } from "@/lib/pastas";
 import { salvarFicha } from "@/lib/acoes-ficha";
 import { limparRascunho, useRascunho } from "@/lib/rascunho";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,7 @@ export function FichaPrototipo({
   abasPermitidas,
   voltarPara = "/ficha-tecnica",
   leitura = false,
+  corDaPasta = "",
 }: {
   chave: string;
   inicial: FichaTecnica;
@@ -98,6 +100,8 @@ export function FichaPrototipo({
   // Aberta do quadro de producao: le e imprime, sem Salvar, sem catalogo e
   // sem o Pre-custo, cujos dados a pagina nem manda.
   leitura?: boolean;
+  // A cor que a pasta escolheu para as faixas da ficha; "" e a cor da marca.
+  corDaPasta?: string;
 }) {
   const [rascunho, atualizar] = useRascunho(chave, inicial);
   // Todas as abas, na ordem de ABAS_FICHA, que e a que o papel segue. A que
@@ -129,6 +133,12 @@ export function FichaPrototipo({
   // "salva" some sozinho na primeira tecla, sem ninguem ter que apaga-lo.
   const [gravado, setGravado] = useState<string | null>(null);
   const salvo = gravado !== null && gravado === JSON.stringify(f);
+  // E tambem some sozinho depois de uns segundos, para nao ficar na tela.
+  useEffect(() => {
+    if (gravado === null) return;
+    const t = setTimeout(() => setGravado(null), 4000);
+    return () => clearTimeout(t);
+  }, [gravado]);
 
   // "ficha:REF" e edicao e "rascunho:SLUG" e ficha nova. A referencia original
   // separa criar de atualizar, e deixa corrigir a propria referencia sem que
@@ -150,13 +160,15 @@ export function FichaPrototipo({
       }
     });
 
-  // Marca desconhecida (ficha antiga, marca recem-criada) fica sem as duas
-  // variaveis, e a faixa cai no token do tema pela queda do var().
+  // A cor da pasta, ou a da marca se a pasta nao escolheu (23/12/2026). Sem
+  // nenhuma das duas (marca desconhecida) a ficha fica sem as variaveis, e a
+  // faixa cai no token do tema pela queda do var().
   const daMarca = marcaPorNome(f.marca);
-  const coresDaMarca = daMarca
+  const faixa = coresDaFaixa(corDaPasta, daMarca);
+  const coresDaMarca = faixa
     ? ({
-        "--faixa-marca": daMarca.faixa,
-        "--tinta-faixa-marca": daMarca.tinta,
+        "--faixa-marca": faixa.faixa,
+        "--tinta-faixa-marca": faixa.tinta,
       } as CSSProperties)
     : undefined;
 
@@ -172,7 +184,7 @@ export function FichaPrototipo({
   const visibilidade = (id: AbaFicha) =>
     cn(id === aba ? "flex" : "hidden", noPapel(id) ? "print:flex" : "print:hidden");
 
-  const avisoLeitura = leitura ? "Aberta pelo quadro de produção: aqui a ficha só se lê e se imprime." : undefined;
+  const avisoLeitura = leitura ? "Aberta pelo Build.it: aqui a ficha só se lê e se imprime." : undefined;
 
   /** A aba que esta pessoa nao alcanca: le-se, nao se escreve. */
   const bloqueada = (id: AbaFicha) => !abasPermitidas.includes(id);
@@ -185,18 +197,25 @@ export function FichaPrototipo({
       ? "print:break-before-page"
       : "";
 
+
   return (
     <article className="ficha flex flex-col gap-gutter-md print:gap-px">
       <div className="nao-imprime flex items-center justify-between gap-gutter-sm">
-        {/* <button> dentro de <a> e HTML invalido: o link usa o estilo do botao. */}
-        <Link
-          href={voltarPara}
-          className={estiloBotao({ variant: "secondary", size: "sm" })}
-        >
-          <ArrowLeft className="size-[18px]" aria-hidden />
-          Voltar
-        </Link>
+        {/* A marca da peca no canto, como no alto da folha. O logotipo e preto
+            em fundo transparente: no tema escuro ele inverte para branco.
+            Marca sem logotipo (desconhecida) deixa o canto vazio. */}
+        {daMarca === null ? (
+          <span aria-hidden />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/marcas/${daMarca.slug}.png`} alt={daMarca.nome} className="h-8 w-auto dark:invert" />
+        )}
         <span className="flex items-center gap-gutter-sm">
+          {/* <button> dentro de <a> e HTML invalido: o link usa o estilo do botao. */}
+          <Link href={voltarPara} className={estiloBotao({ variant: "secondary", size: "sm" })}>
+            <ArrowLeft className="size-[18px]" aria-hidden />
+            Voltar
+          </Link>
           <BotaoImprimir
             abas={abas}
             selecionadas={impressas}
@@ -258,138 +277,147 @@ export function FichaPrototipo({
         </p>
       )}
 
-      <div
-        id="painel-prototipo"
-        role="tabpanel"
-        aria-labelledby="aba-prototipo"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("prototipo"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("prototipo")} aviso={avisoLeitura}>
-          <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
-        </Bloqueavel>
-      </div>
+      {/* A regra do quadro: a ficha e quadrada, sobre um conteiner arredondado.
+          Na tela ela e formulario, nao folha (23/12/2026): toma a largura toda
+          com letra de tela, e o A4 so vale impresso. .papel-tela e o escopo das
+          linhas justas de planilha (globals.css). O branco e de cada aba: a
+          Protótipo, ja redesenhada, poe as secoes quadradas direto no conteiner. */}
+      <div className="tela:rounded-xl tela:bg-surface-container-high tela:p-gutter-sm">
+        <div className="papel-tela flex flex-col gap-gutter-md print:gap-px">
+          <div
+            id="painel-prototipo"
+            role="tabpanel"
+            aria-labelledby="aba-prototipo"
+            style={coresDaMarca}
+            className={cn(
+              "folha flex-col gap-gutter-md papel:gap-px",
+              visibilidade("prototipo"),
+            )}
+          >
+            <Bloqueavel bloqueada={bloqueada("prototipo")} aviso={avisoLeitura}>
+              <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
+            </Bloqueavel>
+          </div>
 
-      {leitura ? null : (
-        <div
-          id="painel-pre-custo"
-          role="tabpanel"
-          aria-labelledby="aba-pre-custo"
-          style={coresDaMarca}
-          className={cn(
-            "folha flex-col gap-gutter-md print:gap-px",
-            visibilidade("pre-custo"),
-            quebra("pre-custo"),
+          {leitura ? null : (
+            <div
+              id="painel-pre-custo"
+              role="tabpanel"
+              aria-labelledby="aba-pre-custo"
+              style={coresDaMarca}
+              className={cn(
+                "folha flex-col gap-gutter-md papel:gap-px",
+                visibilidade("pre-custo"),
+                quebra("pre-custo"),
+              )}
+            >
+              <Bloqueavel bloqueada={bloqueada("pre-custo")} aviso={avisoLeitura}>
+                <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
+              </Bloqueavel>
+            </div>
           )}
-        >
-          <Bloqueavel bloqueada={bloqueada("pre-custo")} aviso={avisoLeitura}>
-            <FolhaPreCusto rascunho={rascunho} atualizar={atualizar} />
-          </Bloqueavel>
+
+          <div
+            id="painel-tecnica"
+            role="tabpanel"
+            aria-labelledby="aba-tecnica"
+            style={coresDaMarca}
+            className={cn(
+              "folha flex-col gap-gutter-md papel:gap-px",
+              visibilidade("tecnica"),
+              quebra("tecnica"),
+            )}
+          >
+            <Bloqueavel bloqueada={bloqueada("tecnica")} aviso={avisoLeitura}>
+              <FolhaTecnica rascunho={rascunho} atualizar={atualizar} />
+            </Bloqueavel>
+          </div>
+
+          <div
+            id="painel-operacional"
+            role="tabpanel"
+            aria-labelledby="aba-operacional"
+            style={coresDaMarca}
+            className={cn(
+              "folha flex-col gap-gutter-md papel:gap-px",
+              visibilidade("operacional"),
+              quebra("operacional"),
+            )}
+          >
+            <Bloqueavel bloqueada={bloqueada("operacional")} aviso={avisoLeitura}>
+              <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
+            </Bloqueavel>
+          </div>
+
+          <div
+            id="painel-descritivo-molde"
+            role="tabpanel"
+            aria-labelledby="aba-descritivo-molde"
+            style={coresDaMarca}
+            className={cn(
+              "folha flex-col gap-gutter-md papel:gap-px",
+              visibilidade("descritivo-molde"),
+              quebra("descritivo-molde"),
+            )}
+          >
+            <Bloqueavel bloqueada={bloqueada("descritivo-molde")} aviso={avisoLeitura}>
+              <FolhaDescritivo
+                f={f}
+                mudar={(campo, valor) =>
+                  atualizar((a) => ({ ...a, ficha: { ...a.ficha, [campo]: valor } }))
+                }
+              />
+            </Bloqueavel>
+          </div>
+
+          <div
+            id="painel-imagens"
+            role="tabpanel"
+            aria-labelledby="aba-imagens"
+            style={coresDaMarca}
+            className={cn(
+              "folha flex-col gap-gutter-md papel:gap-px",
+              visibilidade("imagens"),
+              quebra("imagens"),
+            )}
+          >
+            <Bloqueavel bloqueada={bloqueada("imagens")} aviso={avisoLeitura}>
+              <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
+            </Bloqueavel>
+          </div>
+
+          <div
+            id="painel-medidas"
+            role="tabpanel"
+            aria-labelledby="aba-medidas"
+            style={coresDaMarca}
+            className={cn(
+              "folha flex-col gap-gutter-md papel:gap-px",
+              visibilidade("medidas"),
+              quebra("medidas"),
+            )}
+          >
+            <Bloqueavel bloqueada={bloqueada("medidas")} aviso={avisoLeitura}>
+              <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
+            </Bloqueavel>
+          </div>
+
+          <div
+            id="painel-medidas-molde"
+            role="tabpanel"
+            aria-labelledby="aba-medidas-molde"
+            style={coresDaMarca}
+            className={cn(
+              "folha flex-col gap-gutter-md papel:gap-px",
+              visibilidade("medidas-molde"),
+              quebra("medidas-molde"),
+            )}
+          >
+            <Bloqueavel bloqueada={bloqueada("medidas-molde")} aviso={avisoLeitura}>
+              <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
+            </Bloqueavel>
+          </div>
         </div>
-      )}
-
-      <div
-        id="painel-tecnica"
-        role="tabpanel"
-        aria-labelledby="aba-tecnica"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("tecnica"),
-          quebra("tecnica"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("tecnica")} aviso={avisoLeitura}>
-          <FolhaTecnica rascunho={rascunho} atualizar={atualizar} />
-        </Bloqueavel>
-      </div>
-
-      <div
-        id="painel-operacional"
-        role="tabpanel"
-        aria-labelledby="aba-operacional"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("operacional"),
-          quebra("operacional"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("operacional")} aviso={avisoLeitura}>
-          <FolhaOperacional rascunho={rascunho} atualizar={atualizar} />
-        </Bloqueavel>
-      </div>
-
-      <div
-        id="painel-descritivo-molde"
-        role="tabpanel"
-        aria-labelledby="aba-descritivo-molde"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("descritivo-molde"),
-          quebra("descritivo-molde"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("descritivo-molde")} aviso={avisoLeitura}>
-          <FolhaDescritivo
-            f={f}
-            mudar={(campo, valor) =>
-              atualizar((a) => ({ ...a, ficha: { ...a.ficha, [campo]: valor } }))
-            }
-          />
-        </Bloqueavel>
-      </div>
-
-      <div
-        id="painel-imagens"
-        role="tabpanel"
-        aria-labelledby="aba-imagens"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("imagens"),
-          quebra("imagens"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("imagens")} aviso={avisoLeitura}>
-          <FolhaImagens rascunho={rascunho} atualizar={atualizar} />
-        </Bloqueavel>
-      </div>
-
-      <div
-        id="painel-medidas"
-        role="tabpanel"
-        aria-labelledby="aba-medidas"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("medidas"),
-          quebra("medidas"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("medidas")} aviso={avisoLeitura}>
-          <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
-        </Bloqueavel>
-      </div>
-
-      <div
-        id="painel-medidas-molde"
-        role="tabpanel"
-        aria-labelledby="aba-medidas-molde"
-        style={coresDaMarca}
-        className={cn(
-          "folha flex-col gap-gutter-md print:gap-px",
-          visibilidade("medidas-molde"),
-          quebra("medidas-molde"),
-        )}
-      >
-        <Bloqueavel bloqueada={bloqueada("medidas-molde")} aviso={avisoLeitura}>
-          <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
-        </Bloqueavel>
       </div>
     </article>
   );

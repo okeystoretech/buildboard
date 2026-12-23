@@ -43,6 +43,7 @@ async function Nova({ params }: { params: Promise<{ id: string }> }) {
       chave={`rascunho:pasta:${pasta.id}`}
       inicial={rascunhoDaPasta(marca, referencia)}
       pastaId={pasta.id}
+      corDaPasta={pasta.cor}
       voltarPara={`/ficha-tecnica/pasta/${pasta.id}`}
     />
   );

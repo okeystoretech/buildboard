@@ -380,6 +380,26 @@ afirmar(
   "deve ignorar cores reprovadas e priorizar cores com chegou=true",
 );
 
+// Contada por cor: um rolo por cor de pe com os metros DELA. O total do
+// pedido (320) ainda tem os 100 m da Cru reprovada; nao pode ir parar na Areia.
+const geradosPorCor = gerarRolosDaCompra(
+  {
+    ...compraBase,
+    metrosRecebidos: 320,
+    rolosRecebidos: null,
+    cores: [
+      { corFornecedor: "CRU", corAlpha: "", quantidade: 100, chegou: true, reprovadaEm: new Date(), quantidadeRecebida: 100 },
+      { corFornecedor: "AREIA", corAlpha: "", quantidade: 140, chegou: true, reprovadaEm: null, quantidadeRecebida: 120 },
+      { corFornecedor: "BEGE", corAlpha: "", quantidade: 80, chegou: true, reprovadaEm: null, quantidadeRecebida: 0 },
+    ],
+  },
+  7350,
+);
+afirmar(
+  geradosPorCor.length === 1 && geradosPorCor[0].corFornecedor === "AREIA" && geradosPorCor[0].metragemFornecedorM === 120,
+  "contada por cor, cada cor de pe vira um rolo com a sua metragem, sem a reprovada e sem rolo vazio",
+);
+
 // Sem cores cadastradas -> gera Math.max(1, rolosRecebidos ?? 1)
 const geradosSemCores = gerarRolosDaCompra(
   {

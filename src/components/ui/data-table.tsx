@@ -11,7 +11,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 export type Coluna<T> = {
   chave: string;
   titulo: string;
-  numerica?: boolean;
   celula: (linha: T) => ReactNode;
 };
 
@@ -84,7 +83,7 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                     // resto da tabela e 600 — sem isto o cabecalho fica um
                     // degrau acima por acidente, nao por escolha.
                     "bg-surface-container text-on-surface-variant font-semibold px-gutter-md py-gutter-sm",
-                    c.numerica ? "text-right" : "text-left",
+                    "text-left",
                     i > 0 && "border-l border-outline-variant",
                   )}
                 >
@@ -106,7 +105,6 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                     role="cell"
                     className={cn(
                       "px-gutter-md py-3 border-t border-outline-variant align-middle",
-                      c.numerica && "text-right",
                       i > 0 && "border-l",
                       "max-sm:grid max-sm:grid-cols-[7rem_minmax(0,1fr)] max-sm:items-start max-sm:gap-gutter-sm max-sm:border-0 max-sm:py-1.5 max-sm:text-left",
                     )}
@@ -129,12 +127,12 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
         <nav aria-label={`Paginação: ${legenda}`} className="flex items-center justify-center gap-gutter-md">
           <Button
             variant="icon"
-            size="icon"
+            size="pagina"
             aria-label="Página anterior"
             disabled={atual === 1}
             onClick={() => setPagina(atual - 1)}
           >
-            <ChevronLeft className="size-5" aria-hidden />
+            <ChevronLeft className="size-4" aria-hidden />
           </Button>
           {/* Os numeros, e nao so as setas: o cadastro de fornecedores tem
               246 paginas, e chegar a pagina 200 de seta em seta eram 199
@@ -158,11 +156,11 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                 <li key={n}>
                   <Button
                     variant={n === atual ? "secondary" : "ghost"}
-                    size="icon"
+                    size="pagina"
                     aria-label={`Página ${n}`}
                     aria-current={n === atual ? "page" : undefined}
                     onClick={() => setPagina(n)}
-                    className={cn("tabular w-auto min-w-10 px-gutter-sm justify-center", n === atual && "font-medium")}
+                    className={cn("tabular w-auto min-w-8 px-gutter-xs justify-center", n === atual && "font-medium")}
                   >
                     {n}
                   </Button>
@@ -172,12 +170,12 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
           </ol>
           <Button
             variant="icon"
-            size="icon"
+            size="pagina"
             aria-label="Próxima página"
             disabled={atual === paginas}
             onClick={() => setPagina(atual + 1)}
           >
-            <ChevronRight className="size-5" aria-hidden />
+            <ChevronRight className="size-4" aria-hidden />
           </Button>
         </nav>
       ) : null}

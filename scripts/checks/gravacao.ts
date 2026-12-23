@@ -4,7 +4,8 @@
 // contrato de outra pessoa. Tudo aqui roda contra o Postgres de verdade.
 import { FICHA_EXEMPLO, type FichaTecnica } from "@/lib/ficha";
 import { acharFicha, excluirFicha, gravarFicha, moverFicha, pastaDaFicha } from "@/lib/ficha-db";
-import { editarPasta } from "@/lib/pasta-db";
+import { criarPasta, editarPasta } from "@/lib/pasta-db";
+import { coresDasMarcas } from "@/lib/marca-db";
 import { criarEtapa, criarQuadro, editarEtapa, listarEtapas } from "@/lib/ordens-db";
 import { prisma } from "@/lib/db";
 
@@ -108,7 +109,7 @@ async function main() {
 
   // 8-bis. A ficha sabe dizer de que pasta veio: e o que faz o "Voltar" cair
   //        na pasta em vez da lista inteira.
-  if ((await pastaDaFicha(B)) !== pasta.id) falhas.push("pastaDaFicha nao achou a pasta da ficha");
+  if ((await pastaDaFicha(B))?.id !== pasta.id) falhas.push("pastaDaFicha nao achou a pasta da ficha");
   if ((await pastaDaFicha("__nao_existe__")) !== null) falhas.push("pastaDaFicha inventou pasta para ficha que nao existe");
 
   // 9. Mover troca a pasta — e com ela a marca que a folha imprime — sem
@@ -157,6 +158,38 @@ async function main() {
   }
   if ((await editarPasta("00000000-0000-0000-0000-000000000000", { nome: "x", marca: "OKEY", ano: 2026 })).ok) {
     falhas.push("editarPasta disse ok para pasta que nao existe");
+  }
+
+  // 13b. A cor da pasta vira a cor da marca (23/12/2026), e com ela tudo que
+  //      se pinta na marca. So quando a cor da pasta MUDA: renomear a pasta
+  //      nao pode desfazer a cor que outra pasta deu a marca depois. A cor que
+  //      a casa tiver hoje e guardada e devolvida no fim.
+  //      Pasta pintada antes de a marca guardar cor (a do LOV CLUB) deixava a
+  //      marca na cor de fabrica: toda marca com pasta colorida tem a sua cor.
+  const marcasComCor = await prisma.pasta.findMany({
+    where: { cor: { not: "" }, NOT: { nome: { startsWith: PASTA } } },
+    distinct: ["marca"],
+    select: { marca: true },
+  });
+  const marcasGuardadas = new Set((await prisma.corDaMarca.findMany()).map((c) => c.marca));
+  for (const { marca } of marcasComCor) {
+    if (!marcasGuardadas.has(marca)) falhas.push(`a marca ${marca} tem pasta colorida e ficou sem cor da marca`);
+  }
+  const corDaCasa = await prisma.corDaMarca.findUnique({ where: { marca: "LOV CLUB" } });
+  try {
+    await editarPasta(pasta.id, { nome: `${PASTA}_r`, marca: "LOV CLUB", ano: 2027, cor: "#123456" });
+    if ((await coresDasMarcas()).get("LOV CLUB") !== "#123456") falhas.push("trocar a cor da pasta nao trocou a cor da marca");
+    await prisma.corDaMarca.update({ where: { marca: "LOV CLUB" }, data: { cor: "verde" } });
+    await editarPasta(pasta.id, { nome: `${PASTA}_r2`, marca: "LOV CLUB", ano: 2027, cor: "#123456" });
+    if ((await coresDasMarcas()).get("LOV CLUB") !== "verde") falhas.push("editar a pasta sem trocar a cor sobrescreveu a cor da marca");
+    await editarPasta(pasta.id, { nome: `${PASTA}_r`, marca: "LOV CLUB", ano: 2027, cor: "" });
+    if ((await coresDasMarcas()).get("LOV CLUB") !== "verde") falhas.push("voltar a pasta para a cor da marca apagou a cor da marca");
+    const criada = await criarPasta({ nome: `${PASTA}_cor`, marca: "LOV CLUB", ano: 2027, cor: "rosa" });
+    if (!criada.ok) falhas.push(`criarPasta recusou pasta com cor: ${criada.erros.join("; ")}`);
+    if ((await coresDasMarcas()).get("LOV CLUB") !== "rosa") falhas.push("criar a pasta com cor nao deu a cor a marca");
+  } finally {
+    if (corDaCasa === null) await prisma.corDaMarca.deleteMany({ where: { marca: "LOV CLUB" } });
+    else await prisma.corDaMarca.update({ where: { marca: "LOV CLUB" }, data: { cor: corDaCasa.cor } });
   }
 
   // 14. A ficha pare a ordem: ela nasce na coluna marcada como porta de
