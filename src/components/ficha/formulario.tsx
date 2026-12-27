@@ -217,6 +217,18 @@ export function CelulaLida({ rotulo, valor, preto = false, className }: { rotulo
   );
 }
 
+/** Cabecalho minimo de identificacao nas abas que nao tem cabecalho proprio. */
+export function CabecalhoResumo({ referencia, descricao }: { referencia: string; descricao: string }) {
+  return (
+    <Secao titulo="Cabeçalho">
+      <Grade className="grid-cols-1 sm:grid-cols-[minmax(10rem,14rem)_1fr]">
+        <CelulaLida rotulo="Referência" valor={referencia} />
+        <CelulaLida rotulo="Descrição" valor={descricao} />
+      </Grade>
+    </Secao>
+  );
+}
+
 /**
  * Tabela de linhas: os rotulos uma vez so, na faixa de cima, e uma linha por
  * item. `colunas` e o grid-template-columns. No celular rola de lado em vez de

@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { BotaoRemover } from "@/components/ficha/folha";
 import type { EdicaoMedidas } from "@/components/ficha/folha-medidas";
-import { BotaoAdicionar, Entrada, Fixa, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
+import { BotaoAdicionar, CabecalhoResumo, Entrada, Fixa, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
 import { sugerir } from "@/lib/catalogo";
 import { GRUPOS_MEDIDA, TABELAS_MEDIDA, type MedidaPeca } from "@/lib/ficha";
 
@@ -16,6 +16,7 @@ export function FormularioMedidas({ edicao }: { edicao: EdicaoMedidas }) {
 
   return (
     <Formulario titulo={`${f.marca} · Medidas · ${f.descricao} · ${f.referencia}`}>
+      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
       {f.grade.length > 0 ? null : (
         <Secao titulo="Grade">
           <Vazio>

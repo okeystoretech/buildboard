@@ -6,6 +6,7 @@ import { BotaoRemover } from "@/components/ficha/folha";
 import { LINHAS_COSTURA, MAXIMO_COSTURA, type EdicaoOperacional } from "@/components/ficha/folha-operacional";
 import {
   BotaoAdicionar,
+  CabecalhoResumo,
   CelulaArea,
   ENTRADA_CELULA,
   Entrada,
@@ -30,6 +31,7 @@ export function FormularioOperacional({ edicao }: { edicao: EdicaoOperacional })
   const { f, mudarFicha, mudarPasso, mover, operacoes, pedirOperacoes, escolherOperacao } = edicao;
   return (
     <Formulario titulo={`${f.marca} · Ficha Operacional · ${f.descricao} · ${f.referencia}`}>
+      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
       <Secao titulo="Costura">
         <Grade className="grid-cols-1 lg:grid-cols-2">
           <CelulaArea
