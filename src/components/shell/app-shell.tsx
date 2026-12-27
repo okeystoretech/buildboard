@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 // Import estatico e nao caminho em public/: a URL leva o hash do conteudo, e
 // trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
 // marca antiga ficava presa no navegador depois da troca.
-import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
+import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import { Nav, NavSemAtivo } from "@/components/shell/nav";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { sair } from "@/lib/acoes-sessao";
@@ -76,7 +76,7 @@ function Perfil() {
           avatar subiria. O login (MarcosLucas#BB) saiu
           daqui a pedido: quem esta dentro ja entrou; quem administra ve os dois
           em Configuracoes. */}
-      <span className="flex flex-col min-w-0 transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">
+      <span className="flex flex-col min-w-0 transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">
         <span className="font-body text-label-lg leading-tight text-on-trilho break-words lg:truncate">
           {nome} {sobrenome}
         </span>
@@ -91,7 +91,7 @@ function Perfil() {
 // botoes lado a lado: recolhida a barra so tem 56px, os tres empilham, e se
 // aberta eles virassem uma fileira cada botao fugiria do mouse ao abrir.
 const ACAO_ICONE =
-  "flex min-h-10 w-full items-center gap-3 rounded-lg px-1 font-body text-label-lg text-on-trilho-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container hover:text-on-trilho lg:recolhido:justify-center lg:recolhido:px-0 [@media(pointer:coarse)]:min-h-11";
+  "flex min-h-10 w-full items-center gap-3 rounded-lg px-1 font-body text-label-lg text-on-trilho-variant transition-colors duration-state-change ease-state-change motion-reduce:transition-none hover:bg-surface-container hover:text-on-trilho lg:recolhido:justify-center lg:recolhido:px-0 [@media(pointer:coarse)]:min-h-11";
 const ICONE_ACAO = "flex size-8 shrink-0 items-center justify-center";
 
 function RodapeTrilho() {
@@ -109,29 +109,31 @@ function RodapeTrilho() {
       <button
         type="button"
         onClick={alternar}
+        title="Modo noturno"
         className={cn(ACAO_ICONE, "dark:hidden")}
       >
         <span className={ICONE_ACAO}>
           <Moon className="size-5" />
         </span>
-        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">Modo noturno</span>
+        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">Modo noturno</span>
       </button>
       <button
         type="button"
         onClick={alternar}
+        title="Modo claro"
         className={cn(ACAO_ICONE, "hidden dark:flex")}
       >
         <span className={ICONE_ACAO}>
           <Sun className="size-5" />
         </span>
-        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">Modo claro</span>
+        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">Modo claro</span>
       </button>
       <form action={sair}>
-        <button type="submit" className={ACAO_ICONE}>
+        <button type="submit" title="Sair" className={ACAO_ICONE}>
           <span className={ICONE_ACAO}>
             <LogOut className="size-5" />
           </span>
-          <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">Sair</span>
+          <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">Sair</span>
         </button>
       </form>
     </div>
@@ -140,6 +142,7 @@ function RodapeTrilho() {
 
 export function AppShell({ children, atrasadas }: { children: ReactNode; atrasadas: Promise<number | null> }) {
   const [aberta, setAberta] = useState(false);
+  const [recolhida, setRecolhida] = useState(false);
   const gaveta = useRef<HTMLDialogElement>(null);
 
   // <dialog> nativo: o Esc, a prisao de foco e o inert do fundo vem do
@@ -164,23 +167,48 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
       {/* A BARRA LATERAL (>= lg). Folha branca com fio azul na borda, sobre a
           mesa em nevoa (paleta Nevoa, referencia stitch 5); no noturno, um
           degrau acima da mesa. Fica presa a altura da tela; quem rola e so o
-          conteudo. */}
-      {/* Recolhida por padrao, so os icones; abre ao passar o mouse ou ao
-          chegar pelo Tab (pedido de 22/12/2026). O <aside> guarda so a faixa
-          de 64px no layout, e a folha de dentro cresce POR CIMA do conteudo:
-          empurrar a pagina a cada passada do mouse faria a tela dancar. */}
-      <aside aria-label="Barra lateral" className="nao-imprime hidden lg:block sticky top-0 z-30 h-dvh w-16 shrink-0">
-        <div className="trilho trilho-recolhivel absolute textura-trilho inset-y-0 left-0 flex w-16 flex-col border-r border-outline-variant bg-trilho text-on-trilho transition-[width,box-shadow] duration-surface-enter ease-surface-enter hover:w-sidebar hover:shadow-[12px_0_32px_-16px_hsl(var(--inverse-surface)/0.35)] has-[:focus-visible]:w-sidebar has-[:focus-visible]:shadow-[12px_0_32px_-16px_hsl(var(--inverse-surface)/0.35)] dark:hover:shadow-[12px_0_32px_-16px_hsl(var(--surface-dim))] dark:has-[:focus-visible]:shadow-[12px_0_32px_-16px_hsl(var(--surface-dim))]">
+          conteudo. Nasce expandida (`w-sidebar`) e recolhe para `w-16` pelo
+          botao de alternancia, sem deslocar icones verticalmente. */}
+      <aside
+        aria-label="Barra lateral"
+        data-recolhido={recolhida ? "true" : "false"}
+        className={cn(
+          "trilho trilho-recolhivel textura-trilho nao-imprime hidden lg:flex sticky top-0 z-30 h-dvh shrink-0 flex-col border-r border-outline-variant bg-trilho text-on-trilho transition-[width] duration-surface-enter ease-surface-enter motion-reduce:transition-none",
+          recolhida ? "w-16" : "w-sidebar",
+        )}
+      >
         {/* O miolo rola se a tela for baixa. overflow-x-hidden: enquanto a
-            folha cresce, os rotulos ja estao na tela e passariam da borda.
+            folha alterna de largura, os rotulos nao vazam da borda.
             12px de lado (22/12/2026): com 8px o destaque da linha encostava
             no pesponto da borda direita. Cada linha la dentro perdeu os
             mesmos 4px de recuo, e o icone nao saiu do lugar. */}
         <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-gutter-md">
-          {/* A marca, solta no alto da folha. Recolhida sobra so a logo. */}
-          <span className="lg:recolhido:flex lg:recolhido:justify-center">
-            <Marca />
-          </span>
+          {/* A marca e o botao de recolher/expandir: altura fixa nos dois
+              estados para preservar a Regra do Icone Parado. */}
+          <div className="flex flex-col gap-gutter-sm">
+            <span className="lg:recolhido:flex lg:recolhido:justify-center">
+              <Marca />
+            </span>
+            <button
+              type="button"
+              onClick={() => setRecolhida((atual) => !atual)}
+              aria-expanded={!recolhida}
+              aria-controls="barra-lateral-nav"
+              aria-label={recolhida ? "Expandir barra lateral" : "Recolher barra lateral"}
+              title={recolhida ? "Expandir barra lateral" : "Recolher barra lateral"}
+              className={ACAO_ICONE}
+            >
+              <span className={ICONE_ACAO} aria-hidden>
+                {recolhida ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
+              </span>
+              <span
+                aria-hidden
+                className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0"
+              >
+                Recolher menu
+              </span>
+            </button>
+          </div>
           {/* O traco entre a logo e as ferramentas (22/12/2026). Existe nos dois
               estados da barra, entao nao desloca icone nenhum ao abrir. */}
           <div aria-hidden className="traco-trilho h-px shrink-0" />
@@ -189,14 +217,13 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
               caixa no proprio corpo (o quadro na barra dele, a Ficha Tecnica
               acima das pastas e das fichas), com o mesmo termo (useBusca). */}
 
-          <div className="flex-1">
+          <div id="barra-lateral-nav" className="flex-1">
             <Suspense fallback={<NavSemAtivo />}>
               <Nav atrasadas={atrasadas} />
             </Suspense>
           </div>
 
           <RodapeTrilho />
-        </div>
         </div>
       </aside>
 

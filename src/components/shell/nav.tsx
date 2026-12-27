@@ -88,7 +88,7 @@ function NavConteudo({
               esmaece junto com a largura da barra, em vez de acender de uma vez. */}
           <span
             className={cn(
-              "relative whitespace-nowrap px-1 font-body text-label-sm uppercase tracking-wider text-on-trilho-variant transition-colors duration-surface-enter ease-surface-enter lg:recolhido:text-transparent",
+              "relative whitespace-nowrap px-1 font-body text-label-sm uppercase tracking-wider text-on-trilho-variant transition-colors duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:text-transparent",
               i > 0 && "lg:recolhido:after:absolute lg:recolhido:after:inset-x-2 lg:recolhido:after:top-1/2 lg:recolhido:after:h-px lg:recolhido:after:bg-[image:var(--traco-trilho)]",
             )}
           >
@@ -102,12 +102,13 @@ function NavConteudo({
                 key={item.href}
                 href={item.href}
                 onClick={onNavegar}
+                title={item.rotulo}
                 aria-current={ativo ? "page" : undefined}
                 // O ativo e a nevoa cheia com o ladrilho em folha branca: "voce
                 // esta aqui" sem cor nova, so a da mesa trazida para a barra.
                 // 40px no mouse e 44px no toque (23/12/2026): com 44px em todo lugar os
                 // icones da barra fechada ficavam espalhados.
-                className="group/item relative flex items-center gap-3 rounded-lg px-1.5 py-1.5 min-h-10 [@media(pointer:coarse)]:min-h-touch font-body text-label-lg text-on-trilho transition-colors duration-state-change ease-state-change hover:bg-surface-container aria-[current=page]:bg-trilho-container aria-[current=page]:font-semibold lg:recolhido:aria-[current=page]:bg-transparent lg:recolhido:justify-center lg:recolhido:px-0"
+                className="group/item relative flex items-center gap-3 rounded-lg px-1.5 py-1.5 min-h-10 [@media(pointer:coarse)]:min-h-touch font-body text-label-lg text-on-trilho transition-colors duration-state-change ease-state-change motion-reduce:transition-none hover:bg-surface-container aria-[current=page]:bg-trilho-container aria-[current=page]:font-semibold lg:recolhido:aria-[current=page]:bg-transparent lg:recolhido:justify-center lg:recolhido:px-0"
               >
                 <span
                   aria-hidden
@@ -118,7 +119,7 @@ function NavConteudo({
                 {/* Sem quebra (video de 23/12/2026): na barra ainda estreita o
                     rotulo quebrava em tres linhas e empurrava os icones de baixo.
                     Enquanto ela cresce, a borda corta o texto, que esmaece junto. */}
-                <span className="min-w-0 whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter lg:recolhido:sr-only lg:recolhido:opacity-0">{item.rotulo}</span>
+                <span className="min-w-0 whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">{item.rotulo}</span>
                 {item.href !== "/ordens" ? null : (
                   // Fronteira propria: a contagem e uma consulta, e a lista
                   // nao espera por ela.
