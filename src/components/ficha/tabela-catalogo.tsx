@@ -188,12 +188,12 @@ export function TabelaCatalogo({
                 <th
                   key={coluna.campo}
                   scope="col"
-                  className="px-gutter-sm py-2 text-left font-body text-label-sm text-on-surface-variant"
+                  className="px-gutter-sm py-2 text-left font-body text-label-sm text-on-surface"
                 >
                   {coluna.rotulo}
                 </th>
               ))}
-              <th scope="col" className="px-gutter-sm py-2 text-left font-body text-label-sm text-on-surface-variant">
+              <th scope="col" className="px-gutter-sm py-2 text-left font-body text-label-sm text-on-surface">
                 <span className="sr-only">Ações</span>
               </th>
             </tr>

@@ -211,49 +211,49 @@ export function PainelBalanco({
                 <tr>
                   <th
                     scope="col"
-                    className="whitespace-nowrap bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     Rolo (CPF)
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     Endereço
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     Tecido e cor
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     Saldo no sistema
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     1ª contagem (metros)
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     2ª contagem (metros)
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     Status
                   </th>
                   <th
                     scope="col"
-                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface-variant"
+                    className="whitespace-nowrap border-l border-outline-variant bg-surface-container px-gutter-md py-gutter-sm text-left font-semibold text-on-surface"
                   >
                     Ações
                   </th>

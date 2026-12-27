@@ -82,7 +82,7 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                     // font-semibold a dedo: o <th> do navegador vem 700 e o
                     // resto da tabela e 600 — sem isto o cabecalho fica um
                     // degrau acima por acidente, nao por escolha.
-                    "bg-surface-container text-on-surface-variant font-semibold px-gutter-md py-gutter-sm",
+                    "bg-surface-container text-on-surface font-semibold px-gutter-md py-gutter-sm",
                     "text-left",
                     i > 0 && "border-l border-outline-variant",
                   )}
@@ -111,7 +111,7 @@ export function DataTable<T>({ legenda, colunas, linhas, chaveDe, vazio, classNa
                   >
                     {/* O rotulo do cartao e so para o olho: quem ouve ja tem o
                         cabecalho da coluna, que continua na tabela. */}
-                    <span aria-hidden className="hidden font-semibold text-on-surface-variant max-sm:block">
+                    <span aria-hidden className="hidden font-semibold text-on-surface max-sm:block">
                       {c.titulo}
                     </span>
                     <div className="min-w-0">{c.celula(linha)}</div>
