@@ -54,7 +54,7 @@ export function AbasFicha({
       role="tablist"
       aria-label="Abas da ficha"
       onKeyDown={teclado}
-      className="nao-imprime flex flex-wrap gap-1 border-b border-outline-variant"
+      className="nao-imprime flex flex-wrap gap-gutter-sm"
     >
       {abas.map((aba) => {
         const completude = completudes[aba.id];
@@ -72,14 +72,23 @@ export function AbasFicha({
             tabIndex={selecionada ? 0 : -1}
             onClick={() => aoTrocar(aba.id)}
             className={cn(
-              "flex items-center gap-gutter-sm px-gutter-md py-2 -mb-px min-h-touch",
-              "font-body text-label-lg border-b-2 rounded-t-md transition-colors duration-state-change ease-state-change",
+              "flex items-center gap-gutter-sm px-gutter-md py-2 min-h-touch",
+              "font-body text-label-lg border rounded-full transition-colors duration-state-change ease-state-change",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
               selecionada
-                ? "border-primary text-on-surface bg-surface-container-lowest"
-                : "border-transparent text-on-surface-variant hover:bg-surface-container-low",
+                ? "bg-secondary-container text-on-secondary-container border-primary font-semibold"
+                : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container-low hover:text-on-surface hover:border-outline",
             )}
           >
-            <span aria-hidden className={cn("size-2 rounded-full shrink-0", PONTO[completude])} />
+            <span
+              aria-hidden
+              className={cn(
+                "size-2 rounded-full shrink-0",
+                PONTO[completude],
+                selecionada && completude === "vazia" && "border-outline",
+                selecionada && completude !== "vazia" && "ring-1 ring-on-secondary-container/25",
+              )}
+            />
             {aba.nome}
             <span className="sr-only"> — {ESTADO[completude]}</span>
           </button>
