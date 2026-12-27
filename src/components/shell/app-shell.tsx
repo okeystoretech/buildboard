@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 // trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
 // marca antiga ficava presa no navegador depois da troca.
 import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
+import { BarraLocalizacao, BarraLocalizacaoFallback } from "@/components/shell/barra-localizacao";
 import { Nav, NavSemAtivo } from "@/components/shell/nav";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { sair } from "@/lib/acoes-sessao";
@@ -246,6 +247,10 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
 
         <Suspense fallback={null}>
           <FecharDialogosEscondidos />
+        </Suspense>
+
+        <Suspense fallback={<BarraLocalizacaoFallback />}>
+          <BarraLocalizacao />
         </Suspense>
 
         <main id="conteudo" tabIndex={-1} className="flex-1 p-gutter-md lg:p-gutter-xl flex flex-col gap-gutter-lg focus:outline-none">

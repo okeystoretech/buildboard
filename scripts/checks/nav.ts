@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { ler } from "../ler";
-import { NAVEGACAO, ROTA_INICIAL, ativoNoGrupo, somaContadores } from "@/lib/nav";
+import { NAVEGACAO, ROTA_INICIAL, ativoNoGrupo, resolverLocalizacao, somaContadores } from "@/lib/nav";
 import { DatabaseCog } from "lucide-react";
 import { ShieldArrowRightEnter } from "@/components/ui/icones";
 
@@ -180,6 +180,49 @@ for (const arquivo of TABELAS) {
 }
 if (/<td[^>]*>\s*<div className="inline-flex items-center justify-end/.test(ler("src/components/estoque/rolos/lista-rolos.tsx"))) {
   falhas.push("lista-rolos: as acoes da linha encostam a direita da celula");
+}
+
+// Barra superior de localizacao (BUILDBOARD-1081): resolve secoes e rotas
+// dinamicas a partir de NAVEGACAO, respeita impressao e prefers-reduced-motion.
+const locOrdens = resolverLocalizacao("/ordens");
+if (locOrdens.grupo !== "Produção" || locOrdens.trilha.map((t) => t.rotulo).join(" > ") !== "Produção > Build.it") {
+  falhas.push(`resolverLocalizacao(/ordens) retornou "${locOrdens.trilha.map((t) => t.rotulo).join(" > ")}"`);
+}
+const locFicha = resolverLocalizacao("/ficha-tecnica/REF-2048");
+if (
+  locFicha.trilha.map((t) => t.rotulo).join(" > ") !== "Produção > Ficha Técnica > REF-2048" ||
+  locFicha.trilha[1]?.href !== "/ficha-tecnica" ||
+  !locFicha.trilha[2]?.mono
+) {
+  falhas.push("resolverLocalizacao(/ficha-tecnica/REF-2048) nao montou trilha com link e referencia mono");
+}
+const locNova = resolverLocalizacao("/ficha-tecnica/pasta/abc123/nova");
+if (
+  locNova.trilha.map((t) => t.rotulo).join(" > ") !== "Produção > Ficha Técnica > Pasta > Nova ficha" ||
+  locNova.trilha[2]?.href !== "/ficha-tecnica/pasta/abc123"
+) {
+  falhas.push("resolverLocalizacao(/ficha-tecnica/pasta/abc123/nova) nao montou a subrota de nova ficha");
+}
+const locOrdemFicha = resolverLocalizacao("/ordens/ficha/REF-99");
+if (
+  locOrdemFicha.trilha.map((t) => t.rotulo).join(" > ") !== "Produção > Build.it > Ficha > REF-99" ||
+  !locOrdemFicha.trilha[3]?.mono
+) {
+  falhas.push("resolverLocalizacao(/ordens/ficha/REF-99) nao montou a subrota de ficha do lote");
+}
+const locEstoque = resolverLocalizacao("/estoque/ped-123");
+if (locEstoque.trilha.map((t) => t.rotulo).join(" > ") !== "Planejamento e insumos > Controle de Entrada > Conferência do pedido") {
+  falhas.push("resolverLocalizacao(/estoque/ped-123) nao resolveu a conferencia do pedido");
+}
+
+const barraLoc = ler("src/components/shell/barra-localizacao.tsx");
+for (const obrigatorio of ["nao-imprime", "motion-reduce:transition-none", 'aria-label="Localização"', 'aria-current="page"']) {
+  if (!barraLoc.includes(obrigatorio)) {
+    falhas.push(`barra-localizacao.tsx: falta ${obrigatorio}`);
+  }
+}
+if (!casca.includes("<BarraLocalizacao />")) {
+  falhas.push("app-shell.tsx: <BarraLocalizacao /> nao esta renderizada no AppShell");
 }
 
 if (falhas.length) {
