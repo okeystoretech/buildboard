@@ -54,7 +54,7 @@ export function AbasFicha({
       role="tablist"
       aria-label="Abas da ficha"
       onKeyDown={teclado}
-      className="nao-imprime flex flex-wrap gap-gutter-sm"
+      className="nao-imprime flex flex-wrap gap-1.5"
     >
       {abas.map((aba) => {
         const completude = completudes[aba.id];
@@ -72,7 +72,7 @@ export function AbasFicha({
             tabIndex={selecionada ? 0 : -1}
             onClick={() => aoTrocar(aba.id)}
             className={cn(
-              "flex items-center gap-gutter-sm px-gutter-md py-2 min-h-touch",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-9 [@media(pointer:coarse)]:min-h-touch",
               "font-body text-label-lg border rounded-full transition-colors duration-state-change ease-state-change",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
               selecionada
