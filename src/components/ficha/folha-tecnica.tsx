@@ -18,6 +18,7 @@ import {
   combinacaoEscrita,
   emFolhas,
   GABARITOS,
+  marcarNaLista,
   MAXIMO_COMBINACAO,
   NOME_ACABAMENTO,
   tiraEscrita,
@@ -139,6 +140,11 @@ function ListaMarcavel<T extends string>({
   );
 }
 
+// Sem nome em branco (o "+" recem-clicado) e sem repetir: a chave e o nome.
+const comAcrescentados = (fixos: readonly string[], marcados: readonly string[]) => [
+  ...new Set([...fixos, ...marcados.filter((n) => n.trim() !== "")]),
+];
+
 // A tabela de aviamentos, de uma folha. E a unica lista da Ficha Tecnica que
 // cresce sem limite, entao e a unica que precisa saber em que folha esta: o
 // indice do estado vem de `inicio`, nao da posicao dentro do pedaco.
@@ -155,7 +161,11 @@ function SecaoAviamentos({
   ultima: boolean;
   edicao: EdicaoTecnica;
 }) {
-  const { mudarFicha, catalogo, pedirCatalogo, mudarAviamento, escolherAviamento } = edicao;
+  const { f, mudarFicha, catalogo, pedirCatalogo, mudarAviamento, escolherAviamento } = edicao;
+  // Sem nenhuma classificacao na ficha a coluna nao sai no papel (28/12/2026):
+  // vazia, so tirava largura do nome. Olha a ficha inteira, e nao o pedaco
+  // desta folha, para a coluna sair em todas as folhas ou em nenhuma.
+  const comClassificacao = f.aviamentos.some((a) => a.classificacao.trim() !== "");
   return (
 <section className="flex flex-col border border-outline-variant">
         <Faixa>{titulo}</Faixa>
@@ -166,7 +176,7 @@ function SecaoAviamentos({
         ) : (
           <table className="w-full border-collapse">
             <caption className="sr-only">
-              Aviamentos da peça: código do fornecedor, tamanho e quantidade por peça
+              Aviamentos da peça: código do fornecedor{comClassificacao ? ", classificação" : ""}, tamanho e quantidade por peça
             </caption>
             <thead>
               <tr>
@@ -176,6 +186,11 @@ function SecaoAviamentos({
                 <th scope="col" className={TITULO}>
                   Aviamento
                 </th>
+                {comClassificacao ? (
+                  <th scope="col" className={cn(TITULO, "w-[6.5rem]")}>
+                    Classificação
+                  </th>
+                ) : null}
                 <th scope="col" className={cn(TITULO, "w-[5.5rem]")}>
                   Tamanho
                 </th>
@@ -235,6 +250,19 @@ function SecaoAviamentos({
                       ))}
                     </datalist>
                   </td>
+                  {comClassificacao ? (
+                    <td className={CELULA}>
+                      <input
+                        type="text"
+                        value={av.classificacao}
+                        placeholder="Ex.: metal"
+                        aria-label={`Classificação do aviamento ${i + 1}`}
+                        onChange={(e) => mudarAviamento(i, (a) => ({ ...a, classificacao: e.target.value }))}
+                        className={cn(ENTRADA, VALOR, "print:hidden")}
+                      />
+                      <ValorImpresso valor={av.classificacao} className={VALOR} />
+                    </td>
+                  ) : null}
                   <td className={CELULA}>
                     {/* "x" na planilha quer dizer tamanho unico, e "40x60" e
                         a medida do saco: texto, nunca numero. */}
@@ -420,28 +448,22 @@ export function FolhaTecnica({
 
 
           <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 papel:grid-cols-2 papel:gap-px">
+            {/* A lista fixa e, depois dela, os nomes acrescentados pelo "+"
+                da tela: no papel saem so os marcados, e acrescentado e marcado. */}
             <ListaMarcavel
               titulo="Calçadores"
-              nomes={CALCADORES}
+              nomes={comAcrescentados(CALCADORES, f.calcadores)}
               marcados={f.calcadores}
               aoMarcar={(nome, marcado) =>
-                mudarFicha((ficha) => ({
-                  ...ficha,
-                  // Na ordem da lista fixa, nao na ordem dos cliques: a folha
-                  // impressa so faz sentido na ordem em que ela e lida.
-                  calcadores: CALCADORES.filter((c) => (c === nome ? marcado : ficha.calcadores.includes(c))),
-                }))
+                mudarFicha((ficha) => ({ ...ficha, calcadores: marcarNaLista(CALCADORES, ficha.calcadores, nome, marcado) }))
               }
             />
             <ListaMarcavel
               titulo="Gabaritos"
-              nomes={GABARITOS}
+              nomes={comAcrescentados(GABARITOS, f.gabaritos)}
               marcados={f.gabaritos}
               aoMarcar={(nome, marcado) =>
-                mudarFicha((ficha) => ({
-                  ...ficha,
-                  gabaritos: GABARITOS.filter((g) => (g === nome ? marcado : ficha.gabaritos.includes(g))),
-                }))
+                mudarFicha((ficha) => ({ ...ficha, gabaritos: marcarNaLista(GABARITOS, ficha.gabaritos, nome, marcado) }))
               }
             />
           </div>
@@ -449,16 +471,22 @@ export function FolhaTecnica({
           {/* Lado a lado: sao os mesmos cinco campos, e empilhados gastavam
               7,6cm da folha — a altura que faltava para caber numa pagina. */}
           <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 papel:grid-cols-2 papel:gap-px">
-            <BlocoTira
-              titulo="Tiras/Rolotê"
-              tira={f.tiras}
-              aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, tiras: muda(ficha.tiras) }))}
-            />
-            <BlocoTira
-              titulo="Viés"
-              tira={f.vies}
-              aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, vies: muda(ficha.vies) }))}
-            />
+            {f.tiras.map((tira, i) => (
+              <BlocoTira
+                key={`tira-${i}`}
+                titulo={f.tiras.length === 1 ? "Tiras/Rolotê" : `Tiras/Rolotê ${i + 1}`}
+                tira={tira}
+                aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, tiras: ficha.tiras.map((t, j) => (j === i ? muda(t) : t)) }))}
+              />
+            ))}
+            {f.vies.map((tira, i) => (
+              <BlocoTira
+                key={`vies-${i}`}
+                titulo={f.vies.length === 1 ? "Viés" : `Viés ${i + 1}`}
+                tira={tira}
+                aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, vies: ficha.vies.map((t, j) => (j === i ? muda(t) : t)) }))}
+              />
+            ))}
           </div>
 
         </div>

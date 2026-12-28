@@ -59,9 +59,17 @@ const MODELO: FichaTecnica = {
       },
     ],
   },
-  tiras: { comprimentoLargura: "120 x 3 cm", sentido: "Fio reto", tecido: "Fendi", aparelho: "Rolote 3mm", quantidade: "4 und" },
-  vies: { comprimentoLargura: "80 x 2,5 cm", sentido: "Enviesado", tecido: "Tule", aparelho: "Vies 12mm", quantidade: "2 und" },
-  gabaritos: ["Caseado", "Pences"],
+  // Duas tiras: a ordem dentro do tipo tambem tem de voltar.
+  tiras: [
+    { comprimentoLargura: "120 x 3 cm", sentido: "Fio reto", tecido: "Fendi", aparelho: "Rolote 3mm", quantidade: "4 und" },
+    { comprimentoLargura: "60 x 2 cm", sentido: "Fio reto", tecido: "Fendi", aparelho: "Rolote 2mm", quantidade: "2 und" },
+  ],
+  vies: [{ comprimentoLargura: "80 x 2,5 cm", sentido: "Enviesado", tecido: "Tule", aparelho: "Vies 12mm", quantidade: "2 und" }],
+  quantidadeProvas: 3,
+  quantidadeRepilotagens: 1,
+  // Um nome fora da lista fixa: o "+" da tela tem de voltar do banco.
+  gabaritos: ["Caseado", "Pences", "Pesponto duplo"],
+  aviamentos: [{ ...FICHA_EXEMPLO.aviamentos[0], classificacao: "metal", foto: { url: "/croqui/" + "a".repeat(64) + ".webp", alt: "Foto" } }],
   // Um ziper tambem: os tres tipos de acabamento passam pela mesma coluna de
   // texto, e so com um deles fora de "linha" o enum prova que volta inteiro.
   acabamentos: [...FICHA_EXEMPLO.acabamentos, { tipo: "ziper", cor: "BEGE", fornecedor: "2540", codigoCor: "121" }],
@@ -103,7 +111,7 @@ async function main() {
   let lido: LinhaCompleta;
   try {
     await prisma.$transaction(async (tx) => {
-      const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, ...campos } =
+      const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras, ...campos } =
         paraBanco(MODELO);
       // A pasta entra na mesma transacao: a ficha nao existe fora de uma, e a
       // marca que daBase devolve vem dela. Com a marca da pasta diferente da
@@ -112,7 +120,7 @@ async function main() {
         data: { nome: SENTINELA, marca: MODELO.marca, ano: 2026 },
       });
       await tx.ficha.create({
-        data: { ...campos, pastaId: pasta.id, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+        data: { ...campos, pastaId: pasta.id, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras },
       });
       lido = await tx.ficha.findUniqueOrThrow({
         where: { referencia: SENTINELA },
@@ -127,6 +135,7 @@ async function main() {
           aviamentos: true,
           agulhas: true,
           acabamentos: true,
+          tiras: true,
         },
       });
       throw new Reverter();
@@ -146,6 +155,8 @@ async function main() {
   conferir("dataPilotagem", lido!.dataPilotagem);
   conferir("dataProva", lido!.dataProva);
   conferir("dataLiberacao", lido!.dataLiberacao);
+  conferir("quantidadeProvas", lido!.quantidadeProvas);
+  conferir("quantidadeRepilotagens", lido!.quantidadeRepilotagens);
   conferir("marcacoes", lido!.marcacoes);
   // Colunas separadas de um lado, objeto do outro.
   conferir("croqui", lido!.croquiUrl === null ? null : { url: lido!.croquiUrl, alt: lido!.croquiAlt });
@@ -208,22 +219,15 @@ async function main() {
   // Dez colunas com prefixo de um lado, dois objetos de cinco campos do
   // outro: trocar tiras por vies na leitura nao daria erro nenhum, e a faccao
   // cortaria a tira no sentido do vies.
-  conferir("tiras", {
-    comprimentoLargura: lido!.tirasComprimentoLargura,
-    sentido: lido!.tirasSentido,
-    tecido: lido!.tirasTecido,
-    aparelho: lido!.tirasAparelho,
-    quantidade: lido!.tirasQuantidade,
-  });
-  conferir("vies", {
-    comprimentoLargura: lido!.viesComprimentoLargura,
-    sentido: lido!.viesSentido,
-    tecido: lido!.viesTecido,
-    aparelho: lido!.viesAparelho,
-    quantidade: lido!.viesQuantidade,
-  });
+  const tirasLidas = (tipo: string) =>
+    [...lido!.tiras].filter((t) => t.tipo === tipo).sort((a, b) => a.ordem - b.ordem)
+      .map(({ comprimentoLargura, sentido, tecido, aparelho, quantidade }) => ({ comprimentoLargura, sentido, tecido, aparelho, quantidade }));
+  conferir("tiras", tirasLidas("tiras"));
+  conferir("vies", tirasLidas("vies"));
   conferir("aviamentos", [...lido!.aviamentos].sort((a, b) => a.ordem - b.ordem)
-    .map(({ nome, tamanho, codigo, quantidade }) => ({ nome, tamanho, codigo, quantidade })));
+    .map(({ nome, tamanho, codigo, quantidade, classificacao, fotoUrl, fotoAlt }) => ({
+      nome, tamanho, codigo, quantidade, classificacao, foto: fotoUrl === null ? null : { url: fotoUrl, alt: fotoAlt ?? "" },
+    })));
   conferir("agulhas", [...lido!.agulhas].sort((a, b) => a.ordem - b.ordem)
     .map(({ maquina, agulha }) => ({ maquina, agulha })));
   conferir("acabamentos", [...lido!.acabamentos].sort((a, b) => a.ordem - b.ordem)

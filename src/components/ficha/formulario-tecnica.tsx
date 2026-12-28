@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import { ParDeCroquis } from "@/components/ficha/croqui";
 import { BotaoRemover } from "@/components/ficha/folha";
+import { FotoAviamento } from "@/components/ficha/foto-aviamento";
 import type { EdicaoTecnica } from "@/components/ficha/folha-tecnica";
 import {
   BotaoAdicionar,
@@ -28,9 +29,11 @@ import {
   AVIAMENTO_VAZIO,
   CALCADORES,
   GABARITOS,
+  marcarNaLista,
   MAXIMO_COMBINACAO,
   NOME_ACABAMENTO,
   TIPOS_ACABAMENTO,
+  tiraVazia,
   type Tira,
 } from "@/lib/ficha";
 import { formatarMetros } from "@/lib/format";
@@ -45,17 +48,14 @@ import { cn } from "@/lib/utils";
  */
 export function FormularioTecnica({ edicao }: { edicao: EdicaoTecnica }) {
   const { f, mudarFicha, mudarAgulha, mudarAcabamento, catalogo, pedirCatalogo, mudarAviamento, escolherAviamento } = edicao;
-  const marcar = <T extends string>(lista: readonly T[], marcados: readonly T[], nome: T, marcado: boolean) =>
-    // Na ordem da lista fixa, nao na dos cliques: e a ordem em que a folha se le.
-    lista.filter((c) => (c === nome ? marcado : marcados.includes(c)));
   return (
     <Formulario titulo={`${f.marca} · Ficha Técnica · ${f.descricao} · ${f.referencia}`}>
-      {/* Nove campos so de leitura: sao da Ficha de Protótipo, a aba dona. A
-          data de liberacao e a excecao, que so existe aqui. */}
       {/* O Cabeçalho e a unica secao solta do formulario, entao tambem e a ultima
           dele: sem o !rounded-b-none ganharia os cantos de baixo, que aqui
           sao do Vies e da Linha. */}
       <Secao titulo="Cabeçalho" className="!rounded-b-none">
+        {/* Nove campos so de leitura, da Protótipo, e a data de liberacao, que
+            se preenche aqui tambem. */}
         <Grade className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
           <CelulaLida rotulo="Referência" valor={f.referencia} />
           <CelulaLida rotulo="Estilista" valor={f.estilista} />
@@ -74,123 +74,149 @@ export function FormularioTecnica({ edicao }: { edicao: EdicaoTecnica }) {
         </Grade>
       </Secao>
 
-      <div className="grid grid-cols-1 gap-gutter-sm xl:grid-cols-[minmax(22rem,4fr)_minmax(0,7.5fr)_minmax(16rem,3.5fr)] xl:grid-rows-[auto_1fr]">
-        {/* A coluna das listas, como na folha: o que se compra e o que se
-            prepara para a costura, de cima para baixo. */}
-        <div className="flex min-w-0 flex-col gap-gutter-sm xl:row-span-2">
-          <Secao titulo="Aviamentos">
-            {f.aviamentos.length === 0 ? (
-              <Vazio>Nenhum aviamento. Use “Aviamento” para criar o primeiro.</Vazio>
-            ) : (
-              <Tabela
-                rotulo="Aviamentos"
-                colunas="4rem minmax(6rem,1fr) 4.5rem 5rem 2.5rem"
-                titulos={["Cód.", "Aviamento", "Tam.", "Quant.", ""]}
-                minimo="22rem"
-              >
-                {f.aviamentos.map((av, i) => (
-                  <Fragment key={i}>
-                    {/* A sugestao do catalogo pelos dois lados: quem tem a
-                        etiqueta digita o numero, quem tem a peca digita o nome. */}
-                    <span className="contents">
-                      <Entrada
-                        preto
-                        className="tabular-nums"
-                        inputMode="numeric"
-                        aria-label={`Código do aviamento ${i + 1}`}
-                        list={`form-codigos-aviamento-${i}`}
-                        value={av.codigo}
-                        placeholder="Ex.: 0484"
-                        onFocus={pedirCatalogo}
-                        onChange={(e) => escolherAviamento(i, "codigo", e.target.value)}
-                      />
-                      <datalist id={`form-codigos-aviamento-${i}`}>
-                        {sugerir(catalogo, av.codigo, "codigo").map((l) => (
-                          <option key={l.id} value={l.valores.codigo}>
-                            {l.valores.nome}
-                          </option>
-                        ))}
-                      </datalist>
-                    </span>
-                    <span className="contents">
-                      <Entrada
-                        preto
-                        aria-label={`Aviamento ${i + 1}`}
-                        list={`form-aviamentos-${i}`}
-                        value={av.nome}
-                        placeholder="Ex.: zíper 25 cm destacável"
-                        onFocus={pedirCatalogo}
-                        onChange={(e) => escolherAviamento(i, "nome", e.target.value)}
-                      />
-                      <datalist id={`form-aviamentos-${i}`}>
-                        {sugerir(catalogo, av.nome, "nome").map((l) => (
-                          <option key={l.id} value={l.valores.nome} />
-                        ))}
-                      </datalist>
-                    </span>
-                    <Entrada
-                      preto
-                      aria-label={`Tamanho do aviamento ${i + 1}`}
-                      value={av.tamanho}
-                      placeholder="Ex.: 25 cm"
-                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, tamanho: e.target.value }))}
-                    />
-                    <Entrada
-                      preto
-                      aria-label={`Quantidade do aviamento ${i + 1}`}
-                      value={av.quantidade}
-                      placeholder="Ex.: 2 und"
-                      onChange={(e) => mudarAviamento(i, (a) => ({ ...a, quantidade: e.target.value }))}
-                    />
-                    <Fixa className="justify-center px-0">
-                      <BotaoRemover
-                        rotulo={`Remover o aviamento ${i + 1}${av.nome === "" ? "" : `, ${av.nome}`}`}
-                        onClick={(e) => {
-                          mudarFicha((ficha) => ({ ...ficha, aviamentos: ficha.aviamentos.filter((_, j) => j !== i) }));
-                          focarDepois(e, `input[aria-label="Aviamento ${Math.max(i, 1)}"]`);
-                        }}
-                      />
-                    </Fixa>
-                  </Fragment>
-                ))}
-              </Tabela>
-            )}
-            <BotaoAdicionar
-              onClick={() => mudarFicha((ficha) => ({ ...ficha, aviamentos: [...ficha.aviamentos, { ...AVIAMENTO_VAZIO }] }))}
+      <div className="grid grid-cols-1 gap-gutter-sm xl:grid-cols-[minmax(22rem,4fr)_minmax(0,7.5fr)_minmax(16rem,3.5fr)] xl:grid-rows-[auto_auto_1fr]">
+        {/* Aviamentos na largura toda (28/12/2026): com a foto e a
+            classificacao a tabela tem sete colunas, e na coluna das listas ela
+            so cabia rolando de lado. As outras listas continuam a coluna. */}
+        <Secao titulo="Aviamentos" className="xl:col-span-3">
+          {f.aviamentos.length === 0 ? (
+            <Vazio>Nenhum aviamento. Use “Aviamento” para criar o primeiro.</Vazio>
+          ) : (
+            <Tabela
+              rotulo="Aviamentos"
+              colunas="minmax(4.5rem,0.6fr) minmax(8rem,2fr) 3.5rem minmax(6rem,1fr) minmax(5rem,0.8fr) minmax(5.5rem,0.8fr) 2.5rem"
+              titulos={["Cód.", "Aviamento", "Foto", "Classif.", "Tam.", "Quant.", ""]}
+              minimo="35rem"
             >
-              Aviamento
-            </BotaoAdicionar>
-          </Secao>
+              {f.aviamentos.map((av, i) => (
+                <Fragment key={i}>
+                  {/* A sugestao do catalogo pelos dois lados: quem tem a
+                      etiqueta digita o numero, quem tem a peca digita o nome. */}
+                  <span className="contents">
+                    <Entrada
+                      preto
+                      className="tabular-nums"
+                      inputMode="numeric"
+                      aria-label={`Código do aviamento ${i + 1}`}
+                      list={`form-codigos-aviamento-${i}`}
+                      value={av.codigo}
+                      placeholder="Ex.: 0484"
+                      onFocus={pedirCatalogo}
+                      onChange={(e) => escolherAviamento(i, "codigo", e.target.value)}
+                    />
+                    <datalist id={`form-codigos-aviamento-${i}`}>
+                      {sugerir(catalogo, av.codigo, "codigo").map((l) => (
+                        <option key={l.id} value={l.valores.codigo}>
+                          {l.valores.nome}
+                        </option>
+                      ))}
+                    </datalist>
+                  </span>
+                  <span className="contents">
+                    <Entrada
+                      preto
+                      aria-label={`Aviamento ${i + 1}`}
+                      list={`form-aviamentos-${i}`}
+                      value={av.nome}
+                      placeholder="Ex.: zíper 25 cm destacável"
+                      onFocus={pedirCatalogo}
+                      onChange={(e) => escolherAviamento(i, "nome", e.target.value)}
+                    />
+                    <datalist id={`form-aviamentos-${i}`}>
+                      {sugerir(catalogo, av.nome, "nome").map((l) => (
+                        <option key={l.id} value={l.valores.nome} />
+                      ))}
+                    </datalist>
+                  </span>
+                  {/* A foto ao lado do nome: na coluna estreita da tela a
+                      tabela rola de lado, e a miniatura fica a vista. */}
+                  {/* !px-0: o px-gutter-md da Fixa e token da casa, que o
+                      tailwind-merge nao reconhece como padding para trocar. */}
+                  <Fixa className="justify-center !px-0">
+                    <FotoAviamento
+                      foto={av.foto}
+                      rotulo={av.nome === "" ? `aviamento ${i + 1}` : av.nome}
+                      aoMudar={(foto) => mudarAviamento(i, (a) => ({ ...a, foto }))}
+                    />
+                  </Fixa>
+                  <Entrada
+                    preto
+                    aria-label={`Classificação do aviamento ${i + 1}`}
+                    value={av.classificacao}
+                    placeholder="Ex.: metal"
+                    onChange={(e) => mudarAviamento(i, (a) => ({ ...a, classificacao: e.target.value }))}
+                  />
+                  <Entrada
+                    preto
+                    aria-label={`Tamanho do aviamento ${i + 1}`}
+                    value={av.tamanho}
+                    placeholder="Ex.: 25 cm"
+                    onChange={(e) => mudarAviamento(i, (a) => ({ ...a, tamanho: e.target.value }))}
+                  />
+                  <Entrada
+                    preto
+                    aria-label={`Quantidade do aviamento ${i + 1}`}
+                    value={av.quantidade}
+                    placeholder="Ex.: 2 und"
+                    onChange={(e) => mudarAviamento(i, (a) => ({ ...a, quantidade: e.target.value }))}
+                  />
+                  <Fixa className="justify-center px-0">
+                    <BotaoRemover
+                      rotulo={`Remover o aviamento ${i + 1}${av.nome === "" ? "" : `, ${av.nome}`}`}
+                      onClick={(e) => {
+                        mudarFicha((ficha) => ({ ...ficha, aviamentos: ficha.aviamentos.filter((_, j) => j !== i) }));
+                        focarDepois(e, `input[aria-label="Aviamento ${Math.max(i, 1)}"]`);
+                      }}
+                    />
+                  </Fixa>
+                </Fragment>
+              ))}
+            </Tabela>
+          )}
+          <BotaoAdicionar
+            onClick={() => mudarFicha((ficha) => ({ ...ficha, aviamentos: [...ficha.aviamentos, { ...AVIAMENTO_VAZIO }] }))}
+          >
+            Aviamento
+          </BotaoAdicionar>
+        </Secao>
+
+        {/* A coluna das listas, como na folha: o que se prepara para a
+            costura, de cima para baixo. */}
+        <div className="flex min-w-0 flex-col gap-gutter-sm xl:row-span-2">
           {/* Equipamento da fabrica: a lista e fixa e a ficha guarda o marcado. */}
           <Secao titulo="Calçadores e gabaritos">
             <div className="grid grid-cols-2 gap-gutter-md">
               <ListaMarcavel
                 titulo="Calçadores"
+                singular="Calçador"
                 nomes={CALCADORES}
                 marcados={f.calcadores}
-                aoMarcar={(nome, marcado) =>
-                  mudarFicha((ficha) => ({ ...ficha, calcadores: marcar(CALCADORES, ficha.calcadores, nome, marcado) }))
-                }
+                aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, calcadores: muda(ficha.calcadores) }))}
               />
               <ListaMarcavel
                 titulo="Gabaritos"
+                singular="Gabarito"
                 nomes={GABARITOS}
                 marcados={f.gabaritos}
-                aoMarcar={(nome, marcado) =>
-                  mudarFicha((ficha) => ({ ...ficha, gabaritos: marcar(GABARITOS, ficha.gabaritos, nome, marcado) }))
-                }
+                aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, gabaritos: muda(ficha.gabaritos) }))}
               />
             </div>
           </Secao>
           <Secao titulo="Tiras/Rolotê">
-            <BlocoTira
-              tira={f.tiras}
+            <ListaTiras
+              tiras={f.tiras}
               rotulo="Tiras/Rolotê"
+              singular="Tira"
               aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, tiras: muda(ficha.tiras) }))}
             />
           </Secao>
           <Secao titulo="Viés" className="flex-1 xl:rounded-bl-lg">
-            <BlocoTira tira={f.vies} rotulo="Viés" aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, vies: muda(ficha.vies) }))} />
+            <ListaTiras
+              tiras={f.vies}
+              rotulo="Viés"
+              singular="Viés"
+              aoMudar={(muda) => mudarFicha((ficha) => ({ ...ficha, vies: muda(ficha.vies) }))}
+            />
           </Secao>
         </div>
 
@@ -255,7 +281,8 @@ export function FormularioTecnica({ edicao }: { edicao: EdicaoTecnica }) {
                 <CelulaArea
                   preto
                   rotulo="Informações de cuidado com a peça"
-                  linhas={6}
+                  linhas={2}
+                  cresce
                   valor={f.informacoesPeca}
                   aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, informacoesPeca: v }))}
                 />
@@ -374,18 +401,24 @@ export function FormularioTecnica({ edicao }: { edicao: EdicaoTecnica }) {
 }
 
 
-// A lista fixa de equipamento: marca-se o que a peca usa.
-function ListaMarcavel<T extends string>({
+// A lista fixa de equipamento, onde se marca o que a peca usa, e embaixo os
+// nomes que a casa acrescentou pelo "+": esses ja entram usados, entao em vez
+// da caixa de marcar tem o campo do nome e o botao de tirar.
+function ListaMarcavel({
   titulo,
+  singular,
   nomes,
   marcados,
-  aoMarcar,
+  aoMudar,
 }: {
   titulo: string;
-  nomes: readonly T[];
-  marcados: readonly T[];
-  aoMarcar: (nome: T, marcado: boolean) => void;
+  singular: string;
+  nomes: readonly string[];
+  marcados: readonly string[];
+  aoMudar: (muda: (lista: string[]) => string[]) => void;
 }) {
+  // O indice real vai junto: e por ele que se escreve e se tira o nome.
+  const extras = marcados.map((nome, i) => ({ nome, i })).filter(({ nome }) => !nomes.includes(nome));
   return (
     <fieldset className="flex min-w-0 flex-col gap-gutter-sm">
       <legend className="mb-gutter-sm font-body text-label-lg font-semibold text-on-surface">{titulo}</legend>
@@ -396,15 +429,72 @@ function ListaMarcavel<T extends string>({
               <input
                 type="checkbox"
                 checked={marcados.includes(nome)}
-                onChange={(e) => aoMarcar(nome, e.target.checked)}
+                onChange={(e) => aoMudar((lista) => marcarNaLista(nomes, lista, nome, e.target.checked))}
                 className="size-4 accent-primary"
               />
               {nome}
             </label>
           </li>
         ))}
+        {extras.map(({ nome, i }, k) => (
+          <li key={i} className="flex items-center border-b border-r border-outline-variant">
+            <input
+              type="text"
+              aria-label={`${singular} acrescentado ${k + 1}`}
+              value={nome}
+              placeholder="Ex.: Pesponto"
+              onChange={(e) => aoMudar((lista) => lista.map((n, j) => (j === i ? e.target.value : n)))}
+              className={cn(ENTRADA_CELULA, "min-w-0 flex-1 bg-surface-container-lowest")}
+            />
+            <BotaoRemover
+              rotulo={`Remover ${singular.toLowerCase()} ${nome === "" ? k + 1 : nome}`}
+              onClick={() => aoMudar((lista) => lista.filter((_, j) => j !== i))}
+            />
+          </li>
+        ))}
       </ul>
+      <BotaoAdicionar onClick={() => aoMudar((lista) => [...lista, ""])}>{singular}</BotaoAdicionar>
     </fieldset>
+  );
+}
+
+// Varios blocos de tira ou de vies, um debaixo do outro, e o "+" para mais um.
+// Com um bloco so ele nao ganha numero nem botao de tirar: e o bloco de sempre.
+function ListaTiras({
+  rotulo,
+  singular,
+  tiras,
+  aoMudar,
+}: {
+  rotulo: string;
+  singular: string;
+  tiras: readonly Tira[];
+  aoMudar: (muda: (lista: Tira[]) => Tira[]) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-gutter-sm">
+      {tiras.map((tira, i) => (
+        <div key={i} className="flex flex-col gap-gutter-xs">
+          {tiras.length === 1 ? null : (
+            <div className="flex items-center justify-between font-body text-label-lg font-semibold text-on-surface">
+              <span>
+                {singular} {i + 1}
+              </span>
+              <BotaoRemover
+                rotulo={`Remover ${singular.toLowerCase()} ${i + 1}`}
+                onClick={() => aoMudar((lista) => lista.filter((_, j) => j !== i))}
+              />
+            </div>
+          )}
+          <BlocoTira
+            rotulo={tiras.length === 1 ? rotulo : `${rotulo} ${i + 1}`}
+            tira={tira}
+            aoMudar={(muda) => aoMudar((lista) => lista.map((t, j) => (j === i ? muda(t) : t)))}
+          />
+        </div>
+      ))}
+      <BotaoAdicionar onClick={() => aoMudar((lista) => [...lista, tiraVazia()])}>{singular}</BotaoAdicionar>
+    </div>
   );
 }
 

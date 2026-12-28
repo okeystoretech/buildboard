@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { CirclePlus, Undo2, X } from "lucide-react";
+import { CirclePlus, Eraser, Undo2 } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
 import { BotaoRemover } from "@/components/ficha/folha";
 import type { EdicaoDescritivo } from "@/components/ficha/folha-descritivo";
@@ -18,7 +18,7 @@ export function FormularioDescritivo({ edicao }: { edicao: EdicaoDescritivo }) {
   const { selecionada, clicar, aguardandoSeta, chamadas } = edicao;
   return (
     <Formulario titulo={`${f.marca} · Descritivo do Molde · ${f.descricao} · ${f.referencia}`}>
-      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
+      <CabecalhoResumo ficha={f} />
       <Secao titulo="Descritivo do molde">
         <div className="grid grid-cols-1 items-start gap-gutter-md lg:grid-cols-[minmax(16rem,22rem)_1fr]">
           <div className="flex min-w-0 flex-col gap-gutter-sm">
@@ -70,31 +70,6 @@ export function FormularioDescritivo({ edicao }: { edicao: EdicaoDescritivo }) {
 
           <div className="flex min-w-0 flex-col gap-gutter-sm">
             <h3 className="font-body text-label-lg font-semibold text-on-surface">Desenho do molde</h3>
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <Button
-                variant={colocando ? "primary" : "secondary"}
-                size="sm"
-                aria-pressed={colocando}
-                disabled={f.molde === null}
-                onClick={() => {
-                  setColocando(!colocando);
-                  setSelecao(null);
-                }}
-              >
-                <CirclePlus className="size-[18px]" aria-hidden />
-                Adicionar descrição
-              </Button>
-              {selecionada?.seta == null ? null : (
-                <Button variant="secondary" size="sm" onClick={() => apagarSeta(selecionada.numero)}>
-                  <X className="size-[18px]" aria-hidden />
-                  Apagar seta {selecionada.numero}
-                </Button>
-              )}
-              <Button variant="secondary" size="sm" disabled={anteriores.length === 0} onClick={desfazer} aria-keyshortcuts="Control+Z">
-                <Undo2 className="size-[18px]" aria-hidden />
-                Desfazer
-              </Button>
-            </div>
             <p role="status" className="font-body text-label-sm text-on-surface-variant">
               {f.molde === null
                 ? "Anexe o desenho para numerar as partes sobre ele."
@@ -115,6 +90,46 @@ export function FormularioDescritivo({ edicao }: { edicao: EdicaoDescritivo }) {
                 aoTrocarImagem={(c) => mudar("molde", c)}
                 chamadas={(proporcao) => chamadas("tela", proporcao)}
                 aoClicarNaImagem={f.molde === null ? undefined : clicar}
+                acoes={
+                  <>
+                    <Button
+                      variant={colocando ? "primary" : "secondary"}
+                      size="icon"
+                      title="Adicionar descrição"
+                      aria-pressed={colocando}
+                      disabled={f.molde === null}
+                      onClick={() => {
+                        setColocando(!colocando);
+                        setSelecao(null);
+                      }}
+                    >
+                      <CirclePlus className="size-[18px]" aria-hidden />
+                      <span className="sr-only">Adicionar descrição</span>
+                    </Button>
+                    {selecionada?.seta == null ? null : (
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        title={`Apagar seta ${selecionada.numero}`}
+                        onClick={() => apagarSeta(selecionada.numero)}
+                      >
+                        <Eraser className="size-[18px]" aria-hidden />
+                        <span className="sr-only">Apagar seta {selecionada.numero}</span>
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      title="Desfazer (Ctrl+Z)"
+                      disabled={anteriores.length === 0}
+                      onClick={desfazer}
+                      aria-keyshortcuts="Control+Z"
+                    >
+                      <Undo2 className="size-[18px]" aria-hidden />
+                      <span className="sr-only">Desfazer</span>
+                    </Button>
+                  </>
+                }
               />
             </div>
           </div>

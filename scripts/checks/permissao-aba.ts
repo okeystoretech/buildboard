@@ -167,24 +167,35 @@ async function main() {
       falhas.push("a aba que a pessoa tem nao foi gravada: a protecao esta apagando trabalho legitimo");
     }
 
-    // A data de liberacao e o unico campo de identificacao que a Ficha Tecnica
-    // oferece: ela tem de ser gravavel por quem so tem essa aba, e os outros
-    // nove do mesmo cabecalho tem de continuar fora do alcance dela. Campo que
-    // a tela oferece e a fusao descarta e trabalho digitado que some sem aviso.
+    // A data de liberacao e das duas abas (nasceu na Ficha Tecnica e a
+    // Protótipo tambem a edita); as contagens de prova e repilotagem sao so da
+    // Protótipo desde 28/12/2026. Campo que a tela oferece e a fusao descarta
+    // e trabalho digitado que some sem aviso; o avesso e invasao.
     const LIBERACAO = new Date("2026-09-30T12:00:00Z");
+    const antes = await acharFicha(REF);
     const soTecnica = await gravarFicha(
-      ficha({ dataLiberacao: LIBERACAO, descricao: "Invasora (portao)" }),
+      ficha({ dataLiberacao: LIBERACAO, quantidadeProvas: 7, descricao: "Invasora (portao)" }),
       REF,
       null,
       ["tecnica"],
     );
     if (!soTecnica.ok) falhas.push(`gravarFicha recusou a gravacao da aba Tecnica: ${soTecnica.erros.join("; ")}`);
-    const comLiberacao = await acharFicha(REF);
-    if (comLiberacao?.dataLiberacao?.getTime() !== LIBERACAO.getTime()) {
-      falhas.push("quem so tem a Ficha Tecnica nao conseguiu gravar a data de liberacao, que e o campo dela");
+    const pelaTecnica = await acharFicha(REF);
+    if (pelaTecnica?.dataLiberacao?.getTime() !== LIBERACAO.getTime()) {
+      falhas.push("quem so tem a Ficha Tecnica nao conseguiu gravar a data de liberacao, que e campo dela");
     }
-    if (comLiberacao?.descricao === "Invasora (portao)") {
+    if (pelaTecnica?.quantidadeProvas !== antes?.quantidadeProvas) {
+      falhas.push("quem so tem a Ficha Tecnica gravou a quantidade de provas, que e da Protótipo");
+    }
+    if (pelaTecnica?.descricao === "Invasora (portao)") {
       falhas.push("a Ficha Tecnica gravou a descricao, que e da Protótipo: o cabecalho dela so mostra");
+    }
+    const OUTRA = new Date("2026-10-15T12:00:00Z");
+    const soPrototipo = await gravarFicha({ ...pelaTecnica!, dataLiberacao: OUTRA, quantidadeProvas: 7 }, REF, null, ["prototipo"]);
+    if (!soPrototipo.ok) falhas.push(`gravarFicha recusou a gravacao da aba Protótipo: ${soPrototipo.erros.join("; ")}`);
+    const pelaPrototipo = await acharFicha(REF);
+    if (pelaPrototipo?.dataLiberacao?.getTime() !== OUTRA.getTime() || pelaPrototipo?.quantidadeProvas !== 7) {
+      falhas.push("quem tem a Protótipo nao conseguiu gravar a liberacao, que e campo dela");
     }
 
     // E criar sem a aba 1, que e como a costureira abre a ficha do lote dela:

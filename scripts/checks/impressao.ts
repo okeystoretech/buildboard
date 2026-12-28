@@ -447,7 +447,8 @@ if (!/print:break-before-page[\s\S]{0,120}\{cabecalho\}/.test(tecnica)) {
 
 // A identificacao da peca no alto da Ficha Tecnica: dez campos na ordem
 // pedida. Nove so de leitura — sao da Protótipo, a aba dona — e a data de
-// liberacao editavel, que so existe aqui.
+// liberacao editavel, que nasceu aqui. As contagens de prova e repilotagem
+// sao so da Protótipo (28/12/2026) e nao entram.
 const IDENTIFICACAO = [
   ["Referência", "f.referencia"],
   ["Estilista", "f.estilista"],
@@ -465,16 +466,18 @@ for (const [rotulo, valor] of IDENTIFICACAO) {
   }
 }
 if (!/<CampoData\s+rotulo="Data de liberação"/.test(tecnica)) {
-  falhas.push("a data de liberacao sumiu do cabecalho da Ficha Tecnica: e o unico campo que se preenche la");
+  falhas.push("a data de liberacao sumiu do cabecalho da Ficha Tecnica: e o campo que se preenche la");
 }
-// Dez campos em cinco colunas fecham duas fileiras cheias. Em quatro sobrava
-// uma terceira fileira com dois campos esticados no dobro da largura; em
-// qualquer numero que nao divida 10 ela fecha com celula vazia, que no papel
-// se le como campo que ninguem preencheu.
+if (/rotulo="Qtd\. de (?:provas|repilotagens)"/.test(tecnica)) {
+  falhas.push("as contagens de prova e repilotagem voltaram a Ficha Tecnica: sao da Protótipo");
+}
+// Dez campos em cinco colunas fecham duas fileiras cheias. Em qualquer numero
+// que nao divida 10 a fileira fecha com celula vazia, que no papel se le como
+// campo que ninguem preencheu.
 if (!/print:grid-cols-5[\s\S]{0,600}<CampoLido rotulo="Referência"/.test(tecnica)) {
   falhas.push("o cabecalho da Ficha Tecnica nao sai em cinco colunas no papel: os 10 campos deixam de fechar as fileiras");
 }
-for (const rotulo of ["Ticket de produção", "Tam. piloto"]) {
+for (const rotulo of ["Descrição", "Ticket de produção", "Tam. piloto"]) {
   if (!new RegExp(`<CampoLido rotulo="${rotulo}" valor=\\{[^}]+\\} />`).test(tecnica)) {
     falhas.push(`"${rotulo}" esticado no cabecalho da Ficha Tecnica: com 5 colunas os 10 campos tem todos a mesma medida`);
   }
@@ -518,7 +521,8 @@ if (!/type="checkbox"[\s\S]{0,200}className="nao-imprime/.test(tecnicaTsx)) {
 // e isto que nenhum portao enxerga sozinho, porque altura nao esta no codigo.
 for (const [padrao, erro] of [
   [/<caption className="sr-only">Tecidos da peça/, "bloco Detalhes fora de tabela: quatro linhas por tecido gastam 8,6cm e a folha vira duas paginas"],
-  [/print:grid-cols-2[^>]*>\s*\n\s*<BlocoTira/, "Tiras/Rolote e Vies empilhados: 7,6cm onde caberiam 3,8cm"],
+  // Desde 28/12/2026 sao listas: os blocos saem de um .map dentro da grade.
+  [/print:grid-cols-2[^>]*>\s*\n\s*\{f\.tiras\.map\([^\n]*\n\s*<BlocoTira/, "Tiras/Rolote e Vies empilhados: 7,6cm onde caberiam 3,8cm"],
   [/<ul className=\{cn\("grid grid-cols-1[^"]*print:grid-cols-2/, "lista de calcador/gabarito numa coluna no papel: 5,0cm onde caberiam 3,2cm"],
 ] as const) {
   if (!padrao.test(tecnicaTsx)) falhas.push(erro);

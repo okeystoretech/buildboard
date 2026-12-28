@@ -3,6 +3,7 @@
 import { useId, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { FichaTecnica } from "@/lib/ficha";
 import { deInputData, paraInputData } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -63,8 +64,8 @@ export function Secao({
 /** O "+ Coisa" que acrescenta uma linha, embaixo da tabela. */
 export function BotaoAdicionar({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <Button variant="secondary" size="sm" className="self-start" onClick={onClick}>
-      <Plus className="size-[18px]" aria-hidden />
+    <Button variant="adicionar" className="self-start" onClick={onClick}>
+      <Plus className="size-4" aria-hidden />
       {children}
     </Button>
   );
@@ -77,9 +78,14 @@ export function Vazio({ children }: { children: ReactNode }) {
 
 // O titulo sobre a imagem, centrado sobre a caixa: o recuo e a barra lateral
 // do Croqui (botao de 2,5rem, respiro e fio).
-export function Imagem({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function Imagem({ titulo, className, children }: { titulo: string; className?: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-gutter-xs">
+    // A largura e presa a altura da janela: a caixa em pe cresce com a
+    // largura, e numa tela baixa a Frente e as Costas passavam da dobra. O
+    // teto e a altura livre (a janela menos titulo, legenda e respiro da
+    // secao, ~10rem) na proporcao da caixa, mais a barra lateral de icones.
+    // A proporcao nao muda, entao a nota cai no mesmo ponto no papel.
+    <div className={cn("mx-auto flex w-full min-w-0 max-w-[calc((100dvh_-_10rem)_*_209_/_270_+_3.25rem)] flex-col gap-gutter-xs", className)}>
       <h3 className="pl-[calc(2.5rem+9px)] text-center font-headline text-headline-md text-preenchido">{titulo}</h3>
       <div className="border border-outline-variant">{children}</div>
     </div>
@@ -171,6 +177,7 @@ export function CelulaArea({
   linhas = 4,
   maximo,
   preto = false,
+  cresce = false,
   placeholder,
   className,
 }: {
@@ -180,6 +187,9 @@ export function CelulaArea({
   linhas?: number;
   maximo?: number;
   preto?: boolean;
+  // A caixa nasce com `linhas` e cresce com o texto, em vez de reservar de
+  // saida a altura do texto mais longo: bloco curto vazio, e nada cortado.
+  cresce?: boolean;
   placeholder?: string;
   className?: string;
 }) {
@@ -194,7 +204,8 @@ export function CelulaArea({
             maxLength={maximo}
             placeholder={placeholder}
             onChange={(e) => aoMudar(e.target.value)}
-            className={cn(ENTRADA_CELULA, "flex-1 resize-none", preto && PRETO)}
+            style={cresce ? { minHeight: `calc(${linhas}lh + 0.75rem)` } : undefined}
+            className={cn(ENTRADA_CELULA, "flex-1 resize-none", cresce && "[field-sizing:content]", preto && PRETO)}
           />
           {maximo === undefined ? null : (
             <span className="self-end px-gutter-md pb-gutter-xs font-body text-label-sm text-on-surface-variant">
@@ -217,13 +228,16 @@ export function CelulaLida({ rotulo, valor, preto = false, className }: { rotulo
   );
 }
 
-/** Cabecalho minimo de identificacao nas abas que nao tem cabecalho proprio. */
-export function CabecalhoResumo({ referencia, descricao }: { referencia: string; descricao: string }) {
+/**
+ * Cabecalho minimo de identificacao nas abas que nao tem cabecalho proprio:
+ * so Referencia e Descricao (pedido de 28/12/2026). O resto e da Protótipo.
+ */
+export function CabecalhoResumo({ ficha: f }: { ficha: FichaTecnica }) {
   return (
     <Secao titulo="Cabeçalho">
       <Grade className="grid-cols-1 sm:grid-cols-[minmax(10rem,14rem)_1fr]">
-        <CelulaLida rotulo="Referência" valor={referencia} />
-        <CelulaLida rotulo="Descrição" valor={descricao} />
+        <CelulaLida rotulo="Referência" valor={f.referencia} />
+        <CelulaLida rotulo="Descrição" valor={f.descricao} />
       </Grade>
     </Secao>
   );

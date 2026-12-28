@@ -44,7 +44,7 @@ export function FolhaMedidasMolde({
     <>
       <FormularioMedidasMolde edicao={edicao} />
       <div className="hidden print:contents">
-        <CabecalhoFolha marca={f.marca} />
+        <CabecalhoFolha marca={f.marca} ficha={f} />
 
         <section className="flex flex-col border border-outline-variant">
           <Faixa>Medidas do molde</Faixa>

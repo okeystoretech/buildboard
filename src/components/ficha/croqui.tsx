@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ImagePlus, Minus, Redo2, Spline, StickyNote, Trash2, Undo2 } from "lucide-react";
+import { flushSync } from "react-dom";
+import { ImagePlus, Maximize2, Minus, Redo2, Spline, StickyNote, Trash2, Undo2, X } from "lucide-react";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,6 +16,7 @@ import {
   marcacaoDegenerada,
   marcacaoEm,
   molduraDoDesenho,
+  caminhoSuave,
   pontoNoRabisco,
   PROPORCAO_CAIXA,
   PROPORCAO_RETRATO,
@@ -82,6 +84,8 @@ export function Croqui({
   aoClicarNaImagem,
   ferramentas = FERRAMENTAS_CROQUI,
   retrato = false,
+  ampliado = false,
+  acoes,
 }: {
   croqui: Imagem;
   marcacoes?: Marcacao[];
@@ -109,12 +113,18 @@ export function Croqui({
   // componente proprio: separar duplicaria o envio, o arraste, a colagem e o
   // desenho da marcacao, que sao os mesmos nas duas.
   ferramentas?: readonly Marcacao["tipo"][];
-  // A Frente e as Costas (23/12/2026): caixa em pe, de metade da largura, e as
-  // acoes numa barra lateral de icones, porque a caixa estreita nao tem largura
-  // para a fileira de botoes com texto.
+  // A Frente e as Costas (23/12/2026): caixa em pe, de metade da largura. So a
+  // caixa: a barra lateral de icones e de todas as abas desde 28/12/2026.
   retrato?: boolean;
+  // Botoes da aba na mesma barra, depois do de imagem: o Descritivo poe ali o
+  // "Adicionar descricao" e o desfazer das chamadas, que moram na aba.
+  acoes?: ReactNode;
+  // A copia dentro da janela ampliada: e o mesmo croqui, sem o botao de
+  // ampliar de novo.
+  ampliado?: boolean;
 }) {
   const anotavel = aoMudarMarcacoes !== undefined;
+  const [ampliar, setAmpliar] = useState(false);
   const trocavel = aoTrocarImagem !== undefined;
   const gravarMarcacoes = aoMudarMarcacoes ?? (() => {});
   // Desfazer e refazer: cada mudanca das notas guarda o estado de antes. Um
@@ -174,11 +184,17 @@ export function Croqui({
   // painel de texto so abre quando se clica nela de novo para escrever.
   const [editando, setEditando] = useState(false);
   const campoTexto = useRef<HTMLInputElement>(null);
-  // A nota recem-criada ja abre o painel com o cursor no texto: desenhou,
-  // digitou. O foco espera o painel montar, que e o quadro seguinte.
+  // A nota recem-criada, ou clicada, ja abre o painel com o cursor no texto:
+  // desenhou ou clicou, digitou. flushSync monta o painel ja, e nao no quadro
+  // seguinte: a espera chegava a meio segundo, e as primeiras letras se
+  // perdiam. A nota criada pelo teclado ainda nao chegou da ficha nesse
+  // instante, entao ali o foco espera o quadro. Sem rolar a pagina: o campo
+  // fica abaixo da imagem, e rolar ate ele tiraria a nota de vista.
   const escreverNaNota = () => {
-    setEditando(true);
-    requestAnimationFrame(() => campoTexto.current?.focus());
+    flushSync(() => setEditando(true));
+    const focar = () => campoTexto.current?.focus({ preventScroll: true });
+    if (campoTexto.current === null) requestAnimationFrame(focar);
+    else focar();
   };
   const [sobrevoando, setSobrevoando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -332,7 +348,14 @@ export function Croqui({
   function soltar() {
     const a = arraste.current;
     arraste.current = null;
-    if (a === null || a.modo !== "desenhar") return;
+    if (a === null) return;
+    // Clicar na nota (ou arrasta-la) e para escrever nela: sem isto o foco
+    // ficava na forma, e o que se digitava depois nao ia para lugar nenhum.
+    // No soltar, e nao no apertar: o foco do mousedown cairia por cima.
+    if (a.modo !== "desenhar") {
+      if (marcacoes[a.i]?.tipo === "quadrado") escreverNaNota();
+      return;
+    }
     setFerramenta(null);
     // Clique sem arrastar deixaria uma forma de tamanho zero, invisivel e
     // impossivel de selecionar para apagar depois.
@@ -380,7 +403,7 @@ export function Croqui({
     }
     const centro =
       tipo === "quadrado"
-        ? { ...marcacaoEm(tipo, 36, 40), w: 28, h: 20 }
+        ? { ...marcacaoEm(tipo, 40, 42), w: 20, h: 10 }
         : { ...marcacaoEm(tipo, 30, 30), x2: 60, y2: 55 };
     mudarMarcacoes([...marcacoes, centro]);
     setSelecionada(marcacoes.length);
@@ -404,24 +427,9 @@ export function Croqui({
   const selecionadaEhQuadradoSemSeta =
     ferramentas.includes("seta") && escolhida?.tipo === "quadrado" && escolhida.seta === null && alvo === "forma";
 
-  // Canto inferior esquerdo da forma escolhida, em % da caixa: e dali que o
-  // painel de formato desce. min/max porque o quadrado pode ter sido
-  // arrastado para tras, e nem a seta nem o rabisco tem "canto".
-  const ancora =
-    escolhida === undefined
-      ? null
-      : escolhida.tipo === "quadrado"
-        ? { x: Math.min(escolhida.x, escolhida.x + escolhida.w), y: Math.max(escolhida.y, escolhida.y + escolhida.h) }
-        : escolhida.tipo === "rabisco"
-          ? {
-              x: Math.min(...escolhida.pontos.map((p) => p.x)),
-              y: Math.max(...escolhida.pontos.map((p) => p.y)),
-            }
-          : { x: Math.min(escolhida.x, escolhida.x2), y: Math.max(escolhida.y, escolhida.y2) };
-
   const textoImagem = croqui ? "Trocar imagem" : "Escolher imagem";
   const ajuda = (
-    <p className={cn("nao-imprime font-body text-label-sm text-on-surface-variant", retrato && "px-gutter-sm py-gutter-xs")}>
+    <p className="nao-imprime px-gutter-sm py-gutter-xs font-body text-label-sm text-on-surface-variant">
       {!anotavel
         ? croqui === null
           ? "Anexe uma imagem."
@@ -440,18 +448,15 @@ export function Croqui({
   const barra = (
     <div
       className={cn(
-        "nao-imprime flex gap-gutter-sm bg-surface-container-low",
-        retrato
-          ? "flex-col items-center border-r border-outline-variant p-gutter-xs"
-          : "flex-wrap items-center border-b border-outline-variant px-gutter-sm py-gutter-sm",
+        "nao-imprime flex flex-col items-center gap-gutter-sm border-r border-outline-variant bg-surface-container-low p-gutter-xs",
       )}
     >
       <label
-        title={retrato ? textoImagem : undefined}
-        className={cn(estiloBotao({ variant: "secondary", size: retrato ? "icon" : "sm" }), "cursor-pointer")}
+        title={textoImagem}
+        className={cn(estiloBotao({ variant: "secondary", size: "icon" }), "cursor-pointer")}
       >
         <ImagePlus className="size-[18px]" aria-hidden />
-        <span className={cn(retrato && "sr-only")}>{textoImagem}</span>
+        <span className="sr-only">{textoImagem}</span>
         <input
           type="file"
           accept="image/*"
@@ -462,6 +467,8 @@ export function Croqui({
           }}
         />
       </label>
+
+      {acoes}
 
       {!anotavel
         ? null
@@ -476,8 +483,8 @@ export function Croqui({
         <Button
           key={tipo}
           variant={ferramenta === tipo ? "primary" : "secondary"}
-          size={retrato ? "icon" : "sm"}
-          title={retrato ? `Adicionar ${NOME_TIPO[tipo].toLowerCase()}` : undefined}
+          size="icon"
+          title={`Adicionar ${NOME_TIPO[tipo].toLowerCase()}`}
           aria-pressed={ferramenta === tipo}
           disabled={croqui === null}
           onClick={(e) => acionarFerramenta(tipo, e.detail === 0)}
@@ -489,7 +496,7 @@ export function Croqui({
           ) : (
             <Minus className="size-[18px]" aria-hidden />
           )}
-            <span className={cn(retrato && "sr-only")}>Adicionar {NOME_TIPO[tipo].toLowerCase()}</span>
+            <span className="sr-only">Adicionar {NOME_TIPO[tipo].toLowerCase()}</span>
           </Button>
         ))}
 
@@ -497,32 +504,47 @@ export function Croqui({
         <>
           <Button
             variant="secondary"
-            size={retrato ? "icon" : "sm"}
+            size="icon"
             title="Desfazer (Ctrl+Z)"
             disabled={historico.antes.length === 0}
             onClick={() => desfazer()}
           >
             <Undo2 className="size-[18px]" aria-hidden />
-            <span className={cn(retrato && "sr-only")}>Desfazer</span>
+            <span className="sr-only">Desfazer</span>
           </Button>
           <Button
             variant="secondary"
-            size={retrato ? "icon" : "sm"}
+            size="icon"
             title="Refazer (Ctrl+Y)"
             disabled={historico.depois.length === 0}
             onClick={() => refazer()}
           >
             <Redo2 className="size-[18px]" aria-hidden />
-            <span className={cn(retrato && "sr-only")}>Refazer</span>
+            <span className="sr-only">Refazer</span>
           </Button>
         </>
       )}
 
-      {croqui === null ? null : (
+      {/* Com uma marcacao escolhida, a lixeira apaga so ela (28/12/2026): era
+          sempre "Remover imagem", e quem a usava para tirar uma nota perdia a
+          imagem e todas as notas de uma vez. */}
+      {croqui === null ? null : sel !== undefined && selecionada !== null ? (
         <Button
           variant="secondary"
-          size={retrato ? "icon" : "sm"}
-          title={retrato ? "Remover imagem" : undefined}
+          size="icon"
+          title={`Remover ${NOME_TIPO[sel.tipo].toLowerCase()} ${selecionada + 1}`}
+          onClick={() => remover(selecionada)}
+        >
+          <Trash2 className="size-[18px]" aria-hidden />
+          <span className="sr-only">
+            Remover {NOME_TIPO[sel.tipo].toLowerCase()} {selecionada + 1}
+          </span>
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          size="icon"
+          title="Remover imagem"
           onClick={() => {
             // As notas vao junto: sem a imagem nao apontam para nada.
             aoTrocarImagem?.(null);
@@ -533,18 +555,50 @@ export function Croqui({
             setFerramenta(null);
           }}
         >
-          {retrato ? <Trash2 className="size-[18px]" aria-hidden /> : null}
-          <span className={cn(retrato && "sr-only")}>Remover imagem</span>
+          <Trash2 className="size-[18px]" aria-hidden />
+          <span className="sr-only">Remover imagem</span>
         </Button>
       )}
 
-      {retrato ? null : ajuda}
+      {ampliado ? null : (
+        <Button
+          variant="secondary"
+          size="icon"
+          title="Expandir"
+          aria-label={`Expandir ${rotulo}`}
+          onClick={() => setAmpliar(true)}
+        >
+          <Maximize2 className="size-[18px]" aria-hidden />
+          <span className="sr-only">Expandir</span>
+        </Button>
+      )}
+
     </div>
+  );
+  // A mesma imagem e as mesmas notas numa janela grande, para anotar com mais
+  // precisao. As notas moram em % da caixa, que tem a mesma proporcao la e
+  // aqui, entao o que se marca na janela cai no mesmo ponto do quadro e do
+  // papel. So existe enquanto aberta: dois croquis montados juntos teriam
+  // dois campos de arquivo e dois atalhos de teclado para o mesmo dado.
+  const janela = !ampliar ? null : (
+    <JanelaAmpliada titulo={Rotulo} retrato={retrato} aoFechar={() => setAmpliar(false)}>
+      <Croqui
+        ampliado
+        croqui={croqui}
+        marcacoes={marcacoes}
+        aoTrocarImagem={aoTrocarImagem}
+        aoMudarMarcacoes={aoMudarMarcacoes}
+        rotulo={rotulo}
+        chamadas={chamadas}
+        aoClicarNaImagem={aoClicarNaImagem}
+        ferramentas={ferramentas}
+        retrato={retrato}
+        acoes={acoes}
+      />
+    </JanelaAmpliada>
   );
   const corpo = (
     <>
-      {/* O involucro nao corta: o painel de formato e ancorado ao
-          quadrado e, perto da borda de baixo, ele sai da caixa. */}
       <div className="relative">
         <div
           {...(!trocavel
@@ -781,17 +835,17 @@ export function Croqui({
                         {/* Mesma dupla da seta: um traco largo so para o
                             ponteiro ter o que pegar, e o traco de verdade por
                             cima. fill=none porque polyline fecha a figura e a
-                            pintaria por dentro. */}
-                        <polyline
-                          points={m.pontos.map((p) => `${p.x},${p.y}`).join(" ")}
+                            pintaria por dentro. O caminho e o suavizado (caminhoSuave). */}
+                        <path
+                          d={caminhoSuave(m.pontos)}
                           vectorEffect="non-scaling-stroke"
                           fill="none"
                           stroke={hex}
                           strokeOpacity={0.001}
                           strokeWidth={16}
                         />
-                        <polyline
-                          points={m.pontos.map((p) => `${p.x},${p.y}`).join(" ")}
+                        <path
+                          d={caminhoSuave(m.pontos)}
                           vectorEffect="non-scaling-stroke"
                           fill="none"
                           stroke={hex}
@@ -827,7 +881,9 @@ export function Croqui({
                       </>
                     )}
 
-                    {m.texto === "" ? null : (
+                    {/* Linha e rabisco nao levam texto (28/12/2026): so cor e
+                        tamanho. Texto antigo neles some, sem campo para apaga-lo. */}
+                    {m.texto === "" || m.tipo === "linha" || m.tipo === "rabisco" ? null : (
                       // O rotulo e HTML dentro do SVG, e nao <text>: texto de
                       // SVG nao quebra linha, e com textAnchor="middle" um
                       // rotulo perto da borda saia metade para fora e era
@@ -930,75 +986,87 @@ export function Croqui({
             </svg>
           )}
         </div>
-      {!editando || sel === undefined || selecionada === null || ancora === null ? null : (
-          // Logo abaixo da forma escolhida, nao no rodape do componente:
-          // com a imagem alta a barla ficava longe do que se estava
-          // editando, e a cor escolhida so aparecia depois de rolar.
-          // left preso em 55%: a partir dai o painel sairia pela direita.
-          <div
-            style={{
-              // A ancora vem em % da caixa e o painel pende do involucro, que
-              // tem a largura dela: a conversao que existia aqui era so para
-              // tirar a moldura do caminho, e saiu junto com ela.
-              left: `${Math.min(ancora.x, 55)}%`,
-              top: `calc(${ancora.y}% + 0.5rem)`,
-            }}
-            className="nao-imprime absolute z-10 flex flex-wrap items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface-container px-gutter-sm py-gutter-sm"
-          >
-            <span className="font-body text-label-lg text-on-surface">
-              {NOME_TIPO[sel.tipo]} {selecionada + 1}
-            </span>
-
-            <Input
-              ref={campoTexto}
-              value={sel.texto}
-              aria-label="Texto dentro da marcação"
-              placeholder="Ex.: pence"
-              maxLength={60}
-              className="w-44"
-              onChange={(e) => trocar(selecionada, { ...sel, texto: e.target.value }, `texto-${selecionada}`)}
-            />
-
-            <span className="flex items-center gap-1" role="group" aria-label="Cor da marcação">
-              {CORES_MARCACAO.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={c}
-                  aria-pressed={sel.cor === c}
-                  onClick={() => trocar(selecionada, { ...sel, cor: c })}
-                  style={{ background: HEX_MARCACAO[c] }}
-                  className={cn(
-                    "size-7 rounded-full border border-outline",
-                    sel.cor === c && "outline outline-2 outline-offset-2 outline-primary",
-                  )}
-                />
-              ))}
-            </span>
-
-            <span className="flex items-center gap-1" role="group" aria-label="Tamanho da marcação">
-              {TAMANHOS_MARCACAO.map((t) => (
-                <Button
-                  key={t}
-                  variant={sel.tamanho === t ? "primary" : "secondary"}
-                  size="sm"
-                  aria-pressed={sel.tamanho === t}
-                  aria-label={`Tamanho ${NOME_TAMANHO[t]}`}
-                  className="w-10 px-0"
-                  onClick={() => trocar(selecionada, { ...sel, tamanho: t })}
-                >
-                  {NOME_TAMANHO[t]}
-                </Button>
-              ))}
-            </span>
-
-            <Button variant="secondary" size="sm" onClick={() => remover(selecionada)}>
-              <Trash2 className="size-[18px]" aria-hidden />
-              Remover
-            </Button>
-          </div>
-        )}
       </div>
+
+      {!editando || sel === undefined || selecionada === null ? null : (
+        // Faixa propria logo abaixo da imagem, e nao pendurada na nota por
+        // cima do desenho (28/12/2026): ali o painel cobria o que se estava
+        // anotando e, perto da borda, os campos da ficha embaixo. Uma linha
+        // so, de icones, para ocupar o minimo.
+        <div
+          role="group"
+          aria-label={`${NOME_TIPO[sel.tipo]} ${selecionada + 1}`}
+          className="nao-imprime flex flex-wrap items-center gap-1.5 border-t border-outline-variant bg-surface-container-low px-2 py-1"
+        >
+          {/* Sem o rotulo "Nota 1" visivel: a nota escolhida ja aparece
+              tracejada na imagem, e o grupo leva o nome para o leitor de tela. */}
+          {sel.tipo === "linha" || sel.tipo === "rabisco" ? null : (
+          <Input
+            ref={campoTexto}
+            value={sel.texto}
+            onKeyDown={(e) => {
+              // Delete com o cursor no fim nao teria o que apagar no texto:
+              // ali ele apaga a nota, como faz com a forma escolhida.
+              const fim = sel.texto.length;
+              if (e.key === "Delete" && e.currentTarget.selectionStart === fim && e.currentTarget.selectionEnd === fim) {
+                e.preventDefault();
+                remover(selecionada);
+              }
+            }}
+            aria-label="Texto dentro da marcação"
+            placeholder="Ex.: pence"
+            maxLength={60}
+            className="h-8 !min-h-0 min-w-24 flex-1 basis-28 !px-2 !py-0 text-body-sm [@media(pointer:coarse)]:!min-h-touch"
+            onChange={(e) => trocar(selecionada, { ...sel, texto: e.target.value }, `texto-${selecionada}`)}
+          />
+          )}
+
+          <span className="flex items-center gap-1" role="group" aria-label="Cor da marcação">
+            {CORES_MARCACAO.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={c}
+                title={c}
+                aria-pressed={sel.cor === c}
+                onClick={() => trocar(selecionada, { ...sel, cor: c })}
+                style={{ background: HEX_MARCACAO[c] }}
+                className={cn(
+                  "size-5 rounded-full border border-outline [@media(pointer:coarse)]:size-8",
+                  sel.cor === c && "outline outline-2 outline-offset-1 outline-primary",
+                )}
+              />
+            ))}
+          </span>
+
+          <span className="flex items-center" role="group" aria-label="Tamanho da marcação">
+            {TAMANHOS_MARCACAO.map((t) => (
+              <Button
+                key={t}
+                variant={sel.tamanho === t ? "primary" : "ghost"}
+                size="sm"
+                aria-pressed={sel.tamanho === t}
+                aria-label={`Tamanho ${NOME_TAMANHO[t]}`}
+                className="h-7 w-7 px-0 text-label-sm"
+                onClick={() => trocar(selecionada, { ...sel, tamanho: t })}
+              >
+                {NOME_TAMANHO[t]}
+              </Button>
+            ))}
+          </span>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Remover"
+            aria-label={`Remover ${NOME_TIPO[sel.tipo].toLowerCase()} ${selecionada + 1}`}
+            className="size-7 text-error"
+            onClick={() => remover(selecionada)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </Button>
+        </div>
+      )}
 
 
       {!enviando ? null : (
@@ -1021,23 +1089,75 @@ export function Croqui({
     </>
   );
 
-  // Em pe, a barra fica ao lado e a ajuda desce para baixo da imagem; deitado,
-  // e a fileira de sempre em cima, com a mesma estrutura de antes no papel.
+  // A barra fica ao lado e a ajuda desce para baixo da imagem.
   if (!trocavel) return <div className="flex flex-col">{corpo}</div>;
 
-  return retrato ? (
-    <div className="flex" onKeyDown={atalho}>
-      {barra}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {corpo}
-        {ajuda}
+  // A janela fica ao lado, e nao dentro, do div do atalho: dentro dele o
+  // Ctrl+Z da janela subiria ate aqui e desfaria duas vezes.
+  return (
+    <>
+      <div className="flex" onKeyDown={atalho}>
+        {barra}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {corpo}
+          {ajuda}
+        </div>
       </div>
-    </div>
-  ) : (
-    <div className="flex flex-col" onKeyDown={atalho}>
-      {barra}
-      {corpo}
-    </div>
+      {janela}
+    </>
+  );
+}
+
+// A janela da imagem ampliada: <dialog> nativo, entao Esc, prisao de foco e o
+// fundo inerte vem do navegador. Sem fechar no clique do fundo: um arraste de
+// nota que termina fora da imagem fecharia a janela no meio do trabalho.
+function JanelaAmpliada({
+  titulo,
+  retrato,
+  aoFechar,
+  children,
+}: {
+  titulo: string;
+  retrato: boolean;
+  aoFechar: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el !== null && !el.open) el.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={`${titulo} ampliado`}
+      onClose={aoFechar}
+      className="nao-imprime mx-auto mb-auto mt-[2dvh] max-h-[96dvh] max-w-[96vw] rounded-lg bg-surface-container-lowest p-gutter-sm text-on-surface backdrop:bg-inverse-surface/60 open:flex flex-col gap-gutter-xs"
+    >
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <h2 className="font-headline text-title-md">{titulo}</h2>
+        <Button variant="secondary" size="sm" onClick={() => ref.current?.close()}>
+          <X className="size-[18px]" aria-hidden />
+          Fechar
+        </Button>
+      </div>
+      {/* Presa no topo, e nao no meio: a faixa da nota aumenta a janela, e
+          centralizada ela subiria, tirando a nota de baixo do cursor. A janela
+          tem o tamanho do conteudo, e nao da tela: a largura sai da
+          altura livre na proporcao da caixa (em pe ou deitada), para a imagem
+          inteira caber sem rolar — a tela menos o titulo, a ajuda e a faixa da
+          nota, mais a barra lateral. */}
+      <div
+        className={cn(
+          "min-h-0 border border-outline-variant [&_.croqui-caixa]:w-full",
+          retrato
+            ? "w-[min(calc((96dvh_-_10rem)_*_209_/_270_+_3.25rem),calc(96vw_-_2rem))]"
+            : "w-[min(calc((96dvh_-_10rem)_*_209_/_135_+_3.25rem),calc(96vw_-_2rem))]",
+        )}
+      >
+        {children}
+      </div>
+    </dialog>
   );
 }
 

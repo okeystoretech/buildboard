@@ -157,7 +157,7 @@ export function ListaRolos({
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-gutter-sm sm:w-auto">
-          <Button variant="secondary" size="md" onClick={() => setAbrindoEntrada(true)}>
+          <Button variant="adicionar" onClick={() => setAbrindoEntrada(true)}>
             <Plus className="size-4" aria-hidden />
             Entrada Manual
           </Button>
@@ -252,7 +252,7 @@ export function ListaRolos({
                       Ler QR Code
                     </Button>
                   ) : null}
-                  <Button variant="secondary" onClick={() => setAbrindoEntrada(true)}>
+                  <Button variant="adicionar" onClick={() => setAbrindoEntrada(true)}>
                     <Plus className="size-4" aria-hidden />
                     Entrada Manual
                   </Button>

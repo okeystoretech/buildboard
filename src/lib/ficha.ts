@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CONTEUDO_VAZIO, limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
+import { formatarData } from "@/lib/format";
 import type { Marca } from "@/lib/marcas";
 
 // Os campos da ficha, na ordem da planilha que o usuario usava. Um registro so
@@ -250,9 +251,11 @@ export const MedidaPecaSchema = z.object({
 // A planilha poe ali a foto do aviamento ou da textura com uma caixa de texto
 // e uma seta apontando o detalhe — que e exatamente a marcacao do croqui.
 export const ImagemAuxiliarSchema = z.object({
-  // O que a foto mostra ("Aviamento / Textura", na planilha). Foto sem
-  // legenda chega na faccao sem dizer de que parte da peca fala.
-  titulo: texto,
+  // O que a foto mostra ("Aviamento / Textura", na planilha). Fora da tela e
+  // do papel desde 28/12/2026 (pedido da casa); fica no dado para nao perder
+  // o que ja foi escrito. Opcional: sem campo para escrever, obrigatorio
+  // travaria o Salvar de toda ficha com imagem nova.
+  titulo: z.string(),
   imagem: imagem.nullable(),
   marcacoes: z.array(MarcacaoSchema),
 });
@@ -281,6 +284,12 @@ export const AviamentoSchema = z.object({
   // numero aqui so perderia o zero da frente de um codigo como "0574".
   codigo: z.string(),
   quantidade: z.string(),
+  // Texto livre: a casa classifica o aviamento do jeito dela ("metal",
+  // "fechamento", "etiqueta"), e lista fechada aqui travaria a primeira
+  // classe nova.
+  classificacao: z.string(),
+  // Foto da peca do aviamento, no mesmo cofre do croqui.
+  foto: imagem.nullable(),
 });
 
 // Tiras/Rolote e Vies tem a mesma ficha de cinco campos na planilha. Um
@@ -335,6 +344,15 @@ export const AcabamentoSchema = z.object({
   codigoCor: z.string(),
 });
 
+/**
+ * Marca ou desmarca um nome da lista fixa. Os fixos ficam na ordem da lista,
+ * que e a ordem em que a folha se le, e os acrescentados pelo "+" vem depois,
+ * na ordem em que entraram.
+ */
+export function marcarNaLista(fixos: readonly string[], marcados: readonly string[], nome: string, marcado: boolean): string[] {
+  return [...fixos.filter((c) => (c === nome ? marcado : marcados.includes(c))), ...marcados.filter((c) => !fixos.includes(c))];
+}
+
 // Calcador e gabarito sao o equipamento da fabrica, nao dado da peca: a lista
 // e fixa e a ficha guarda so o que esta marcado. Texto livre aqui deixaria a
 // mesma sapatilha escrita de tres jeitos em tres fichas.
@@ -382,6 +400,14 @@ export const FichaTecnicaSchema = z
     // Aba 3. A unica identificacao que se preenche na Ficha Tecnica: as outras
     // nove do cabecalho dela sao da Protótipo, e a Tecnica so mostra.
     dataLiberacao: z.date().nullable(),
+    // Quantas vezes a peca voltou para prova e para a pilotista. Contagem, entao
+    // inteiro e nunca negativo; zero e "ainda nao voltou". Os tres campos de
+    // liberacao tem historico proprio (EventoFicha).
+    quantidadeProvas: z.number().int("A quantidade de provas é um número inteiro").min(0, "A quantidade de provas não pode ser negativa"),
+    quantidadeRepilotagens: z
+      .number()
+      .int("A quantidade de repilotagens é um número inteiro")
+      .min(0, "A quantidade de repilotagens não pode ser negativa"),
     // A Frente. As Costas tem campo proprio desde 23/12/2026, com a mesma
     // ferramenta de anotar e as marcacoes dela.
     croqui: imagem.nullable(),
@@ -411,10 +437,13 @@ export const FichaTecnicaSchema = z
     imagens: z.array(ImagemAuxiliarSchema),
     // Aba 3. Vazio e valido, como nas outras: cada aba fecha sozinha.
     aviamentos: z.array(AviamentoSchema),
-    calcadores: z.array(z.enum(CALCADORES)),
-    gabaritos: z.array(z.enum(GABARITOS)),
-    tiras: TiraSchema,
-    vies: TiraSchema,
+    // A lista fixa e o que a tela oferece para marcar; nome fora dela e o
+    // calcador ou gabarito que a casa acrescentou pelo "+".
+    calcadores: z.array(texto),
+    gabaritos: z.array(texto),
+    // Lista desde 28/12/2026: uma peca pode levar mais de uma tira ou vies.
+    tiras: z.array(TiraSchema),
+    vies: z.array(TiraSchema),
     agulhas: z.array(AgulhaSchema),
     acabamentos: z.array(AcabamentoSchema),
     informacoesPeca: z.string(),
@@ -542,6 +571,8 @@ export const FICHA_EXEMPLO: FichaTecnica = {
   dataPilotagem: new Date("2026-07-02T12:00:00Z"),
   dataProva: new Date("2026-07-23T12:00:00Z"),
   dataLiberacao: new Date("2026-08-11T12:00:00Z"),
+  quantidadeProvas: 0,
+  quantidadeRepilotagens: 0,
   croqui: null,
   marcacoes: [],
   croquiCostas: null,
@@ -787,13 +818,14 @@ export const FICHA_EXEMPLO: FichaTecnica = {
     tamanho,
     codigo,
     quantidade,
+    classificacao: "",
+    foto: null,
   })),
   calcadores: ["Normal", "Zíper", "Reb. Largo"],
   gabaritos: [],
-  // A peca da planilha nao leva tira nem vies: os cinco campos de cada bloco
-  // saem em branco, e e assim que a folha e impressa.
-  tiras: tiraVazia(),
-  vies: tiraVazia(),
+  // A peca da planilha nao leva tira nem vies: as listas ficam vazias.
+  tiras: [],
+  vies: [],
   agulhas: [
     { maquina: "RETA", agulha: "11 Ponta Bola" },
     { maquina: "OVERLOQUE", agulha: "" },
@@ -824,6 +856,8 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   dataPilotagem: null,
   dataProva: null,
   dataLiberacao: null,
+  quantidadeProvas: 0,
+  quantidadeRepilotagens: 0,
   croqui: null,
   marcacoes: [],
   croquiCostas: null,
@@ -841,8 +875,8 @@ export const RASCUNHO_VAZIO: FichaTecnica = {
   aviamentos: [],
   calcadores: [],
   gabaritos: [],
-  tiras: tiraVazia(),
-  vies: tiraVazia(),
+  tiras: [],
+  vies: [],
   agulhas: [],
   acabamentos: [],
   informacoesPeca: "",
@@ -867,6 +901,8 @@ export const ROTULOS: Record<string, string> = {
   // rascunho gravado antes de ela existir chega sem o campo, e a mensagem
   // mostraria a chave crua para quem abre a ficha.
   dataLiberacao: "Data de liberação",
+  quantidadeProvas: "Quantidade de provas",
+  quantidadeRepilotagens: "Quantidade de repilotagens",
   tecidos: "Tecidos",
   partesMolde: "Partes do molde",
   molde: "Desenho do molde",
@@ -988,6 +1024,8 @@ export const AVIAMENTO_VAZIO: Aviamento = {
   tamanho: "",
   codigo: "",
   quantidade: "",
+  classificacao: "",
+  foto: null,
 };
 export const AGULHA_VAZIA: Agulha = { maquina: "", agulha: "" };
 export const acabamentoVazio = (tipo: Acabamento["tipo"]): Acabamento => ({
@@ -1018,6 +1056,86 @@ export const medidaVazia = (): MedidaPeca => ({
   valores: {},
   moldeCm: null,
 });
+
+// Linha que ninguem tocou. `tipo` e `grupo` dizem em que tabela a linha mora,
+// nao o que se escreveu nela: a linha pronta ja nasce com eles.
+function emBranco(v: unknown): boolean {
+  if (v === null || v === undefined || v === 0 || v === false) return true;
+  if (typeof v === "string") return v.trim() === "";
+  if (Array.isArray(v)) return v.every(emBranco);
+  if (typeof v === "object") {
+    return Object.entries(v).every(([k, x]) => k === "tipo" || k === "grupo" || emBranco(x));
+  }
+  return false;
+}
+
+/**
+ * A tela mostra sempre uma linha pronta para preencher em cada lista com
+ * "+ Adicionar". A lista gravada continua vazia: a linha existe so no
+ * rascunho, e `semLinhasVazias` a tira antes de validar, gravar ou contar.
+ */
+export function comLinhasProntas(f: FichaTecnica): FichaTecnica {
+  const pronta = <T,>(lista: T[], vazia: () => T) => (lista.length === 0 ? [vazia()] : lista);
+  const faltaGrupo = GRUPOS_MEDIDA.filter((g) => !f.medidas.some((m) => m.grupo === g));
+  const faltaTipo = TIPOS_ACABAMENTO.filter((t) => !f.acabamentos.some((a) => a.tipo === t));
+  return {
+    ...f,
+    tecidos: pronta(f.tecidos, tecidoVazio),
+    materiasPrimas: pronta(f.materiasPrimas, () => ({ ...MATERIA_PRIMA_VAZIA })),
+    passos: pronta(f.passos, () => ({ ...PASSO_VAZIO })),
+    imagens: pronta(f.imagens, imagemAuxiliarVazia),
+    aviamentos: pronta(f.aviamentos, () => ({ ...AVIAMENTO_VAZIO })),
+    agulhas: pronta(f.agulhas, () => ({ ...AGULHA_VAZIA })),
+    acabamentos: [...f.acabamentos, ...faltaTipo.map(acabamentoVazio)],
+    medidas: [...f.medidas, ...faltaGrupo.map((grupo) => ({ ...medidaVazia(), grupo }))],
+    tiras: pronta(f.tiras, tiraVazia),
+    vies: pronta(f.vies, tiraVazia),
+  };
+}
+
+/** Os campos de liberacao que tem historico, na ordem em que o cabecalho os mostra. */
+export const CAMPOS_COM_HISTORICO = ["dataLiberacao", "quantidadeProvas", "quantidadeRepilotagens"] as const;
+
+/**
+ * O que mudou nos campos de liberacao entre a ficha gravada e a que chega, ja
+ * escrito como a tela mostra. Ficha nova compara com a vazia: a data e as
+ * contagens com que ela nasce tambem entram no historico.
+ */
+export function mudancasDeLiberacao(antes: FichaTecnica | null, depois: FichaTecnica): { campo: string; de: string; para: string }[] {
+  const texto = (f: FichaTecnica | null, campo: (typeof CAMPOS_COM_HISTORICO)[number]) => {
+    if (f === null) return campo === "dataLiberacao" ? "" : "0";
+    const v = f[campo];
+    // Sem data e texto vazio, e nao o traco da tela: ficha nova sem data nao muda nada.
+    return v === null ? "" : v instanceof Date ? formatarData(v) : String(v);
+  };
+  return CAMPOS_COM_HISTORICO.map((campo) => ({ campo, de: texto(antes, campo), para: texto(depois, campo) })).filter(
+    (m) => m.de !== m.para,
+  );
+}
+
+/** O avesso de comLinhasProntas: linha inteira em branco nao e dado da ficha. */
+export function semLinhasVazias(f: FichaTecnica): FichaTecnica {
+  // O servidor passa aqui o corpo cru da Server Action, antes do schema: o que
+  // nao tem forma de ficha segue intacto para ele recusar.
+  if (typeof f !== "object" || f === null) return f;
+  const cheias = <T,>(lista: T[]) => (Array.isArray(lista) ? lista.filter((x) => !emBranco(x)) : lista);
+  return {
+    ...f,
+    tecidos: cheias(f.tecidos),
+    materiasPrimas: cheias(f.materiasPrimas),
+    passos: cheias(f.passos),
+    imagens: cheias(f.imagens),
+    aviamentos: cheias(f.aviamentos),
+    agulhas: cheias(f.agulhas),
+    acabamentos: cheias(f.acabamentos),
+    medidas: cheias(f.medidas),
+    tiras: cheias(f.tiras),
+    vies: cheias(f.vies),
+    // O nome acrescentado pelo "+" e ainda nao escrito.
+    calcadores: cheias(f.calcadores),
+    gabaritos: cheias(f.gabaritos),
+  };
+}
 
 // Dois tecidos por folha, e os que sobram vao para a proxima. Espremer um
 // terceiro na mesma folha encolhia o croqui e as alteracoes para todo mundo,
@@ -1171,6 +1289,29 @@ export function marcacaoEm(
 }
 
 /**
+ * O caminho que o rabisco desenha, com uma leve correcao do traco (28/12/2026):
+ * cada ponto do meio vira a media dele com os vizinhos (1-2-1), o que tira o
+ * tremido da mao sem desviar o desenho, e as quinas entre pontos viram curvas
+ * (quadraticas pelos pontos medios). As pontas ficam exatas: a do fim segue o
+ * ponteiro enquanto se desenha. So o desenho e corrigido; o dado gravado e o
+ * caminho andado, entao o traco antigo tambem sai liso, na tela e no papel.
+ */
+export function caminhoSuave(pontos: readonly { x: number; y: number }[]): string {
+  const n = pontos.length;
+  const p = pontos.map((q, i) =>
+    i === 0 || i === n - 1
+      ? q
+      : { x: (pontos[i - 1].x + 2 * q.x + pontos[i + 1].x) / 4, y: (pontos[i - 1].y + 2 * q.y + pontos[i + 1].y) / 4 },
+  );
+  const f = (v: number) => Number(v.toFixed(2));
+  let d = `M${f(p[0].x)} ${f(p[0].y)}`;
+  for (let i = 1; i < n - 1; i++) {
+    d += ` Q${f(p[i].x)} ${f(p[i].y)} ${f((p[i].x + p[i + 1].x) / 2)} ${f((p[i].y + p[i + 1].y) / 2)}`;
+  }
+  return `${d} L${f(p[n - 1].x)} ${f(p[n - 1].y)}`;
+}
+
+/**
  * Acrescenta um ponto ao rabisco, se ele estiver longe o bastante do ultimo.
  *
  * O traco livre e o unico que nao se recalcula a partir do inicio mais um
@@ -1281,7 +1422,11 @@ export const CAMPOS_POR_ABA: Record<keyof FichaTecnica, readonly AbaFicha[]> = {
   tamanhoPiloto: ["prototipo"],
   dataPilotagem: ["prototipo"],
   dataProva: ["prototipo"],
-  dataLiberacao: ["tecnica"],
+  // As contagens sao da Protótipo desde 28/12/2026; a data e das duas: nasceu
+  // na Ficha Tecnica, que continua a preenche-la, e a Protótipo tambem edita.
+  dataLiberacao: ["prototipo", "tecnica"],
+  quantidadeProvas: ["prototipo"],
+  quantidadeRepilotagens: ["prototipo"],
   croqui: ["prototipo", "tecnica"],
   marcacoes: ["prototipo"],
   croquiCostas: ["prototipo", "tecnica"],
@@ -1426,12 +1571,14 @@ function tecnicaTocada(f: FichaTecnica): boolean {
     f.gabaritos.length > 0 ||
     f.informacoesPeca !== "" ||
     combinacaoEscrita(f) ||
-    tiraTocada(f.tiras) ||
-    tiraTocada(f.vies)
+    f.tiras.some(tiraTocada) ||
+    f.vies.some(tiraTocada)
   );
 }
 
-export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
+export function completudeDaAba(aba: AbaFicha, ficha: FichaTecnica): Completude {
+  // A linha pronta da tela nao e trabalho feito: aba so com ela segue vazia.
+  const f = semLinhasVazias(ficha);
   switch (aba) {
     case "prototipo":
       if (pendencias(f).length === 0) return "completa";
@@ -1496,11 +1643,11 @@ export function completudeDaAba(aba: AbaFicha, f: FichaTecnica): Completude {
         ? "completa"
         : "parcial";
     case "imagens":
-      // Legenda e arquivo: foto sem legenda nao diz de que parte da peca
-      // fala, e legenda sem foto e so uma promessa. Marcacao fica de fora —
-      // ha foto que se explica sozinha.
+      // Basta o arquivo: a legenda saiu da tela em 28/12/2026 (pedido da
+      // casa), e exigi-la deixaria a aba amarela para sempre. Marcacao fica de
+      // fora — ha foto que se explica sozinha.
       if (f.imagens.length === 0) return "vazia";
-      return f.imagens.every((i) => i.titulo !== "" && i.imagem !== null)
+      return f.imagens.every((i) => i.imagem !== null)
         ? "completa"
         : "parcial";
   }
@@ -1528,7 +1675,7 @@ export function folhasNoPapel(
 }
 
 export function pendencias(ficha: FichaTecnica): string[] {
-  const r = FichaTecnicaSchema.safeParse(ficha);
+  const r = FichaTecnicaSchema.safeParse(semLinhasVazias(ficha));
   if (r.success) return [];
   const campos = new Set<string>();
   for (const issue of r.error.issues) {

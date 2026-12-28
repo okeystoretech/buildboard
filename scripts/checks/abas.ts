@@ -70,13 +70,13 @@ const semTecnica: FichaTecnica = {
   acabamentos: [],
   informacoesPeca: "",
   combinacao: { type: "doc", content: [] },
-  tiras: tiraVazia(),
-  vies: tiraVazia(),
+  tiras: [],
+  vies: [],
 };
 esperar("tecnica", semTecnica, "vazia", "nenhum dos oito blocos");
 esperar("tecnica", { ...semTecnica, calcadores: ["Normal"] }, "parcial", "so um calcador marcado");
 esperar("tecnica", { ...semTecnica, informacoesPeca: "Engomar pelo avesso" }, "parcial", "so o texto da peca");
-esperar("tecnica", { ...semTecnica, tiras: { ...tiraVazia(), sentido: "Fio reto" }, }, "parcial", "so um campo da tira");
+esperar("tecnica", { ...semTecnica, tiras: [{ ...tiraVazia(), sentido: "Fio reto" }] }, "parcial", "so um campo da tira");
 // O exemplo traz OVERLOQUE sem agulha, como a planilha da peca: a aba fecha
 // so quando todas as maquinas tem agulha.
 esperar("tecnica", completo, "parcial", "a maquina do exemplo sem agulha");
@@ -155,22 +155,21 @@ esperar("operacional", { ...completo, passos: [{ operacao: "Pregar ziper", maqui
   "completa", "passo sem informacao de costura");
 esperar("operacional", completo, "completa", `os ${FICHA_EXEMPLO.passos.length} passos do exemplo`);
 
-// A folha de imagens fecha com legenda e arquivo: foto sem legenda chega na
-// faccao sem dizer de que parte da peca fala, e legenda sem foto e so uma
-// promessa. Marcacao fica de fora — ha foto que se explica sozinha, e
-// exigi-la deixaria a aba amarela para sempre.
+// A folha de imagens fecha com o arquivo de cada imagem. A legenda saiu da
+// tela em 28/12/2026 e nao conta mais: exigida, a aba ficaria amarela para
+// sempre. Marcacao fica de fora — ha foto que se explica sozinha.
 const FOTO = { url: `/croqui/${"c".repeat(64)}.webp`, alt: "Aviamento" };
 esperar("imagens", { ...completo, imagens: [] }, "vazia", "nenhuma imagem");
 esperar("imagens", { ...completo, imagens: [{ titulo: "Aviamento", imagem: null, marcacoes: [] }] },
-  "parcial", "legenda sem arquivo");
+  "parcial", "imagem sem arquivo");
 esperar("imagens", { ...completo, imagens: [{ titulo: "", imagem: FOTO, marcacoes: [] }] },
-  "parcial", "arquivo sem legenda");
+  "completa", "arquivo sem legenda");
 esperar("imagens", { ...completo, imagens: [{ titulo: "Aviamento", imagem: FOTO, marcacoes: [] }] },
   "completa", "foto com legenda e sem marcacao");
 esperar("imagens",
   { ...completo, imagens: [{ titulo: "Aviamento", imagem: FOTO, marcacoes: [] }, { titulo: "Tule", imagem: null, marcacoes: [] }] },
   "parcial", "uma foto pronta e outra sem arquivo");
-// O exemplo traz a legenda da planilha sem arquivo: imagem e upload, nao dado
+// O exemplo traz a imagem da planilha sem arquivo: imagem e upload, nao dado
 // de semente, e por isso a aba nasce amarela como a do Descritivo.
 esperar("imagens", completo, "parcial", "a legenda do exemplo sem o arquivo");
 

@@ -2,12 +2,11 @@
 
 import { Plus } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
-import { AvisoVazio, BotaoRemover, CabecalhoFolha, ENTRADA, Faixa, VALOR, ValorImpresso } from "@/components/ficha/folha";
+import { AvisoVazio, CabecalhoFolha, Faixa } from "@/components/ficha/folha";
 import { Button } from "@/components/ui/button";
 import { FERRAMENTAS_IMAGENS, imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
 import { FormularioImagens } from "@/components/ficha/formulario-imagens";
 import { type Rascunho } from "@/lib/rascunho";
-import { cn } from "@/lib/utils";
 
 // Aba 8 da planilha, "Imagens auxiliares de medidas": a foto do aviamento ou
 // da textura com uma caixa de texto marcando o detalhe. E a mesma anotacao do
@@ -36,7 +35,7 @@ export function FolhaImagens({
     <>
       <FormularioImagens rascunho={rascunho} atualizar={atualizar} />
       <div className="hidden print:contents">
-      <CabecalhoFolha marca={f.marca} />
+      <CabecalhoFolha marca={f.marca} ficha={f} />
 
       {f.imagens.length === 0 ? (
         <AvisoVazio className="border">
@@ -54,31 +53,8 @@ export function FolhaImagens({
               className="flex flex-col border border-outline-variant papel:break-inside-avoid"
             >
               <Faixa>
-                <span className="flex items-center justify-between gap-gutter-sm">
-                  <span>Imagem {i + 1}</span>
-                  <BotaoRemover rotulo={`Remover a imagem ${i + 1}${img.titulo === "" ? "" : `, ${img.titulo}`}`} onClick={() =>
-                      atualizar((a) => ({
-                        ...a,
-                        ficha: { ...a.ficha, imagens: a.ficha.imagens.filter((_, j) => j !== i) },
-                      }))
-                    } />
-                </span>
+                <span>Imagem {i + 1}</span>
               </Faixa>
-
-              {/* A legenda vem acima da foto: e ela que diz o que procurar nela,
-                  e quem le o papel le de cima para baixo. */}
-              <label className="sr-only" htmlFor={`imagem-titulo-${i}`}>
-                Legenda da imagem {i + 1}
-              </label>
-              <input
-                id={`imagem-titulo-${i}`}
-                type="text"
-                value={img.titulo}
-                placeholder="Ex.: detalhe do aviamento"
-                onChange={(e) => mudarImagem(i, (atual) => ({ ...atual, titulo: e.target.value }))}
-                className={cn(ENTRADA, VALOR, "border-y border-outline-variant", "print:hidden")}
-              />
-              <ValorImpresso valor={img.titulo} className={cn(VALOR, "border-y border-outline-variant")} />
 
               <Croqui
                 croqui={img.imagem}

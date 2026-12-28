@@ -273,8 +273,8 @@ function DialogoFornecedor({
   return (
     <>
       {abrirDeImediato ? null : (
-        <Button onClick={() => setAberto(true)}>
-          <Plus className="size-[18px]" aria-hidden />
+        <Button variant="adicionar" onClick={() => setAberto(true)}>
+          <Plus className="size-4" aria-hidden />
           Novo fornecedor
         </Button>
       )}

@@ -20,7 +20,7 @@ const CATALOGO: Record<string, TabelaCatalogo> = {
 
 // Funcao em vez de await no topo: o tsx compila para CJS, que nao o aceita.
 async function semear() {
-  const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, ...campos } =
+  const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras, ...campos } =
     paraBanco(FICHA_EXEMPLO);
 
   // A ficha so existe dentro de uma pasta, e a da planilha e a colecao da
@@ -36,7 +36,7 @@ async function semear() {
   // digitada, e um seed que limpa a tabela apagaria o trabalho de alguem.
   await prisma.ficha.upsert({
     where: { referencia: FICHA_EXEMPLO.referencia },
-    create: { ...campos, pastaId: pasta.id, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+    create: { ...campos, pastaId: pasta.id, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras },
     // Os tecidos saem e voltam: sao identificados por (ficha, ordem) e um
     // update parcial deixaria sobra se a ficha de exemplo encolher.
     update: {
@@ -50,6 +50,7 @@ async function semear() {
       aviamentos: { deleteMany: {}, ...aviamentos },
       agulhas: { deleteMany: {}, ...agulhas },
       acabamentos: { deleteMany: {}, ...acabamentos },
+      tiras: { deleteMany: {}, ...tiras },
     },
   });
 

@@ -20,6 +20,13 @@ export const estiloBotao = cva(
         secondary:
           "bg-surface-container-lowest text-on-surface border border-outline hover:bg-surface-container-low",
         ghost: "text-on-surface hover:bg-surface-container",
+        // Todo "+ alguma coisa" do sistema (28/12/2026): fio fino, sem fundo,
+        // letra miuda, 32px no mouse e os 44px de alvo no toque. Traz o
+        // proprio tamanho, entao vale com qualquer `size`; os ! porque o
+        // tailwind-merge nao conhece os tokens da casa e o base ja tem
+        // gap-gutter-sm e text-label-lg.
+        adicionar:
+          "!min-h-8 !gap-1 !px-2 !py-1 !text-label-sm rounded-md border border-outline-variant text-on-surface-variant hover:border-primary hover:bg-surface-container hover:text-primary disabled:!bg-transparent [@media(pointer:coarse)]:!min-h-touch",
         icon: "bg-surface-container-low text-on-surface border border-outline hover:bg-primary-container hover:text-on-primary-container hover:border-primary-container",
         // As tres acoes de linha de tabela vestem a cor do que FAZEM, e nao a
         // neutra de `icon`: numa lista de 50 linhas o lixo e o disquete ficam

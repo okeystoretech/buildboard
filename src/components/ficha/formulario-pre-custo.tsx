@@ -34,7 +34,7 @@ export function FormularioPreCusto({ edicao }: { edicao: EdicaoPreCusto }) {
   );
   return (
     <Formulario titulo={`${f.marca} · Pré Custo · ${f.descricao} · ${f.referencia}`}>
-      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
+      <CabecalhoResumo ficha={f} />
       <Secao titulo="Matérias-primas">
         {f.materiasPrimas.length === 0 ? (
           <Vazio>Nenhuma matéria-prima listada. O total da peça sai da soma destas linhas.</Vazio>

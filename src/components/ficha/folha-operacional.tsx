@@ -56,7 +56,7 @@ export function FolhaOperacional({
     <>
       <FormularioOperacional edicao={edicao} />
       <div className="hidden print:contents">
-        <CabecalhoFolha marca={f.marca} />
+        <CabecalhoFolha marca={f.marca} ficha={f} />
 
         {/* Os dois textos valem para a sequencia inteira, e a faccao le a
             margem antes do primeiro passo: por isso vem acima da tabela, como

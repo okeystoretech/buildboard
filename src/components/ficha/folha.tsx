@@ -3,6 +3,7 @@
 import { useId, type MouseEventHandler, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { formatarData, paraInputData, deInputData, textoOuTraco } from "@/lib/format";
+import type { FichaTecnica } from "@/lib/ficha";
 import { marcaPorNome } from "@/lib/marcas";
 import { cn } from "@/lib/utils";
 
@@ -298,9 +299,13 @@ export function CampoArea({
 // tela, numa barra branca no lugar da faixa colorida (pedido de 23/12/2026,
 // que tirou dali tambem o nome da aba, a descricao e a referencia). Marca sem
 // logotipo (desconhecida) sai com o nome escrito na fonte da marca.
-export function CabecalhoFolha({ marca }: { marca: string }) {
+//
+// Com `ficha`, a identificacao da peca vem logo abaixo, a mesma do Cabecalho
+// da tela, Referencia e Descricao (pedido de 28/12/2026): folha solta na
+// producao tem de dizer de que peca e. Prototipo e Tecnica tem cabecalho completo proprio e nao a passam.
+export function CabecalhoFolha({ marca, ficha: f }: { marca: string; ficha?: FichaTecnica }) {
   const daMarca = marcaPorNome(marca);
-  return (
+  const logo = (
     <h1 className="flex items-center justify-center border border-outline-variant bg-surface-container-lowest px-gutter-sm py-1.5 text-on-surface">
       {daMarca === null ? (
         <span className="font-marca text-headline-md papel:text-title-md leading-tight">{textoOuTraco(marca)}</span>
@@ -309,6 +314,16 @@ export function CabecalhoFolha({ marca }: { marca: string }) {
         <img src={`/marcas/${daMarca.slug}.png`} alt={daMarca.nome} className="h-8 w-auto print:h-[7mm]" />
       )}
     </h1>
+  );
+  if (f === undefined) return logo;
+  return (
+    <>
+      {logo}
+      <div className={cn("grid grid-cols-1 md:grid-cols-[1fr_3fr] papel:grid-cols-[1fr_3fr]", GRADE_FIO, "border border-outline-variant")}>
+        <CampoLido rotulo="Referência" valor={f.referencia} />
+        <CampoLido rotulo="Descrição" valor={f.descricao} />
+      </div>
+    </>
   );
 }
 

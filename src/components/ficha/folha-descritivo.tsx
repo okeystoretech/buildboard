@@ -54,7 +54,7 @@ export function FolhaDescritivo({
     <>
       <FormularioDescritivo edicao={edicao} />
       <div className="hidden print:contents">
-        <CabecalhoFolha marca={f.marca} />
+        <CabecalhoFolha marca={f.marca} ficha={f} />
 
         {/* Mesma divisao da planilha: a legenda estreita a esquerda e o desenho
             ocupando o resto da folha. */}

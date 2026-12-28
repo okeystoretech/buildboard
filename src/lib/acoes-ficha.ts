@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { excluirFicha as excluir, gravarFicha, moverFicha as mover, type Resultado } from "@/lib/ficha-db";
-import { autorizarExclusao, exigirEdicao } from "@/lib/sessao";
+import { excluirFicha as excluir, gravarFicha, historicoDaFicha, moverFicha as mover, type Resultado } from "@/lib/ficha-db";
+import { autorizarExclusao, exigirEdicao, exigirFerramenta } from "@/lib/sessao";
 import type { AbaFicha } from "@/lib/ficha";
 
 // Fronteira fina de proposito: a validacao e a gravacao vivem em gravarFicha,
@@ -55,4 +55,14 @@ export async function apagarFicha(referencia: string, senha: unknown): Promise<R
     revalidatePath(`/ficha-tecnica/${referencia}`);
   }
   return r;
+}
+
+/**
+ * O historico da liberacao, lido quando o dialogo abre. Leitura, entao basta
+ * alcancar as fichas: ver quem mudou a data nao e mudar a data.
+ */
+export async function lerHistoricoFicha(referencia: unknown) {
+  await exigirFerramenta("/ficha-tecnica");
+  if (typeof referencia !== "string" || referencia === "") return [];
+  return historicoDaFicha(referencia);
 }

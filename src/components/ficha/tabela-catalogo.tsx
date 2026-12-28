@@ -164,8 +164,8 @@ export function TabelaCatalogo({
         <p className="font-body text-body-sm text-on-surface-variant">
           {linhas.length} linha{linhas.length === 1 ? "" : "s"}
         </p>
-        <Button size="sm" variant="secondary" onClick={() => comecar(NOVO, vazias)} disabled={editando !== null}>
-          <Plus className="size-[18px]" aria-hidden />
+        <Button variant="adicionar" onClick={() => comecar(NOVO, vazias)} disabled={editando !== null}>
+          <Plus className="size-4" aria-hidden />
           Adicionar linha
         </Button>
       </div>

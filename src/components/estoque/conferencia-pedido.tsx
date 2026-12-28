@@ -221,7 +221,7 @@ export function ConferenciaPedido({
             <h2 id="revisao-titulo" className="font-headline text-title-md text-on-surface">
               Revisão do tecido
             </h2>
-            <Button variant="ghost" size="sm" onClick={() => setCriando((c) => !c)} disabled={ocupado}>
+            <Button variant="adicionar" onClick={() => setCriando((c) => !c)} disabled={ocupado}>
               <Plus className="size-4" aria-hidden />
               Nova coluna
             </Button>

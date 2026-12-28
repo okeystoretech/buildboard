@@ -5,8 +5,7 @@ import {
   acabamentoVazio,
   AGULHA_VAZIA,
   AVIAMENTO_VAZIO,
-  CALCADORES,
-  GABARITOS,
+  comLinhasProntas,
   MARCACAO_PADRAO,
   MATERIA_PRIMA_VAZIA,
   medidaVazia,
@@ -161,12 +160,16 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     o.ficha.aviamentos = (o.ficha.aviamentos ?? []).map((a) => ({ ...AVIAMENTO_VAZIO, ...a }));
     o.ficha.agulhas = (o.ficha.agulhas ?? []).map((a) => ({ ...AGULHA_VAZIA, ...a }));
     o.ficha.acabamentos = (o.ficha.acabamentos ?? []).map((a) => ({ ...acabamentoVazio("linha"), ...a }));
-    o.ficha.tiras = { ...tiraVazia(), ...(o.ficha.tiras ?? {}) };
-    o.ficha.vies = { ...tiraVazia(), ...(o.ficha.vies ?? {}) };
-    // Calcador ou gabarito que saiu da lista fixa: o schema recusaria a ficha
-    // inteira por causa de um nome que nem aparece mais na tela para desmarcar.
-    o.ficha.calcadores = (o.ficha.calcadores ?? []).filter((c) => CALCADORES.includes(c));
-    o.ficha.gabaritos = (o.ficha.gabaritos ?? []).filter((g) => GABARITOS.includes(g));
+    // Rascunho de antes de 28/12/2026 guarda a tira como um bloco so, e nao
+    // como lista: o bloco vira a primeira linha.
+    const emLista = (v: unknown) =>
+      (Array.isArray(v) ? v : typeof v === "object" && v !== null ? [v] : []).map((t) => ({ ...tiraVazia(), ...t }));
+    o.ficha.tiras = emLista(o.ficha.tiras);
+    o.ficha.vies = emLista(o.ficha.vies);
+    // Nome fora da lista fixa agora e valido (o "+" da tela); so o que nem
+    // texto e sai, senao o schema recusaria a ficha inteira.
+    o.ficha.calcadores = (o.ficha.calcadores ?? []).filter((c) => typeof c === "string");
+    o.ficha.gabaritos = (o.ficha.gabaritos ?? []).filter((g) => typeof g === "string");
     // Rascunho gravado quando o croqui era data URL no proprio rascunho: a
     // imagem nao existe em disco e o schema a recusaria, travando o salvar
     // sem dizer por que. Perde-se o croqui, nao a ficha — e preciso anexar
@@ -204,7 +207,13 @@ export function useRascunho(chave: string, fichaInicial: FichaTecnica) {
     () => null,
   );
 
-  const rascunho = useMemo(() => (bruto === null ? inicial : (reviver(bruto, inicial.ficha) ?? inicial)), [bruto, inicial]);
+  // Toda lista com "+ Adicionar" abre com uma linha pronta para preencher. Na
+  // leitura, e nao na gravacao: assim remover a ultima linha deixa outra no
+  // lugar, e a ficha gravada nao ganha linha que ninguem escreveu.
+  const rascunho = useMemo(() => {
+    const r = bruto === null ? inicial : (reviver(bruto, inicial.ficha) ?? inicial);
+    return { ...r, ficha: comLinhasProntas(r.ficha) };
+  }, [bruto, inicial]);
 
   const gravar = useCallback(
     (proximo: Rascunho) => {
