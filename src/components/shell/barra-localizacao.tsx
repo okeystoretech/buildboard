@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ArrowRightFromLine, ChevronRight } from "lucide-react";
+import { sair } from "@/lib/acoes-sessao";
 import { resolverLocalizacao } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +68,6 @@ export function BarraLocalizacao() {
   }, [pathname]);
 
   const { ferramenta, trilha } = resolverLocalizacao(pathname);
-  if (trilha.length === 0) return null;
 
   const Icone = ferramenta?.icone ?? null;
 
@@ -80,6 +80,7 @@ export function BarraLocalizacao() {
         recolhida ? "-translate-y-full pointer-events-none" : "translate-y-0",
       )}
     >
+      {/* Rota sem trilha ainda mostra a barra: e nela que mora o Sair. */}
       <nav aria-label="Localização" className="flex min-w-0 flex-1 items-center gap-gutter-sm">
         {Icone ? <Icone className="size-4 shrink-0 text-on-trilho-variant" aria-hidden /> : null}
         <ol className="flex min-w-0 items-center gap-1.5 overflow-hidden">
@@ -125,6 +126,18 @@ export function BarraLocalizacao() {
           })}
         </ol>
       </nav>
+      {/* O Sair saiu do rodape da barra lateral para ca (28/12/2026), a
+          direita e com o rotulo escrito: a vista em toda tela, aberta ou
+          recolhida a barra, e no celular sem abrir a gaveta. */}
+      <form action={sair} className="ml-gutter-md shrink-0">
+        <button
+          type="submit"
+          className="flex h-8 items-center gap-1.5 rounded-md px-gutter-sm font-body text-label-sm font-medium text-on-trilho-variant transition-colors duration-state-change ease-state-change motion-reduce:transition-none hover:bg-surface-container hover:text-on-trilho [@media(pointer:coarse)]:h-10"
+        >
+          <ArrowRightFromLine className="size-4" aria-hidden />
+          Sair
+        </button>
+      </form>
     </div>
   );
 }

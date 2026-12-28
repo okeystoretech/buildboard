@@ -73,30 +73,30 @@ if (classesPrefixo !== null && classesDestaque !== null) {
   }
 }
 
-// A barra lateral ficou so com o nome e o subtitulo em 22/12/2026: a logo
-// saiu ate a casa escolher uma nova. O que este portao guarda e que a marca
-// escrita continue la, com o subtitulo embaixo, e que nenhuma imagem volte
-// sem decisao.
-if (/<Image\b/.test(shell)) {
-  falhas.push("a barra lateral voltou a ter imagem na marca: por ora ela e so o nome e o subtitulo");
+// A logo voltou em 28/12/2026: a casa escolheu o simbolo A "Quadro". Ele e um
+// SVG desenhado nos tokens da marca (`simbolo-marca.tsx`), e nao imagem: o
+// tema escuro acompanha. O portao guarda que o simbolo esteja na barra (aberta
+// e recolhida usam o mesmo) e na porta, que o nome escrito e o subtitulo
+// continuem ao lado dele, e que a aba do navegador use o mesmo desenho.
+const simbolo = ler("src/components/shell/simbolo-marca.tsx");
+const porta = ler("src/app/login/page.tsx");
+if (!/<SimboloMarca\b/.test(shell)) falhas.push("a barra lateral perdeu o simbolo da marca (SimboloMarca)");
+if (!/<SimboloMarca\b/.test(porta)) falhas.push("a porta perdeu o simbolo da marca (SimboloMarca)");
+if (/<Image\b/.test(shell) || /<Image\b/.test(porta)) {
+  falhas.push("a marca voltou a ser imagem: o simbolo e o SVG de simbolo-marca.tsx, que acompanha o tema");
 }
 if (!/Gestão de confecção/.test(shell)) falhas.push("a marca da barra perdeu o subtitulo \"Gestão de confecção\"");
-
-// Recolhida, a barra mostra a sigla "B.B" com a mesma regra de tom: o segundo
-// B no destaque (22/12/2026, a pedido da casa).
-if (!shell.includes('<span className="font-bold text-on-trilho">B.</span>') ||
-    !shell.includes('<span className="font-bold text-on-trilho-variant">B</span>')) {
-  falhas.push('a barra recolhida perdeu a sigla "B.B" em dois tons (B. na tinta, B no destaque)');
+for (const t of ["fill-marca", "fill-on-marca", "fill-marca-casa", "fill-tertiary"]) {
+  if (!new RegExp(`"${t}"`).test(simbolo)) falhas.push(`simbolo-marca.tsx: o quadro perdeu a cor ${t}`);
 }
-
-// Sem logo em lugar nenhum ate a casa trazer uma nova (22/12/2026): nem na
-// porta, nem no icone da aba, nem no icone Apple. Arquivo de marca que volta
-// sem decisao esbarra aqui.
-for (const f of ["src/app/icon.png", "src/app/apple-icon.png", "src/app/favicon.ico", "src/components/shell/marca-buildboard.png"]) {
-  if (existsSync(f)) falhas.push(`${f} voltou: a logo saiu de todos os lugares ate a casa escolher uma nova`);
+// A aba do navegador: o mesmo quadro, nas cores do claro (o arquivo nao le tema).
+if (!existsSync("src/app/icon.svg")) falhas.push("src/app/icon.svg sumiu: a aba do navegador ficou sem o simbolo");
+else if (!/#1A3A5C/i.test(ler("src/app/icon.svg")) || !/#C9A86C/i.test(ler("src/app/icon.svg"))) {
+  falhas.push("src/app/icon.svg nao e o quadro da marca (marinho #1A3A5C com a casa dourada #C9A86C)");
 }
-if (/<Image\b|marca-buildboard/.test(ler("src/app/login/page.tsx"))) {
-  falhas.push("a porta voltou a ter imagem na marca: por ora ela e so o nome e o subtitulo");
+// Um icone so: um favicon.ico ou icon.png ao lado disputaria com o SVG.
+for (const f of ["src/app/icon.png", "src/app/favicon.ico", "src/components/shell/marca-buildboard.png"]) {
+  if (existsSync(f)) falhas.push(`${f}: o icone da aba e o src/app/icon.svg, nao outro arquivo`);
 }
 
 // O nome na aba do navegador e o nome do pacote tambem sao a marca.
@@ -177,6 +177,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `marca: ${MARCA} escrita em dois tons, as duas palavras em negrito, "Board" no destaque, sigla B.B na barra recolhida, sem logo ate a casa trazer uma nova, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
+  `marca: ${MARCA} escrita em dois tons, as duas palavras em negrito, "Board" no destaque, simbolo A "Quadro" na barra, na porta e na aba, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
 );
 process.exit(0);

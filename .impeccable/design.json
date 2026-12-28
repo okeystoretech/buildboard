@@ -278,7 +278,10 @@
         "trilho": "#18233D",
         "on-trilho": "#E0E1DD",
         "on-trilho-variant": "#A9C3D6",
-        "trilho-container": "#2A3A5C"
+        "trilho-container": "#2A3A5C",
+        "marca": "#2B4F75",
+        "on-marca": "#E0E1DD",
+        "marca-casa": "#98C1D9"
       }
     },
     "shadows": [

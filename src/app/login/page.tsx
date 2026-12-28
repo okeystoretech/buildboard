@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { FormularioLogin } from "@/components/login/formulario-login";
 import { Oficina } from "@/components/login/oficina";
+import { SimboloMarca } from "@/components/shell/simbolo-marca";
 import { primeiraRota } from "@/lib/nav";
 import { contarUsuarios, sessaoAtual } from "@/lib/sessao";
 
@@ -38,6 +39,7 @@ export default function Pagina() {
         {/* A esquerda: quem e a casa. */}
         <aside className="hidden lg:col-span-5 lg:flex flex-col justify-between gap-gutter-lg border-r border-outline-variant bg-surface p-gutter-xl">
           <div className="flex items-center gap-gutter-sm">
+            <SimboloMarca className="size-10" />
             <span className="flex flex-col gap-gutter-xs leading-none">
               <span className="flex items-center gap-gutter-xs">
                 <span className="font-headline text-headline-md">
@@ -66,6 +68,7 @@ export default function Pagina() {
             {/* A marca repetida so onde a coluna da esquerda nao existe: no
                 telefone, sem ela, a porta nao diria de que casa e. */}
             <div className="flex items-center gap-gutter-sm lg:hidden">
+              <SimboloMarca className="size-10" />
               <span className="flex flex-col leading-none">
                 <span className="font-headline text-headline-md">
                   <span className="font-bold text-on-surface">Build.</span>

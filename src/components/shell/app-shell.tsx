@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 // Import estatico e nao caminho em public/: a URL leva o hash do conteudo, e
 // trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
 // marca antiga ficava presa no navegador depois da troca.
-import { ArrowRightFromLine, ChevronsLeft, Menu, Moon, Sun, X } from "lucide-react";
+import { ChevronsLeft, Menu, Moon, Sun, X } from "lucide-react";
 import { BarraLocalizacao, BarraLocalizacaoFallback } from "@/components/shell/barra-localizacao";
 import { Nav, NavSemAtivo } from "@/components/shell/nav";
 import { useSessao } from "@/components/shell/contexto-sessao";
-import { sair } from "@/lib/acoes-sessao";
 import { useTema } from "@/components/use-tema";
+import { SimboloMarca } from "@/components/shell/simbolo-marca";
 import { nomeDoPerfil } from "@/lib/usuarios";
 import { cn } from "@/lib/utils";
 
@@ -36,27 +36,23 @@ function FecharDialogosEscondidos() {
 // abaixo dele desce (Regra do Icone Parado).
 function Marca() {
   return (
-    // Sem logo por ora (22/12/2026): so o nome e o subtitulo. h-9 guarda os 36px
-    // nos dois estados, e por isso nenhum icone sobe ou desce ao abrir. O nome
-    // para o leitor de tela vem inteiro do sr-only: os dois spans pintados
-    // seriam lidos como "Build. Board".
-    // Os dois desenhos se cruzam no esmaecer, junto com a largura (28/12/2026):
-    // trocados por display, o nome sumia de uma vez ao fechar e a sigla surgia
-    // na barra ainda larga. A sigla fica na coluna de 40px da barra fechada.
-    <span className="relative flex h-9 min-w-0 items-center">
+    // A logo voltou em 28/12/2026: o simbolo A "Quadro" ao lado do nome. h-9
+    // guarda os 36px nos dois estados, e por isso nenhum icone sobe ou desce
+    // ao abrir. O nome para o leitor de tela vem inteiro do sr-only: os dois
+    // spans pintados seriam lidos como "Build. Board".
+    // Recolhida, o simbolo fica sozinho na coluna de 40px da barra fechada (no
+    // lugar da sigla "B.B") e so o nome esmaece, junto com a largura.
+    <span className="flex h-9 min-w-0 items-center gap-gutter-sm">
       <span className="sr-only">Build.Board</span>
+      <span className="flex w-10 shrink-0 justify-center">
+        <SimboloMarca className="size-9" />
+      </span>
       <span className="flex flex-col min-w-0 transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:opacity-0">
         <span className="font-headline text-headline-md leading-5" aria-hidden>
           <span className="font-bold text-on-trilho">Build.</span>
           <span className="font-bold text-on-trilho-variant">Board</span>
         </span>
         <span className="whitespace-nowrap font-body text-label-sm leading-4 text-on-trilho-variant">Gestão de confecção</span>
-      </span>
-      {/* Recolhida, o nome nao cabe: fica a sigla, com a mesma regra de dois
-          tons (22/12/2026, a pedido da casa). */}
-      <span className="pointer-events-none absolute left-0 w-10 text-center font-headline text-headline-md leading-5 opacity-0 transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:opacity-100" aria-hidden>
-        <span className="font-bold text-on-trilho">B.</span>
-        <span className="font-bold text-on-trilho-variant">B</span>
       </span>
     </span>
   );
@@ -90,7 +86,8 @@ function Perfil() {
   );
 }
 
-// O rodape da barra: tema, Sair e (so no desktop) recolher, em linhas como as
+// O rodape da barra: tema e (so no desktop) recolher; o Sair mora na barra
+// superior desde 28/12/2026, em linhas como as
 // do menu — icone na mesma coluna dos ladrilhos e o nome ao lado. Linha, e nao
 // botoes lado a lado: recolhida a barra so tem 56px, os tres empilham, e se
 // aberta eles virassem uma fileira cada botao fugiria do mouse ao abrir.
@@ -135,14 +132,6 @@ function RodapeTrilho({ children }: { children?: ReactNode }) {
         </span>
         <span className={ROTULO_ACAO}>Modo claro</span>
       </button>
-      <form action={sair}>
-        <button type="submit" title="Sair" className={ACAO_ICONE}>
-          <span className={ICONE_ACAO}>
-            <ArrowRightFromLine className="size-5" />
-          </span>
-          <span className={ROTULO_ACAO}>Sair</span>
-        </button>
-      </form>
       {children}
     </div>
   );
@@ -199,15 +188,13 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
         {/* Fechada, os vaos caem de 16px para 8px (28/12/2026): a coluna de
             icones ficava espacada demais. O vao anda junto com a largura. */}
         <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-gutter-md transition-[gap] duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:gap-gutter-sm">
-          {/* A marca e, logo abaixo, quem entrou (28/12/2026): altura fixa nos
-              dois estados para preservar a Regra do Icone Parado. */}
-          <div className="flex flex-col gap-gutter-sm">
-            <Marca />
-            {PERFIL}
-          </div>
-          {/* O traco entre a logo e as ferramentas (22/12/2026). Existe nos dois
-              estados da barra, entao nao desloca icone nenhum ao abrir. */}
+          {/* A marca, o traco e, abaixo dele, quem entrou, logo acima das
+              ferramentas (28/12/2026). Altura fixa nos dois estados para
+              preservar a Regra do Icone Parado; o traco existe nos dois, entao
+              nao desloca icone nenhum ao abrir. */}
+          <Marca />
           <div aria-hidden className="traco-trilho h-px shrink-0" />
+          {PERFIL}
 
           {/* A busca saiu daqui em 22/12/2026: cada tela que filtra tem a sua
               caixa no proprio corpo (o quadro na barra dele, a Ficha Tecnica
@@ -219,7 +206,7 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
             </Suspense>
           </div>
 
-          {/* Recolher/expandir no pe da barra (28/12/2026), depois de Sair. */}
+          {/* Recolher/expandir no pe da barra (28/12/2026), depois do tema. */}
           <RodapeTrilho>
             <button
               type="button"
@@ -282,8 +269,8 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
               <X className="size-5" aria-hidden />
             </button>
           </div>
-          {PERFIL}
           <div aria-hidden className="traco-trilho h-px shrink-0" />
+          {PERFIL}
           <div className="flex-1 overflow-y-auto">
             <Suspense fallback={<NavSemAtivo />}>
               <Nav atrasadas={atrasadas} onNavegar={() => setAberta(false)} />
