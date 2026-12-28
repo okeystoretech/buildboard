@@ -123,3 +123,93 @@ export function somaContadores(grupo: GrupoNav): number | undefined {
   const comContador = grupo.itens.filter((i) => i.contador !== undefined);
   return comContador.length === 0 ? undefined : comContador.reduce((t, i) => t + (i.contador ?? 0), 0);
 }
+
+export type ItemLocalizacao = {
+  rotulo: string;
+  href?: string;
+  mono?: boolean;
+};
+
+export type LocalizacaoRota = {
+  grupo: string | null;
+  ferramenta: ItemNav | null;
+  trilha: ItemLocalizacao[];
+};
+
+function decodificarSegmento(segmento: string): string {
+  try {
+    return decodeURIComponent(segmento);
+  } catch {
+    return segmento;
+  }
+}
+
+function formatarSegmentoGenerico(segmento: string): string {
+  const texto = decodificarSegmento(segmento).replace(/[-_]+/g, " ").trim();
+  if (texto.length === 0) return segmento;
+  return texto[0].toUpperCase() + texto.slice(1);
+}
+
+/**
+ * Resolve o pathname atual para o grupo, a ferramenta oficial de NAVEGACAO e
+ * a trilha hierarquica exibida na barra superior de localizacao.
+ */
+export function resolverLocalizacao(pathnameBruto: string): LocalizacaoRota {
+  const semQuery = pathnameBruto.split(/[?#]/)[0] ?? "/";
+  const pathname = semQuery.length > 1 && semQuery.endsWith("/") ? semQuery.slice(0, -1) : semQuery || "/";
+
+  for (const grupo of NAVEGACAO) {
+    for (const item of grupo.itens) {
+      if (pathname !== item.href && !pathname.startsWith(`${item.href}/`)) continue;
+
+      const trilha: ItemLocalizacao[] = [{ rotulo: grupo.grupo }];
+      if (pathname === item.href) {
+        trilha.push({ rotulo: item.rotulo });
+        return { grupo: grupo.grupo, ferramenta: item, trilha };
+      }
+
+      trilha.push({ rotulo: item.rotulo, href: item.href });
+      const segmentos = pathname
+        .slice(item.href.length + 1)
+        .split("/")
+        .filter(Boolean);
+
+      if (item.href === "/ficha-tecnica") {
+        if (segmentos[0] === "pasta" && segmentos[1]) {
+          if (segmentos[2] === "nova") {
+            trilha.push({ rotulo: "Pasta", href: `/ficha-tecnica/pasta/${segmentos[1]}` });
+            trilha.push({ rotulo: "Nova ficha" });
+          } else {
+            trilha.push({ rotulo: "Pasta" });
+          }
+        } else if (segmentos[0]) {
+          trilha.push({ rotulo: decodificarSegmento(segmentos[0]), mono: true });
+        }
+      } else if (item.href === "/ordens") {
+        if (segmentos[0] === "ficha" && segmentos[1]) {
+          trilha.push({ rotulo: "Ficha" });
+          trilha.push({ rotulo: decodificarSegmento(segmentos[1]), mono: true });
+        } else {
+          for (const seg of segmentos) trilha.push({ rotulo: formatarSegmentoGenerico(seg) });
+        }
+      } else if (item.href === "/estoque") {
+        if (segmentos.length === 1) {
+          trilha.push({ rotulo: "Conferência do pedido" });
+        } else {
+          for (const seg of segmentos) trilha.push({ rotulo: formatarSegmentoGenerico(seg) });
+        }
+      } else {
+        for (const seg of segmentos) trilha.push({ rotulo: formatarSegmentoGenerico(seg) });
+      }
+
+      return { grupo: grupo.grupo, ferramenta: item, trilha };
+    }
+  }
+
+  const segmentos = pathname.split("/").filter(Boolean);
+  return {
+    grupo: null,
+    ferramenta: null,
+    trilha: segmentos.map((seg) => ({ rotulo: formatarSegmentoGenerico(seg) })),
+  };
+}
