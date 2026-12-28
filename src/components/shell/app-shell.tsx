@@ -5,11 +5,10 @@ import { usePathname } from "next/navigation";
 // Import estatico e nao caminho em public/: a URL leva o hash do conteudo, e
 // trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
 // marca antiga ficava presa no navegador depois da troca.
-import { ChevronsLeft, Menu, Moon, Sun, X } from "lucide-react";
+import { ChevronsLeft, Menu, X } from "lucide-react";
 import { BarraLocalizacao, BarraLocalizacaoFallback } from "@/components/shell/barra-localizacao";
 import { Nav, NavSemAtivo } from "@/components/shell/nav";
 import { useSessao } from "@/components/shell/contexto-sessao";
-import { useTema } from "@/components/use-tema";
 import { SimboloMarca } from "@/components/shell/simbolo-marca";
 import { nomeDoPerfil } from "@/lib/usuarios";
 import { cn } from "@/lib/utils";
@@ -86,11 +85,9 @@ function Perfil() {
   );
 }
 
-// O rodape da barra: tema e (so no desktop) recolher; o Sair mora na barra
-// superior desde 28/12/2026, em linhas como as
+// O rodape da barra: so o recolher (desktop); o Sair e o tema moram na barra
+// superior desde 28/12/2026. Em linha como as
 // do menu — icone na mesma coluna dos ladrilhos e o nome ao lado. Linha, e nao
-// botoes lado a lado: recolhida a barra so tem 56px, os tres empilham, e se
-// aberta eles virassem uma fileira cada botao fugiria do mouse ao abrir.
 // Sem justify-center nem sr-only na barra fechada: o icone ja cai no mesmo x
 // nos dois estados, e o rotulo fica no lugar e so esmaece. Trocados na hora,
 // ao fechar o icone pulava para o meio da barra ainda larga e voltava
@@ -101,40 +98,8 @@ const ICONE_ACAO = "flex size-8 shrink-0 items-center justify-center";
 const ROTULO_ACAO =
   "whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:opacity-0";
 
-function RodapeTrilho({ children }: { children?: ReactNode }) {
-  const { alternar } = useTema();
-  return (
-    <div className="traco-trilho flex flex-col gap-gutter-xs bg-top pt-gutter-sm">
-      {/* Dois botoes trocados por CSS, e nao um que escolhe o icone pelo
-          estado: o tema mora no localStorage, que o servidor nao le, entao o
-          botao unico descia do servidor com o icone e o rotulo errados ate a
-          hidratacao. `display: none` tira o escondido da arvore de
-          acessibilidade, e quem ouve a tela encontra um botao so. */}
-      <button
-        type="button"
-        onClick={alternar}
-        title="Modo noturno"
-        className={cn(ACAO_ICONE, "dark:hidden")}
-      >
-        <span className={ICONE_ACAO}>
-          <Moon className="size-5" />
-        </span>
-        <span className={ROTULO_ACAO}>Modo noturno</span>
-      </button>
-      <button
-        type="button"
-        onClick={alternar}
-        title="Modo claro"
-        className={cn(ACAO_ICONE, "hidden dark:flex")}
-      >
-        <span className={ICONE_ACAO}>
-          <Sun className="size-5" />
-        </span>
-        <span className={ROTULO_ACAO}>Modo claro</span>
-      </button>
-      {children}
-    </div>
-  );
+function RodapeTrilho({ children }: { children: ReactNode }) {
+  return <div className="traco-trilho flex flex-col gap-gutter-xs bg-top pt-gutter-sm">{children}</div>;
 }
 
 const PERFIL = (
@@ -206,7 +171,7 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
             </Suspense>
           </div>
 
-          {/* Recolher/expandir no pe da barra (28/12/2026), depois do tema. */}
+          {/* Recolher/expandir no pe da barra (28/12/2026). */}
           <RodapeTrilho>
             <button
               type="button"
@@ -276,7 +241,6 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
               <Nav atrasadas={atrasadas} onNavegar={() => setAberta(false)} />
             </Suspense>
           </div>
-          <RodapeTrilho />
         </dialog>
 
         <Suspense fallback={null}>

@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRightFromLine, ChevronRight } from "lucide-react";
+import { ArrowRightFromLine, ChevronRight, Moon, Sun } from "lucide-react";
+import { useTema } from "@/components/use-tema";
 import { sair } from "@/lib/acoes-sessao";
 import { resolverLocalizacao } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,10 @@ import { cn } from "@/lib/utils";
 // de trackpad ou bounce no topo da pagina.
 const LIMIAR_RECOLHER = 32;
 const DELTA_MINIMO = 6;
+
+// As acoes da barra (tema e Sair), na altura dela: icone e rotulo curto.
+const ACAO_BARRA =
+  "flex h-8 items-center gap-1.5 rounded-md px-gutter-sm font-body text-label-sm font-medium text-on-trilho-variant transition-colors duration-state-change ease-state-change motion-reduce:transition-none hover:bg-surface-container hover:text-on-trilho [@media(pointer:coarse)]:h-10";
 
 const BARRA_BASE =
   "nao-imprime sticky top-0 z-20 flex h-10 w-full items-center border-b border-outline-variant bg-trilho px-gutter-md text-on-trilho lg:px-gutter-xl";
@@ -23,6 +28,7 @@ const BARRA_BASE =
  */
 export function BarraLocalizacao() {
   const pathname = usePathname();
+  const { alternar } = useTema();
   // Guarda o pathname em que a barra foi recolhida: trocar de rota faz
   // `recolhida` voltar a false sem precisar chamar setState em useEffect.
   const [recolhidaEm, setRecolhidaEm] = useState<string | null>(null);
@@ -126,18 +132,31 @@ export function BarraLocalizacao() {
           })}
         </ol>
       </nav>
-      {/* O Sair saiu do rodape da barra lateral para ca (28/12/2026), a
-          direita e com o rotulo escrito: a vista em toda tela, aberta ou
-          recolhida a barra, e no celular sem abrir a gaveta. */}
-      <form action={sair} className="ml-gutter-md shrink-0">
-        <button
-          type="submit"
-          className="flex h-8 items-center gap-1.5 rounded-md px-gutter-sm font-body text-label-sm font-medium text-on-trilho-variant transition-colors duration-state-change ease-state-change motion-reduce:transition-none hover:bg-surface-container hover:text-on-trilho [@media(pointer:coarse)]:h-10"
-        >
-          <ArrowRightFromLine className="size-4" aria-hidden />
-          Sair
+      {/* Tema e Sair sairam do rodape da barra lateral para ca (28/12/2026),
+          a direita e com rotulo: a vista em toda tela, aberta ou recolhida a
+          barra, e no celular sem abrir a gaveta. La o rotulo do tema some (o
+          nome fica no aria-label) para a trilha nao espremer. */}
+      <div className="ml-gutter-md flex shrink-0 items-center gap-gutter-xs">
+        {/* Dois botoes trocados por CSS, e nao um que escolhe o icone pelo
+            estado: o tema mora no localStorage, que o servidor nao le, entao
+            o botao unico descia do servidor com o icone e o rotulo errados
+            ate a hidratacao. `display: none` tira o escondido da arvore de
+            acessibilidade, e quem ouve a tela encontra um botao so. */}
+        <button type="button" onClick={alternar} aria-label="Modo noturno" title="Modo noturno" className={cn(ACAO_BARRA, "dark:hidden")}>
+          <Moon className="size-4" aria-hidden />
+          <span className="hidden sm:inline">Modo noturno</span>
         </button>
-      </form>
+        <button type="button" onClick={alternar} aria-label="Modo claro" title="Modo claro" className={cn(ACAO_BARRA, "hidden dark:flex")}>
+          <Sun className="size-4" aria-hidden />
+          <span className="hidden sm:inline">Modo claro</span>
+        </button>
+        <form action={sair}>
+          <button type="submit" className={ACAO_BARRA}>
+            <ArrowRightFromLine className="size-4" aria-hidden />
+            Sair
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
