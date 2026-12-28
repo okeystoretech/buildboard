@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { BotaoRemover } from "@/components/ficha/folha";
 import type { EdicaoPreCusto } from "@/components/ficha/folha-pre-custo";
-import { BotaoAdicionar, Entrada, Fixa, focarDepois, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
+import { BotaoAdicionar, CabecalhoResumo, Entrada, Fixa, focarDepois, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
 import { totalDaLinha } from "@/lib/ficha";
 import { formatarReais } from "@/lib/format";
 import { marcaPorNome } from "@/lib/marcas";
@@ -34,6 +34,7 @@ export function FormularioPreCusto({ edicao }: { edicao: EdicaoPreCusto }) {
   );
   return (
     <Formulario titulo={`${f.marca} · Pré Custo · ${f.descricao} · ${f.referencia}`}>
+      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
       <Secao titulo="Matérias-primas">
         {f.materiasPrimas.length === 0 ? (
           <Vazio>Nenhuma matéria-prima listada. O total da peça sai da soma destas linhas.</Vazio>

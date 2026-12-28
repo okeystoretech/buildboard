@@ -2,7 +2,7 @@
 
 import { Croqui } from "@/components/ficha/croqui";
 import { BotaoRemover } from "@/components/ficha/folha";
-import { BotaoAdicionar, CelulaTexto, Fixa, Formulario, Grade, Secao, Vazio } from "@/components/ficha/formulario";
+import { BotaoAdicionar, CabecalhoResumo, CelulaTexto, Fixa, Formulario, Grade, Secao, Vazio } from "@/components/ficha/formulario";
 import { FERRAMENTAS_IMAGENS, imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
 import { type Rascunho } from "@/lib/rascunho";
 
@@ -26,6 +26,7 @@ export function FormularioImagens({
 
   return (
     <Formulario titulo={`${f.marca} · Imagens auxiliares de medidas · ${f.descricao} · ${f.referencia}`}>
+      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
       <Secao titulo="Imagens auxiliares de medidas">
         {f.imagens.length === 0 ? (
           <Vazio>Nenhuma imagem auxiliar. Use “Imagem” para criar a primeira.</Vazio>
