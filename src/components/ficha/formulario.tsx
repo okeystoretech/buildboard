@@ -80,7 +80,7 @@ export function Vazio({ children }: { children: ReactNode }) {
 export function Imagem({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-gutter-xs">
-      <h3 className="pl-[calc(2.5rem+9px)] text-center font-body text-label-lg font-semibold text-preenchido">{titulo}</h3>
+      <h3 className="pl-[calc(2.5rem+9px)] text-center font-headline text-headline-md text-preenchido">{titulo}</h3>
       <div className="border border-outline-variant">{children}</div>
     </div>
   );
