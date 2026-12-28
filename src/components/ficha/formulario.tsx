@@ -89,7 +89,7 @@ export function Imagem({ titulo, children }: { titulo: string; children: ReactNo
 // A celula das tabelas: o campo sem moldura propria, porque a moldura e o fio
 // da tabela, e o foco marca a celula inteira por dentro.
 export const ROTULO_CELULA =
-  "bg-surface-container px-gutter-md py-1 font-body text-label-lg font-semibold text-on-surface-variant";
+  "bg-surface-container px-gutter-md py-1 font-body text-label-lg font-semibold text-on-surface";
 export const ENTRADA_CELULA =
   "w-full min-h-9 bg-transparent px-gutter-md py-1.5 font-body text-body-md text-preenchido placeholder:text-on-surface-variant/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [@media(pointer:coarse)]:min-h-touch";
 const PRETO = "text-on-surface";
