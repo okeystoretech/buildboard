@@ -283,7 +283,7 @@ export function DialogoEntradaRolos({
             <h3 className="font-headline text-title-md text-on-surface tabular">
               Rolos recebidos ({linhas.length}) · Total {formatarMetros(somaMetrosLinhas)}
             </h3>
-            <Button variant="secondary" size="sm" onClick={adicionarLinha}>
+            <Button variant="adicionar" onClick={adicionarLinha}>
               <Plus className="size-4" aria-hidden />
               Adicionar rolo
             </Button>

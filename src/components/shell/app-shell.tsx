@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 // Import estatico e nao caminho em public/: a URL leva o hash do conteudo, e
 // trocar a logo invalida o cache do navegador sozinho. Pelo caminho fixo a
 // marca antiga ficava presa no navegador depois da troca.
-import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { ArrowRightFromLine, ChevronsLeft, Menu, Moon, Sun, X } from "lucide-react";
 import { BarraLocalizacao, BarraLocalizacaoFallback } from "@/components/shell/barra-localizacao";
 import { Nav, NavSemAtivo } from "@/components/shell/nav";
 import { useSessao } from "@/components/shell/contexto-sessao";
@@ -40,9 +40,12 @@ function Marca() {
     // nos dois estados, e por isso nenhum icone sobe ou desce ao abrir. O nome
     // para o leitor de tela vem inteiro do sr-only: os dois spans pintados
     // seriam lidos como "Build. Board".
-    <span className="flex h-9 min-w-0 items-center">
+    // Os dois desenhos se cruzam no esmaecer, junto com a largura (28/12/2026):
+    // trocados por display, o nome sumia de uma vez ao fechar e a sigla surgia
+    // na barra ainda larga. A sigla fica na coluna de 40px da barra fechada.
+    <span className="relative flex h-9 min-w-0 items-center">
       <span className="sr-only">Build.Board</span>
-      <span className="flex flex-col min-w-0 lg:recolhido:hidden">
+      <span className="flex flex-col min-w-0 transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:opacity-0">
         <span className="font-headline text-headline-md leading-5" aria-hidden>
           <span className="font-bold text-on-trilho">Build.</span>
           <span className="font-bold text-on-trilho-variant">Board</span>
@@ -51,7 +54,7 @@ function Marca() {
       </span>
       {/* Recolhida, o nome nao cabe: fica a sigla, com a mesma regra de dois
           tons (22/12/2026, a pedido da casa). */}
-      <span className="hidden font-headline text-headline-md leading-5 lg:recolhido:inline" aria-hidden>
+      <span className="pointer-events-none absolute left-0 w-10 text-center font-headline text-headline-md leading-5 opacity-0 transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:opacity-100" aria-hidden>
         <span className="font-bold text-on-trilho">B.</span>
         <span className="font-bold text-on-trilho-variant">B</span>
       </span>
@@ -59,12 +62,12 @@ function Marca() {
   );
 }
 
-// Quem entrou, as iniciais e o perfil, no rodape da barra. Componente proprio
-// porque e a unica parte da barra que depende da sessao.
+// Quem entrou, as iniciais e o perfil, logo abaixo da marca (28/12/2026).
+// Componente proprio porque e a unica parte da barra que depende da sessao.
 function Perfil() {
   const { nome, sobrenome, perfil } = useSessao();
   return (
-    <span className="flex min-w-0 items-center gap-3 px-1 lg:recolhido:justify-center lg:recolhido:px-0">
+    <span className="flex min-w-0 items-center gap-3 px-1">
       <span
         className="size-8 shrink-0 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline text-label-sm"
         title={`${nome} ${sobrenome}`}
@@ -77,7 +80,7 @@ function Perfil() {
           avatar subiria. O login (MarcosLucas#BB) saiu
           daqui a pedido: quem esta dentro ja entrou; quem administra ve os dois
           em Configuracoes. */}
-      <span className="flex flex-col min-w-0 transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">
+      <span className="flex flex-col min-w-0 transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:opacity-0">
         <span className="font-body text-label-lg leading-tight text-on-trilho break-words lg:truncate">
           {nome} {sobrenome}
         </span>
@@ -87,21 +90,24 @@ function Perfil() {
   );
 }
 
-// O rodape da barra: quem entrou e, embaixo, tema e Sair, em linhas como as do
-// menu — icone na mesma coluna dos ladrilhos e o nome ao lado. Linha, e nao
+// O rodape da barra: tema, Sair e (so no desktop) recolher, em linhas como as
+// do menu — icone na mesma coluna dos ladrilhos e o nome ao lado. Linha, e nao
 // botoes lado a lado: recolhida a barra so tem 56px, os tres empilham, e se
 // aberta eles virassem uma fileira cada botao fugiria do mouse ao abrir.
+// Sem justify-center nem sr-only na barra fechada: o icone ja cai no mesmo x
+// nos dois estados, e o rotulo fica no lugar e so esmaece. Trocados na hora,
+// ao fechar o icone pulava para o meio da barra ainda larga e voltava
+// deslizando, e o rotulo sumia antes de a largura encolher.
 const ACAO_ICONE =
-  "flex min-h-10 w-full items-center gap-3 rounded-lg px-1 font-body text-label-lg text-on-trilho-variant transition-colors duration-state-change ease-state-change motion-reduce:transition-none hover:bg-surface-container hover:text-on-trilho lg:recolhido:justify-center lg:recolhido:px-0 [@media(pointer:coarse)]:min-h-11";
+  "flex min-h-10 w-full items-center gap-3 rounded-lg px-1 font-body text-label-lg text-on-trilho-variant transition-colors duration-state-change ease-state-change motion-reduce:transition-none hover:bg-surface-container hover:text-on-trilho [@media(pointer:coarse)]:min-h-11";
 const ICONE_ACAO = "flex size-8 shrink-0 items-center justify-center";
+const ROTULO_ACAO =
+  "whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:opacity-0";
 
-function RodapeTrilho() {
+function RodapeTrilho({ children }: { children?: ReactNode }) {
   const { alternar } = useTema();
   return (
     <div className="traco-trilho flex flex-col gap-gutter-xs bg-top pt-gutter-sm">
-      <Suspense fallback={<span className="block h-9" aria-hidden />}>
-        <Perfil />
-      </Suspense>
       {/* Dois botoes trocados por CSS, e nao um que escolhe o icone pelo
           estado: o tema mora no localStorage, que o servidor nao le, entao o
           botao unico descia do servidor com o icone e o rotulo errados ate a
@@ -116,7 +122,7 @@ function RodapeTrilho() {
         <span className={ICONE_ACAO}>
           <Moon className="size-5" />
         </span>
-        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">Modo noturno</span>
+        <span className={ROTULO_ACAO}>Modo noturno</span>
       </button>
       <button
         type="button"
@@ -127,19 +133,26 @@ function RodapeTrilho() {
         <span className={ICONE_ACAO}>
           <Sun className="size-5" />
         </span>
-        <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">Modo claro</span>
+        <span className={ROTULO_ACAO}>Modo claro</span>
       </button>
       <form action={sair}>
         <button type="submit" title="Sair" className={ACAO_ICONE}>
           <span className={ICONE_ACAO}>
-            <LogOut className="size-5" />
+            <ArrowRightFromLine className="size-5" />
           </span>
-          <span className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0">Sair</span>
+          <span className={ROTULO_ACAO}>Sair</span>
         </button>
       </form>
+      {children}
     </div>
   );
 }
+
+const PERFIL = (
+  <Suspense fallback={<span className="block h-9" aria-hidden />}>
+    <Perfil />
+  </Suspense>
+);
 
 export function AppShell({ children, atrasadas }: { children: ReactNode; atrasadas: Promise<number | null> }) {
   const [aberta, setAberta] = useState(false);
@@ -183,32 +196,14 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
             12px de lado (22/12/2026): com 8px o destaque da linha encostava
             no pesponto da borda direita. Cada linha la dentro perdeu os
             mesmos 4px de recuo, e o icone nao saiu do lugar. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-gutter-md">
-          {/* A marca e o botao de recolher/expandir: altura fixa nos dois
-              estados para preservar a Regra do Icone Parado. */}
+        {/* Fechada, os vaos caem de 16px para 8px (28/12/2026): a coluna de
+            icones ficava espacada demais. O vao anda junto com a largura. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-gutter-md transition-[gap] duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:gap-gutter-sm">
+          {/* A marca e, logo abaixo, quem entrou (28/12/2026): altura fixa nos
+              dois estados para preservar a Regra do Icone Parado. */}
           <div className="flex flex-col gap-gutter-sm">
-            <span className="lg:recolhido:flex lg:recolhido:justify-center">
-              <Marca />
-            </span>
-            <button
-              type="button"
-              onClick={() => setRecolhida((atual) => !atual)}
-              aria-expanded={!recolhida}
-              aria-controls="barra-lateral-nav"
-              aria-label={recolhida ? "Expandir barra lateral" : "Recolher barra lateral"}
-              title={recolhida ? "Expandir barra lateral" : "Recolher barra lateral"}
-              className={ACAO_ICONE}
-            >
-              <span className={ICONE_ACAO} aria-hidden>
-                {recolhida ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
-              </span>
-              <span
-                aria-hidden
-                className="whitespace-nowrap transition-opacity duration-surface-enter ease-surface-enter motion-reduce:transition-none lg:recolhido:sr-only lg:recolhido:opacity-0"
-              >
-                Recolher menu
-              </span>
-            </button>
+            <Marca />
+            {PERFIL}
           </div>
           {/* O traco entre a logo e as ferramentas (22/12/2026). Existe nos dois
               estados da barra, entao nao desloca icone nenhum ao abrir. */}
@@ -224,7 +219,31 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
             </Suspense>
           </div>
 
-          <RodapeTrilho />
+          {/* Recolher/expandir no pe da barra (28/12/2026), depois de Sair. */}
+          <RodapeTrilho>
+            <button
+              type="button"
+              onClick={() => setRecolhida((atual) => !atual)}
+              aria-expanded={!recolhida}
+              aria-controls="barra-lateral-nav"
+              aria-label={recolhida ? "Expandir barra lateral" : "Recolher barra lateral"}
+              title={recolhida ? "Expandir barra lateral" : "Recolher barra lateral"}
+              className={ACAO_ICONE}
+            >
+              <span className={ICONE_ACAO} aria-hidden>
+                {/* A seta gira junto com a largura: aponta para onde a barra vai. */}
+                <ChevronsLeft
+                  className={cn(
+                    "size-5 transition-transform duration-surface-enter ease-surface-enter motion-reduce:transition-none",
+                    recolhida && "rotate-180",
+                  )}
+                />
+              </span>
+              <span aria-hidden className={ROTULO_ACAO}>
+                Recolher menu
+              </span>
+            </button>
+          </RodapeTrilho>
         </div>
       </aside>
 
@@ -263,6 +282,7 @@ export function AppShell({ children, atrasadas }: { children: ReactNode; atrasad
               <X className="size-5" aria-hidden />
             </button>
           </div>
+          {PERFIL}
           <div aria-hidden className="traco-trilho h-px shrink-0" />
           <div className="flex-1 overflow-y-auto">
             <Suspense fallback={<NavSemAtivo />}>

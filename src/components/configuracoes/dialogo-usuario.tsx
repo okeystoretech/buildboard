@@ -104,8 +104,8 @@ export function DialogoUsuario({
 
   return (
     <>
-      <Button onClick={abrir}>
-        <UserPlus className="size-5" aria-hidden />
+      <Button variant="adicionar" onClick={abrir}>
+        <UserPlus className="size-4" aria-hidden />
         Novo usuário
       </Button>
 

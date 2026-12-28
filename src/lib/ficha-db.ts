@@ -1,13 +1,13 @@
 import {
   ABAS_FICHA,
   AcabamentoSchema,
-  CALCADORES,
   FichaTecnicaSchema,
-  GABARITOS,
   MarcacaoSchema,
   MedidaPecaSchema,
   ROTULOS,
   fundirPorAba,
+  mudancasDeLiberacao,
+  semLinhasVazias,
   type AbaFicha,
   type FichaTecnica,
 } from "@/lib/ficha";
@@ -34,6 +34,7 @@ const COM_FILHOS = {
   aviamentos: true,
   agulhas: true,
   acabamentos: true,
+  tiras: true,
 } as const;
 export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
@@ -55,6 +56,8 @@ export function paraBanco(f: FichaTecnica): Omit<Prisma.FichaUncheckedCreateInpu
     dataPilotagem: f.dataPilotagem,
     dataProva: f.dataProva,
     dataLiberacao: f.dataLiberacao,
+    quantidadeProvas: f.quantidadeProvas,
+    quantidadeRepilotagens: f.quantidadeRepilotagens,
     croquiUrl: f.croqui?.url ?? null,
     croquiAlt: f.croqui?.alt ?? null,
     moldeUrl: f.molde?.url ?? null,
@@ -95,21 +98,19 @@ export function paraBanco(f: FichaTecnica): Omit<Prisma.FichaUncheckedCreateInpu
         marcacoes: i.marcacoes,
       })),
     },
-    aviamentos: { create: f.aviamentos.map((a, ordem) => ({ ordem, ...a })) },
+    // A foto vira duas colunas, como a imagem auxiliar.
+    aviamentos: {
+      create: f.aviamentos.map(({ foto, ...a }, ordem) => ({ ordem, ...a, fotoUrl: foto?.url ?? null, fotoAlt: foto?.alt ?? null })),
+    },
     calcadores: f.calcadores,
     gabaritos: f.gabaritos,
-    // Os dois blocos de tira viram dez colunas com prefixo: sao sempre os
-    // mesmos dois, e um deles sem valor continua sendo uma linha da folha.
-    tirasComprimentoLargura: f.tiras.comprimentoLargura,
-    tirasSentido: f.tiras.sentido,
-    tirasTecido: f.tiras.tecido,
-    tirasAparelho: f.tiras.aparelho,
-    tirasQuantidade: f.tiras.quantidade,
-    viesComprimentoLargura: f.vies.comprimentoLargura,
-    viesSentido: f.vies.sentido,
-    viesTecido: f.vies.tecido,
-    viesAparelho: f.vies.aparelho,
-    viesQuantidade: f.vies.quantidade,
+    // Tiras e Vies numa tabela so, separados pelo tipo.
+    tiras: {
+      create: [
+        ...f.tiras.map((t, ordem) => ({ tipo: "tiras", ordem, ...t })),
+        ...f.vies.map((t, ordem) => ({ tipo: "vies", ordem, ...t })),
+      ],
+    },
     agulhas: { create: f.agulhas.map((a, ordem) => ({ ordem, ...a })) },
     acabamentos: { create: f.acabamentos.map((a, ordem) => ({ ordem, ...a })) },
     informacoesPeca: f.informacoesPeca,
@@ -117,19 +118,11 @@ export function paraBanco(f: FichaTecnica): Omit<Prisma.FichaUncheckedCreateInpu
   };
 }
 
-// Array nativo do Postgres sem tipo em runtime, como o JSONB: nome fora da
-// lista fixa cai fora e os outros marcados ficam.
-function filtrados<T extends string>(
-  referencia: string,
-  campo: string,
-  guardados: string[],
-  validos: readonly T[],
-): T[] {
-  const fora = guardados.filter((g) => !validos.includes(g as T));
-  if (fora.length > 0) {
-    console.error(`ficha ${referencia}: ${campo} com nome(s) fora da lista (${fora.join(", ")}), ignorado(s).`);
-  }
-  return guardados.filter((g): g is T => validos.includes(g as T));
+function tirasDoTipo(l: LinhaCompleta, tipo: "tiras" | "vies") {
+  return l.tiras
+    .filter((t) => t.tipo === tipo)
+    .sort((a, b) => a.ordem - b.ordem)
+    .map(({ comprimentoLargura, sentido, tecido, aparelho, quantidade }) => ({ comprimentoLargura, sentido, tecido, aparelho, quantidade }));
 }
 
 export function daBase(l: LinhaCompleta): FichaTecnica {
@@ -162,6 +155,8 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
     dataPilotagem: l.dataPilotagem,
     dataProva: l.dataProva,
     dataLiberacao: l.dataLiberacao,
+    quantidadeProvas: l.quantidadeProvas,
+    quantidadeRepilotagens: l.quantidadeRepilotagens,
     croqui: l.croquiUrl === null ? null : { url: l.croquiUrl, alt: l.croquiAlt ?? "" },
     molde: l.moldeUrl === null ? null : { url: l.moldeUrl, alt: l.moldeAlt ?? "" },
     marcacoes: marcacoes.success ? marcacoes.data : [],
@@ -231,25 +226,18 @@ export function daBase(l: LinhaCompleta): FichaTecnica {
       }),
     aviamentos: [...l.aviamentos]
       .sort((a, b) => a.ordem - b.ordem)
-      .map(({ nome, tamanho, codigo, quantidade }) => ({ nome, tamanho, codigo, quantidade })),
-    // Enum fechado no dominio e texto no banco: nome fora da lista perde o
-    // marcado, nao a ficha. E a mesma regra do grupo da medida.
-    calcadores: filtrados(l.referencia, "calcadores", l.calcadores, CALCADORES),
-    gabaritos: filtrados(l.referencia, "gabaritos", l.gabaritos, GABARITOS),
-    tiras: {
-      comprimentoLargura: l.tirasComprimentoLargura,
-      sentido: l.tirasSentido,
-      tecido: l.tirasTecido,
-      aparelho: l.tirasAparelho,
-      quantidade: l.tirasQuantidade,
-    },
-    vies: {
-      comprimentoLargura: l.viesComprimentoLargura,
-      sentido: l.viesSentido,
-      tecido: l.viesTecido,
-      aparelho: l.viesAparelho,
-      quantidade: l.viesQuantidade,
-    },
+      .map(({ nome, tamanho, codigo, quantidade, classificacao, fotoUrl, fotoAlt }) => ({
+        nome,
+        tamanho,
+        codigo,
+        quantidade,
+        classificacao,
+        foto: fotoUrl === null ? null : { url: fotoUrl, alt: fotoAlt ?? "" },
+      })),
+    calcadores: l.calcadores,
+    gabaritos: l.gabaritos,
+    tiras: tirasDoTipo(l, "tiras"),
+    vies: tirasDoTipo(l, "vies"),
     agulhas: [...l.agulhas].sort((a, b) => a.ordem - b.ordem).map(({ maquina, agulha }) => ({ maquina, agulha })),
     acabamentos: [...l.acabamentos]
       .sort((a, b) => a.ordem - b.ordem)
@@ -368,7 +356,8 @@ export async function gravarFicha(
   }
   // A entrada chega de uma Server Action, que e endpoint publico: nada aqui
   // confia no cliente. O mesmo schema da tela recusa a ficha incompleta.
-  const bruta = FichaTecnicaSchema.safeParse(entrada);
+  // A linha pronta da tela vem junto e nao e dado: sai antes da validacao.
+  const bruta = FichaTecnicaSchema.safeParse(semLinhasVazias(entrada as FichaTecnica));
   if (!bruta.success) {
     return {
       ok: false,
@@ -399,8 +388,12 @@ export async function gravarFicha(
 
   // O croqui entra como caminho. O schema so aceita o formato da rota
   // propria, entao nao ha data URL nem endereco de terceiro para filtrar aqui.
-  const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, ...campos } =
+  const { tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras, ...campos } =
     paraBanco(r.data);
+  // O historico da liberacao entra na mesma transacao da ficha: gravada sem
+  // ele, a mudanca aconteceria sem ninguem ter feito.
+  const eventos = (referencia: string) =>
+    mudancasDeLiberacao(gravada, r.data).map((m) => prisma.eventoFicha.create({ data: { fichaReferencia: referencia, usuarioId, ...m } }));
 
   try {
     if (referenciaOriginal === null) {
@@ -411,7 +404,7 @@ export async function gravarFicha(
       const lote = await ordemParaFichaNova();
       await prisma.$transaction([
         prisma.ficha.create({
-          data: { ...campos, pastaId: pastaId!, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos },
+          data: { ...campos, pastaId: pastaId!, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras },
         }),
         // `pecas: 0` porque so a producao sabe quantas: a ficha nasce antes
         // dessa conta, e numero chutado aqui vira meta que ninguem combinou.
@@ -437,25 +430,32 @@ export async function gravarFicha(
                 data: { numero: lote.numero, usuarioId, tipo: "criou", campo: "etapa", para: lote.rotulo },
               }),
             ]),
+        ...eventos(r.data.referencia),
       ]);
     } else {
-      await prisma.ficha.update({
-        where: { referencia: referenciaOriginal },
-        // Os tecidos saem e voltam: sao identificados por (ficha, ordem), e um
-        // update parcial deixaria sobra se a ficha encolher de tres para dois.
-        data: {
-          ...campos,
-          tecidos: { deleteMany: {}, ...tecidos },
-          partesMolde: { deleteMany: {}, ...partesMolde },
-          materiasPrimas: { deleteMany: {}, ...materiasPrimas },
-          medidas: { deleteMany: {}, ...medidas },
-          passos: { deleteMany: {}, ...passos },
-          imagens: { deleteMany: {}, ...imagens },
-          aviamentos: { deleteMany: {}, ...aviamentos },
-          agulhas: { deleteMany: {}, ...agulhas },
-          acabamentos: { deleteMany: {}, ...acabamentos },
-        },
-      });
+      await prisma.$transaction([
+        prisma.ficha.update({
+          where: { referencia: referenciaOriginal },
+          // Os tecidos saem e voltam: sao identificados por (ficha, ordem), e um
+          // update parcial deixaria sobra se a ficha encolher de tres para dois.
+          data: {
+            ...campos,
+            tecidos: { deleteMany: {}, ...tecidos },
+            partesMolde: { deleteMany: {}, ...partesMolde },
+            materiasPrimas: { deleteMany: {}, ...materiasPrimas },
+            medidas: { deleteMany: {}, ...medidas },
+            passos: { deleteMany: {}, ...passos },
+            imagens: { deleteMany: {}, ...imagens },
+            aviamentos: { deleteMany: {}, ...aviamentos },
+            agulhas: { deleteMany: {}, ...agulhas },
+            acabamentos: { deleteMany: {}, ...acabamentos },
+            tiras: { deleteMany: {}, ...tiras },
+          },
+        }),
+        // Depois do update: renomear a referencia leva os eventos antigos pelo
+        // cascade, e os novos ja nascem na referencia nova.
+        ...eventos(r.data.referencia),
+      ]);
     }
   } catch (erro) {
     // P2002 e a violacao de chave unica: a referencia ja esta em uso.
@@ -466,4 +466,23 @@ export async function gravarFicha(
   }
 
   return { ok: true, referencia: r.data.referencia };
+}
+
+export type EventoFichaNaTela = { id: string; quando: Date; campo: string; de: string; para: string; quem: string | null };
+
+/** O historico da liberacao de uma ficha, do mais novo para o mais antigo. */
+export async function historicoDaFicha(referencia: string): Promise<EventoFichaNaTela[]> {
+  const eventos = await prisma.eventoFicha.findMany({
+    where: { fichaReferencia: referencia },
+    orderBy: { quando: "desc" },
+    include: { usuario: { select: { nome: true, sobrenome: true } } },
+  });
+  return eventos.map((e) => ({
+    id: e.id,
+    quando: e.quando,
+    campo: e.campo,
+    de: e.de,
+    para: e.para,
+    quem: e.usuario === null ? null : `${e.usuario.nome} ${e.usuario.sobrenome}`.trim(),
+  }));
 }

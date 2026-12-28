@@ -19,6 +19,7 @@ import {
   marcacaoDegenerada,
   marcacaoEm,
   moverMarcacao,
+  caminhoSuave,
   pontoNoRabisco,
   FERRAMENTAS_CROQUI,
   FERRAMENTAS_IMAGENS,
@@ -31,6 +32,10 @@ import {
   AVIAMENTOS_POR_FOLHA,
   emFolhas,
   tituloAlteracao,
+  comLinhasProntas,
+  semLinhasVazias,
+  completudeDaAba,
+  mudancasDeLiberacao,
 } from "@/lib/ficha";
 import { MARCAS, marcaPorSlug } from "@/lib/marcas";
 import { readdirSync } from "node:fs";
@@ -73,6 +78,10 @@ recusa("cor de marcacao fora da lista", { ...FICHA_EXEMPLO, marcacoes: [{ ...qBa
 recusa("tamanho de marcacao fora da lista", { ...FICHA_EXEMPLO, marcacoes: [{ ...qBase, tamanho: "gg" }] });
 
 // Data em aberto e legitima: a prova pode nao ter sido marcada ainda.
+// A legenda saiu da tela: imagem sem titulo tem de gravar, ou o Salvar trava.
+if (!FichaTecnicaSchema.safeParse({ ...FICHA_EXEMPLO, imagens: [{ titulo: "", imagem: null, marcacoes: [] }] }).success) {
+  falhas.push("imagem auxiliar sem titulo devia ser aceita: a tela nao tem mais onde escreve-lo");
+}
 if (!FichaTecnicaSchema.safeParse({ ...FICHA_EXEMPLO, dataProva: null }).success) {
   falhas.push("data de prova nula devia ser aceita");
 }
@@ -219,6 +228,15 @@ if (primeiroAndar.tipo === "rabisco") {
   if (primeiroAndar.pontos.length !== 2) falhas.push("o rabisco somou um ponto em vez de trocar o gemeo do nascimento");
   if (primeiroAndar.pontos[1].x !== 20) falhas.push("o rabisco nao seguiu o ponteiro no primeiro movimento");
 }
+// A correcao leve do rabisco (28/12/2026): as pontas ficam exatas e o
+// tremido de um zigue-zague fino se achata, em vez de virar quina.
+const zigue = caminhoSuave([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }, { x: 3, y: 1 }, { x: 4, y: 0 }]);
+const controles = [...zigue.matchAll(/Q(\S+) (\S+) /g)].map((c) => Number(c[2]));
+if (!zigue.startsWith("M0 0") || !zigue.endsWith("L4 0")) falhas.push(`o rabisco suavizado tirou as pontas do lugar: ${zigue}`);
+if (controles.length !== 3 || controles.some((y) => Math.abs(y - 0.5) > 1e-9)) {
+  falhas.push(`o rabisco suavizado nao achatou o tremido: ${zigue}`);
+}
+if (caminhoSuave([{ x: 1, y: 2 }, { x: 3, y: 4 }]) !== "M1 2 L3 4") falhas.push("o rabisco de dois pontos deixou de ser reto");
 // Amostragem por distancia: sem ela um traco lento vira um ponto por quadro.
 const perto = pontoNoRabisco(primeiroAndar, 20 + DISTANCIA_MINIMA_RABISCO / 2, 20);
 if (perto.tipo === "rabisco" && perto.pontos.length !== 2) {
@@ -537,31 +555,20 @@ if (comItens === null) {
   }
 }
 
-// As ferramentas de cor e tamanho ficam coladas na forma escolhida. No rodape
-// do componente elas ficavam longe do que se editava — com croqui alto, a cor
-// escolhida so aparecia depois de rolar a pagina de volta.
+// As ferramentas de cor e tamanho ficam numa faixa propria logo abaixo da
+// imagem (28/12/2026). Penduradas na forma escolhida, por cima do desenho,
+// cobriam o que se anotava e, perto da borda, os campos da ficha embaixo.
 {
   const fonte = ler("src/components/ficha/croqui.tsx");
-  const presoNaForma =
-    /ancora === null \? null/.test(fonte) &&
-    /left: `[^`]*ancora\.x[^`]*`/.test(fonte) &&
-    /top: `[^`]*ancora\.y[^`]*`/.test(fonte);
-  if (!presoNaForma) {
-    falhas.push("o painel de cor e tamanho deixou de ser ancorado na forma escolhida");
+  if (/ancora\.(?:x|y)/.test(fonte)) {
+    falhas.push("o painel da nota voltou a pender da forma, por cima da imagem");
   }
-  // A ancora e o painel tem de medir na mesma caixa. Desde 14/12/2026 a camada
-  // de marcacao cobre a caixa inteira, entao a ancora ja vem em % dela e o
-  // painel pende do involucro, que tem a mesma largura: a conversao pela
-  // moldura que existia aqui virou erro, e nao conserto. Com ela de volta, o
-  // painel abre deslocado da forma em todo croqui que nao preencha a caixa —
-  // some do lado do desenho justamente onde se foi clicar.
-  if (presoNaForma && /(?:left|top): `[^`]*moldura\.(?:largura|altura)[^`]*`/.test(fonte)) {
-    falhas.push("o painel converte a ancora pela moldura, mas a ancora ja e da caixa: ele abre deslocado da forma");
-  }
-  // Fora de qualquer caixa que corte: ancorado numa forma perto da borda de
-  // baixo, o painel sai da area da imagem e sumiria.
-  if (!/O involucro nao corta/.test(fonte)) {
-    falhas.push("o painel ancorado perdeu o involucro que o deixa sair da caixa da imagem");
+  // A faixa vem depois do involucro da imagem, e nao dentro dele: dentro, ela
+  // seria cortada pelo overflow ou cobriria o desenho de novo.
+  const faixa = fonte.indexOf("Faixa propria logo abaixo da imagem");
+  const caixa = fonte.indexOf('"croqui-caixa relative overflow-hidden');
+  if (faixa === -1 || caixa === -1 || faixa < caixa || !/<\/div>\s*<\/div>\s*\{!editando \|\| sel === undefined/.test(fonte)) {
+    falhas.push("o painel da nota deixou de ser uma faixa abaixo da imagem");
   }
   // A seta deixou de ser forma avulsa; o botao dela nao pode voltar.
   if (/\["quadrado", "seta"\] as const/.test(fonte)) {
@@ -597,6 +604,40 @@ if (comItens === null) {
       }
     }
   }
+}
+
+// Historico da liberacao: so o que mudou, escrito como a tela mostra, e ficha
+// nova sem data nem contagem nao registra nada.
+{
+  const sem = { ...FICHA_EXEMPLO, dataLiberacao: null, quantidadeProvas: 0, quantidadeRepilotagens: 0 };
+  if (mudancasDeLiberacao(null, sem).length !== 0) falhas.push("mudancasDeLiberacao: ficha nova vazia registrou mudanca");
+  if (mudancasDeLiberacao(sem, sem).length !== 0) falhas.push("mudancasDeLiberacao: nada mudou e registrou");
+  const m = mudancasDeLiberacao(sem, { ...sem, quantidadeProvas: 2, dataLiberacao: new Date("2026-12-28T12:00:00Z") });
+  const provas = m.find((x) => x.campo === "quantidadeProvas");
+  if (m.length !== 2 || provas?.de !== "0" || provas?.para !== "2") falhas.push(`mudancasDeLiberacao: esperava data e provas, veio ${JSON.stringify(m)}`);
+  if (m.find((x) => x.campo === "dataLiberacao")?.para !== "28/12/2026") falhas.push("mudancasDeLiberacao: data fora do formato da tela");
+}
+if (FichaTecnicaSchema.safeParse({ ...FICHA_EXEMPLO, quantidadeProvas: -1 }).success) falhas.push("quantidade de provas negativa passou");
+if (FichaTecnicaSchema.safeParse({ ...FICHA_EXEMPLO, quantidadeRepilotagens: 1.5 }).success) falhas.push("repilotagem fracionada passou");
+
+// Linha pronta: toda lista vazia ganha uma na tela, e ela nao trava o Salvar
+// nem conta como trabalho feito na aba.
+{
+  const pronta = comLinhasProntas({ ...FICHA_EXEMPLO, aviamentos: [], passos: [], imagens: [], acabamentos: [] });
+  if (pronta.aviamentos.length !== 1 || pronta.passos.length !== 1 || pronta.imagens.length !== 1) {
+    falhas.push("comLinhasProntas: lista vazia devia ganhar uma linha");
+  }
+  if (new Set(pronta.acabamentos.map((a) => a.tipo)).size !== 3) falhas.push("comLinhasProntas: cada tipo de acabamento devia ter linha");
+  if (comLinhasProntas(FICHA_EXEMPLO).aviamentos.length !== FICHA_EXEMPLO.aviamentos.length) {
+    falhas.push("comLinhasProntas: lista com linha nao ganha outra");
+  }
+  if (!FichaTecnicaSchema.safeParse(semLinhasVazias(pronta)).success) falhas.push("semLinhasVazias: a linha pronta travou o schema");
+  if (pendencias(pronta).length !== 0) falhas.push("pendencias: a linha pronta virou pendencia");
+  const soLinhaPronta = comLinhasProntas({ ...RASCUNHO_VAZIO });
+  if (completudeDaAba("tecnica", soLinhaPronta) !== "vazia") falhas.push("completudeDaAba: linha pronta marcou a aba como tocada");
+  // Meio preenchida continua sendo cobrada: so a linha inteira em branco sai.
+  const meia = { ...FICHA_EXEMPLO, aviamentos: [{ ...FICHA_EXEMPLO.aviamentos[0], nome: "" }] };
+  if (pendencias(meia).length === 0) falhas.push("semLinhasVazias: tirou linha meio preenchida");
 }
 
 if (falhas.length) {

@@ -42,7 +42,7 @@ export function FolhaMedidas({
     <>
       <FormularioMedidas edicao={edicao} />
       <div className="hidden print:contents">
-        <CabecalhoFolha marca={f.marca} />
+        <CabecalhoFolha marca={f.marca} ficha={f} />
 
         {/* A coluna de medida e um tamanho da grade. Sem grade nao ha o que
             medir, e uma tabela de uma coluna so nao explica o que falta. */}

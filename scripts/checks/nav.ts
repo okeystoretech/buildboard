@@ -58,13 +58,15 @@ for (const grupo of NAVEGACAO) {
   if (!temContador && soma !== undefined) falhas.push(`${grupo.grupo}: somaContadores devia ser undefined sem contador`);
 }
 
-// A barra lateral recolhida e so icones. O rotulo do link sai do olho com
-// `sr-only`, nunca com `hidden`: `display: none` tiraria o nome do link e o
-// leitor de tela anunciaria seis links sem nome.
+// A barra lateral recolhida e so icones. O rotulo do link sai do olho por
+// opacidade, nunca com `hidden`: `display: none` tiraria o nome do link e o
+// leitor de tela anunciaria seis links sem nome. Nem com sr-only (28/12/2026):
+// ele sumia de uma vez ao fechar, antes de a largura encolher.
 const fonteNav = ler("src/components/shell/nav.tsx");
+const linkDoItemFonte = (f: string) => /<Link\s+key=\{item\.href\}[\s\S]*?className="([^"]*)"/.exec(f)?.[1] ?? "";
 const rotuloDoItem = /<span className="([^"]*)">\{item\.rotulo\}<\/span>/.exec(fonteNav)?.[1] ?? "";
-if (!rotuloDoItem.split(" ").includes("lg:recolhido:sr-only")) {
-  falhas.push("o rotulo do item nao fica como sr-only na barra recolhida: o link perde o nome");
+if (rotuloDoItem.split(" ").some((c) => c === "lg:recolhido:hidden" || c === "lg:recolhido:sr-only")) {
+  falhas.push("o rotulo do item some da barra recolhida por display/sr-only: o link perde o nome ou o fechar salta");
 }
 // Ao abrir (video de 23/12/2026) o rotulo aparecia na barra ainda estreita e
 // quebrava em tres linhas, empurrando os icones para baixo e puxando de volta.
@@ -72,6 +74,11 @@ if (!rotuloDoItem.split(" ").includes("lg:recolhido:sr-only")) {
 // esmaecendo junto com a largura.
 for (const classe of ["whitespace-nowrap", "lg:recolhido:opacity-0", "transition-opacity", "duration-surface-enter"]) {
   if (!rotuloDoItem.split(" ").includes(classe)) falhas.push(`o rotulo do item perdeu ${classe}: volta a quebrar ou a saltar ao abrir a barra`);
+}
+// Fechar a barra salta quando o icone se centraliza na barra ainda larga
+// (28/12/2026): o ladrilho ja cai no mesmo x nos dois estados.
+if (/lg:recolhido:justify-center/.test(linkDoItemFonte(fonteNav)) || /lg:recolhido:justify-center/.test(ler("src/components/shell/app-shell.tsx"))) {
+  falhas.push("a barra recolhida voltou a centralizar os icones: ao fechar eles pulam para o meio e voltam deslizando");
 }
 // Fechada, os icones ficavam longe demais (48px por linha e 88px entre grupos).
 // A linha tem 40px no mouse e 44px no toque, e o vao entre grupos e de 8px.

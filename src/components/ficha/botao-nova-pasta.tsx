@@ -12,6 +12,7 @@ export function BotaoNovaPasta() {
     <DialogoPasta
       rotulo="Nova pasta"
       icone={FolderPlus}
+      variant="adicionar"
       titulo="Nova pasta"
       descricao="A pasta é a coleção de uma marca num ano. É dentro dela que as fichas nascem, e dela vêm a marca do cabeçalho e o ano da referência."
       confirmar="Criar pasta"

@@ -76,6 +76,10 @@ model Ficha {
   // A unica data do cabecalho da Ficha Tecnica, e a unica identificacao que
   // se preenche por la: as outras nove sao da Protótipo e a Tecnica so mostra.
   dataLiberacao           DateTime?
+  // Quantas vezes a peca voltou para prova e para a pilotista. Com a data de
+  // liberacao, sao os tres campos que EventoFicha registra.
+  quantidadeProvas        Int       @default(0)
+  quantidadeRepilotagens  Int       @default(0)
   // O croqui e caminho, nunca blob: o arquivo mora em disco (stack-base 5).
   croquiUrl               String?
   croquiAlt               String?
@@ -100,22 +104,10 @@ model Ficha {
   margemCostura           String    @default("")
   observacaoCostura       String    @default("")
   // Aba 3. Calcador e gabarito sao equipamento da fabrica: a lista de nomes
-  // vive no codigo (CALCADORES/GABARITOS) e aqui ficam so os marcados, como
-  // a grade. Tabela de ligacao para sete nomes fixos nao pagaria o join.
+  // vive no codigo (CALCADORES/GABARITOS) e aqui ficam os marcados, como a
+  // grade, mais os nomes que a casa acrescentou pelo "+".
   calcadores              String[]
   gabaritos               String[]
-  // Tiras/Rolote e Vies: os dois blocos de cinco campos da folha. Colunas e
-  // nao tabela porque sao exatamente dois, nomeados, sem ordem nem repeticao.
-  tirasComprimentoLargura String    @default("")
-  tirasSentido            String    @default("")
-  tirasTecido             String    @default("")
-  tirasAparelho           String    @default("")
-  tirasQuantidade         String    @default("")
-  viesComprimentoLargura  String    @default("")
-  viesSentido             String    @default("")
-  viesTecido              String    @default("")
-  viesAparelho            String    @default("")
-  viesQuantidade          String    @default("")
   informacoesPeca         String    @default("")
   // As cores e tecidos em que a peca sai, ao lado do croqui na folha. Era uma
   // foto do cofre ate 15/12/2026; virou documento rico — texto formatado e
@@ -135,7 +127,46 @@ model Ficha {
   aviamentos     Aviamento[]
   agulhas        Agulha[]
   acabamentos    Acabamento[]
+  tiras          TiraFicha[]
   ordens         OrdemProducao[]
+  eventos        EventoFicha[]
+}
+
+// O historico da liberacao da ficha: data de liberacao, quantidade de provas e
+// de repilotagens. Molde do EventoOrdem — so insere, nunca atualiza nem apaga,
+// sobrevive ao usuario (SetNull) e morre com a ficha. De e para em texto, ja
+// como a tela os mostra: o historico conta o que a pessoa viu mudar.
+model EventoFicha {
+  id              String   @id @default(uuid())
+  fichaReferencia String
+  ficha           Ficha    @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  // Nulo e "o sistema": carga de teste e portao gravam sem pessoa por tras.
+  usuarioId       String?
+  usuario         Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  quando          DateTime @default(now())
+  campo           String
+  de              String   @default("")
+  para            String   @default("")
+
+  @@index([fichaReferencia, quando])
+}
+
+// Tiras/Rolote e Vies: blocos de cinco campos da folha. Eram dez colunas da
+// Ficha (dois blocos fixos) ate 28/12/2026, quando a peca passou a poder levar
+// mais de uma tira ou vies. Uma tabela para os dois, separados por `tipo`.
+model TiraFicha {
+  fichaReferencia    String
+  ficha              Ficha  @relation(fields: [fichaReferencia], references: [referencia], onDelete: Cascade, onUpdate: Cascade)
+  // tiras | vies
+  tipo               String
+  ordem              Int
+  comprimentoLargura String @default("")
+  sentido            String @default("")
+  tecido             String @default("")
+  aparelho           String @default("")
+  quantidade         String @default("")
+
+  @@id([fichaReferencia, tipo, ordem])
 }
 
 model Aviamento {
@@ -149,6 +180,12 @@ model Aviamento {
   // Codigo do fornecedor. String para nao perder zero a esquerda.
   codigo          String
   quantidade      String
+  // Texto livre da casa ("metal", "fechamento"): lista fechada travaria a
+  // primeira classe nova.
+  classificacao   String  @default("")
+  // A foto do aviamento: caminho no cofre do croqui, nunca blob.
+  fotoUrl         String?
+  fotoAlt         String?
 
   @@id([fichaReferencia, ordem])
 }
@@ -433,6 +470,7 @@ model Usuario {
   sessoes        Sessao[]
   eventosOrdem   EventoOrdem[]
   eventosRevisao EventoRevisao[]
+  eventosFicha   EventoFicha[]
   comentarios  ComentarioOrdem[]
   anexos       AnexoOrdem[]
   movimentacoes MovimentacaoRolo[]

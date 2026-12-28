@@ -3,7 +3,8 @@
 import { Plus } from "lucide-react";
 import { ParDeCroquis } from "@/components/ficha/croqui";
 import { FormularioPrototipo } from "@/components/ficha/formulario-prototipo";
-import { BotaoRemover, CabecalhoFolha, CampoArea, CampoData, CampoTexto, Faixa, GRADE_FIO } from "@/components/ficha/folha";
+import { BotaoRemover, CabecalhoFolha, CampoArea, CampoData, CampoLido, CampoTexto, Faixa, GRADE_FIO } from "@/components/ficha/folha";
+import { formatarData } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   interpretarGrade,
@@ -101,9 +102,11 @@ export type EdicaoPrototipo = ReturnType<typeof edicaoDoPrototipo>;
 export function FolhaPrototipo({
   rascunho,
   atualizar,
+  referenciaGravada,
 }: {
   rascunho: Rascunho;
   atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
+  referenciaGravada: string | null;
 }) {
   const edicao = edicaoDoPrototipo(rascunho, atualizar);
   const { f, texto, mudar, mudarGrade, mudarTecido, mudarMetros, adicionarTecido, removerTecido, mudarAlteracao } = edicao;
@@ -112,7 +115,7 @@ export function FolhaPrototipo({
 
   return (
     <>
-      <FormularioPrototipo edicao={edicao} marca={daMarca?.nome ?? f.marca} />
+      <FormularioPrototipo edicao={edicao} marca={daMarca?.nome ?? f.marca} referenciaGravada={referenciaGravada} />
 
       {/* NO PAPEL, a folha de sempre: o layout de impressao nao mudou. */}
       <div className="hidden print:contents">
@@ -146,6 +149,10 @@ export function FolhaPrototipo({
             valor={f.ticketProducao}
             aoMudar={(v) => mudar("ticketProducao", v)}
           />
+          {/* A liberacao no papel, depois dos campos de sempre: so leitura. */}
+          <CampoLido rotulo="Data de liberação" valor={f.dataLiberacao === null ? "" : formatarData(f.dataLiberacao)} />
+          <CampoLido rotulo="Qtd. de provas" valor={String(f.quantidadeProvas)} />
+          <CampoLido rotulo="Qtd. de repilotagens" valor={String(f.quantidadeRepilotagens)} className="md:col-span-2 papel:col-span-2" />
         </div>
 
         {/* Na folha a coluna da esquerda e o quadro do croqui (20,9cm) e as

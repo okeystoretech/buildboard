@@ -119,7 +119,7 @@ export function FolhaPreCusto({
       <FormularioPreCusto edicao={edicao} />
       {/* A folha so existe no papel; na tela a aba e o formulario acima. */}
       <div className="hidden print:contents">
-      <CabecalhoFolha marca={f.marca} />
+      <CabecalhoFolha marca={f.marca} ficha={f} />
 
       <section className="flex flex-col border border-outline-variant">
         <Faixa>Matérias-primas</Faixa>

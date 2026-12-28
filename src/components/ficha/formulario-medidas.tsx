@@ -16,7 +16,7 @@ export function FormularioMedidas({ edicao }: { edicao: EdicaoMedidas }) {
 
   return (
     <Formulario titulo={`${f.marca} · Medidas · ${f.descricao} · ${f.referencia}`}>
-      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
+      <CabecalhoResumo ficha={f} />
       {f.grade.length > 0 ? null : (
         <Secao titulo="Grade">
           <Vazio>

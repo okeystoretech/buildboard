@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { BotaoRemover } from "@/components/ficha/folha";
-import { LINHAS_COSTURA, MAXIMO_COSTURA, type EdicaoOperacional } from "@/components/ficha/folha-operacional";
+import { MAXIMO_COSTURA, type EdicaoOperacional } from "@/components/ficha/folha-operacional";
 import {
   BotaoAdicionar,
   CabecalhoResumo,
@@ -31,13 +31,14 @@ export function FormularioOperacional({ edicao }: { edicao: EdicaoOperacional })
   const { f, mudarFicha, mudarPasso, mover, operacoes, pedirOperacoes, escolherOperacao } = edicao;
   return (
     <Formulario titulo={`${f.marca} · Ficha Operacional · ${f.descricao} · ${f.referencia}`}>
-      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
+      <CabecalhoResumo ficha={f} />
       <Secao titulo="Costura">
         <Grade className="grid-cols-1 lg:grid-cols-2">
           <CelulaArea
             preto
             rotulo="Margem de costura"
-            linhas={LINHAS_COSTURA}
+            linhas={2}
+            cresce
             maximo={MAXIMO_COSTURA}
             valor={f.margemCostura}
             aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, margemCostura: v }))}
@@ -45,7 +46,8 @@ export function FormularioOperacional({ edicao }: { edicao: EdicaoOperacional })
           <CelulaArea
             preto
             rotulo="Observação"
-            linhas={LINHAS_COSTURA}
+            linhas={2}
+            cresce
             maximo={MAXIMO_COSTURA}
             valor={f.observacaoCostura}
             aoMudar={(v) => mudarFicha((ficha) => ({ ...ficha, observacaoCostura: v }))}

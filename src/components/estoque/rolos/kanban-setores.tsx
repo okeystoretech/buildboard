@@ -160,11 +160,10 @@ export function KanbanSetores({
         />
 
         <Button
-          variant="secondary"
+          variant="adicionar"
           onClick={() => setGerenciandoColunas(true)}
-          className="w-full sm:w-auto"
         >
-          <Plus className="size-[18px]" aria-hidden />
+          <Plus className="size-4" aria-hidden />
           Nova coluna
         </Button>
 

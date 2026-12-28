@@ -295,7 +295,7 @@ export function FichaPrototipo({
             )}
           >
             <Bloqueavel bloqueada={bloqueada("prototipo")} aviso={avisoLeitura}>
-              <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} />
+              <FolhaPrototipo rascunho={rascunho} atualizar={atualizar} referenciaGravada={referenciaOriginal} />
             </Bloqueavel>
           </div>
 

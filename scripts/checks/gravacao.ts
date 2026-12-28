@@ -88,6 +88,19 @@ async function main() {
   if (encolhida?.tecidos.length !== 1) falhas.push(`apos encolher, ficaram ${encolhida?.tecidos.length} tecido(s)`);
 
   // 6. Corrigir a referencia move a ficha e leva os tecidos pelo cascade.
+  // O historico da liberacao: uma linha por campo que mudou, na mesma gravacao,
+  // e regravar o mesmo valor nao repete a linha.
+  {
+    const antes = await prisma.eventoFicha.count({ where: { fichaReferencia: A } });
+    const comProvas = ficha(A, { descricao: "Vestido Editado", tecidos: umSo, quantidadeProvas: 2 });
+    await gravarFicha(comProvas, A, null);
+    await gravarFicha(comProvas, A, null);
+    const eventos = await prisma.eventoFicha.findMany({ where: { fichaReferencia: A, campo: "quantidadeProvas" } });
+    if ((await prisma.eventoFicha.count({ where: { fichaReferencia: A } })) !== antes + 1 || eventos[0]?.para !== "2") {
+      falhas.push(`historico da liberacao: esperava uma linha de provas 0 -> 2, veio ${JSON.stringify(eventos)}`);
+    }
+  }
+
   const renomeada = await gravarFicha(ficha(B, { descricao: "Vestido Editado", tecidos: umSo }), A, null);
   if (!renomeada.ok) falhas.push(`renomear recusado: ${renomeada.erros.join("; ")}`);
   if (await acharFicha(A)) falhas.push("a referencia antiga continuou no banco depois do rename");

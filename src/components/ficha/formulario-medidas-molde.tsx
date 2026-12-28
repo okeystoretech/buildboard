@@ -15,7 +15,7 @@ export function FormularioMedidasMolde({ edicao }: { edicao: EdicaoMolde }) {
   const { f, texto, linhas, mudarMolde } = edicao;
   return (
     <Formulario titulo={`${f.marca} · Medidas do Molde · ${f.descricao} · ${f.referencia}`}>
-      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
+      <CabecalhoResumo ficha={f} />
       <Secao titulo="Medidas do molde">
         {linhas.length === 0 ? (
           <Vazio>

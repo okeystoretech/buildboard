@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, CirclePlus, Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { sugestoes } from "@/lib/busca";
@@ -299,6 +299,7 @@ export function DialogoCompra({
     <>
       {abrirDeImediato ? null : (
         <Button
+          variant="adicionar"
           onClick={() => {
             // Semeia de novo ao abrir: depois de gravar, a pagina recarrega e
             // traz outro proximoNumero: sem isto a folha seguinte proporia o
@@ -307,7 +308,7 @@ export function DialogoCompra({
             setAberto(true);
           }}
         >
-          <Plus className="size-[18px]" aria-hidden />
+          <Plus className="size-4" aria-hidden />
           Novo pedido
         </Button>
       )}
@@ -574,13 +575,12 @@ export function DialogoCompra({
               </ul>
 
               <Button
-                variant="secondary"
-                size="sm"
+                variant="adicionar"
                 disabled={cores.length >= MAXIMO_CORES}
                 onClick={() => setCores((cs) => [...cs, CalFaz()])}
                 className="self-start"
               >
-                <CirclePlus className="size-[18px]" aria-hidden />
+                <Plus className="size-4" aria-hidden />
                 Adicionar cor
               </Button>
             </section>
