@@ -1,7 +1,7 @@
 // A marca e "Build.Board" e o destaque e sempre de "Board". Regra de marca nao
 // se defende sozinha: quem uniformizar os dois tons, inverter o destaque ou
 // trazer o nome antigo de volta esbarra aqui antes de ir para a tela.
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { ler } from "../ler";
 import { MARCAS, precoSugerido } from "@/lib/marcas";
 
@@ -94,6 +94,20 @@ if (!existsSync("src/app/icon.svg")) falhas.push("src/app/icon.svg sumiu: a aba 
 else if (!/#1A3A5C/i.test(ler("src/app/icon.svg")) || !/#C9A86C/i.test(ler("src/app/icon.svg"))) {
   falhas.push("src/app/icon.svg nao e o quadro da marca (marinho #1A3A5C com a casa dourada #C9A86C)");
 }
+// O icone Apple (tela de inicio do iPhone): PNG de 180x180, quadrado cheio e
+// sem transparencia, porque o iOS arredonda sozinho e pinta de preto o
+// que for transparente. Le o cabecalho IHDR do proprio arquivo.
+if (!existsSync("src/app/apple-icon.png")) falhas.push("src/app/apple-icon.png sumiu: o iPhone volta ao icone padrao");
+else {
+  const png = readFileSync("src/app/apple-icon.png");
+  const ehPng = png.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (!ehPng) falhas.push("src/app/apple-icon.png nao e PNG");
+  else {
+    const [largura, altura, tipoCor] = [png.readUInt32BE(16), png.readUInt32BE(20), png[25]];
+    if (largura !== 180 || altura !== 180) falhas.push(`src/app/apple-icon.png tem ${largura}x${altura}: o iOS pede 180x180`);
+    if (tipoCor === 4 || tipoCor === 6) falhas.push("src/app/apple-icon.png tem canal de transparencia: o iOS pinta o transparente de preto");
+  }
+}
 // Um icone so: um favicon.ico ou icon.png ao lado disputaria com o SVG.
 for (const f of ["src/app/icon.png", "src/app/favicon.ico", "src/components/shell/marca-buildboard.png"]) {
   if (existsSync(f)) falhas.push(`${f}: o icone da aba e o src/app/icon.svg, nao outro arquivo`);
@@ -177,6 +191,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `marca: ${MARCA} escrita em dois tons, as duas palavras em negrito, "Board" no destaque, simbolo A "Quadro" na barra, na porta e na aba, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
+  `marca: ${MARCA} escrita em dois tons, as duas palavras em negrito, "Board" no destaque, simbolo A "Quadro" na barra, na porta, na aba e no icone Apple de 180x180, nome antigo fora do codigo, e as ${MARCAS.length} marcas com fator de atacado e varejo coerentes — preco sugerido derivado na hora, nunca gravado.`,
 );
 process.exit(0);
