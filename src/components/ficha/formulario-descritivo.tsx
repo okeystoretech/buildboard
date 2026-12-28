@@ -5,7 +5,7 @@ import { CirclePlus, Undo2, X } from "lucide-react";
 import { Croqui } from "@/components/ficha/croqui";
 import { BotaoRemover } from "@/components/ficha/folha";
 import type { EdicaoDescritivo } from "@/components/ficha/folha-descritivo";
-import { Entrada, Fixa, focarDepois, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
+import { CabecalhoResumo, Entrada, Fixa, focarDepois, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,7 @@ export function FormularioDescritivo({ edicao }: { edicao: EdicaoDescritivo }) {
   const { selecionada, clicar, aguardandoSeta, chamadas } = edicao;
   return (
     <Formulario titulo={`${f.marca} · Descritivo do Molde · ${f.descricao} · ${f.referencia}`}>
+      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
       <Secao titulo="Descritivo do molde">
         <div className="grid grid-cols-1 items-start gap-gutter-md lg:grid-cols-[minmax(16rem,22rem)_1fr]">
           <div className="flex min-w-0 flex-col gap-gutter-sm">

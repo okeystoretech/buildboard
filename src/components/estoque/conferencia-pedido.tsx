@@ -1050,7 +1050,7 @@ function DialogoHistorico({
                   <th
                     key={t}
                     scope="col"
-                    className="py-gutter-xs font-body text-label-sm font-medium text-on-surface-variant"
+                    className="py-gutter-xs font-body text-label-sm font-medium text-on-surface"
                   >
                     {t}
                   </th>

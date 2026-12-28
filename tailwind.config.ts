@@ -203,13 +203,12 @@ const config: Config = {
     },
   },
   plugins: [
-    // `recolhido:` vale enquanto a barra lateral do desktop esta so com icones:
-    // sempre, menos com o mouse em cima dela ou com o foco de teclado dentro
-    // (pedido de 22/12/2026). `:focus-visible`, e nao `:focus-within`: o link
-    // clicado guarda o foco, e a barra ficaria aberta depois do clique. Usado
-    // sempre como `lg:recolhido:` — abaixo de lg a barra e gaveta.
+    // `recolhido:` vale enquanto a barra lateral do desktop esta recolhida
+    // pelo botao de alternancia (`data-recolhido="true"`). O estado inicial e
+    // expandido (`data-recolhido="false"`). Usado sempre como `lg:recolhido:`
+    // — abaixo de lg a barra e gaveta.
     plugin(({ addVariant }) =>
-      addVariant("recolhido", ".trilho-recolhivel:not(:hover):not(:has(:focus-visible)) &"),
+      addVariant("recolhido", '.trilho-recolhivel[data-recolhido="true"] &'),
     ),
     // A ficha na tela grande e um formulario, nao uma folha (23/12/2026): do
     // papel ela leva so o arranjo das colunas, e o A4 vale so na impressao.

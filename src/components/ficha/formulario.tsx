@@ -80,7 +80,7 @@ export function Vazio({ children }: { children: ReactNode }) {
 export function Imagem({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-gutter-xs">
-      <h3 className="pl-[calc(2.5rem+9px)] text-center font-body text-label-lg font-semibold text-preenchido">{titulo}</h3>
+      <h3 className="pl-[calc(2.5rem+9px)] text-center font-headline text-headline-md text-preenchido">{titulo}</h3>
       <div className="border border-outline-variant">{children}</div>
     </div>
   );
@@ -89,7 +89,7 @@ export function Imagem({ titulo, children }: { titulo: string; children: ReactNo
 // A celula das tabelas: o campo sem moldura propria, porque a moldura e o fio
 // da tabela, e o foco marca a celula inteira por dentro.
 export const ROTULO_CELULA =
-  "bg-surface-container px-gutter-md py-1 font-body text-label-lg font-semibold text-on-surface-variant";
+  "bg-surface-container px-gutter-md py-1 font-body text-label-lg font-semibold text-on-surface";
 export const ENTRADA_CELULA =
   "w-full min-h-9 bg-transparent px-gutter-md py-1.5 font-body text-body-md text-preenchido placeholder:text-on-surface-variant/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [@media(pointer:coarse)]:min-h-touch";
 const PRETO = "text-on-surface";
@@ -214,6 +214,18 @@ export function CelulaLida({ rotulo, valor, preto = false, className }: { rotulo
       <span className={ROTULO_CELULA}>{rotulo}</span>
       <span className={cn(ENTRADA_CELULA, "flex items-center", preto && PRETO)}>{valor === "" ? "—" : valor}</span>
     </div>
+  );
+}
+
+/** Cabecalho minimo de identificacao nas abas que nao tem cabecalho proprio. */
+export function CabecalhoResumo({ referencia, descricao }: { referencia: string; descricao: string }) {
+  return (
+    <Secao titulo="Cabeçalho">
+      <Grade className="grid-cols-1 sm:grid-cols-[minmax(10rem,14rem)_1fr]">
+        <CelulaLida rotulo="Referência" valor={referencia} />
+        <CelulaLida rotulo="Descrição" valor={descricao} />
+      </Grade>
+    </Secao>
   );
 }
 

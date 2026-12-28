@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { TINTA_DIFERENCA, type EdicaoMolde } from "@/components/ficha/folha-medidas-molde";
-import { Entrada, Fixa, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
+import { CabecalhoResumo, Entrada, Fixa, Formulario, Secao, Tabela, Vazio } from "@/components/ficha/formulario";
 import { diferencaDoMolde, medidaDoPiloto, sinalDaDiferenca } from "@/lib/ficha";
 import { formatarCm, formatarDiferencaCm, semUnidade } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ export function FormularioMedidasMolde({ edicao }: { edicao: EdicaoMolde }) {
   const { f, texto, linhas, mudarMolde } = edicao;
   return (
     <Formulario titulo={`${f.marca} · Medidas do Molde · ${f.descricao} · ${f.referencia}`}>
+      <CabecalhoResumo referencia={f.referencia} descricao={f.descricao} />
       <Secao titulo="Medidas do molde">
         {linhas.length === 0 ? (
           <Vazio>

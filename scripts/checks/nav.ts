@@ -82,21 +82,28 @@ if (!linkDoItem.split(" ").includes("min-h-10") || !linkDoItem.includes("[@media
 if (!/<nav aria-label="Navegação principal" className="flex flex-col gap-gutter-sm">/.test(fonteNav)) {
   falhas.push("o vao entre os grupos da barra nao e de 8px: os icones fechados voltam a se espalhar");
 }
-// A barra do desktop nasce recolhida e abre com o mouse ou com o Tab: e CSS
-// puro, sem estado em JS, entao nao pisca no carregamento. Se o `recolhido:`
-// voltar a depender de :focus-within, o link clicado prende a barra aberta; se
-// perder o foco de teclado, quem navega pelo Tab anda entre icones sem nome.
-const variante = /addVariant\("recolhido", "([^"]*)"\)/.exec(ler("tailwind.config.ts"))?.[1] ?? "";
-if (!variante.includes(":not(:hover)") || !variante.includes(":not(:has(:focus-visible))")) {
-  falhas.push("a barra recolhida deixou de abrir com o mouse e com o foco de teclado");
+// A barra do desktop nasce expandida (`w-sidebar`) e recolhe/expande para
+// `w-16` pelo botao de alternancia (`data-recolhido="true"`).
+const variante = /addVariant\("recolhido",\s*(['"])(.*?)\1\)/.exec(ler("tailwind.config.ts"))?.[2] ?? "";
+if (!variante.includes('.trilho-recolhivel[data-recolhido="true"]')) {
+  falhas.push('a variante "recolhido" deixou de acompanhar .trilho-recolhivel[data-recolhido="true"]');
 }
 const casca = ler("src/components/shell/app-shell.tsx");
 // O atalho de teclado para pular a barra, e o alvo dele.
 if (!/<a\s+href="#conteudo"/.test(casca) || !/<main id="conteudo" tabIndex=\{-1\}/.test(casca)) {
   falhas.push("app-shell: sumiu o \"Pular para o conteúdo\" ou o <main> que ele alcanca");
 }
-if (!/className="trilho trilho-recolhivel absolute[^"]*hover:w-sidebar[^"]*has-\[:focus-visible\]:w-sidebar/.test(casca)) {
-  falhas.push("a folha da barra lateral nao cresce por cima do conteudo com o mouse e com o Tab");
+if (!/const \[recolhida,\s*setRecolhida\] = useState\(false\)/.test(casca)) {
+  falhas.push("app-shell: a barra lateral deixou de iniciar expandida (useState(false))");
+}
+if (!/data-recolhido=\{recolhida \? "true" : "false"\}/.test(casca) || !/recolhida \? "w-16" : "w-sidebar"/.test(casca)) {
+  falhas.push("app-shell: a barra lateral nao alterna entre w-sidebar e w-16 com data-recolhido");
+}
+if (!/aria-expanded=\{!recolhida\}/.test(casca) || !/aria-label=\{recolhida \? "Expandir barra lateral" : "Recolher barra lateral"\}/.test(casca)) {
+  falhas.push("app-shell: o botao de recolher/expandir perdeu aria-expanded ou aria-label");
+}
+if (!casca.includes("motion-reduce:transition-none")) {
+  falhas.push("app-shell: a transicao da barra lateral perdeu motion-reduce:transition-none");
 }
 
 // Trocar de rota fecha o <dialog> que ficou aberto na pagina escondida pelo
