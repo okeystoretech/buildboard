@@ -266,7 +266,7 @@ A cor obedece a uma divisão rígida: **o marinho é tinta e ação, a névoa é
 
 **Key Characteristics:**
 - Mesa em azul quase branco (`#EFF5F9`), folha branca (`#FFFFFF`) por cima, gelo (`#F2F7FA`) no degrau neutro; noturno em marinho profundo (`#111A2E`) com texto `#E0E1DD`
-- Barra lateral **branca** com fio `#8AB4C4` na borda (`trilho`), cada ícone num ladrilho com contorno, recolhida por padrão numa coluna de ladrilhos e aberta por cima do conteúdo ao passar o mouse; no noturno, um degrau acima da mesa
+- Barra lateral **branca** com fio `#8AB4C4` na borda (`trilho`), cada ícone num ladrilho com contorno, aberta por padrão e recolhida, pelo botão no pé dela, a uma coluna de ladrilhos; no noturno, um degrau acima da mesa
 - Tinta `#0D1A26` no texto; marinho `#1A3A5C` no botão principal; aço `#3D6B8A` no secundário e no contorno de campo
 - Item ativo da barra: névoa cheia com o ladrilho em marinho e o ícone branco. Sem dourado na barra
 - Ícones do sistema **inteiro**, barra lateral incluída, em **Lucide** (`lucide-react`, traço 2), que já sai com `aria-hidden`. Decisão definitiva da casa em 22/12/2026, depois de testar Phosphor (Duotone e Light) e Fluent. Na barra, um ícone por ferramenta, o mais literal possível, 18px no ladrilho e 20px no rodapé: `SquareKanban` (Quadro de Produção), `Shirt` (Ficha Técnica; o Lucide não tem agulha), `ShoppingCart` (Registro de Compras), `PackageCheck` (Controle de Entrada, a caixa conferida), `Warehouse` (Gestão de Estoque), `Settings` (Configurações), e `Moon`/`Sun`/`LogOut` no rodapé
@@ -306,7 +306,7 @@ O noturno é derivado e manteve a família de antes: mesa `#111A2E`, folha `#182
 - `error` mantém o matiz (convenção de campo inválido), mas o container perdeu saturação — `#F6E3E1` no claro, `#4A2228` no noturno — e ele só aparece em erro de campo e no passo "Confirmar exclusão", um por vez.
 - A lixeira de linha de tabela (`danger` + `size="icon"`) é folha com o ícone em `error`; só o hover a enche. O lápis (`edit` + `size="icon"`) segue a mesma regra, com o ícone em `azul`: cheio em repouso, ele era a única caixa pintada da linha.
 - **Reprovado é roxo** (`roxo`), no status da entrada, na etiqueta "N reprovada(s)" de Compras e no botão "Reprovar". Âmbar não serve: em Compras ele já diz "nada chegou".
-- Uma aba incompleta da ficha usa dourado; o ponto que pulsa no tempo da etapa usa `primary`.
+- A pílula da aba da ficha pinta com a situação, além do ponto: verde completa, dourada incompleta, neutra vazia. A aberta se marca pelo contorno, nunca trocando a cor da situação; o ponto que pulsa no tempo da etapa usa `primary`.
 Se o vermelho cheio aparecer em outro lugar, o atraso deixa de ser achável varrendo a tela.
 
 **A Regra das Etapas Recalibradas.** Cada etapa mantém uma cor própria, ajustada para conviver com a névoa e passar AA nos dois temas: modelagem em ocre (`#7A5A1E`), corte em aço (`#3D5A80`), costura em petróleo (`#2F6B73`), acabamento em ameixa (`#5B4F86`), concluído em verde-garrafa (`#2E6B47`). Os containers são lavados; a cor reforça o rótulo, nunca o substitui.
@@ -346,14 +346,14 @@ Se o vermelho cheio aparecer em outro lugar, o atraso deixa de ser achável varr
 
 ## Layout
 
-**Barra lateral, não topbar.** As referências da casa (`stitch_topbar_redesign_concepts`) põem a navegação numa coluna à esquerda, e ela ganha aqui por um motivo de uso: seis ferramentas em três grupos ficam todas à vista, a um clique cada, sem menu suspenso. O custo é largura, e o Kanban come largura — por isso a barra **recolhe**: de 248px para 72px, só ícones, e abre por cima do conteúdo ao passar o mouse ou chegar pelo teclado.
+**Barra lateral, não topbar.** As referências da casa (`stitch_topbar_redesign_concepts`) põem a navegação numa coluna à esquerda, e ela ganha aqui por um motivo de uso: seis ferramentas em três grupos ficam todas à vista, a um clique cada, sem menu suspenso. O custo é largura, e o Kanban come largura — por isso a barra **recolhe**: de 248px para 64px, só ícones, pelo botão no pé dela.
 
-- O estado recolhido mora numa classe no `<html>` (`trilho-recolhido`), posta antes da pintura pelo mesmo script do tema (`SCRIPT_ANTI_FLASH`). O CSS desenha os dois jeitos com a variante `lg:recolhido:`; nada em React lê o estado para desenhar.
+- A barra nasce aberta a cada carga: o estado recolhido mora no React (`AppShell`) e sai em `data-recolhido` na própria barra, sem ser gravado. O CSS desenha os dois jeitos com a variante `lg:recolhido:`.
 - A barra fica presa à altura da tela; quem rola é o conteúdo.
-- Abaixo de **1024px** não há barra lateral: uma barra branca no topo com a marca e o botão de menu, e a gaveta (`<dialog>` nativo, foco preso, `Esc` fecha) com o mesmo conteúdo da barra.
+- Abaixo de **1024px** não há barra lateral: uma barra branca no topo com a marca e o botão de menu, e a gaveta (`<dialog>` nativo, foco preso, `Esc` fecha) com a marca, o perfil e o menu da barra, sempre aberta.
 - Conteúdo: margem de 16px no celular e 32px no desktop; escala de espaçamento `4 / 8 / 16 / 24 / 32`.
 
-**A Regra do Rótulo Inteiro.** O rótulo da ferramenta **quebra em duas linhas em vez de truncar** — "Gestão de Estoque de Tecidos" cortado não é um nome. Na barra recolhida o rótulo vira `sr-only`, nunca `hidden`: o link precisa continuar tendo nome.
+**A Regra do Rótulo Inteiro.** O rótulo da ferramenta fica numa linha só e nunca é cortado com a barra aberta: o nome tem de caber nos 248px. Na barra recolhida ele esmaece por opacidade, nunca por `hidden` nem `sr-only`: o link continua tendo nome, e nada salta ao fechar.
 
 Alvo de toque mínimo de 44px nos controles, mesmo com mouse disponível.
 
@@ -374,14 +374,14 @@ Cartão sobre a mesa não leva sombra: o branco sobre o azul já separa. **O pes
 
 ## Shapes
 
-**Arredondado por padrão**, graduado pela função: etiqueta compacta em **6px** (`sm`), padrão em **8px**, botão, campo e item do trilho em **10px** (`md`), cartão e painel em **14px** (`lg`), diálogo, gaveta e coluna do quadro em **20px** (`xl`).
+**Arredondado por padrão**, graduado pela função: etiqueta compacta em **6px** (`sm`), padrão em **8px**, botão, campo e item do trilho em **10px** (`md`), cartão, painel, diálogo e coluna do quadro em **14px** (`lg`), bandeja que envolve folhas e gaveta do menu em **20px** (`xl`). A gaveta de filtros encosta na borda da tela e tem canto reto.
 
-**A Regra do Raio `full`.** `9999px` pertence a **círculos de verdade**: pingo de cor, avatar, bolinha do contador, puxador de recolher. Etiqueta de texto em pílula está fora — etiqueta usa `rounded-sm`.
+**A Regra do Raio `full`.** `9999px` pertence a **círculos de verdade**: pingo de cor, avatar, bolinha do contador, puxador de recolher. Etiqueta de texto em pílula está fora — etiqueta usa `rounded-sm`. A exceção é o que se liga e desliga (29/12/2026): os filtros da gaveta, com "Limpar filtros" e o criar tags ao lado deles, e as abas da ficha.
 
 ## Components
 
 ### Buttons
-- **Shape:** `md` (10px) em toda ação. Não há botão em pílula.
+- **Shape:** `md` (10px) em toda ação. Pílula, só os botões que ficam entre os filtros (ver a Regra do Raio `full`).
 - **Primary:** `primary` + `on-primary` (marinho `#1A3A5C` e branco no claro; `#98C1D9` e marinho no noturno). Hover vai a `primary-container`.
 - **Confirm (salvar, confirmar):** `verde-container` com fio `verde`; hover cheio em `verde`.
 - **Secondary:** folha com fio `outline`; hover para `surface-container`.
@@ -397,16 +397,22 @@ Cartão sobre a mesa não leva sombra: o branco sobre o azul já separa. **O pes
 - **Style:** fundo `surface-container-lowest`, borda 1px `outline`, raio `md`, texto `body-md`.
 - **Focus:** borda vira `primary` + anel de 1px.
 - **Error:** borda e texto de ajuda em `error`, com mensagem textual abaixo.
-- **Busca:** a caixa branca mora no corpo de cada tela que filtra, nunca na barra lateral (saiu dela em 22/12/2026): o quadro na barra dele, a Ficha Técnica acima das pastas e das fichas. Todas mexem no mesmo termo (`useBusca`), e a caixa fica na tela mesmo quando nada é encontrado, para o termo poder ser apagado.
+- **Busca:** fundo `surface-container-low` e só a linha de baixo, 2px em `outline-variant`, sem moldura. Com o cursor em cima, `surface-container` e linha `outline`; com o foco, linha `primary`. Ela nunca mora na barra lateral (saiu dela em 22/12/2026): no quadro ela fica no centro da barra superior (no alto do quadro em tela cheia), na Ficha Técnica acima das pastas e das fichas. Todas mexem no mesmo termo (`useBusca`), e a caixa fica na tela mesmo quando nada é encontrado, para o termo poder ser apagado.
 
 ### Filtros (chips)
-- Desligado: folha com fio `outline`, texto `on-surface`, `label-lg`, raio `md`, 36px de altura (44px em ponteiro grosso).
-- Ligado: o par `*-container` da cor da tag, sem fio, com um **visto** no lugar do ponto — o estado não depende só da cor.
-- **"Só atrasadas"** leva o ponto do atraso desligado e o chip inteiro em `atrasado` ligado: é o único chip cheio da casa.
-- Na barra do quadro os filtros moram numa segunda fileira, depois do rótulo "Filtrar"; a primeira fileira é do que muda o quadro: o botão de quadros, a busca à direita dele, tags e tela cheia.
+- Pílula (`rounded-full`). Desligada: fio `outline-variant` com o ponto da cor, texto `on-surface`, `label-lg`, 32px de altura (44px em ponteiro grosso).
+- Ligada: o par `*-container` da cor da tag (na marca, a faixa e a tinta dela), sem fio, com um **visto** no lugar do ponto — o estado não depende só da cor.
+- **"Só atrasadas"** leva o ponto do atraso desligado e a pílula inteira em `atrasado` ligada.
+- Os filtros do quadro moram numa gaveta na direita, aberta pelo botão "Filtros" preso à borda direita da tela, no meio da altura: texto deitado, acompanhando a borda, com o ícone (sem moldura nem fundo) na mesma linha, junto do F. Com filtro ligado o botão enche de `primary` e leva a quantidade num selo no canto. Criar e editar tags é a pílula tracejada no fim do grupo Tags, dentro dela. Quadro e Tela cheia (só ícone) ficam na barra superior (48px de altura), à direita da busca, sem moldura e separados por fio vertical `outline-variant`. Abaixo de 768px a barra vira duas fileiras. A página não tem cabeçalho de texto: o título é só para leitor de tela.
+- As pastas da Ficha Técnica têm a silhueta de uma pasta aberta: orelha e fundo na cor da pasta (ou da marca) misturada ao branco do tema (60% no claro, 35% no noturno), até três croquis das fichas alteradas por último saindo pela boca e, na frente, a folha branca de fio 1px com nome, ano e fichas. Pasta sem croqui mostra uma folha com o ícone da peça; pasta vazia, nenhuma. Duas por linha no celular.
+- O card da ficha dentro da pasta dá ao croqui a largura toda; a engrenagem fica no pé, ao lado do nome, nunca sobre o desenho.
+- O alto da ficha aberta diz a peça em qualquer aba: logotipo da marca, referência e nome. As ações (Voltar, Banco de Dados, Imprimir, Salvar) ficam juntas à direita, com 32px (44px no toque); no celular Voltar e Banco de Dados são só ícone, e as abas correm de lado numa linha.
 - "Nova coluna" não mora na barra: é um "+" só de ícone (secundário, `aria-label` e `title` "Nova coluna"), no vão depois da última coluna, no meio da altura do quadro. A coluna nova nasce no fim da fila, e o botão fica onde ela vai aparecer.
-- Colunas do quadro com 20rem fixos (`min(20rem,85vw)` no celular), cantos arredondados (`rounded-lg`); os cards dentro delas são quadrados (`rounded-none`). A referência do card quebra de linha em vez de cortar.
-- O card não mostra recados (saiu em 22/12/2026); o clipe dos anexos fica. A miniatura do croqui tem fio preto de 1px, nos dois temas, como moldura de desenho. O contador da barra diz "N referências".
+- Colunas do quadro com 24rem fixos (`min(24rem,85vw)` no celular), cantos arredondados (`rounded-lg`); os cards dentro delas são quadrados (`rounded-none`). A referência do card quebra de linha em vez de cortar.
+- As tags moram sempre no canto inferior direito do card, e a da marca, na cor dela, ocupa sempre a ponta do canto; as outras ficam à esquerda dela (ou acima, quando quebram de linha). Clicar na da marca filtra o quadro. Oficina, grade e contagem de peças ficam só no card aberto.
+- O card aberto começa na Descrição, com o croqui completo da ficha no alto (frente e costas, com as notas), em até 24rem de largura; clicar abre em tamanho real.
+- **Subtarefas** é uma aba do card aberto, com a conta de feitas no nome. Cada linha tem a caixa de marcar (20px, `concluido` com visto quando feita), o texto editável no lugar e a lixeira neutra, que só fica `error` no hover e só aparece para quem pode excluir. Feita, o texto vai a `on-surface-variant` riscado.
+- O card não mostra recados (saiu em 22/12/2026); o clipe dos anexos fica, e ao lado dele a conta das subtarefas ("2/5"), só quando há alguma. A miniatura do croqui tem fio preto de 1px, nos dois temas, como moldura de desenho. A contagem "N referências" mora no rodapé da gaveta de filtros, ao lado de "Limpar filtros".
 - A rolagem de cada coluna tem 4px, sem setas, no tom cheio da cor da coluna (`.rolagem-coluna`, `--barra`); no Firefox, a `thin` na mesma cor.
 - O tempo do lote na etapa é o mesmo contador da Conferência do Pedido: o pingo `pulso-etapa` (parado com movimento reduzido) e `formatarDuracao`, `tabular-nums`, no maior degrau que couber ("5 h", "2 dias").
 
@@ -418,21 +424,22 @@ Ponto sólido de 6px na cor da etapa + rótulo em `label-sm` sobre `*-container`
 
 ### Navigation (o trilho)
 - Fundo `trilho` (branco no claro) com fio `outline-variant` na borda direita; texto `on-trilho`, rótulo de grupo em `label-sm` caixa alta e ícones em repouso em `on-trilho-variant`.
-- Ordem: marca, busca, grupos de ferramentas, e no rodapé (separado por fio `outline-variant`) o perfil — avatar de 32px em `primary`, nome e função — com tema e Sair embaixo, em linhas como as do menu: ícone na coluna dos ladrilhos e o nome escrito ao lado (40px, 44px em ponteiro grosso). Recolhida, o nome vira `sr-only`.
-- **A Regra do Ícone Parado.** A barra abre por cima no hover, então nada nela pode mudar de altura entre recolhida e aberta: o ícone que o mouse mirou tem de ser o que fica embaixo dele. Recolhida, o rótulo de grupo fica transparente mas guarda a altura (o traço aparece no lugar), o bloco da marca tem 36px nos dois estados, e o rodapé é uma coluna nos dois estados. O deslocamento aceito é de 4px na horizontal.
-- **Nomes curtos, numa linha:** Quadro de Produção, Ficha Técnica, Registro de Compras, Controle de Entrada, Gestão de Estoque, Configurações (`src/lib/nav.ts`).
+- Ordem: marca, perfil (avatar de 32px em `primary`, nome e função), grupos de ferramentas e, no pé, "Recolher menu", em linha como as do menu: ícone na coluna dos ladrilhos e o nome ao lado (40px, 44px em ponteiro grosso). Recolhida, os nomes esmaecem.
+- **Barra superior** (48px, fundo `trilho`, fio `outline-variant` embaixo): a localização à esquerda; tema e Sair à direita, com ícone e rótulo em `label-sm` (28/12/2026). O rótulo do tema some no celular e, no quadro, abaixo de 1536px; o nome fica no `aria-label`. Ela sai ao rolar para baixo e volta ao rolar para cima, no topo, na troca de rota ou ao receber foco.
+- **A Regra do Ícone Parado.** Ao abrir e fechar, nenhum ícone anda na horizontal nem salta: o ladrilho cai no mesmo x nos dois estados, sem centralizar na barra fechada. Na vertical os vãos encolhem junto com a largura (28/12/2026), para a coluna de ícones não ficar espaçada demais; o bloco da marca tem 36px nos dois estados.
+- **Nomes curtos, numa linha:** Ficha Técnica, Build.it (o quadro de produção), Registro de Compras, Controle de Entrada, Gestão de Estoque, Configurações (`src/lib/nav.ts`).
 - **Ladrilho:** o ícone de cada ferramenta mora num quadrado de 28px, justo em volta do ícone de 18px, raio `md`, com contorno e fundo (pedido de 22/12/2026, sobre a referência de um menu com o ícone em caixa colorida). Em repouso: `surface-container-high` com fio `outline-variant` e ícone em `on-trilho-variant`; o hover da linha acende o fio para `outline`. Ativo: `primary` cheio, fio `primary`, ícone `on-primary`. Constantes `LADRILHO` e `LADRILHO_ATIVO` em `src/components/shell/nav.tsx`.
-- Grupos: separados pelo rótulo e por um vão de 24px, sem fio; recolhida, o rótulo sai e um traço volta entre eles.
-- **Traços da barra** (22/12/2026): nada de fio liso dentro da barra. Os separadores são o pesponto da borda deitado (`.traco-trilho`, 6px de ponto e 5px de vão, `on-trilho` a 28%): entre a marca e as ferramentas, entre os grupos quando recolhida e acima do perfil. A borda externa da folha continua fio liso.
+- Grupos: separados pelo rótulo e por um vão de 8px, sem fio; recolhida, o rótulo sai e um traço volta entre eles.
+- **Traços da barra** (22/12/2026): nada de fio liso dentro da barra. Os separadores são o pesponto da borda deitado (`.traco-trilho`, 6px de ponto e 5px de vão, `on-trilho` a 28%): entre a marca e o perfil, entre os grupos quando recolhida e acima de "Recolher menu". A borda externa da folha continua fio liso.
 - **Marca:** desde 28/12/2026, o símbolo **A "Quadro"** (escolha da casa entre três conceitos) ao lado do nome: um quadro de quatro casas, como o quadro de produção, com a casa de baixo à direita em dourado, a etapa em andamento. É SVG nos tokens `marca` (o quadro: `#1A3A5C`; no noturno clareia para `#2B4F75`, porque o marinho sumiria na barra `#18233D`), `on-marca` (a casa clara), `marca-casa` (as casas `#98C1D9`) e `tertiary` (a dourada, só como massa, nunca texto), em `src/components/shell/simbolo-marca.tsx`. Decorativo: o leitor de tela ouve "Build.Board" do texto ao lado. "Build.Board" em dois tons e, abaixo, "Gestão de confecção" (`label-sm`, aço). O bloco tem 36px nos dois estados: recolhida, o símbolo fica sozinho na coluna de 40px (no lugar da antiga sigla **B.B**), só o nome esmaece, e nenhum ícone se move ao abrir. O mesmo símbolo está na porta (40px) e na aba do navegador (`src/app/icon.svg`, nas cores do claro). O ícone Apple é `src/app/apple-icon.png`: 180×180, o quadro cheio sem cantos e sem transparência (o iOS arredonda sozinho), gerado do mesmo desenho (o portão `marca` cobra tamanho e falta de alfa).
 - **Ordem do menu:** Ficha Técnica abre o grupo Produção, antes do Quadro. A porta de entrada continua o Quadro (`primeiraRota` o prefere a quem o alcança): a ordem do menu é de leitura.
-- Item: raio `lg`, altura mínima de toque.
+- Item: raio `lg`, 40px de altura no mouse e 44px no toque.
 - **Item ativo:** aberta, fundo `trilho-container` (névoa) cheio na linha, ladrilho marinho com ícone branco, rótulo em `on-trilho` 600. Recolhida, a névoa não enche a linha: vira um anel de 4px que segue o canto do ladrilho, justo em volta do ícone. Sem barra colorida na beirada.
 - A forma veio da referência `stitch_topbar_redesign_concepts (5)`, testada em 22/12/2026 contra um painel flutuante com o ativo em cartão branco (referência Pointsale): o painel tirava 24px do quadro, se lia como mais uma folha ao lado das listas, e o ativo dele, branco sobre gelo, sumia no noturno e na barra recolhida.
-- **Recolhida por padrão, abre por cima:** no desktop a barra fica em 64px, só os ladrilhos (rótulos em `sr-only`, um traço entre os grupos). Com o mouse em cima, ou com o foco de teclado dentro dela (`:focus-visible`, para o link clicado não prendê-la aberta), a folha cresce para 248px **por cima do conteúdo**, com sombra — a página não se move. É só CSS: a variante `recolhido:` do Tailwind, sem estado em JS e sem botão de recolher (pedido de 22/12/2026). Verificado em `scripts/checks/nav.ts`.
+- **Aberta por padrão, recolhe no botão:** no desktop a barra nasce com 248px e o botão do pé a leva a 64px, só os ladrilhos, com um traço entre os grupos. O conteúdo acompanha a largura: ela não abre por cima nem reage ao mouse. Verificado em `scripts/checks/nav.ts`.
 - **Margem de 12px dos dois lados** no miolo da barra (22/12/2026): com 8px, o destaque da linha ativa e o hover encostavam no pesponto da borda direita. Cada linha perdeu os mesmos 4px de recuo próprio, então os ícones não se mexeram.
 - Link leva `aria-current="page"`. Contador usa `badge-numeric` com `tabular-nums`.
-- **Selo de atraso** no "Quadro de Produção": quantos lotes estão com a entrega vencida, na casa toda, pela mesma regra do filtro "Só atrasadas". É o vermelho do atraso (`atrasado` / `on-atrasado`) num círculo `tabular-nums`; recolhida, vira um ponto de 10px no canto do ladrilho, recortado da barra por um anel na cor dela (`ring-trilho`). Zero não desenha nada. O leitor de tela ouve "N lotes atrasados" no nome do link. Contado no servidor e só para quem tem o quadro; fica em dia porque o quadro já chama `router.refresh()` a cada movimento. Verificado em `scripts/checks/ordens.ts` contra o filtro da tela.
+- **Selo de atraso** no "Build.it": quantos lotes estão com a entrega vencida, na casa toda, pela mesma regra do filtro "Só atrasadas". É o vermelho do atraso (`atrasado` / `on-atrasado`) num círculo `tabular-nums`; recolhida, vira um ponto de 10px no canto do ladrilho, recortado da barra por um anel na cor dela (`ring-trilho`). Zero não desenha nada. O leitor de tela ouve "N lotes atrasados" no nome do link. Contado no servidor e só para quem tem o quadro; fica em dia porque o quadro já chama `router.refresh()` a cada movimento. Verificado em `scripts/checks/ordens.ts` contra o filtro da tela.
 
 ### Tables
 - **Formato: redondo por fora, quadrado por dentro.** Toda lista de tela é uma folha branca de raio `lg` com margem `gutter-lg` (`gutter-md` no celular), e a tabela vai dentro dela com **canto reto** e contorno de 1px em `outline-variant`; a paginação fica na mesma folha, abaixo da tabela. A curva nunca corta o cabeçalho nem a última linha. Peças: `MolduraTabela` (a folha) e `CaixaTabela` (a tabela), em `src/components/ui/moldura-tabela.tsx`; numa gaveta, que já é a folha, só a `CaixaTabela`. Verificado em `scripts/checks/compras.ts`.
