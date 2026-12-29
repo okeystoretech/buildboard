@@ -12,8 +12,11 @@ import {
   type FichaTecnica,
 } from "@/lib/ficha";
 import { prisma } from "@/lib/db";
+import { pontoDePartida, sincronizarPreCusto } from "@/lib/pre-custo-aviamentos";
 import { ordemParaFichaNova } from "@/lib/ordens-db";
-import { CONTEUDO_VAZIO, conteudoComCroqui, limparConteudo } from "@/lib/conteudo";
+import { pastaDaColecao } from "@/lib/pasta-db";
+import { chaveDaColecao } from "@/lib/pastas";
+import { CONTEUDO_VAZIO, limparConteudo } from "@/lib/conteudo";
 import type { Prisma } from "@/generated/prisma/client";
 
 // A ficha em zod e a linha no banco nao tem a mesma forma: o croqui e um par
@@ -38,9 +41,8 @@ const COM_FILHOS = {
 } as const;
 export type LinhaCompleta = Prisma.FichaGetPayload<{ include: typeof COM_FILHOS }>;
 
-// Sem pastaId: quem cria a ficha e que sabe em que pasta ela nasce, e no
-// update a pasta nao e tocada — a ficha muda de pasta por moverFicha, nunca
-// de carona numa gravacao de campos.
+// Sem pastaId: a pasta sai da colecao (pastaDaColecao, em gravarFicha), e nao
+// de um campo da ficha.
 export function paraBanco(f: FichaTecnica): Omit<Prisma.FichaUncheckedCreateInput, "pastaId"> {
   return {
     referencia: f.referencia,
@@ -334,9 +336,10 @@ export type Resultado = { ok: true; referencia: string } | { ok: false; erros: s
 // quem digita repetisse um numero ja usado, e a ficha e contrato.
 // Preenchida, ela tambem permite corrigir a propria referencia — o update
 // renomeia a chave e o cascade leva os tecidos junto.
-// pastaId importa so na ficha nova: e onde ela nasce. Na edicao vem null e a
-// pasta fica como esta — mudar de pasta e moverFicha, e nao efeito colateral
-// de salvar campos.
+// pastaId importa so na ficha nova: e a pasta de onde ela foi aberta, que da a
+// marca e o ano. Quem escolhe a pasta final e a colecao (29/12/2026): a ficha
+// nova, ou a que trocou de colecao, vai para a pasta com esse nome. Sem trocar
+// a colecao ela fica onde esta, e o moverFicha feito a mao nao se desfaz.
 export async function gravarFicha(
   entrada: unknown,
   referenciaOriginal: string | null,
@@ -375,7 +378,18 @@ export async function gravarFicha(
   // Conferida de novo depois da fusao: juntar duas fichas validas pode dar
   // uma invalida — o tamanho piloto gravado pode nao estar na grade que
   // chegou —, e e melhor recusar com a mensagem da tela do que gravar isso.
-  const r = FichaTecnicaSchema.safeParse(fundirPorAba(gravada, bruta.data, abas));
+  const fundida = fundirPorAba(gravada, bruta.data, abas);
+  // Quem mexe em so uma das duas listas nao grava a outra: o item novo
+  // atravessa por aqui, contra o que estava no banco. Quem tem as duas ja
+  // sincronizou na tela, onde tambem pode ter recusado uma linha.
+  const soPreCusto = abas.includes("pre-custo") && !abas.includes("tecnica");
+  const soTecnica = abas.includes("tecnica") && !abas.includes("pre-custo");
+  if (gravada !== null && (soPreCusto || soTecnica)) {
+    const emDia = sincronizarPreCusto(pontoDePartida(gravada), fundida, false);
+    if (soPreCusto) fundida.aviamentos = emDia.aviamentos;
+    else fundida.materiasPrimas = emDia.materiasPrimas;
+  }
+  const r = FichaTecnicaSchema.safeParse(fundida);
   if (!r.success) {
     return {
       ok: false,
@@ -395,6 +409,15 @@ export async function gravarFicha(
   const eventos = (referencia: string) =>
     mudancasDeLiberacao(gravada, r.data).map((m) => prisma.eventoFicha.create({ data: { fichaReferencia: referencia, usuarioId, ...m } }));
 
+  const mudouDeColecao = gravada === null || chaveDaColecao(gravada.colecao) !== chaveDaColecao(r.data.colecao);
+  const origem = !mudouDeColecao
+    ? null
+    : gravada === null
+      ? await prisma.pasta.findUnique({ where: { id: pastaId ?? "" } })
+      : ((await prisma.ficha.findUnique({ where: { referencia: gravada.referencia }, select: { pasta: true } }))?.pasta ?? null);
+  if (mudouDeColecao && origem === null) return { ok: false, erros: ["A pasta desta ficha não existe mais."] };
+  const destino = origem === null ? null : await pastaDaColecao(origem, r.data.colecao);
+
   try {
     if (referenciaOriginal === null) {
       // A ficha nasce e o lote dela nasce junto, na coluna marcada como porta
@@ -403,8 +426,9 @@ export async function gravarFicha(
       // com a ficha recusada apontaria para referencia que nao existe.
       const lote = await ordemParaFichaNova();
       await prisma.$transaction([
+        ...(destino?.abrir ?? []),
         prisma.ficha.create({
-          data: { ...campos, pastaId: pastaId!, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras },
+          data: { ...campos, pastaId: destino!.id, tecidos, partesMolde, materiasPrimas, medidas, passos, imagens, aviamentos, agulhas, acabamentos, tiras },
         }),
         // `pecas: 0` porque so a producao sabe quantas: a ficha nasce antes
         // dessa conta, e numero chutado aqui vira meta que ninguem combinou.
@@ -417,13 +441,7 @@ export async function gravarFicha(
                   referencia: campos.referencia,
                   etapa: lote.etapa,
                   pecas: 0,
-                  // O lote ja nasce mostrando a peca: o croqui da ficha entra
-                  // na descricao, e quem abre o card ve o desenho primeiro.
-                  conteudo: conteudoComCroqui(
-                    CONTEUDO_VAZIO,
-                    campos.croquiUrl ?? null,
-                    campos.croquiAlt ?? null,
-                  ) as unknown as Prisma.InputJsonObject,
+                  conteudo: CONTEUDO_VAZIO as unknown as Prisma.InputJsonObject,
                 },
               }),
               prisma.eventoOrdem.create({
@@ -434,12 +452,14 @@ export async function gravarFicha(
       ]);
     } else {
       await prisma.$transaction([
+        ...(destino?.abrir ?? []),
         prisma.ficha.update({
           where: { referencia: referenciaOriginal },
           // Os tecidos saem e voltam: sao identificados por (ficha, ordem), e um
           // update parcial deixaria sobra se a ficha encolher de tres para dois.
           data: {
             ...campos,
+            ...(destino === null ? {} : { pastaId: destino.id }),
             tecidos: { deleteMany: {}, ...tecidos },
             partesMolde: { deleteMany: {}, ...partesMolde },
             materiasPrimas: { deleteMany: {}, ...materiasPrimas },
@@ -458,8 +478,12 @@ export async function gravarFicha(
       ]);
     }
   } catch (erro) {
-    // P2002 e a violacao de chave unica: a referencia ja esta em uso.
+    // P2002 e a violacao de chave unica: a referencia ja esta em uso, ou duas
+    // pessoas abriram a pasta da mesma colecao no mesmo instante.
     if (typeof erro === "object" && erro !== null && "code" in erro && erro.code === "P2002") {
+      if ("meta" in erro && (erro.meta as { modelName?: string } | undefined)?.modelName === "Pasta") {
+        return { ok: false, erros: [`A pasta "${r.data.colecao}" acabou de ser criada por outra pessoa. Salve de novo.`] };
+      }
       return { ok: false, erros: [`Já existe uma ficha com a referência ${r.data.referencia}.`] };
     }
     throw erro;

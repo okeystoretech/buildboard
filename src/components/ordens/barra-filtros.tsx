@@ -1,36 +1,31 @@
 "use client";
 
-import { Check, Maximize2, Minimize2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, Maximize2, Minimize2, SlidersHorizontal, X } from "lucide-react";
 import { BotaoTags } from "@/components/ordens/botao-tags";
 import { SeletorQuadro } from "@/components/ordens/seletor-quadro";
+import { ACAO_BARRA } from "@/components/shell/barra-localizacao";
 import { useBusca } from "@/components/shell/contexto-busca";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
+import { MARCAS, corDaMarca } from "@/lib/marcas";
 import { corDaEtapa, type QuadroNaTela, type TagNaTela } from "@/lib/ordens";
-import { FILTRO_VAZIO, temFiltro, type FiltroOrdens } from "@/lib/quadro";
+import { FILTRO_VAZIO, quantosFiltros, temFiltro, type FiltroOrdens } from "@/lib/quadro";
 import { cn } from "@/lib/utils";
 
 /**
- * A barra de cima do quadro: as acoes e o que esconde card.
+ * As acoes e os filtros do quadro.
  *
- * Quadro, busca, Tags e Tela cheia numa fileira so, e depois dela os
- * filtros, um botao cada.
+ * Quadro e Tela cheia moram na barra superior, a direita da busca. Em tela cheia
+ * a barra superior fica do lado de fora, e os tres viram uma fileira no
+ * alto do quadro, na mesma ordem. O termo e um so (useBusca): nao ha duas
+ * respostas para "o que esta filtrado".
  *
- * Os filtros viveram dentro de um painel "Filtrar" ate 18/12/2026, com um
- * contador de criterios no botao. A casa pediu de volta na barra: um clique
- * a menos, e o que esta ligado se le sem abrir nada. O custo que o painel
- * evitava continua de pe — a lista de tags nao tem teto, e quem criar a
- * vigesima faz a barra ocupar varias linhas. Ela e `flex-wrap`, entao quebra
- * em vez de estourar.
- *
- * A escala de dificuldade era o terceiro filtro e saiu na mesma data, com a
- * coluna do banco apagada junto.
- *
- * O botao de quadros abre a fileira e a busca vem logo a direita dele (pedido
- * de 22/12/2026): primeiro se diz em que quadro, depois o que procurar nele. A
- * busca e o mesmo termo da topbar, e nao um segundo: digitar numa enche a
- * outra, e nao ha duas respostas para "o que esta filtrado". Nova coluna saiu
- * daqui na mesma data: virou o "+" no vao depois da ultima coluna do quadro.
+ * Os filtros moram numa gaveta na direita, que uma aba presa a borda da tela
+ * abre (29/12/2026, da imagem que a casa mandou): as colunas ficam com a largura
+ * toda. Fechada ela nao mostra o que esta ligado, e por isso a aba acende e diz
+ * quantos: filtro escondido nao pode esconder card em silencio.
  *
  * Filtrar e esconder o que ja esta na tela: nenhum filtro daqui volta ao
  * servidor. Trocar de quadro, sim — aquilo e navegacao, ver SeletorQuadro.
@@ -60,126 +55,244 @@ export function BarraFiltros({
   total: number;
 }) {
   const filtrando = temFiltro(filtro);
-  const { termo, definirTermo } = useBusca();
+  const { termo, definirTermo, vaga } = useBusca();
+  // A busca nao conta: ela esta a vista na barra.
+  const ligados = quantosFiltros({ ...filtro, termo: "" });
+  const gaveta = useRef<HTMLDialogElement>(null);
+  const [aberta, setAberta] = useState(false);
+  useEffect(() => {
+    const el = gaveta.current;
+    if (!el) return;
+    if (aberta && !el.open) el.showModal();
+    if (!aberta && el.open) el.close();
+  }, [aberta]);
+  const botaoCheia = useRef<HTMLButtonElement>(null);
+  // Entrar e sair de cheia troca o botao de lugar na tela, e com isso o foco
+  // cairia na pagina: ele segue o botao.
+  const eraCheia = useRef(cheia);
+  useEffect(() => {
+    if (eraCheia.current === cheia) return;
+    eraCheia.current = cheia;
+    if (document.activeElement === document.body) botaoCheia.current?.focus();
+  }, [cheia]);
 
   // Caixa de marcar e nao <button>: sao alternancias de varias escolhas
   // simultaneas, nao acoes. O <input> fica em sr-only e quem desenha e o
   // <label>, entao o teclado e o leitor de tela continuam vendo o que e.
   //
-  // Desligado e folha com fio `outline`, e nao contorno `outline-variant`: sobre
-  // a mesa azul aquele fio dava 1,2:1 e o chip se lia como desativado (critica
-  // de 22/12/2026). Ligado ganha o visto, alem da cor — o estado nao depende so
-  // dela. 36px no mouse, 44px no toque: o tablet da oficina usa o dedo.
-  const pilula = (ligada: boolean) =>
+  // Pilula (29/12/2026): desligada e fio com o ponto da cor; ligada enche e ganha
+  // o visto, alem da cor. 32px no mouse, 44px no toque.
+  const opcao = (ligada: boolean) =>
     cn(
-      "flex cursor-pointer select-none items-center gap-2 rounded-md border px-3 min-h-9 [@media(pointer:coarse)]:min-h-touch",
+      "inline-flex min-w-0 max-w-full cursor-pointer select-none items-center gap-1.5 rounded-full border px-3 min-h-8 [@media(pointer:coarse)]:min-h-touch",
       "font-body text-label-lg transition-colors duration-state-change ease-state-change",
-      "ring-offset-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2",
-      ligada
-        ? "border-transparent"
-        : "border-outline bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
+      "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary",
+      ligada ? "border-transparent" : "border-outline-variant text-on-surface hover:border-outline hover:bg-surface-container-low",
     );
 
-  return (
-    <div className="flex flex-col gap-gutter-sm">
-      {/* Duas fileiras: em cima o que muda o quadro, embaixo o que muda a
-          vista dele. Numa fileira so eram onze controles com o mesmo peso. */}
-      <div className="flex flex-wrap items-center gap-gutter-sm">
-        <SeletorQuadro quadros={quadros} atual={quadroAtual} />
-        <SearchInput
-          rotulo="Buscar lote no quadro por peça ou referência"
-          placeholder="Buscar peça ou referência..."
-          value={termo}
-          onChange={(e) => definirTermo(e.target.value)}
-          className="w-64"
-        />
-        <BotaoTags tags={tags} />
+  const alternar = (lista: readonly string[], id: string) =>
+    lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id];
 
-        {/* Tela cheia fecha a fileira das acoes: e a unica que nao muda o quadro
-            nem o que se ve dele, so o tamanho da janela em que ele cabe. O
-            rotulo troca junto com o icone — icone sozinho nao diz se liga ou
-            desliga. Os filtros comecam logo depois dela. */}
-        <Button variant="secondary" aria-pressed={cheia} onClick={aoAlternarCheia}>
-          {cheia ? (
-            <Minimize2 className="size-[18px]" aria-hidden />
-          ) : (
-            <Maximize2 className="size-[18px]" aria-hidden />
-          )}
-          {cheia ? "Sair da tela cheia" : "Tela cheia"}
-        </Button>
-      </div>
+  const rotuloCheia = cheia ? "Sair da tela cheia" : "Tela cheia";
+  const telaCheia = (
+    <button
+      ref={botaoCheia}
+      type="button"
+      onClick={aoAlternarCheia}
+      aria-pressed={cheia}
+      aria-label={rotuloCheia}
+      title={rotuloCheia}
+      className={cn(ACAO_BARRA, "shrink-0")}
+    >
+      {cheia ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+    </button>
+  );
 
-      <div className="flex flex-wrap items-center gap-gutter-sm">
-        <span className="font-body text-label-sm uppercase tracking-wider text-on-surface-variant">Filtrar</span>
-        {/* O filtro que acha o atraso leva o vermelho do atraso: o ponto
-            desligado, o chip inteiro ligado. E o unico chip cheio da casa. */}
-        <label className={cn(pilula(filtro.soAtrasadas), filtro.soAtrasadas && "bg-atrasado text-on-atrasado")}>
-          <input
-            type="checkbox"
-            checked={filtro.soAtrasadas}
-            onChange={(e) => aoFiltrar({ ...filtro, soAtrasadas: e.target.checked })}
-            className="sr-only"
-          />
-          {filtro.soAtrasadas ? (
-            <Check className="size-4 shrink-0" aria-hidden />
-          ) : (
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-atrasado" />
-          )}
-          Só atrasadas
-        </label>
-
-        {tags.length === 0 ? null : (
-          <fieldset className="flex flex-wrap items-center gap-gutter-xs">
-            {/* O rotulo diz o que marcar duas faz: sem isso, quem marca a
-                segunda tag e ve mais cards acha que o filtro quebrou. */}
-            <legend className="sr-only">Tags — mostra os lotes com qualquer uma das marcadas</legend>
-            {tags.map((t) => {
-              const marcada = filtro.tags.includes(t.id);
-              const cor = corDaEtapa(t.cor);
-              return (
-                <label
-                  key={t.id}
-                  title="Mostra os lotes com qualquer uma das tags marcadas"
-                  // So quando marcada: apagada ela e contorno neutro, e as
-                  // variaveis pintariam um fundo que nao deve aparecer.
-                  style={marcada ? cor.style : undefined}
-                  className={cn(pilula(marcada), marcada && cor.pilula)}
-                >
-                  <input
-                    type="checkbox"
-                    checked={marcada}
-                    onChange={() =>
-                      aoFiltrar({
-                        ...filtro,
-                        tags: marcada ? filtro.tags.filter((id) => id !== t.id) : [...filtro.tags, t.id],
-                      })
-                    }
-                    className="sr-only"
-                  />
-                  {marcada ? (
-                    <Check className="size-4 shrink-0" aria-hidden />
-                  ) : (
-                    <span aria-hidden className={cn("size-2 shrink-0 rounded-full", cor.ponto)} />
-                  )}
-                  {t.nome}
-                </label>
-              );
-            })}
-          </fieldset>
-        )}
-
-        {/* A contagem e o que impede o filtro de esconder card em silencio:
-            sem ela, "sumiu um lote" e indistinguivel de "esta filtrado". */}
-        <p aria-live="polite" className="ml-auto font-body text-body-sm text-on-surface-variant tabular-nums">
-          {filtrando ? `${mostrando} de ${total} ${total === 1 ? "referência" : "referências"}` : `${total} ${total === 1 ? "referência" : "referências"}`}
-        </p>
-
-        {filtrando ? (
-          <Button variant="secondary" onClick={() => aoFiltrar({ ...FILTRO_VAZIO, termo: filtro.termo })}>
-            Limpar filtros
-          </Button>
-        ) : null}
-      </div>
+  const divisor = <span aria-hidden className="h-5 w-px shrink-0 bg-outline-variant" />;
+  const controles = (
+    <div className="flex min-w-0 items-center gap-1.5 md:gap-gutter-sm">
+      {divisor}
+      <SeletorQuadro quadros={quadros} atual={quadroAtual} />
+      {divisor}
+      {telaCheia}
+      {divisor}
     </div>
+  );
+
+  const contagem = `${filtrando ? `${mostrando} de ${total}` : total} ${total === 1 ? "referência" : "referências"}`;
+  const rotuloGrupo = "mb-gutter-xs font-body text-label-lg font-semibold text-on-surface";
+
+  return (
+    <>
+      {cheia || vaga === null ? null : createPortal(controles, vaga)}
+      {cheia ? (
+        <div className="grid shrink-0 items-center gap-gutter-md md:grid-cols-[1fr_auto_1fr]">
+          <SearchInput
+            rotulo="Buscar lote no quadro por peça ou referência"
+            placeholder="Buscar"
+            value={termo}
+            onChange={(e) => definirTermo(e.target.value)}
+            className="!min-h-9 !gap-1.5 !px-gutter-sm !py-0.5 md:col-start-2 md:w-72"
+          />
+          {controles}
+        </div>
+      ) : null}
+
+      {/* So a busca muda a conta com a gaveta fechada; aberta, quem fala e o
+          rodape dela, que este fica inerte. */}
+      <p aria-live="polite" className="sr-only">
+        {contagem}
+      </p>
+
+      <button
+        type="button"
+        onClick={() => setAberta(true)}
+        aria-haspopup="dialog"
+        aria-expanded={aberta}
+        aria-label={ligados === 0 ? "Filtros" : `Filtros, ${ligados} ${ligados === 1 ? "ligado" : "ligados"}`}
+        className={cn(
+          "nao-imprime fixed right-0 top-1/2 z-10 flex w-9 -translate-y-1/2 flex-col items-center gap-1.5 rounded-l-lg border border-r-0 border-primary py-gutter-sm [@media(pointer:coarse)]:w-11",
+          "font-body text-label-lg transition-colors duration-state-change ease-state-change",
+          ligados === 0 ? "bg-surface-container-lowest text-on-surface hover:bg-surface-container" : "bg-primary text-on-primary",
+        )}
+      >
+        {/* Icone e nome na mesma linha, deitados juntos: o icone gira com a letra. */}
+        <SlidersHorizontal className="size-4 shrink-0 rotate-90" aria-hidden />
+        <span className="[writing-mode:vertical-rl]">Filtros</span>
+        {ligados === 0 ? null : (
+          <span className="absolute -left-2.5 -top-2.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-primary bg-surface-container-lowest px-1 text-label-sm tabular-nums text-on-surface">
+            {ligados}
+          </span>
+        )}
+      </button>
+
+      <dialog
+        ref={gaveta}
+        // O React faz o close do dialogo de tags, que mora aqui dentro, subir ate
+        // este: sem a peneira, fechar aquele fecharia os filtros junto.
+        onClose={(e) => {
+          if (e.target === e.currentTarget) setAberta(false);
+        }}
+        // Clique no fundo: o <dialog> e o alvo so quando o clique cai fora do miolo.
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setAberta(false);
+        }}
+        aria-labelledby="titulo-filtros"
+        className="nao-imprime my-0 ml-auto mr-0 h-dvh max-h-none w-[min(24rem,90vw)] max-w-none border-l border-outline-variant bg-surface-container-lowest p-0 text-on-surface backdrop:bg-inverse-surface/50"
+      >
+        <div className="flex h-full flex-col">
+          <header className="flex shrink-0 items-center gap-gutter-sm border-b border-outline-variant px-gutter-md py-gutter-sm">
+            <SlidersHorizontal className="size-4 text-on-surface-variant" aria-hidden />
+            <h2 id="titulo-filtros" className="mr-auto font-headline text-title-md">
+              Filtros
+            </h2>
+            <Button variant="icon" size="icon" aria-label="Fechar os filtros" onClick={() => setAberta(false)}>
+              <X className="size-5" aria-hidden />
+            </Button>
+          </header>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-gutter-lg overflow-y-auto p-gutter-md">
+            {/* O filtro que acha o atraso leva o vermelho do atraso: o ponto
+                desligado, a pilula inteira ligada. */}
+            <fieldset className="flex min-w-0 flex-wrap gap-gutter-sm">
+              <legend className={rotuloGrupo}>Prazo</legend>
+              <label className={cn(opcao(filtro.soAtrasadas), "shrink-0", filtro.soAtrasadas && "bg-atrasado text-on-atrasado")}>
+                <input
+                  type="checkbox"
+                  checked={filtro.soAtrasadas}
+                  onChange={(e) => aoFiltrar({ ...filtro, soAtrasadas: e.target.checked })}
+                  className="sr-only"
+                />
+                {filtro.soAtrasadas ? (
+                  <Check className="size-4 shrink-0" aria-hidden />
+                ) : (
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-atrasado" />
+                )}
+                Só atrasadas
+              </label>
+            </fieldset>
+
+            <fieldset className="flex min-w-0 flex-wrap gap-gutter-sm">
+              <legend className={rotuloGrupo}>Marca</legend>
+              {MARCAS.map((m) => {
+                const marcada = filtro.marcas.includes(m.slug);
+                const cor = corDaMarca(m);
+                return (
+                  <label
+                    key={m.slug}
+                    title="Mostra os lotes desta marca"
+                    style={marcada ? { backgroundColor: cor.faixa, color: cor.tinta } : undefined}
+                    className={cn(opcao(marcada), "shrink-0")}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={marcada}
+                      onChange={() => aoFiltrar({ ...filtro, marcas: alternar(filtro.marcas, m.slug) })}
+                      className="sr-only"
+                    />
+                    {marcada ? (
+                      <Check className="size-4 shrink-0" aria-hidden />
+                    ) : (
+                      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: cor.faixa }} />
+                    )}
+                    {m.nome}
+                  </label>
+                );
+              })}
+            </fieldset>
+
+            <fieldset className="flex min-w-0 flex-wrap gap-gutter-sm">
+              <legend className={rotuloGrupo}>Tags</legend>
+              {tags.map((t) => {
+                const marcada = filtro.tags.includes(t.id);
+                const cor = corDaEtapa(t.cor);
+                return (
+                  <label
+                    key={t.id}
+                    title="Mostra os lotes com qualquer uma das tags marcadas"
+                    // So quando marcada: apagada ela e contorno neutro, e as
+                    // variaveis pintariam um fundo que nao deve aparecer.
+                    style={marcada ? cor.style : undefined}
+                    className={cn(opcao(marcada), "shrink-0", marcada && cor.pilula)}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={marcada}
+                      onChange={() => aoFiltrar({ ...filtro, tags: alternar(filtro.tags, t.id) })}
+                      className="sr-only"
+                    />
+                    {marcada ? (
+                      <Check className="size-4 shrink-0" aria-hidden />
+                    ) : (
+                      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", cor.ponto)} />
+                    )}
+                    <span className="truncate">{t.nome}</span>
+                  </label>
+                );
+              })}
+              <BotaoTags tags={tags} />
+              {/* Diz o que marcar duas faz: sem isso, quem marca a segunda tag e
+                  ve mais cards acha que o filtro quebrou. */}
+              {tags.length < 2 ? null : (
+                <p className="basis-full font-body text-body-sm text-on-surface-variant">Mostra os lotes com qualquer uma das marcadas.</p>
+              )}
+            </fieldset>
+          </div>
+
+          {/* A contagem e o que impede o filtro de esconder card em silencio: sem
+              ela, "sumiu um lote" e indistinguivel de "esta filtrado". */}
+          <footer className="flex min-h-14 shrink-0 items-center justify-between gap-gutter-sm border-t border-outline-variant px-gutter-md py-gutter-sm">
+            <p aria-live="polite" className="font-body text-body-sm text-on-surface-variant tabular-nums">
+              {contagem}
+            </p>
+            {ligados === 0 ? null : (
+              <Button variant="secondary" size="compacto" className="!rounded-full !px-3" onClick={() => aoFiltrar({ ...FILTRO_VAZIO, termo: filtro.termo })}>
+                Limpar filtros
+              </Button>
+            )}
+          </footer>
+        </div>
+      </dialog>
+    </>
   );
 }

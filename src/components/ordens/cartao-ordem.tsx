@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Layers, Paperclip } from "lucide-react";
+import { Check, ListChecks, Paperclip } from "lucide-react";
 import { DialogoOrdem } from "@/components/ordens/dialogo-ordem";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -20,6 +20,8 @@ export function CartaoOrdem({
   ehFinal,
   agora,
   aoMover,
+  marcaFiltrada,
+  aoFiltrarMarca,
 }: {
   ordem: ResumoOrdem;
   // Todos os quadros da casa e aquele em que este card esta: o card aberto
@@ -35,6 +37,9 @@ export function CartaoOrdem({
   ehFinal: boolean;
   agora: Date;
   aoMover: (destino: string) => void;
+  // A tag da marca e um atalho do filtro: diz se ele esta ligado e o alterna.
+  marcaFiltrada: (slug: string) => boolean;
+  aoFiltrarMarca: (slug: string) => void;
 }) {
   const [aberto, setAberto] = useState(false);
   const cor = marcaPorNome(o.marca);
@@ -82,26 +87,7 @@ export function CartaoOrdem({
           />
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-gutter-xs">
-          {/* As tags em texto e cor, nunca so cor: duas etiquetas de tons
-              parecidos nao se distinguiriam. A fila comeca na coluna de texto,
-              nao na borda do card: alinhada com a referencia e logo acima do
-              relogio, ela fica presa a informacao em vez de flutuar sobre a
-              miniatura. Lista de tamanho livre, que quebra para a linha de
-              baixo quando nao cabe — a dificuldade, que sempre existia e
-              ancorava a esquerda, saiu em 18/12/2026. */}
-          <ul className="flex flex-wrap items-center gap-1">
-            {o.tags.map((t) => (
-              <li
-                key={t.id}
-                style={corDaEtapa(t.cor).style}
-                className={cn("rounded-sm px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
-              >
-                {t.nome}
-              </li>
-            ))}
-          </ul>
-
+        <div className="flex min-w-0 flex-1 flex-col gap-gutter-xs self-stretch">
           {/* A referencia e o que a casa procura no card, e desde que o lote
               passou a nascer da ficha ela e a unica chamada dele: o numero da
               OP continua sendo a chave no banco e no historico, mas saiu da
@@ -132,6 +118,17 @@ export function CartaoOrdem({
                 <span className="sr-only"> {o.anexos === 1 ? "anexo" : "anexos"}</span>
               </span>
             )}
+            {o.subtarefas.total === 0 ? null : (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <ListChecks className="size-[14px]" aria-hidden />
+                <span aria-hidden>
+                  {o.subtarefas.feitas}/{o.subtarefas.total}
+                </span>
+                <span className="sr-only">
+                  {o.subtarefas.feitas} de {o.subtarefas.total} subtarefas feitas
+                </span>
+              </span>
+            )}
             {/* O contador da Conferencia do Pedido: pingo que pulsa e a duracao
                 no maior degrau que couber, no lugar do relogio com "hoje". */}
             <span className="inline-flex items-center gap-1.5 tabular-nums text-on-surface">
@@ -142,19 +139,7 @@ export function CartaoOrdem({
             </span>
           </div>
 
-          {/* A grade logo abaixo da referencia, com a contagem de pecas junto:
-              as duas dizem o tamanho do lote, e a contagem e digitada ao criar
-              a OP — nada a calcula a partir da grade. */}
-          <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
-            {[o.grade.length === 0 ? null : `Grade ${o.grade.join("/")}`, `${o.pecas.toLocaleString("pt-BR")} pç`]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-
-          <h3 className="flex items-start gap-gutter-xs font-headline text-label-lg text-balance text-on-surface">
-            {cor === null ? null : (
-              <span aria-hidden className="mt-1 h-3 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: corDaMarca(cor).faixa }} />
-            )}
+          <h3 className="font-headline text-label-lg text-balance text-on-surface">
             {/* O gatilho e um botao so, com a sobreposicao cobrindo o cartao
                 inteiro: clicar em qualquer canto abre, e mesmo assim nao ha
                 botao dentro de botao nem um segundo ponto de parada no Tab. */}
@@ -168,21 +153,51 @@ export function CartaoOrdem({
             </button>
           </h3>
 
-          <p className="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant">
-            {o.oficina === "" ? null : (
-              <>
-                <Layers className="size-[14px] shrink-0" aria-hidden />
-                <span className="truncate">{o.oficina}</span>
-              </>
-            )}
-            {o.entregaEm === null ? null : (
-              // Atraso e texto, nao so cor vermelha: a pilula leva o rotulo.
-              <span className="ml-auto inline-flex items-center gap-gutter-xs whitespace-nowrap tabular-nums">
-                {atrasou ? <StatusPill etapa="atrasado" /> : null}
-                {diaDaEntrega(o.entregaEm)}
-              </span>
-            )}
-          </p>
+          {/* A oficina, a grade e a contagem de pecas sairam do card em
+              29/12/2026, a pedido da casa: as tres seguem no card aberto. */}
+          {o.entregaEm === null ? null : (
+            // Atraso e texto, nao so cor vermelha: a pilula leva o rotulo.
+            <p className="flex items-center justify-end gap-gutter-xs whitespace-nowrap font-body text-body-sm text-on-surface-variant tabular-nums">
+              {atrasou ? <StatusPill etapa="atrasado" /> : null}
+              {diaDaEntrega(o.entregaEm)}
+            </p>
+          )}
+
+          {/* As tags em texto e cor, nunca so cor: duas etiquetas de tons
+              parecidos nao se distinguiriam. Moram sempre no canto inferior
+              direito (29/12/2026): mt-auto desce ate o pe do card quando a
+              miniatura e mais alta que o texto. A da marca fecha a fila: a
+              ponta da direita e sempre dela, mesmo quando as outras quebram de
+              linha. Ela filtra o quadro no clique, e por isso sobe acima da
+              sobreposicao que abre o card. */}
+          {cor === null && o.tags.length === 0 ? null : (
+            <ul className="mt-auto flex flex-wrap items-center justify-end gap-1">
+              {o.tags.map((t) => (
+                <li
+                  key={t.id}
+                  style={corDaEtapa(t.cor).style}
+                  className={cn("rounded-sm px-2 py-0.5 font-body text-label-sm", corDaEtapa(t.cor).pilula)}
+                >
+                  {t.nome}
+                </li>
+              ))}
+              {cor === null ? null : (
+                <li className="relative z-10 flex">
+                  <button
+                    type="button"
+                    onClick={() => aoFiltrarMarca(cor.slug)}
+                    aria-pressed={marcaFiltrada(cor.slug)}
+                    title={marcaFiltrada(cor.slug) ? "Mostrar todas as marcas" : `Mostrar só ${cor.nome}`}
+                    style={{ backgroundColor: corDaMarca(cor).faixa, color: corDaMarca(cor).tinta }}
+                    className="inline-flex min-h-6 items-center gap-1 rounded-sm px-2 font-body text-label-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-8"
+                  >
+                    {marcaFiltrada(cor.slug) ? <Check className="size-3" aria-hidden /> : null}
+                    {cor.nome}
+                  </button>
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       </div>
 

@@ -14,8 +14,9 @@ import {
   Tag as TagIcone,
   X,
 } from "lucide-react";
-import { ParDeCroquis } from "@/components/ficha/croqui";
+import { Croqui } from "@/components/ficha/croqui";
 import { EditorConteudo } from "@/components/ordens/editor-conteudo";
+import { Subtarefas } from "@/components/ordens/subtarefas";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { Button, estiloBotao } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
@@ -55,20 +56,62 @@ import { primeiraImagem } from "@/lib/imagem";
 import type { EventoNaTela, ResumoOrdem } from "@/lib/ordens-db";
 import { cn } from "@/lib/utils";
 
+// Descricao primeiro e sempre a que abre (29/12/2026, pedido da casa). O croqui
+// deixou de ser aba na mesma data: aparece completo e pequeno no alto dela.
+//
 // Descricao, Recados e Historico lado a lado, como as abas da ficha. O
 // historico nao e um rodape do que se escreve: e a outra metade do que o card
 // responde. Recado e a terceira coisa, e nao cabe nas outras duas: a descricao
 // e o lote (sem autor, e quem edita por cima apaga o que estava), e o historico
 // e o que o sistema registrou.
 const ABAS = [
-  { id: "croqui", nome: "Croqui" },
   { id: "descricao", nome: "Descrição" },
+  { id: "subtarefas", nome: "Subtarefas" },
   { id: "comentarios", nome: "Recados" },
   { id: "anexos", nome: "Anexos" },
   { id: "historico", nome: "Histórico" },
 ] as const;
 
 type Aba = (typeof ABAS)[number]["id"];
+
+/**
+ * O croqui completo da peca, pequeno, no alto da Descricao: os lados que a ficha
+ * tem, com as notas. So leitura: quem troca o croqui e a ficha.
+ *
+ * Um lado so e sem nota ganha a caixa deitada, porque as fichas antigas trazem
+ * frente e costas na mesma imagem. Com nota a caixa tem de ser a em pe, a mesma
+ * da ficha: a nota e gravada em % dela, e noutra proporcao sairia do lugar.
+ */
+function CroquiDaPeca({ ordem: o }: { ordem: ResumoOrdem }) {
+  const lados = [
+    { nome: "frente", url: o.croquiUrl, alt: o.croquiAlt, marcacoes: o.marcacoes },
+    { nome: "costas", url: o.croquiCostasUrl, alt: o.croquiCostasAlt, marcacoes: o.marcacoesCostas },
+  ].flatMap((l) => (l.url === null ? [] : [{ ...l, url: l.url }]));
+  if (lados.length === 0) return null;
+  const emPe = lados.length > 1 || lados[0].marcacoes.length > 0;
+  return (
+    <div className="mt-gutter-md flex max-w-sm gap-gutter-sm">
+      {lados.map((l) => (
+        // Abre em aba propria, como a imagem dos anexos: aqui ela e pequena, e
+        // quem precisa do detalhe precisa dela inteira.
+        <a
+          key={l.nome}
+          href={l.url}
+          target="_blank"
+          rel="noreferrer"
+          title="Abrir em tamanho real"
+          aria-label={`Croqui ${l.nome === "frente" ? "da frente" : "das costas"}: abrir em tamanho real`}
+          className={cn(
+            "block overflow-hidden rounded-md border border-outline-variant bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+            emPe ? "w-1/2" : "w-full",
+          )}
+        >
+          <Croqui retrato={emPe} croqui={{ url: l.url, alt: l.alt ?? "" }} marcacoes={[...l.marcacoes]} rotulo={`croqui (${l.nome})`} />
+        </a>
+      ))}
+    </div>
+  );
+}
 
 /**
  * O card aberto: o lote de um lado, o que a casa precisa saber dele do outro.
@@ -123,12 +166,7 @@ export function DialogoOrdem({
   // null enquanto nao chegou: historico vazio e "nunca aconteceu nada", que e
   // outra coisa e nao existe (toda OP nasce com o evento "criou").
   const [historico, setHistorico] = useState<EventoNaTela[] | null>(null);
-  // Lote com desenho abre no Croqui (23/12/2026): frente e costas com as
-  // marcacoes da ficha sao o que se confere antes de costurar. Sem desenho a
-  // aba nem aparece, e o card abre na Descricao como antes.
-  const temCroqui = o.croquiUrl !== null || o.croquiCostasUrl !== null;
-  const abas = ABAS.filter((a) => a.id !== "croqui" || temCroqui);
-  const [aba, setAba] = useState<Aba>(temCroqui ? "croqui" : "descricao");
+  const [aba, setAba] = useState<Aba>("descricao");
 
   // Seta anda entre as abas, como na ficha: numa barra de abas o Tab entra e
   // sai, e quem navega por teclado troca de aba com as setas.
@@ -136,8 +174,8 @@ export function DialogoOrdem({
     const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (passo === 0) return;
     e.preventDefault();
-    const i = abas.findIndex((a) => a.id === aba);
-    const proxima = abas[(i + passo + abas.length) % abas.length];
+    const i = ABAS.findIndex((a) => a.id === aba);
+    const proxima = ABAS[(i + passo + ABAS.length) % ABAS.length];
     setAba(proxima.id);
     document.getElementById(`aba-${proxima.id}-${o.numero}`)?.focus();
   };
@@ -254,7 +292,7 @@ export function DialogoOrdem({
       <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1fr_24rem]">
         <div className="flex min-h-0 flex-col overflow-hidden">
           <div role="tablist" aria-label={`Conteúdo de ${o.numero}`} className="flex gap-gutter-md border-b border-outline-variant px-gutter-lg" onKeyDown={teclado}>
-            {abas.map((a) => (
+            {ABAS.map((a) => (
               <button
                 key={a.id}
                 type="button"
@@ -275,6 +313,11 @@ export function DialogoOrdem({
                 )}
               >
                 {a.nome}
+                {a.id === "subtarefas" && o.subtarefas.total > 0 ? (
+                  <span className="ml-1.5 font-normal tabular-nums">
+                    {o.subtarefas.feitas}/{o.subtarefas.total}
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -282,26 +325,9 @@ export function DialogoOrdem({
           {/* Sem folga em cima: a barra do editor gruda no topo daqui, e a folga
               do container ficaria acima dela, com o texto passando por la. */}
           <div className="min-h-0 flex-1 overflow-y-auto px-gutter-lg pb-gutter-md">
-            {aba === "croqui" ? (
-              <div
-                role="tabpanel"
-                id={`painel-croqui-${o.numero}`}
-                aria-labelledby={`aba-croqui-${o.numero}`}
-                className="pt-gutter-md"
-              >
-                {/* So leitura: quem troca o croqui e a ficha. bg-white cru, como
-                    a miniatura do card: o croqui e desenho sobre branco. */}
-                <div className="mx-auto max-w-3xl overflow-hidden rounded-md border border-outline-variant bg-white">
-                  <ParDeCroquis
-                    frente={o.croquiUrl === null ? null : { url: o.croquiUrl, alt: o.croquiAlt ?? "" }}
-                    marcacoesFrente={[...o.marcacoes]}
-                    costas={o.croquiCostasUrl === null ? null : { url: o.croquiCostasUrl, alt: o.croquiCostasAlt ?? "" }}
-                    marcacoesCostas={[...o.marcacoesCostas]}
-                  />
-                </div>
-              </div>
-            ) : aba === "descricao" ? (
+            {aba === "descricao" ? (
               <div role="tabpanel" id={`painel-descricao-${o.numero}`} aria-labelledby={`aba-descricao-${o.numero}`}>
+                <CroquiDaPeca ordem={o} />
                 {/* Espaco livre, nao campo: texto formatado e imagem, com a
                     barra de ferramentas em cima. O que ele devolve e o
                     documento do editor, e quem decide o que pode estar la
@@ -320,6 +346,15 @@ export function DialogoOrdem({
                     }}
                   />
                 )}
+              </div>
+            ) : aba === "subtarefas" ? (
+              <div
+                role="tabpanel"
+                id={`painel-subtarefas-${o.numero}`}
+                aria-labelledby={`aba-subtarefas-${o.numero}`}
+                className="pt-gutter-md"
+              >
+                <Subtarefas numero={o.numero} />
               </div>
             ) : aba === "comentarios" ? (
               <div
@@ -443,7 +478,7 @@ export function DialogoOrdem({
           <Propriedade icone={TagIcone} rotulo="Tags">
             {tags.length === 0 ? (
               <p className="font-body text-body-sm text-on-surface-variant">
-                Nenhuma tag criada ainda. Elas nascem no botão &ldquo;Tags&rdquo;, no topo do quadro.
+                Nenhuma tag criada ainda. Elas nascem em &ldquo;Filtros&rdquo;, na borda direita do quadro.
               </p>
             ) : (
               <div className="flex flex-wrap gap-gutter-xs">

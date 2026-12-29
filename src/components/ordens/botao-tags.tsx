@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Tag as TagIcone, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,8 @@ const ANEL = "ring-offset-surface-container-lowest focus-visible:ring-2 focus-vi
 const ESCOLHIDA = "ring-2 ring-primary ring-offset-2";
 
 /**
- * As tags do quadro: criar e apagar.
+ * As tags do quadro: criar, renomear e apagar. Mora na gaveta de filtros, junto
+ * das tags que ela filtra (29/12/2026).
  *
  * Quem aplica a etiqueta num lote e o card aberto; aqui so existe a lista.
  * Apagar e exclusao e nao edicao: a tag esta colada em lotes que nao sao de
@@ -82,10 +83,16 @@ export function BotaoTags({ tags }: { tags: readonly TagNaTela[] }) {
 
   return (
     <>
-      <Button variant="secondary" onClick={abrir}>
-        <TagIcone className="size-[18px]" aria-hidden />
-        Tags
-      </Button>
+      {/* Pilula tracejada, no fim da fila das tags do filtro: e a vaga da proxima. */}
+      <button
+        type="button"
+        onClick={abrir}
+        aria-haspopup="dialog"
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-dashed border-outline px-3 font-body text-label-lg text-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-touch"
+      >
+        <Plus className="size-4" aria-hidden />
+        Criar ou editar tags
+      </button>
 
       <dialog
         ref={dialogo}

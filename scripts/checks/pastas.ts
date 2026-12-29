@@ -9,6 +9,7 @@ import {
   SEQUENCIA_MAXIMA,
   formatarReferencia,
   proximaSequencia,
+  chaveDaColecao,
   coresDaFaixa,
   cssDasMarcas,
   sequenciaDaReferencia,
@@ -66,6 +67,13 @@ for (const [caso, entrada] of [
 ] as const) {
   if (PastaSchema.safeParse(entrada).success) falhas.push(`PastaSchema aceitou ${caso}`);
 }
+
+// 8b. A colecao que da nome a pasta: grafia diferente e a mesma, nome diferente nao.
+for (const outra of ["1° março", " 1º  MARCO ", "1o Março"]) {
+  if (chaveDaColecao(outra) !== chaveDaColecao("1º Março")) falhas.push(`"${outra}" abriria uma segunda pasta de 1º Março`);
+}
+if (chaveDaColecao("1º Março") === chaveDaColecao("2º Março")) falhas.push("1º e 2º Março cairiam na mesma pasta");
+if (/alteradaEm|Alterada em/.test(ler("src/components/ficha/cartoes-pasta.tsx"))) falhas.push('a pasta voltou a mostrar "Alterada em"');
 
 // 9. Card de ficha so nasce dentro de pasta: a rota solta de ficha nova saiu, e
 // a de dentro da pasta existe. Rota que sobrou e porta de tras para criar
@@ -173,6 +181,13 @@ for (const morta of [
 if (ler("src/app/(app)/ficha-tecnica/pasta/[id]/page.tsx").includes("A numeração vai de 001 a 500")) {
   falhas.push("a pasta voltou a explicar a numeracao no subtitulo");
 }
+
+// 29/12/2026: a pasta mostra os croquis da colecao, e o card da ficha da ao
+// croqui a largura toda. O p-0 sem ! perde para a folga do Card em silencio.
+if (!/pasta\.croquis\[n\]/.test(ler("src/components/ficha/cartoes-pasta.tsx"))) falhas.push("a pasta deixou de mostrar os croquis da colecao");
+const fichaNaPasta = ler("src/components/ficha/cartoes-ficha.tsx");
+if (!/<Card className="[^"]*!p-0/.test(fichaNaPasta)) falhas.push("o croqui do card da ficha voltou a encolher pela folga do Card");
+if (/<Button[^>]*absolute top-/.test(ler("src/components/ficha/menu-ficha.tsx"))) falhas.push("a engrenagem da ficha voltou para cima do croqui");
 
 if (falhas.length) {
   console.error(`pastas: ${falhas.length} falha(s)`);

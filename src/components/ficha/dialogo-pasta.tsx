@@ -35,7 +35,7 @@ export function DialogoPasta({
   rotulo: string;
   icone: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   variant?: "primary" | "secondary" | "ghost" | "icon" | "adicionar";
-  size?: "sm" | "md" | "icon";
+  size?: "sm" | "md" | "pagina";
   titulo: string;
   descricao: string;
   confirmar: string;
@@ -113,9 +113,9 @@ export function DialogoPasta({
 
   return (
     <>
-      <Button onClick={abrir} variant={variant} size={size} aria-label={size === "icon" ? rotulo : undefined}>
-        <Icone className={size === "icon" ? "size-[18px]" : variant === "adicionar" ? "size-4" : "size-5"} aria-hidden />
-        {size === "icon" ? null : rotulo}
+      <Button onClick={abrir} variant={variant} size={size} aria-label={size === "pagina" ? rotulo : undefined}>
+        <Icone className={size === "pagina" || variant === "adicionar" ? "size-4" : "size-5"} aria-hidden />
+        {size === "pagina" ? null : rotulo}
       </Button>
 
       <dialog

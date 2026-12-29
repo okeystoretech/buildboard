@@ -1,22 +1,27 @@
 "use client";
 
+import { Fragment } from "react";
 import { Croqui } from "@/components/ficha/croqui";
 import { BotaoRemover } from "@/components/ficha/folha";
 import { BotaoAdicionar, CabecalhoResumo, Formulario, Secao, Vazio } from "@/components/ficha/formulario";
+import { TabelaMedidasMolde } from "@/components/ficha/formulario-medidas-molde";
+import type { EdicaoMolde } from "@/components/ficha/folha-medidas-molde";
 import { FERRAMENTAS_IMAGENS, imagemAuxiliarVazia, type ImagemAuxiliar } from "@/lib/ficha";
 import { type Rascunho } from "@/lib/rascunho";
 
 /**
- * As Imagens auxiliares NA TELA. A caixa e a mesma da folha (paisagem): as
- * marcacoes moram em % dela, e outra proporcao na tela as tiraria do lugar no
- * papel.
+ * As Imagens auxiliares NA TELA, com a tabela do molde ao lado da primeira
+ * (29/12/2026). A caixa e a mesma da folha (paisagem): as marcacoes moram em %
+ * dela, e outra proporcao na tela as tiraria do lugar no papel.
  */
 export function FormularioImagens({
   rascunho,
   atualizar,
+  molde,
 }: {
   rascunho: Rascunho;
   atualizar: (muda: (atual: Rascunho) => Rascunho) => void;
+  molde: EdicaoMolde;
 }) {
   const f = rascunho.ficha;
   const mudarImagens = (muda: (imagens: ImagemAuxiliar[]) => ImagemAuxiliar[]) =>
@@ -25,15 +30,20 @@ export function FormularioImagens({
     mudarImagens((imagens) => imagens.map((img, j) => (j === i ? muda(img) : img)));
 
   return (
-    <Formulario titulo={`${f.marca} · Imagens auxiliares de medidas · ${f.descricao} · ${f.referencia}`}>
+    <Formulario titulo={`${f.marca} · Imagens e Medidas do Molde · ${f.descricao} · ${f.referencia}`}>
       <CabecalhoResumo ficha={f} />
-      <Secao titulo="Imagens auxiliares de medidas">
-        {f.imagens.length === 0 ? (
-          <Vazio>Nenhuma imagem auxiliar. Use “Imagem” para criar a primeira.</Vazio>
-        ) : (
-          <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-2">
-            {f.imagens.map((img, i) => (
-              <div key={i} className="flex min-w-0 flex-col gap-gutter-sm">
+      <Secao titulo="Imagens e medidas do molde">
+        {/* Lado a lado so onde a tabela cabe sem rolar; antes disso, ela desce. */}
+        <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
+          {f.imagens.length === 0 ? (
+            <>
+              <Vazio>Nenhuma imagem auxiliar. Use “Imagem” para criar a primeira.</Vazio>
+              <TabelaMedidasMolde edicao={molde} />
+            </>
+          ) : null}
+          {f.imagens.map((img, i) => (
+            <Fragment key={i}>
+              <div className="flex min-w-0 flex-col gap-gutter-sm">
                 {/* Sem legenda desde 28/12/2026 (pedido da casa): fica so o numero. A
                     legenda continua no dado; bloco sem imagem nem nota e linha em branco
                     e nao e gravado. */}
@@ -55,9 +65,10 @@ export function FormularioImagens({
                   />
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+              {i === 0 ? <TabelaMedidasMolde edicao={molde} /> : null}
+            </Fragment>
+          ))}
+        </div>
         <BotaoAdicionar onClick={() => mudarImagens((imagens) => [...imagens, imagemAuxiliarVazia()])}>Imagem</BotaoAdicionar>
       </Secao>
     </Formulario>

@@ -47,6 +47,8 @@ export const estiloBotao = cva(
       size: {
         sm: "px-gutter-sm py-1.5 rounded-md min-h-touch",
         md: "px-gutter-md py-2.5 rounded-md min-h-touch",
+        // O botao de texto ao lado dos de `pagina`: 32px no mouse, 44 no toque.
+        compacto: "px-gutter-sm py-1 rounded-md min-h-8 [@media(pointer:coarse)]:min-h-touch",
         // 40px no mouse, 44px no toque: a linha de tabela no tablet da oficina.
         icon: "w-10 h-10 shrink-0 rounded-md [@media(pointer:coarse)]:size-11",
         // A paginacao, um degrau abaixo do icone de linha (23/12/2026): 32px no

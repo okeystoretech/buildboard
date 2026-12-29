@@ -127,6 +127,14 @@ if (numeros(filtrarOrdens(lotes, filtro({ tags: ["urgente", "refazer"] }), ETAPA
 if (numeros(filtrarOrdens(lotes, filtro({ soAtrasadas: true }), ETAPAS, AGORA)) !== "OP-2055") {
   falhas.push("o filtro de atrasadas nao respeita a regra da casa (coluna final nao atrasa, sem data nao atrasa)");
 }
+// A marca filtra pelo slug, e lote sem marca nao passa por filtro de marca.
+const deMarca = [op("OP-2055", { marca: "OKEY" }), op("OP-2056", { marca: "LOV CLUB" }), op("OP-2057")];
+if (numeros(filtrarOrdens(deMarca, filtro({ marcas: ["okey"] }), ETAPAS, AGORA)) !== "OP-2055") {
+  falhas.push("o filtro de marca nao trouxe so os lotes dela");
+}
+if (numeros(filtrarOrdens(deMarca, filtro({ marcas: ["okey", "lov-club"] }), ETAPAS, AGORA)) !== "OP-2055,OP-2056") {
+  falhas.push("duas marcas marcadas deviam ampliar, e lote sem marca continuar de fora");
+}
 // Os criterios se somam: cada um estreita o anterior.
 // A OP-2057 tambem tem "urgente", mas nao tem data e nunca atrasa: so a 2055
 // cumpre os dois criterios.
@@ -172,16 +180,15 @@ if (numeros(original) !== "OP-0009,OP-0002") falhas.push("ordenarOrdens mexeu na
 
 // 4. temFiltro: e o que acende o "Limpar" e o que explica o quadro vazio.
 if (temFiltro(FILTRO_VAZIO)) falhas.push("temFiltro disse que o filtro vazio filtra algo");
-for (const p of [{ termo: "a" }, { tags: ["x"] }, { soAtrasadas: true }] as Partial<FiltroOrdens>[]) {
+for (const p of [{ termo: "a" }, { tags: ["x"] }, { marcas: ["okey"] }, { soAtrasadas: true }] as Partial<FiltroOrdens>[]) {
   if (!temFiltro(filtro(p))) falhas.push(`temFiltro nao viu o filtro ${JSON.stringify(p)}`);
 }
 if (temFiltro(filtro({ termo: "   " }))) falhas.push("temFiltro contou espaco em branco como busca");
-// Os controles voltaram a ficar a vista na barra em 18/12/2026, entao o numero
-// ja nao sai em botao nenhum. A contagem continua sendo a fonte do temFiltro,
-// que acende o "Limpar" e explica o quadro vazio: contar errado e esconder
-// card em silencio.
+// O numero sai no botao "Filtros" da borda da tela, e a contagem e tambem a fonte
+// do temFiltro, que explica o quadro vazio: contar errado e esconder card em
+// silencio.
 if (quantosFiltros(FILTRO_VAZIO) !== 0) falhas.push("quantosFiltros contou filtro onde nao ha nenhum");
-for (const p of [{ termo: "a" }, { tags: ["x"] }, { soAtrasadas: true }] as Partial<FiltroOrdens>[]) {
+for (const p of [{ termo: "a" }, { tags: ["x"] }, { marcas: ["okey"] }, { soAtrasadas: true }] as Partial<FiltroOrdens>[]) {
   if (quantosFiltros(filtro(p)) !== 1) falhas.push(`quantosFiltros nao contou o filtro ${JSON.stringify(p)}`);
 }
 // Tres tags marcadas sao um criterio, nao tres: a conta e de criterio ligado,
@@ -269,27 +276,29 @@ if (/\bClock\b/.test(cartao) || !/formatarDuracao\(/.test(cartao) || !/pulso-eta
 if (!/Sem referência/.test(cartao)) {
   falhas.push("o card sem referencia ficou mudo: sobra uma linha vazia onde estava o identificador");
 }
-// A contagem de pecas e digitada ao criar a OP; nada a deriva da grade. As
-// duas dizem o tamanho do lote e andam na mesma linha, abaixo da referencia.
-if (!/Grade \$\{o\.grade\.join\("\/"\)\}`[\s\S]{0,80}o\.pecas/.test(cartao)) {
-  falhas.push("a contagem de pecas saiu da linha da grade: ela nao volta para junto da referencia");
+// A oficina, a grade e a contagem de pecas sairam do card em 29/12/2026, a pedido
+// da casa (seguem no card aberto).
+if (/o\.oficina|o\.grade|o\.pecas/.test(cartao)) falhas.push("a oficina, a grade ou a contagem de pecas voltou ao card do quadro");
+// As tags moram no canto inferior direito: sem esticar a coluna de texto, o
+// mt-auto nao desce ate o pe do card quando a miniatura e mais alta.
+if (!/<ul className="mt-auto [^"]*justify-end/.test(cartao) || !/flex-1 flex-col[^"]*self-stretch/.test(cartao)) {
+  falhas.push("as tags sairam do canto inferior direito do card");
 }
-// Posicao, nao so presenca: a fila de tags fica na linha do topo, e quem a
-// mover nao quebra teste de comportamento nenhum — por isso a regra le a
-// lista do topo no arquivo. A dificuldade dividia esta linha ate 18/12/2026.
-const abreTopo = cartao.indexOf("<ul");
-const fechaTopo = cartao.indexOf("</ul>");
-const topo = abreTopo === -1 || fechaTopo === -1 ? "" : cartao.slice(abreTopo, fechaTopo);
-if (!topo.includes("o.tags.map")) {
-  falhas.push("a fila de tags saiu da lista do topo do card");
-} else if (fechaTopo > cartao.indexOf("o.referencia === null")) {
-  falhas.push("a linha de tags desceu do topo do card: ela vem antes da referencia");
-} else if (abreTopo < cartao.indexOf("src={o.croquiUrl}")) {
-  // A fila comeca na coluna de texto, nao na borda do card: no arquivo isso e
-  // vir depois da miniatura e antes da referencia. Posta antes da imagem ela
-  // volta a atravessar o card inteiro e a flutuar sobre o croqui.
-  falhas.push("a fila de tags voltou para a borda do card, fora da coluna de texto");
+// Posicao, nao so presenca: a fila de tags fecha o card, abaixo da entrega
+// (29/12/2026), com a da marca por ultimo, que e a ponta da direita. Quem a mover nao quebra teste de
+// comportamento nenhum — por isso a regra le a ordem do arquivo.
+const abreTags = cartao.indexOf("<ul");
+const fechaTags = cartao.indexOf("</ul>");
+const fila = abreTags === -1 || fechaTags === -1 ? "" : cartao.slice(abreTags, fechaTags);
+if (!fila.includes("o.tags.map")) {
+  falhas.push("a fila de tags sumiu do card");
+} else if (abreTags < cartao.indexOf("diaDaEntrega(o.entregaEm)")) {
+  falhas.push("a fila de tags subiu no card: ela vem abaixo da data de entrega");
+} else if (!/o\.tags\.map[\s\S]*aoFiltrarMarca\(cor\.slug\)/.test(fila)) {
+  falhas.push("a tag da marca saiu da ponta direita da fila, ou deixou de filtrar no clique");
 }
+// Sem subir acima da sobreposicao do h3, clicar na marca abriria o card.
+if (!/<li className="relative z-10/.test(fila)) falhas.push("a tag da marca ficou debaixo do clique que abre o card");
 // A miniatura do croqui. Duas pontas, porque cada uma passa sozinha sem a
 // outra: o card tem de desenhar o caminho guardando o nulo (lote sem ficha
 // ganharia imagem quebrada), e listarOrdens tem de trazer o campo da ficha
@@ -357,12 +366,8 @@ if (/cursor-grab/.test(quadro) && !/cursor-auto/.test(dialogo)) {
   falhas.push("o dialogo nao corta o cursor-grab do quadro: a mao de arrastar volta a valer sobre a area de digitacao");
 }
 
-// 7. A barra: o que esconde card vive atras de um botao so.
+// 7. As acoes na barra superior, e os filtros numa gaveta.
 //
-// Antes os tres controles ficavam abertos, e cada tag era uma pilula na
-// barra. Com as 6 da casa a barra ja ia inteira, e a lista nao tem teto: a
-// vigesima tag quebra a barra em tres linhas. Nenhum teste de comportamento
-// pega isso — a regra le o arquivo.
 // O "+" cria lote avulso, com titulo digitado. Escolher referencia ali nao
 // cria lote de peca da casa: esse nasce da propria ficha, com marca, grade e
 // croqui — o seletor so dava um segundo caminho, pior, para a mesma coisa.
@@ -386,57 +391,55 @@ if (!/disabled=\{titulo\.trim\(\) === ""/.test(novaOrdem)) {
 }
 
 const barra = ler("src/components/ordens/barra-filtros.tsx");
-// Os filtros ficam ABERTOS na barra, depois da tela cheia. Viveram dentro de
-// um <dialog> "Filtrar" ate 18/12/2026, quando a casa pediu de volta a vista:
-// um clique a menos, e o que esta ligado se le sem abrir nada. Esta regra e o
-// inverso da que havia aqui, de proposito — quem repuser o painel tem de
-// passar por ela.
-if (barra.includes("<dialog")) {
-  falhas.push("o painel de filtros voltou para a barra do quadro: os controles ficam a vista");
+// Os filtros ja moraram num dialogo, abertos na barra (18/12/2026) e num painel
+// fixo. Desde 29/12/2026 sao uma gaveta na direita, aberta pelo botao na borda
+// da tela: icone e nome na mesma linha, deitados, como na imagem que a casa
+// mandou. Fechada ela esconde o que esta ligado: o botao tem de dizer quantos.
+if (!/className=\{cn\(\s*"[^"]*fixed right-0 top-1\/2[^"]*",/.test(barra)) {
+  falhas.push("o botao Filtros saiu da borda direita da tela");
 }
-const telaCheia = barra.indexOf("onClick={aoAlternarCheia}");
+if (!/<SlidersHorizontal[^\n]*rotate-90[^\n]*\n\s*<span className="\[writing-mode:vertical-rl\]">Filtros</.test(barra)) {
+  falhas.push("o botao Filtros deixou de ser icone + nome na mesma linha, deitados");
+}
+if (!/quantosFiltros\(\{ \.\.\.filtro, termo: "" \}\)/.test(barra) || !/`Filtros, \$\{ligados\}/.test(barra)) {
+  falhas.push("o botao Filtros nao diz quantos filtros estao ligados: fechada, ela esconde card em silencio");
+}
+const gaveta = barra.slice(barra.indexOf("<dialog"));
 for (const [nome, ancora] of [
   ["o so atrasadas", "checked={filtro.soAtrasadas}"],
-  ["as tags", "<fieldset"],
+  ["as marcas", "MARCAS.map("],
+  ["as tags", "tags.map("],
+  ["o criar e editar tags", "<BotaoTags"],
+  ["a contagem de lotes", 'aria-live="polite"'],
 ] as const) {
-  const onde = barra.indexOf(ancora);
-  if (onde === -1) {
-    falhas.push(`${nome} sumiu da barra do quadro`);
-  } else if (onde < telaCheia) {
-    falhas.push(`${nome} subiu na barra: os filtros vem depois do controle de tela cheia`);
-  }
+  if (!barra.includes("<dialog") || !gaveta.includes(ancora)) falhas.push(`${nome} saiu da gaveta de filtros`);
 }
-// A contagem continua depois dos filtros: ela e o que impede o filtro de
-// esconder card em silencio.
-const contagem = barra.indexOf("aria-live");
-if (contagem === -1 || contagem < telaCheia) {
-  falhas.push("a contagem de lotes saiu do fim da barra");
+// O close do dialogo de tags sobe ate a gaveta pelo React: sem a peneira do alvo,
+// fechar as tags fecharia os filtros junto.
+if (!/onClose=\{\(e\) => \{\s*if \(e\.target === e\.currentTarget\)/.test(gaveta)) {
+  falhas.push("fechar o dialogo de tags volta a fechar a gaveta de filtros");
 }
-// As acoes do quadro vivem na barra, nesta ordem — Quadro, busca, Tags, Tela
-// cheia — e so a leitura do arquivo a guarda, porque trocar dois JSX de lugar
-// nao quebra teste de comportamento nenhum. O botao de quadros abre a fileira
-// desde 22/12/2026 (antes a busca vinha primeiro): e ele que diz qual quadro
-// se esta filtrando. A busca e a MESMA da topbar (useBusca) — duas caixas com
-// termos diferentes fariam perguntar qual das duas vale. A tela cheia fecha a
-// fileira: e a unica que nao muda o quadro nem o que se ve dele.
-const acoes = [
-  ["o seletor de quadro", "<SeletorQuadro"],
-  ["a busca do quadro", "<SearchInput"],
-  ["o botao de tags", "<BotaoTags"],
-  ["o botao de tela cheia", "onClick={aoAlternarCheia}"],
-] as const;
-let anterior = -1;
-for (const [nome, ancora] of acoes) {
-  const onde = barra.indexOf(ancora);
-  if (onde === -1) {
-    falhas.push(`${nome} saiu da barra de acoes do quadro`);
-    break;
-  }
-  if (onde < anterior) {
-    falhas.push(`${nome} saiu de ordem na barra: a fileira e Quadro, busca, Tags e Tela cheia`);
-    break;
-  }
-  anterior = onde;
+// Quadro e Tela cheia a direita da busca, com divisor entre eles. A barra
+// superior fica fora da tela cheia do navegador: em cheia os tres tem de estar
+// no quadro, senao quem entra nao busca nem acha o botao de sair.
+if (!/\{divisor\}\s*<SeletorQuadro[^>]*>\s*\{divisor\}\s*\{telaCheia\}\s*\{divisor\}/.test(barra)) {
+  falhas.push("os botoes da barra sairam da ordem Quadro e Tela cheia, ou perderam os divisores");
+}
+if (!/\{cheia \|\| vaga === null \? null : createPortal\(controles, vaga\)\}/.test(barra)) {
+  falhas.push("Quadro e Tela cheia sairam da barra superior");
+}
+if (!/\{cheia \? \([\s\S]{0,120}<SearchInput[\s\S]{0,500}\{controles\}/.test(barra)) {
+  falhas.push("em tela cheia o quadro ficou sem busca ou sem os botoes da barra");
+}
+const topbar = ler("src/components/shell/barra-localizacao.tsx");
+if (!/\{noQuadro \? \(\s*<SearchInput[\s\S]{0,300}value=\{termo\}[\s\S]{0,120}definirTermo\(e\.target\.value\)/.test(topbar)) {
+  falhas.push("a busca do quadro saiu da barra superior, ou deixou de ser a mesma da tela cheia");
+}
+if (!/md:grid-cols-\[minmax\(0,1fr\)_auto_minmax\(max-content,1fr\)\]/.test(topbar)) {
+  falhas.push("a busca do quadro saiu do centro da barra superior");
+}
+if (!/<SearchInput[\s\S]*ref=\{definirVaga\}[\s\S]*<form action=\{sair\}>/.test(topbar)) {
+  falhas.push("a vaga dos botoes do quadro saiu da direita da busca");
 }
 if (!/useBusca\(\)/.test(barra) || !/onChange=\{\(e\) => definirTermo\(e\.target\.value\)\}/.test(barra)) {
   falhas.push("a busca da barra do quadro nao e a mesma da topbar: dois termos na mesma tela");
@@ -453,12 +456,18 @@ if (mapaDeColunas === -1 || maisColuna < mapaDeColunas) {
   falhas.push("o + de nova coluna nao esta depois das colunas do quadro");
 }
 
-// Com os filtros a vista, o que diz que ha filtro ligado e o proprio controle
-// marcado, nao um numero em botao. O que resta a cobrar e o "Limpar", que e o
-// unico jeito de desligar tudo de uma vez.
 if (!/Limpar filtros/.test(barra) || !/FILTRO_VAZIO/.test(barra)) {
   falhas.push("a barra perdeu o Limpar filtros: sem ele nao ha como desligar tudo de uma vez");
 }
+
+// 7b. O card aberto comeca pela Descricao e tem Subtarefas; o Croqui saiu dele
+// (29/12/2026). A miniatura do card continua, e e a regra 6 que a guarda.
+const abasDoCard = [...(dialogo.match(/const ABAS = \[[\s\S]*?\] as const/)?.[0] ?? "").matchAll(/id: "([a-z]+)"/g)].map((m) => m[1]);
+if (abasDoCard.join(" ") !== "descricao subtarefas comentarios anexos historico") {
+  falhas.push(`as abas do card aberto mudaram: ${abasDoCard.join(", ")}`);
+}
+if (!/useState<Aba>\("descricao"\)/.test(dialogo)) falhas.push("o card aberto deixou de abrir na Descricao");
+if (!/o\.subtarefas\.feitas/.test(cartao)) falhas.push("o card nao conta as subtarefas feitas");
 
 // 8. Qual quadro esta na tela mora no endereco, e nao no estado da pagina.
 //
@@ -531,12 +540,12 @@ if (!/flex min-h-0 flex-1 items-start gap-gutter-md overflow-x-auto/.test(quadro
 // A coluna nao passa da faixa. Sem o teto ela cresce com os cards, empurra a
 // faixa e devolve a rolagem para a pagina. Nem da tela: com rem fixos ela
 // passava dos 390px de um celular e cortava o prazo e o lapis da coluna.
-if (!/"flex max-h-full w-\[min\(20rem,85vw\)\] shrink-0 flex-col/.test(quadro)) {
+if (!/"flex max-h-full w-\[min\(24rem,85vw\)\] shrink-0 flex-col/.test(quadro)) {
   falhas.push("a coluna perdeu o teto da faixa ou da tela: com 30 lotes ela estoura a altura, e num celular passa da largura");
 }
-// Abaixo de lg os controles quebram em linhas e a conta de 12rem nao fecha:
+// Abaixo de lg os controles quebram em linhas e a conta de 5rem nao fecha:
 // o quadro ganha a tela inteira, senao no celular sobram 350px de quadro.
-if (!/h-\[calc\(100vh-12rem\)\] max-lg:h-dvh/.test(quadro)) {
+if (!/h-\[calc\(100vh-5rem\)\] max-lg:h-dvh/.test(quadro)) {
   falhas.push("o quadro perdeu a altura de tela inteira abaixo de lg: no celular ele volta a ter 350px");
 }
 // A lista de cards: a unica barra de rolagem vertical do quadro. min-h-0 e o
@@ -744,6 +753,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de tag/atraso que se somam (tags em OU), a tela sem segunda copia da regra, a barra com os filtros a vista depois da tela cheia e sem painel, as acoes do quadro em fileira na ordem pedida (quadro antes da busca), o + de nova coluna depois da ultima coluna, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no topo, a miniatura do croqui vinda da ficha e guardada contra o nulo, o + de cada coluna criando o lote nela mesma com as fichas lidas pela pagina, "Ref." antes da referencia e o numero da OP fora do texto do card, o tempo na etapa no contador da Conferencia, as pecas na linha da grade e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
+  `quadro: busca sem acento e sem caixa por numero/peca/oficina/referencia/marca, ${ORDENACOES.length} ordenacoes, entrega sem data no fim, parado ha mais tempo em cima e desempate estavel pelo numero, filtros de tag/marca/atraso que se somam (tags e marcas em OU), a tela sem segunda copia da regra, os filtros na gaveta que o botao da borda abre e conta (com o criar tags dentro), Quadro e Tela cheia a direita da busca com divisores, o + de nova coluna depois da ultima coluna, a lista de quadros com teto e rolagem, o quadro vazio desenhando em vez de virar aviso, o quadro escolhido vindo do endereco, e o card com as tags no canto inferior direito e a da marca na ponta, filtrando, a miniatura do croqui vinda da ficha e guardada contra o nulo, o + de cada coluna criando o lote nela mesma com as fichas lidas pela pagina, "Ref." antes da referencia e o numero da OP fora do texto do card, o tempo na etapa no contador da Conferencia, sem oficina, grade nem contagem de pecas, e o dialogo cortando o cursor de arraste; a engrenagem do quadro pedindo a senha na tela e conferindo-a no servidor; e a atualizacao ao vivo por conexao aberta (rota atras da sessao, com batimento e desligamento no abort; toda gravacao dizendo num lugar so qual quadro mudou, os dois quando o lote atravessa, e a aba recarregando so pelo que esta vendo), que guarda o aviso chegado com a aba escondida, o card aberto ou o arraste em curso, tem reserva de ${INTERVALO_RESERVA / 1000}s para a conexao caida de vez, recarrega ao voltar para a aba e recolhe relogio, ouvinte e conexao ao sair.`,
 );
 process.exit(0);

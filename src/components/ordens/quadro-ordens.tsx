@@ -183,6 +183,10 @@ export function QuadroOrdens({
   const comBusca = { ...filtro, termo };
   const encontradas = ordenarOrdens(filtrarOrdens(ordens, comBusca, etapas, momento), ordenacao);
 
+  const marcaFiltrada = (slug: string) => filtro.marcas.includes(slug);
+  const alternarMarca = (slug: string) =>
+    setFiltro((f) => ({ ...f, marcas: f.marcas.includes(slug) ? f.marcas.filter((m) => m !== slug) : [...f.marcas, slug] }));
+
   // Sem estado otimista de proposito: o card so anda depois que o servidor
   // gravou. Mover na tela antes e ter que desfazer quando a acao recusa e
   // pior do que esperar os milissegundos.
@@ -277,7 +281,7 @@ export function QuadroOrdens({
          todas ate a mais cheia, as etapas vazias viravam caixas de cor com
          uma frase no topo e meia tela de vazio embaixo. A etapa vazia continua
          recebendo arraste: o alvo e a secao inteira, cabecalho junto. */
-      <div className="flex min-h-0 flex-1 items-start gap-gutter-md overflow-x-auto pb-gutter-sm">
+      <div className="flex min-h-0 flex-1 items-start gap-gutter-md overflow-x-auto ">
         {etapas.map((etapa) => (
           <Coluna
             key={etapa.id}
@@ -304,6 +308,8 @@ export function QuadroOrdens({
             aoArrastar={setArrastando}
             aoArrastarColuna={setColunaArrastada}
             aoMover={mover}
+            marcaFiltrada={marcaFiltrada}
+            aoFiltrarMarca={alternarMarca}
           />
         ))}
         {/* No meio da altura do quadro, e nao no topo (22/12/2026): a faixa e
@@ -322,28 +328,19 @@ export function QuadroOrdens({
         "relative flex min-h-0 flex-col gap-gutter-md",
         // Quem rola e a coluna, nunca a pagina: o quadro cabe na tela e cada
         // coluna rola os cards dela. Para isso o involucro distribui o que
-        // sobra — barra em cima, faixa de colunas no resto. Sem isso a coluna
-        // mais cheia estica a pagina e leva a barra de acoes e o cabecalho
+        // sobra. Sem isso a coluna mais cheia estica a pagina e leva o cabecalho
         // das outras para fora da tela.
-        // 12rem e o que a tela gasta fora do quadro, medido na tela: 174px
-        // acima dele (topbar, folga do main e cabecalho da pagina) e o que
-        // sobra embaixo. A margem negativa de 16px entra na folga de 32px que
-        // o main reserva no pe da pagina: sem ela, baixar o quadro ate aqui
-        // somaria essa folga e a pagina voltaria a rolar. O que fica embaixo
-        // da coluna sao 26px, contra os 32px de folga nas laterais — cheio o
-        // bastante para nao parecer faixa esquecida, e ainda assim folga.
-        // flex-1 nao serve aqui — o shell e min-h-screen, de
-        // altura automatica, e num pai assim nao ha espaco livre para
-        // distribuir nem sobra para encolher: o quadro cresceria e a pagina
-        // voltaria a rolar. Trocar o shell para h-screen consertaria a conta,
-        // mas mudaria a rolagem de todas as paginas e a impressao da ficha.
-        // shortcut: a conta e fixa — se o cabecalho da pagina quebrar em duas
-        // linhas numa janela estreita, a pagina volta a rolar uns 20px; medir
-        // o topo do involucro com ResizeObserver resolve quando incomodar.
-        // Abaixo de lg os controles quebram em varias linhas e a conta nao
-        // fecha: o quadro ganha a tela inteira, a pagina rola ate ele e cada
-        // coluna rola por dentro — sobravam 350px num celular.
-        cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "-mb-gutter-md h-[calc(100vh-12rem)] max-lg:h-dvh",
+        // 5rem e o que a tela gasta fora do quadro: a barra superior (3rem)
+        // e 1rem de folga em cima e embaixo. As margens negativas comem metade
+        // dos 2rem que o main reserva em volta de toda pagina: aqui a area util
+        // vale mais que o respiro (29/12/2026).
+        // flex-1 nao serve aqui — o shell e min-h-screen, de altura automatica,
+        // e num pai assim nao ha espaco livre para distribuir: o quadro
+        // cresceria e a pagina voltaria a rolar.
+        // Abaixo de lg entram a barra do celular e as fileiras de controles, e a
+        // conta nao fecha: o quadro ganha a tela inteira, a pagina rola ate ele
+        // e cada coluna rola por dentro.
+        cheia ? "h-screen overflow-hidden bg-surface p-gutter-md" : "-mb-gutter-md h-[calc(100vh-5rem)] max-lg:h-dvh lg:-mx-gutter-md lg:-mt-gutter-md",
       )}
     >
       {/* `contents`: o embrulho nao entra no flex, so leva o inert — teclado
@@ -351,16 +348,19 @@ export function QuadroOrdens({
       <div inert={!preparado} className="contents">
         {barra}
 
-        {erro === null ? null : (
-          <p
-            role="alert"
-            className="rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
-          >
-            {erro}
-          </p>
-        )}
+        {/* A faixa da direita e do botao "Filtros": sem ela ele cobriria card. */}
+        <div className="mr-9 flex min-h-0 min-w-0 flex-1 flex-col gap-gutter-sm">
+          {erro === null ? null : (
+            <p
+              role="alert"
+              className="shrink-0 rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-md text-on-error-container"
+            >
+              {erro}
+            </p>
+          )}
 
-        {corpo}
+          {corpo}
+        </div>
       </div>
 
       {preparado ? null : (
@@ -392,6 +392,8 @@ function Coluna({
   aoArrastar,
   aoArrastarColuna,
   aoMover,
+  marcaFiltrada,
+  aoFiltrarMarca,
 }: {
   etapa: EtapaOrdem;
   quadros: readonly QuadroNaTela[];
@@ -408,6 +410,8 @@ function Coluna({
   aoArrastar: (numero: string | null) => void;
   aoArrastarColuna: (id: string | null) => void;
   aoMover: (numero: string, destino: string) => void;
+  marcaFiltrada: (slug: string) => boolean;
+  aoFiltrarMarca: (slug: string) => void;
 }) {
   return (
     <section
@@ -433,11 +437,10 @@ function Coluna({
         ...(CORES_ETAPA.some((c) => c.id === etapa.cor) ? { "--barra": `hsl(var(--${etapa.cor}))` } : {}),
       }}
       className={cn(
-        // Largura fixa de 20rem, e nao mais repartida da tela (22/12/2026): de
-        // 22 a 30rem a coluna ficava larga demais para um card, e o vao que
-        // sobra a direita e onde mora o "+" de nova coluna. Com muitas, o
-        // quadro rola de lado.
-        "flex max-h-full w-[min(20rem,85vw)] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
+        // Largura fixa, e nao repartida da tela: o vao que sobra a direita e
+        // onde mora o "+" de nova coluna, e com muitas o quadro rola de lado.
+        // Era 20rem; 24 desde 29/12/2026, a pedido da casa, para o card abrir.
+        "flex max-h-full w-[min(24rem,85vw)] shrink-0 flex-col gap-gutter-sm rounded-lg p-gutter-sm",
         // A coluna inteira veste a cor da etapa em tom claro, e o cartao
         // segue branco por cima: a cor diz a etapa sem disputar com o lote.
         corDaEtapa(etapa.cor).pilula,
@@ -521,6 +524,8 @@ function Coluna({
                 ehFinal={encerraOLote(etapas, o.etapa)}
                 agora={agora}
                 aoMover={(destino) => aoMover(o.numero, destino)}
+                marcaFiltrada={marcaFiltrada}
+                aoFiltrarMarca={aoFiltrarMarca}
               />
             </li>
           ))}

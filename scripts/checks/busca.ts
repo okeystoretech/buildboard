@@ -156,7 +156,7 @@ if (filtrarPastas(pastas, "inverno").length !== 0) falhas.push("a busca de pasta
 // celular: termo sem caixa a vista e filtro que ninguem consegue desligar.
 const shell = ler("src/components/shell/app-shell.tsx");
 if (/<SearchInput|useBusca\(/.test(shell)) {
-  falhas.push("app-shell: a busca voltou para a barra lateral; ela mora no corpo de cada tela");
+  falhas.push("app-shell: a busca voltou para a barra lateral; ela mora no corpo de cada tela, e no quadro na barra superior");
 }
 for (const caminho of [
   "src/components/ordens/barra-filtros.tsx",

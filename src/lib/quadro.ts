@@ -13,6 +13,7 @@
 // alcanca, e "parado ha mais tempo fica em cima" e exatamente o tipo de regra
 // que se quebra sem ninguem notar.
 import { normalizar } from "@/lib/busca";
+import { marcaPorNome } from "@/lib/marcas";
 import { atrasada, encerraOLote, type EtapaOrdem } from "@/lib/ordens";
 
 /**
@@ -111,10 +112,12 @@ export type FiltroOrdens = {
   readonly termo: string;
   /** Ids. Vazio e "todas"; com varias, passa quem tiver qualquer uma. */
   readonly tags: readonly string[];
+  /** Slugs de MARCAS. Vazio e "todas"; com varias, passa qualquer uma. */
+  readonly marcas: readonly string[];
   readonly soAtrasadas: boolean;
 };
 
-export const FILTRO_VAZIO: FiltroOrdens = { termo: "", tags: [], soAtrasadas: false };
+export const FILTRO_VAZIO: FiltroOrdens = { termo: "", tags: [], marcas: [], soAtrasadas: false };
 
 /**
  * Quantos filtros estao escondendo card. O numero sai no botao "Filtrar", que
@@ -129,13 +132,14 @@ export function quantosFiltros(f: FiltroOrdens): number {
   return (
     (f.termo.trim() === "" ? 0 : 1) +
     (f.tags.length === 0 ? 0 : 1) +
+    (f.marcas.length === 0 ? 0 : 1) +
     (f.soAtrasadas ? 1 : 0)
   );
 }
 
 /** Se ha algo escondendo card: e o que acende o "Limpar" e explica o vazio. */
 export function temFiltro(f: FiltroOrdens): boolean {
-  // Derivado da contagem, e nao uma segunda lista dos mesmos tres campos:
+  // Derivado da contagem, e nao uma segunda lista dos mesmos campos:
   // filtro novo acrescentado so la passa a valer nos dois na mesma hora.
   return quantosFiltros(f) > 0;
 }
@@ -194,6 +198,7 @@ export function filtrarOrdens<T extends OrdemNoQuadro>(
     // Qualquer uma das marcadas, nao todas: marcar a segunda tag amplia o que
     // se ve, que e o que a casa espera de uma lista de etiquetas.
     if (filtro.tags.length > 0 && !o.tags.some((t) => filtro.tags.includes(t.id))) return false;
+    if (filtro.marcas.length > 0 && !filtro.marcas.includes(marcaPorNome(o.marca)?.slug ?? "")) return false;
     if (filtro.soAtrasadas && !atrasada(o.entregaEm, encerraOLote(etapas, o.etapa), agora)) return false;
     return true;
   });

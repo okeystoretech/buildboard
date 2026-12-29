@@ -26,6 +26,7 @@ import {
   formatarNumero,
   MAXIMO_ANEXOS,
   MAXIMO_COMENTARIO,
+  MAXIMO_TEXTO_SUBTAREFA,
   paraInputEntrega,
   proximaSequencia,
   sequenciaDoNumero,
@@ -34,8 +35,12 @@ import {
   anexosDaOrdem,
   apagarAnexo,
   apagarEtapa,
+  apagarSubtarefa,
   criarEtapa,
   gravarAnexo,
+  gravarSubtarefa,
+  mudarSubtarefa,
+  subtarefasDaOrdem,
   comentariosDaOrdem,
   conteudoDaOrdem,
   gravarComentario,
@@ -649,6 +654,27 @@ async function main() {
     if (inexistente.ok) falhas.push("moverOrdem aceitou etapa que nao existe no quadro");
     const some = await moverOrdem("OP-9998", destino.id);
     if (some.ok) falhas.push("moverOrdem disse ok para ordem que nao existe");
+
+    // 8a. As subtarefas: entram na ordem em que foram escritas, marcar e
+    // corrigir nao se atropelam, e o card recebe a conta certa.
+    {
+      for (const ruim of ["  ", "x".repeat(MAXIMO_TEXTO_SUBTAREFA + 1), 42]) {
+        if ((await gravarSubtarefa(criada.numero, ruim)).ok) falhas.push(`gravarSubtarefa aceitou ${JSON.stringify(ruim).slice(0, 20)}`);
+      }
+      if ((await gravarSubtarefa("OP-9998", "oi")).ok) falhas.push("gravarSubtarefa disse ok para ordem que nao existe");
+      await gravarSubtarefa(criada.numero, " cortar ");
+      await gravarSubtarefa(criada.numero, "costurar");
+      const [primeira] = await subtarefasDaOrdem(criada.numero);
+      await mudarSubtarefa(primeira.id, { feita: true });
+      await mudarSubtarefa(primeira.id, { texto: "cortar o forro" });
+      if ((await mudarSubtarefa(primeira.id, { texto: " " })).ok) falhas.push("mudarSubtarefa aceitou texto em branco");
+      const lidas = (await subtarefasDaOrdem(criada.numero)).map((x) => `${x.texto}/${x.feita}`).join();
+      if (lidas !== "cortar o forro/true,costurar/false") falhas.push(`as subtarefas voltaram como ${lidas}`);
+      const conta = (await listarOrdens(quadro.id)).find((x) => x.numero === criada.numero)?.subtarefas;
+      if (conta?.feitas !== 1 || conta.total !== 2) falhas.push(`o card conta ${JSON.stringify(conta)}, e sao 1 de 2`);
+      await apagarSubtarefa(primeira.id);
+      if ((await subtarefasDaOrdem(criada.numero)).length !== 1) falhas.push("apagarSubtarefa nao tirou so a subtarefa pedida");
+    }
 
     // 8b. Os recados do lote. Nao sao historico: o historico e o que o sistema
     // registrou, e o recado e o que uma pessoa disse para a outra. Por isso

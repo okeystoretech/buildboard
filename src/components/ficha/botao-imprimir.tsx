@@ -37,13 +37,13 @@ export function BotaoImprimir({
     <>
       <Button
         variant="secondary"
-        size="sm"
+        size="compacto"
         onClick={() => {
           aberto.current = true;
           dialogo.current?.showModal();
         }}
       >
-        <Printer className="size-[18px]" aria-hidden />
+        <Printer className="size-4" aria-hidden />
         Imprimir
       </Button>
 

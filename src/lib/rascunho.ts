@@ -6,6 +6,7 @@ import {
   AGULHA_VAZIA,
   AVIAMENTO_VAZIO,
   comLinhasProntas,
+  emBranco,
   MARCACAO_PADRAO,
   MATERIA_PRIMA_VAZIA,
   medidaVazia,
@@ -20,6 +21,7 @@ import {
 import { limparConteudo } from "@/lib/conteudo";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { formatarGrade } from "@/lib/format";
+import { itensDaFicha, pontoDePartida, sincronizarPreCusto, type ItensSincronizados } from "@/lib/pre-custo-aviamentos";
 
 // Prefixo antigo mantido no rename: trocar orfanaria todo rascunho ja gravado
 // no navegador de quem usa, e nao ha banco de onde recuperar.
@@ -29,12 +31,15 @@ const PREFIXO = "atelierflow:ficha:";
 // interpretado: sem isso, "36/" vira "36" e come a barra no meio da digitacao,
 // e "1," volta como "1". O texto cru mora no rascunho, nao dentro do campo,
 // para sobreviver ao recarregar a pagina.
-export type Rascunho = { ficha: FichaTecnica; textos: Record<string, string> };
+// `base` e o que o Pre Custo e os Aviamentos diziam na ultima sincronizacao;
+// ausente, vale o ponto de partida da ficha que o servidor mandou.
+export type Rascunho = { ficha: FichaTecnica; textos: Record<string, string>; base?: ItensSincronizados };
+
+// Zero vira campo vazio, nao "0": numero que ninguem digitou nao deve aparecer
+// escrito na folha.
+const comVirgula = (n: number) => (n === 0 ? "" : String(n).replace(".", ","));
 
 export function textosIniciais(f: FichaTecnica): Record<string, string> {
-  // Zero vira campo vazio, nao "0": numero que ninguem digitou nao deve
-  // aparecer escrito na folha.
-  const comVirgula = (n: number) => (n === 0 ? "" : String(n).replace(".", ","));
   const t: Record<string, string> = { grade: f.grade.length === 0 ? "" : formatarGrade(f.grade) };
   f.tecidos.forEach((tecido, i) => {
     t[`tecido${i}.largura`] = comVirgula(tecido.larguraM);
@@ -94,6 +99,25 @@ export function textosSemMedida(textos: Record<string, string>, removido: number
     r[i > removido ? `medida${i - 1}.${parte[2]}` : chave] = valor;
   }
   return r;
+}
+
+/**
+ * O Pre Custo e os Aviamentos em dia um com o outro, com o texto digitado das
+ * linhas que chegaram. Devolve o mesmo rascunho quando nada mudou.
+ */
+export function rascunhoSincronizado(r: Rascunho, inicial: FichaTecnica): Rascunho {
+  const antes = r.base ?? pontoDePartida(inicial);
+  const ficha = sincronizarPreCusto(antes, r.ficha, true);
+  const base = itensDaFicha(ficha);
+  // Sem contar a linha pronta em branco: gravar um rascunho que ninguem mexeu
+  // prenderia neste navegador a ficha de hoje.
+  const cheios = (x: ItensSincronizados) => JSON.stringify([x.materiasPrimas, x.aviamentos].map((l) => l.filter((i) => !emBranco(i))));
+  if (cheios(base) === cheios(antes)) return r;
+  const textos = { ...r.textos };
+  ficha.materiasPrimas.forEach((m, i) => {
+    if (m.quantidade !== (r.ficha.materiasPrimas[i]?.quantidade ?? 0)) textos[`materia${i}.quantidade`] = comVirgula(m.quantidade);
+  });
+  return { ficha, textos, base };
 }
 
 const ouvintes = new Set<() => void>();
@@ -185,7 +209,11 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
     // e um rascunho sem as chaves novas abre os campos vazios — mostrando o
     // placeholder, que parece dado preenchido e nao e. O digitado ganha do
     // semeado, inclusive campo que a pessoa apagou de proposito.
-    return { ficha: o.ficha, textos: { ...textosIniciais(o.ficha), ...(o.textos ?? {}) } };
+    return {
+      ficha: o.ficha,
+      textos: { ...textosIniciais(o.ficha), ...(o.textos ?? {}) },
+      ...(Array.isArray(o.base?.materiasPrimas) && Array.isArray(o.base?.aviamentos) ? { base: o.base } : {}),
+    };
   } catch {
     // Rascunho corrompido nao pode derrubar a pagina: perde-se o rascunho,
     // nao o acesso a ficha.
@@ -193,10 +221,16 @@ export function reviver(bruto: string, base: FichaTecnica): Rascunho | null {
   }
 }
 
-export function useRascunho(chave: string, fichaInicial: FichaTecnica) {
+// `sincroniza`: esta pessoa mexe no Pre Custo ou nos Aviamentos. Quem nao mexe
+// em nenhum dos dois ve a ficha como esta gravada.
+export function useRascunho(chave: string, fichaInicial: FichaTecnica, sincroniza: boolean) {
+  const emDia = useCallback(
+    (r: Rascunho) => (sincroniza ? rascunhoSincronizado(r, fichaInicial) : r),
+    [sincroniza, fichaInicial],
+  );
   const inicial = useMemo<Rascunho>(
-    () => ({ ficha: fichaInicial, textos: textosIniciais(fichaInicial) }),
-    [fichaInicial],
+    () => emDia({ ficha: fichaInicial, textos: textosIniciais(fichaInicial) }),
+    [fichaInicial, emDia],
   );
 
   // useSyncExternalStore em vez de ler no efeito: ele ja trata o servidor nao
@@ -228,11 +262,25 @@ export function useRascunho(chave: string, fichaInicial: FichaTecnica) {
   );
 
   const atualizar = useCallback(
-    (muda: (atual: Rascunho) => Rascunho) => gravar(muda(rascunho)),
-    [gravar, rascunho],
+    (muda: (atual: Rascunho) => Rascunho) => {
+      const proximo = muda(rascunho);
+      // Linha que entra ou sai desloca as outras: sincroniza antes e depois,
+      // para um nome corrigido na linha 2 nao se confundir com a 3 removida.
+      const linhas = ({ ficha }: Rascunho) => `${ficha.materiasPrimas.length}/${ficha.aviamentos.length}`;
+      gravar(linhas(proximo) === linhas(rascunho) ? proximo : emDia(muda(emDia(rascunho))));
+    },
+    [gravar, rascunho, emDia],
   );
 
-  return [rascunho, atualizar] as const;
+  // Chamado ao trocar de aba, salvar e imprimir, e nao a cada tecla: "LINHA"
+  // no meio de "LINHA 120" casaria com a linha errada.
+  const sincronizar = useCallback(() => {
+    const r = emDia(rascunho);
+    if (r !== rascunho) gravar(r);
+    return r;
+  }, [gravar, rascunho, emDia]);
+
+  return [rascunho, atualizar, sincronizar] as const;
 }
 
 

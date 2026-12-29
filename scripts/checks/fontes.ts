@@ -78,7 +78,7 @@ for (const [arquivo, texto] of [
 const familia = ler("tailwind.config.ts").match(/\n\s*marca: \[([^\]]*)\]/)?.[1] ?? "";
 if (!familia.includes('"Bauhaus 93"')) falhas.push("tailwind.config.ts: familia marca sem Bauhaus 93");
 if (!familia.includes("var(--font-body")) falhas.push("tailwind.config.ts: familia marca sem queda na Outfit — maquina sem a fonte cai no serif do navegador");
-// O cabecalho e um so para as oito abas desde que a ficha ganhou folhas: a
+// O cabecalho e um so para todas as abas desde que a ficha ganhou folhas: a
 // conferencia e nele, e depois em quem o usa — folha que monte o proprio topo
 // escapa da fonte da marca sem ninguem notar.
 const folha = ler("src/components/ficha/folha.tsx");
@@ -87,6 +87,8 @@ if (!/className="font-marca[^"]*"[\s\S]{0,40}textoOuTraco\(marca\)/.test(folha))
 }
 
 for (const arquivo of readdirSync("src/components/ficha").filter((f) => f.startsWith("folha-"))) {
+  // A tabela do molde sai dentro da folha de imagens, debaixo do topo dela.
+  if (arquivo === "folha-medidas-molde.tsx") continue;
   if (!ler(`src/components/ficha/${arquivo}`).includes("<CabecalhoFolha")) {
     falhas.push(`${arquivo} monta o proprio topo em vez de usar CabecalhoFolha — o nome da marca escapa da fonte`);
   }

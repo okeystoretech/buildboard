@@ -76,11 +76,11 @@ export function GavetaCatalogo() {
           setFalhou(false);
           setAberta(true);
         }}
-        size="sm"
+        size="compacto"
         className="bg-catalogo-container text-on-catalogo-container hover:bg-catalogo hover:text-on-catalogo"
       >
-        <Database className="size-[18px]" aria-hidden />
-        Banco de Dados
+        <Database className="size-4" aria-hidden />
+        <span className="max-sm:sr-only">Banco de Dados</span>
       </Button>
 
       <dialog

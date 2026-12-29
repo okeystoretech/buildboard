@@ -89,7 +89,9 @@ export function CartoesFicha({
                 href={`/ficha-tecnica/${ficha.referencia}`}
                 className="flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <Card className="h-full p-0 overflow-hidden flex flex-col hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
+                {/* !p-0: o tailwind-merge nao conhece os tokens e deixava a folga do
+                    Card em volta do croqui, que saia pela metade do tamanho. */}
+                <Card className="h-full !p-0 overflow-hidden flex flex-col hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
                   {/* A caixa tem a proporcao em que o croqui e desenhado — a
                       mesma de .croqui-caixa, 209/135. Numa caixa em pe (3/4)
                       o desenho, que e deitado, ficava no meio de duas faixas
@@ -123,7 +125,7 @@ export function CartoesFicha({
                       e o degrau da escala da casa com 16px e peso 600 — nao ha
                       mono acima de 12px nela, e familia e corpo sao classes
                       separadas. */}
-                  <span className="flex flex-col gap-gutter-xs p-gutter-sm">
+                  <span className="flex flex-1 flex-col gap-gutter-xs border-t border-outline-variant/50 py-gutter-sm pl-3 pr-11">
                     <CardTitle className="text-title-md tabular-nums text-on-surface">
                       {textoOuTraco(ficha.referencia)}
                     </CardTitle>

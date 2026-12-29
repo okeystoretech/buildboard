@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Plus, Settings, Trash2 } from "lucide-react";
+import { ACAO_BARRA } from "@/components/shell/barra-localizacao";
 import { useSenhaDeAdmin } from "@/components/shell/contexto-senha-admin";
 import { useSessao } from "@/components/shell/contexto-sessao";
 import { Button } from "@/components/ui/button";
@@ -119,18 +120,19 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
 
   return (
     <>
-      <Button
-        variant="secondary"
+      <button
+        type="button"
+        title={`Quadro: ${atual.nome}`}
         popoverTarget="painel-quadros"
         aria-expanded={aberto}
         aria-haspopup="dialog"
         // Ancora e id fixos: so existe um seletor por tela. Dois na mesma
         // pagina disputariam a ancora, e o segundo abriria sob o primeiro.
-        className="[anchor-name:--seletor-quadro]"
+        className={cn(ACAO_BARRA, "min-w-0 max-w-40 text-on-trilho [anchor-name:--seletor-quadro]")}
       >
-        {atual.nome}
-        <ChevronDown className="size-[18px]" aria-hidden />
-      </Button>
+        <span className="truncate">{atual.nome}</span>
+        <ChevronDown className="size-4 shrink-0" aria-hidden />
+      </button>
 
       <div
         ref={painel}
@@ -160,6 +162,11 @@ export function SeletorQuadro({ quadros, atual }: { quadros: readonly QuadroNaTe
         className={cn(
           "carimbo w-80 flex-col gap-gutter-md rounded-lg border-2 border-on-surface bg-surface-container-lowest p-gutter-md text-on-surface [&:popover-open]:flex",
           "[position-anchor:--seletor-quadro] [top:anchor(bottom)] [left:anchor(left)] [margin:0.25rem_0_0_0]",
+          // O botao mora do lado direito: sem espaco, o painel abre para dentro. No
+          // celular ele nao cabe para lado nenhum do botao, e encosta na margem.
+          // right:auto porque o navegador da inset:0 ao popover, e o zero, virado,
+          // ganharia da ancora e colaria o painel na esquerda da tela.
+          "[right:auto] [position-try-fallbacks:flip-inline] max-sm:[left:1rem]",
         )}
       >
         {erros.length === 0 ? null : (

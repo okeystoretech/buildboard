@@ -85,9 +85,10 @@ export function MenuFicha({
       {/* Fora do <Link> do card, nao dentro: botao dentro de link e HTML
           invalido e o clique viraria navegacao. */}
       <Button
-        variant="icon"
-        size="icon"
-        className="absolute top-1 right-1 z-10 bg-surface-container-lowest/90"
+        // No pe do card, ao lado do nome: em cima ele cobria o croqui.
+        variant="ghost"
+        size="pagina"
+        className="absolute bottom-1.5 right-1.5 z-10 !text-on-surface-variant hover:!text-on-surface"
         aria-label={`Configurações da referência ${referencia}`}
         onClick={() => setAberto(true)}
       >

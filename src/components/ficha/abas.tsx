@@ -4,9 +4,9 @@ import type { KeyboardEvent } from "react";
 import { type AbaFicha, type Completude } from "@/lib/ficha";
 import { cn } from "@/lib/utils";
 
-// Ponto, nao aba pintada: o que a pessoa veio ler sao os valores da ficha, e
-// oito abas coloridas competiriam com eles. Vazia fica oca de proposito —
-// numa ficha nova todas estariam vazias, e oito avisos nao avisam nada.
+// O ponto diz a situacao, e desde 29/12/2026 a pilula tambem (pedido da casa).
+// Vazia fica oca e sem cor de proposito: numa ficha nova todas estariam
+// vazias, e aviso em toda aba nao avisa nada.
 // Verde e `concluido` e amarelo e o dourado `tertiary`, os tokens que o sistema
 // ja tem (`atrasado` virou vermelho no redesign de 22/12/2026 e e do prazo);
 // vermelho ficou de fora porque em Build.Board vermelho ja quer dizer
@@ -15,6 +15,14 @@ const PONTO: Record<Completude, string> = {
   vazia: "border border-outline-variant",
   parcial: "bg-tertiary",
   completa: "bg-concluido",
+};
+
+// A mesma situacao na pilula, no tom claro do par: o ponto continua sendo o
+// mais forte, e o texto passa em AA nos dois temas (portao contraste).
+const PILULA: Record<Completude, string> = {
+  vazia: "text-on-surface-variant border-outline-variant",
+  parcial: "bg-tertiary-container text-on-tertiary-container border-tertiary",
+  completa: "bg-concluido-container text-on-concluido-container border-concluido/60",
 };
 
 // A cor nao pode ser o unico sinal: o estado vai junto no nome acessivel.
@@ -54,7 +62,9 @@ export function AbasFicha({
       role="tablist"
       aria-label="Abas da ficha"
       onKeyDown={teclado}
-      className="nao-imprime flex flex-wrap gap-1.5"
+      // No celular as abas correm de lado numa linha so: empilhadas tomavam seis
+      // linhas antes do primeiro campo. O -m/p abre espaco para o contorno do foco.
+      className="nao-imprime flex flex-wrap gap-1.5 max-sm:-mx-gutter-md max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:px-gutter-md max-sm:py-1"
     >
       {abas.map((aba) => {
         const completude = completudes[aba.id];
@@ -72,12 +82,14 @@ export function AbasFicha({
             tabIndex={selecionada ? 0 : -1}
             onClick={() => aoTrocar(aba.id)}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 min-h-9 [@media(pointer:coarse)]:min-h-touch",
+              "flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 min-h-9 [@media(pointer:coarse)]:min-h-touch",
               "font-body text-label-lg border rounded-full transition-colors duration-state-change ease-state-change",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-              selecionada
-                ? "bg-secondary-container text-on-secondary-container border-primary font-semibold"
-                : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container-low hover:text-on-surface hover:border-outline",
+              PILULA[completude],
+              completude === "vazia" && (selecionada ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container-lowest hover:bg-surface-container-low hover:text-on-surface"),
+              // O fundo agora e da situacao: a aba aberta se le pelo contorno
+              // dobrado e pelo peso da letra.
+              selecionada ? "border-primary ring-1 ring-primary font-semibold" : "hover:border-outline",
             )}
           >
             <span

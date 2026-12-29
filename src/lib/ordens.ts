@@ -254,6 +254,15 @@ export const ComentarioSchema = z.string().trim().min(1, "O recado está em bran
  */
 export const MAXIMO_ANEXOS = 20;
 
+/** Os passos do lote. Tetos largos: seguram a acao publica, nao o trabalho. */
+export const MAXIMO_SUBTAREFAS = 50;
+export const MAXIMO_TEXTO_SUBTAREFA = 200;
+export const SubtarefaSchema = z.string().trim().min(1, "A subtarefa está em branco.").max(
+  MAXIMO_TEXTO_SUBTAREFA,
+  `A subtarefa comporta ${MAXIMO_TEXTO_SUBTAREFA} caracteres.`,
+);
+export type SubtarefaNaTela = { readonly id: string; readonly texto: string; readonly feita: boolean };
+
 export type AnexoNaTela = {
   readonly id: string;
   readonly url: string;

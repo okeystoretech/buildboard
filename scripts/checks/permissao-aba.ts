@@ -13,6 +13,7 @@
 // um reescrever o que nao ve.
 import {
   ABAS_FICHA,
+  AVIAMENTO_VAZIO,
   CAMPOS_POR_ABA,
   FICHA_EXEMPLO,
   FichaTecnicaSchema,
@@ -28,7 +29,7 @@ const REF = "__portao_aba_a__";
 const PASTA = "__portao_aba_pasta__";
 const falhas: string[] = [];
 const TODAS = ABAS_FICHA.map((a) => a.id);
-const ficha = (extra: Partial<FichaTecnica> = {}): FichaTecnica => ({ ...FICHA_EXEMPLO, referencia: REF, ...extra });
+const ficha = (extra: Partial<FichaTecnica> = {}): FichaTecnica => ({ ...FICHA_EXEMPLO, referencia: REF, colecao: PASTA, ...extra });
 
 const limpar = async () => {
   // O lote que a ficha abriu sai antes dela: a referencia e SetNull, e apagar
@@ -98,7 +99,7 @@ async function main() {
   }
 
   // 3. As medidas sao uma lista so para duas abas: `valores` e da aba Medidas,
-  // `moldeCm` e da Medidas do Molde. Quem tem a segunda acerta o molde das
+  // `moldeCm` e da Imagens e Medidas do Molde. Quem tem a segunda acerta o molde das
   // linhas que existem, e nada mais.
   const linha = (codigo: string, nome: string, cm: number, molde: number) => ({
     grupo: "pronta" as const,
@@ -116,7 +117,7 @@ async function main() {
       linhas[1],
     ],
   });
-  const soMolde = fundirPorAba(comMedidas, mexidas, ["medidas-molde"]);
+  const soMolde = fundirPorAba(comMedidas, mexidas, ["imagens"]);
   if (soMolde.medidas[0]?.moldeCm !== 99) falhas.push("quem tem Medidas do Molde nao conseguiu gravar o moldeCm");
   if (soMolde.medidas[0]?.nome !== "Busto" || soMolde.medidas[0]?.valores["36"] !== 90) {
     falhas.push("quem so tem Medidas do Molde reescreveu o que foi medido na peca");
@@ -127,14 +128,14 @@ async function main() {
   // Cintura na linha do Busto, e o numero errado nao parece errado.
   const comLinhaNova = ficha({ medidas: [...linhas, linha("10", "Quadril", 96, 48)] });
   const encurtada = ficha({ medidas: [{ ...linhas[1], moldeCm: 99 }] });
-  const comEncurtada = fundirPorAba(comMedidas, encurtada, ["medidas-molde"]);
+  const comEncurtada = fundirPorAba(comMedidas, encurtada, ["imagens"]);
   if (comEncurtada.medidas.length !== 2) {
     falhas.push("quem so tem Medidas do Molde tirou linha da lista de medidas");
   }
   if (comEncurtada.medidas[0]?.moldeCm !== 45 || comEncurtada.medidas[1]?.moldeCm !== 35) {
     falhas.push("lista encurtada pareou o molde com a linha errada: o Busto ficou com o molde da Cintura");
   }
-  if (fundirPorAba(comMedidas, comLinhaNova, ["medidas-molde"]).medidas.length !== 2) {
+  if (fundirPorAba(comMedidas, comLinhaNova, ["imagens"]).medidas.length !== 2) {
     falhas.push("quem so tem Medidas do Molde acrescentou linha a lista de medidas");
   }
   if (fundirPorAba(comMedidas, comLinhaNova, ["medidas"]).medidas.length !== 3) {
@@ -198,6 +199,20 @@ async function main() {
       falhas.push("quem tem a Protótipo nao conseguiu gravar a liberacao, que e campo dela");
     }
 
+    // O item novo do Pre Custo chega aos Aviamentos mesmo de quem nao alcanca a
+    // Ficha Tecnica (29/12/2026), e so ele: o que ja estava la nao muda.
+    const comAviamento = await gravarFicha(
+      ficha({ aviamentos: [{ ...AVIAMENTO_VAZIO, nome: "Tecido", codigo: "574", quantidade: "1" }] }), REF, null, ["tecnica"],
+    );
+    if (!comAviamento.ok) falhas.push(`gravarFicha recusou o aviamento: ${comAviamento.erros.join("; ")}`);
+    const semCodigo = await acharFicha(REF);
+    const custos = [...semCodigo!.materiasPrimas, { nome: "Elastex (portao)", quantidade: 0.3, valor: 1 }];
+    await gravarFicha({ ...semCodigo!, materiasPrimas: custos, aviamentos: [] }, REF, null, ["pre-custo"]);
+    const atravessou = await acharFicha(REF);
+    if (atravessou?.aviamentos.map((a) => `${a.nome}/${a.codigo}/${a.quantidade}`).join() !== "Tecido/574/1,Elastex (portao)//0,3") {
+      falhas.push(`o Pre Custo nao levou o item novo aos Aviamentos, ou mexeu no que estava la: ${JSON.stringify(atravessou?.aviamentos)}`);
+    }
+
     // E criar sem a aba 1, que e como a costureira abre a ficha do lote dela:
     // a referencia e a marca vem prontas da pasta, por campos que a tela dela
     // nao desenha. Barrado, isso dava doze erros sobre campos invisiveis.
@@ -232,7 +247,7 @@ async function main() {
   if (!/<fieldset disabled\b/.test(tela)) {
     falhas.push("a folha da aba que a pessoa nao tem nao esta dentro de <fieldset disabled>: os campos aceitariam digitacao");
   }
-  // As oito, e nao sete: uma folha esquecida fora do embrulho e uma aba que
+  // Todas, e nao quase todas: uma folha esquecida fora do embrulho e uma aba que
   // aceita digitacao sem nada na tela dizendo que aquilo nao vai ser gravado.
   const embrulhadas = (tela.match(/<Bloqueavel bloqueada=\{bloqueada\("/g) ?? []).length;
   if (embrulhadas !== ABAS_FICHA.length) {

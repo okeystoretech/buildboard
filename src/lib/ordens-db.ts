@@ -1,7 +1,7 @@
 // As OPs no banco. Mesma fronteira de pasta-db: a validacao e a gravacao
 // moram aqui, onde o portao consegue chamar direto, sem passar pelo Next.
 import type { Prisma } from "@/generated/prisma/client";
-import { conteudoComCroqui, limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
+import { conteudoSemCroqui, limparConteudo, primeiraLinhaDoConteudo, textoDoConteudo, type Conteudo } from "@/lib/conteudo";
 import { CAMINHO_CROQUI } from "@/lib/croqui-caminho";
 import { prisma } from "@/lib/db";
 import { MarcacaoSchema, type Marcacao } from "@/lib/ficha";
@@ -24,7 +24,10 @@ import {
   proximaSequencia,
   SEQUENCIA_MAXIMA_OP,
   MAXIMO_ANEXOS,
+  MAXIMO_SUBTAREFAS,
+  SubtarefaSchema,
   type AnexoNaTela,
+  type SubtarefaNaTela,
   type EtapaOrdem,
   type QuadroNaTela,
   type ComentarioNaTela,
@@ -59,8 +62,8 @@ export type ResumoOrdem = {
   // ainda nao tem desenho — e ai o card simplesmente nao mostra miniatura.
   readonly croquiUrl: string | null;
   readonly croquiAlt: string | null;
-  // As costas e as marcacoes dos dois lados, para o card aberto mostrar o par
-  // com os comentarios da ficha (23/12/2026). A miniatura segue so a Frente.
+  // As costas e as notas dos dois lados, para a Descricao do card aberto mostrar
+  // o croqui completo. A miniatura segue so a Frente.
   readonly croquiCostasUrl: string | null;
   readonly croquiCostasAlt: string | null;
   readonly marcacoes: readonly Marcacao[];
@@ -72,6 +75,8 @@ export type ResumoOrdem = {
   readonly recados: number;
   // Idem para as imagens presas ao lote.
   readonly anexos: number;
+  // Quantas subtarefas o lote tem e quantas estao feitas: o "2/5" do card.
+  readonly subtarefas: { readonly feitas: number; readonly total: number };
 };
 
 // Teto de colunas. Era 8, com a desculpa de que o quadro nao devia rolar na
@@ -137,6 +142,7 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     include: {
       ficha: DA_FICHA,
       tags: { include: { tag: true }, orderBy: { tag: { nome: "asc" } } },
+      subtarefas: { select: { feita: true } },
       _count: { select: { comentarios: true, anexos: true } },
     },
   });
@@ -164,6 +170,7 @@ export async function listarOrdens(quadroId: string): Promise<ResumoOrdem[]> {
     tags: o.tags.map((t) => ({ id: t.tag.id, nome: t.tag.nome, cor: t.tag.cor })),
     recados: o._count.comentarios,
     anexos: o._count.anexos,
+    subtarefas: { feitas: o.subtarefas.filter((s) => s.feita).length, total: o.subtarefas.length },
   }));
 }
 
@@ -819,17 +826,9 @@ export async function criarOrdem(
   const r = OrdemSchema.safeParse(entrada);
   if (!r.success) return { ok: false, erros: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
 
-  // O croqui da ficha, para a descricao nascer mostrando a peca. Mesma regra
-  // do lote que nasce da ficha, e por isso o mesmo conteudoComCroqui: lote
-  // com ficha abre o card com o desenho dentro, tenha nascido por onde tiver.
-  let croqui: { url: string | null; alt: string | null } = { url: null, alt: null };
   if (r.data.referencia !== null) {
-    const ficha = await prisma.ficha.findUnique({
-      where: { referencia: r.data.referencia },
-      select: { croquiUrl: true, croquiAlt: true },
-    });
+    const ficha = await prisma.ficha.findUnique({ where: { referencia: r.data.referencia }, select: { referencia: true } });
     if (ficha === null) return { ok: false, erros: [`A referência ${r.data.referencia} não existe.`] };
-    croqui = { url: ficha.croquiUrl, alt: ficha.croquiAlt };
   }
 
   // A coluna existe? O zod so conferiu a forma do id. Server Action e
@@ -852,7 +851,7 @@ export async function criarOrdem(
     // segundo movimento nao diz de onde o lote veio.
     const [o] = await prisma.$transaction([
       prisma.ordemProducao.create({
-        data: { ...r.data, conteudo: comoJson(conteudoComCroqui(r.data.conteudo, croqui.url, croqui.alt)), numero },
+        data: { ...r.data, conteudo: comoJson(r.data.conteudo), numero },
       }),
       prisma.eventoOrdem.create({
         data: { numero, usuarioId, tipo: "criou", campo: "etapa", para: nomeDaEtapa(etapas, r.data.etapa) },
@@ -1038,7 +1037,7 @@ export async function editarOrdem(
 
   const ordem = await prisma.ordemProducao.findUnique({
     where: { numero },
-    include: { tags: { include: { tag: true } } },
+    include: { tags: { include: { tag: true } }, ficha: { select: { croquiUrl: true } } },
   });
   if (ordem === null) return { ok: false, erros: ["Esta ordem não existe mais."] };
 
@@ -1052,9 +1051,12 @@ export async function editarOrdem(
   }
   // Documento comparado como texto gravado: dois JSON iguais campo a campo
   // tem a mesma serializacao, porque os dois sairam da mesma limpeza.
-  const descricaoAntes = textoDoConteudo(ordem.conteudo);
+  // O de antes e o que a tela leu, ja sem a copia do croqui: senao salvar so a
+  // oficina de um lote antigo registraria uma descricao que ninguem mudou.
+  const antes = conteudoSemCroqui(limparConteudo(ordem.conteudo), ordem.ficha?.croquiUrl);
+  const descricaoAntes = textoDoConteudo(antes);
   const descricaoDepois = textoDoConteudo(r.data.conteudo);
-  if (JSON.stringify(limparConteudo(ordem.conteudo)) !== JSON.stringify(r.data.conteudo)) {
+  if (JSON.stringify(antes) !== JSON.stringify(r.data.conteudo)) {
     // O texto inteiro, dos dois lados: quem apaga uma observacao de lote sem
     // querer precisa poder ler no historico o que estava escrito. A tela e
     // que corta na hora de desenhar. Imagem vira "[imagem]" — o historico e
@@ -1237,6 +1239,53 @@ export async function apagarAnexo(
   return { ok: true, numero: anexo.numero };
 }
 
+/** As subtarefas de um lote, na ordem em que foram escritas. */
+export function subtarefasDaOrdem(numero: string): Promise<SubtarefaNaTela[]> {
+  return prisma.subtarefa.findMany({
+    where: { numero },
+    orderBy: [{ criadaEm: "asc" }, { id: "asc" }],
+    select: { id: true, texto: true, feita: true },
+  });
+}
+
+export async function gravarSubtarefa(numero: unknown, texto: unknown): Promise<{ ok: true } | { ok: false; erros: string[] }> {
+  if (typeof numero !== "string" || numero === "") return { ok: false, erros: ["Ordem não informada."] };
+  const r = SubtarefaSchema.safeParse(texto);
+  if (!r.success) return { ok: false, erros: r.error.issues.map((i) => i.message) };
+  const existe = await prisma.ordemProducao.findUnique({ where: { numero }, select: { _count: { select: { subtarefas: true } } } });
+  if (existe === null) return { ok: false, erros: ["Ordem não encontrada."] };
+  if (existe._count.subtarefas >= MAXIMO_SUBTAREFAS) {
+    return { ok: false, erros: [`O lote comporta ${MAXIMO_SUBTAREFAS} subtarefas.`] };
+  }
+  await prisma.subtarefa.create({ data: { numero, texto: r.data } });
+  return { ok: true };
+}
+
+/** Marca, desmarca ou corrige o texto. O que nao veio fica como esta. */
+export async function mudarSubtarefa(
+  id: unknown,
+  muda: { feita?: unknown; texto?: unknown },
+): Promise<{ ok: true; numero: string } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Subtarefa não informada."] };
+  const texto = muda?.texto === undefined ? undefined : SubtarefaSchema.safeParse(muda.texto);
+  if (texto?.success === false) return { ok: false, erros: texto.error.issues.map((i) => i.message) };
+  const existe = await prisma.subtarefa.findUnique({ where: { id }, select: { numero: true } });
+  if (existe === null) return { ok: false, erros: ["Subtarefa não encontrada."] };
+  await prisma.subtarefa.update({
+    where: { id },
+    data: { texto: texto?.data, feita: typeof muda?.feita === "boolean" ? muda.feita : undefined },
+  });
+  return { ok: true, numero: existe.numero };
+}
+
+export async function apagarSubtarefa(id: unknown): Promise<{ ok: true; numero: string } | { ok: false; erros: string[] }> {
+  if (typeof id !== "string" || id === "") return { ok: false, erros: ["Subtarefa não informada."] };
+  const existe = await prisma.subtarefa.findUnique({ where: { id }, select: { numero: true } });
+  if (existe === null) return { ok: false, erros: ["Subtarefa não encontrada."] };
+  await prisma.subtarefa.delete({ where: { id } });
+  return { ok: true, numero: existe.numero };
+}
+
 /** O historico de uma OP, do mais novo para o mais velho. */
 export async function historicoDaOrdem(numero: string): Promise<EventoNaTela[]> {
   const eventos = await prisma.eventoOrdem.findMany({
@@ -1268,7 +1317,10 @@ export async function historicoDaOrdem(numero: string): Promise<EventoNaTela[]> 
  * descricao que esta no banco.
  */
 export async function conteudoDaOrdem(numero: string): Promise<Conteudo | null> {
-  const ordem = await prisma.ordemProducao.findUnique({ where: { numero }, select: { conteudo: true } });
+  const ordem = await prisma.ordemProducao.findUnique({
+    where: { numero },
+    select: { conteudo: true, ficha: { select: { croquiUrl: true } } },
+  });
   if (ordem === null) return null;
-  return limparConteudo(ordem.conteudo);
+  return conteudoSemCroqui(limparConteudo(ordem.conteudo), ordem.ficha?.croquiUrl);
 }

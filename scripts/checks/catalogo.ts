@@ -75,8 +75,8 @@ for (const [tabela, vistas] of porTabela) {
 }
 
 // 3. O catalogo nao e aba da ficha: ele nao imprime, nao conta no estado de
-// preenchimento e nao disputa id com as oito folhas.
-if (ABAS_FICHA.length !== 8) falhas.push(`a ficha deixou de ter 8 folhas (${ABAS_FICHA.length}): o catalogo virou aba?`);
+// preenchimento e nao disputa id com as folhas.
+if (ABAS_FICHA.length !== 7) falhas.push(`a ficha deixou de ter 7 folhas (${ABAS_FICHA.length}): o catalogo virou aba?`);
 for (const folha of readdirSync("src/components/ficha").filter((f) => f.startsWith("folha-"))) {
   const fonte = ler(`src/components/ficha/${folha}`);
   // O catalogo e consulta, nao conteudo da ficha: a gaveta, a tabela e o banco

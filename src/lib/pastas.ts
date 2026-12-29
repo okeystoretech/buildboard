@@ -3,6 +3,7 @@
 // Estas contas sao puras de proposito, como as da busca: o portao
 // scripts/checks/pastas.ts as exercita sem banco nem navegador.
 import { z } from "zod";
+import { normalizar } from "@/lib/busca";
 import { ehHex, razao } from "@/lib/cor-livre";
 import { corDaMarca, marcaPorNome, type Marca } from "@/lib/marcas";
 import { ehCorDeEtapa, ehCorValida } from "@/lib/ordens";
@@ -68,6 +69,15 @@ export function cssDasMarcas(cores: ReadonlyMap<string, string>): string {
     linhas.push(`--marca-${marca.slug}-faixa:${par.faixa}`, `--marca-${marca.slug}-tinta:${par.tinta}`);
   }
   return linhas.length === 0 ? "" : `:root{${linhas.join(";")}}`;
+}
+
+/**
+ * O que faz duas colecoes serem a mesma pasta: sem acento, caixa ou espaco
+ * sobrando, e com "1º", "1°" e "1o" iguais — os tres saem do teclado. A
+ * migration pastas_por_colecao repete esta conta em SQL.
+ */
+export function chaveDaColecao(nome: string): string {
+  return normalizar(nome).replace(/[º°]/g, "o").replace(/\s+/g, " ").trim();
 }
 
 /** Tres digitos mais o ano, como a planilha escreve: (1, 2027) -> "0012027". */

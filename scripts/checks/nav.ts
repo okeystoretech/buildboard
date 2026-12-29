@@ -153,7 +153,7 @@ for (const arquivo of ["src/app/(app)/ordens/page.tsx", "src/components/ficha/fi
   const texto = ler(arquivo).split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
   if (/quadro de produ[cç][aã]o/i.test(texto)) falhas.push(`${arquivo}: a tela ainda diz "Quadro de Produção" — a ferramenta se chama Build.it`);
 }
-if (!ler("src/app/(app)/ordens/page.tsx").includes('titulo="Build.it"')) falhas.push("a pagina /ordens nao se titula Build.it");
+if (!ler("src/app/(app)/ordens/page.tsx").includes('<h1 className="sr-only">Build.it</h1>')) falhas.push("a pagina /ordens nao se titula Build.it");
 if (icone("/estoque-tecidos") !== DatabaseCog) falhas.push("a Gestao de Estoque nao usa o database-cog");
 
 // A paginacao e um pouco menor que o botao de icone da linha (23/12/2026):

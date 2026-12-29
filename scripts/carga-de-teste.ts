@@ -169,7 +169,9 @@ async function criarFichas(pastas: Map<string, string>): Promise<string[]> {
     const base: FichaTecnica = {
       ...FICHA_EXEMPLO,
       marca: peca.marca,
-      colecao: peca.colecao ?? PASTA.nome,
+      // A pasta sai da colecao: com a da planilha estas fichas se misturariam as
+      // de verdade, e o `limpar`, que apaga por pasta, levaria as duas.
+      colecao: PASTA.nome,
       referencia: peca.referencia,
       descricao,
       croqui: { url, alt: `Croqui de ${descricao}` },

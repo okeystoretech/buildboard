@@ -24,15 +24,6 @@ export type Conteudo = { type: "doc"; content: NoConteudo[] };
 export const CONTEUDO_VAZIO: Conteudo = { type: "doc", content: [] };
 
 /**
- * A descricao com o croqui da ficha dentro.
- *
- * O lote nasce mostrando a peca: quem abre o card ve o desenho antes de ler
- * qualquer coisa. So em documento vazio — descricao ja escrita nao se mexe —
- * e so com arquivo do cofre, o mesmo endereco que limparConteudo aceita num
- * src. Depois de nascer e documento comum: quem apagar a imagem apagou, e ela
- * nao volta no proximo Salvar.
- */
-/**
  * A descricao de um lote que nasce sem ficha, com o titulo digitado na
  * primeira linha.
  *
@@ -48,10 +39,18 @@ export function conteudoComTitulo(titulo: string): Conteudo {
   return { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: limpo }] }] };
 }
 
-export function conteudoComCroqui(conteudo: Conteudo, url: string | null, alt: string | null): Conteudo {
-  if (url === null || !CAMINHO_CROQUI.test(url)) return conteudo;
-  if (conteudo.content.length > 0) return conteudo;
-  return { type: "doc", content: [{ type: "image", attrs: { src: url, alt: alt ?? "" } }] };
+/**
+ * A descricao sem a copia do croqui que os lotes antigos traziam colada.
+ *
+ * Ate 29/12/2026 o lote nascia com o croqui da ficha como primeiro no do texto.
+ * Hoje o card aberto desenha o croqui da propria ficha acima da descricao, e a
+ * copia apareceria em dobro. So sai o primeiro no, e so se for este mesmo
+ * arquivo: imagem que a casa pos no meio do texto fica.
+ */
+export function conteudoSemCroqui(conteudo: Conteudo, url: string | null | undefined): Conteudo {
+  const [primeiro, ...resto] = conteudo.content;
+  if (!url || primeiro?.type !== "image" || primeiro.attrs?.src !== url) return conteudo;
+  return { type: "doc", content: resto };
 }
 
 /**

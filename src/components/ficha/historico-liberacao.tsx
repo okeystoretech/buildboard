@@ -28,8 +28,8 @@ export function HistoricoLiberacao({ referencia }: { referencia: string }) {
 
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={abrir} disabled={referencia === ""}>
-        <History className="size-[18px]" aria-hidden />
+      <Button variant="secondary" size="compacto" onClick={abrir} disabled={referencia === ""}>
+        <History className="size-4" aria-hidden />
         Histórico
       </Button>
 

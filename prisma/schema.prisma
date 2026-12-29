@@ -266,7 +266,7 @@ model MateriaPrima {
   @@id([fichaReferencia, ordem])
 }
 
-// Uma linha medida, das abas Medidas e Medidas do Molde. As duas folhas da
+// Uma linha medida, das abas Medidas e Imagens e Medidas do Molde. As duas folhas da
 // planilha medem as mesmas partes — uma na peca costurada, outra no molde —
 // entao sao uma tabela com uma coluna de molde, e nao duas tabelas onde o nome
 // e o codigo da mesma parte poderiam discordar.
@@ -617,6 +617,7 @@ model OrdemProducao {
   tags          TagNaOrdem[]
   comentarios   ComentarioOrdem[]
   anexos        AnexoOrdem[]
+  subtarefas    Subtarefa[]
   movimentacoes MovimentacaoRolo[]
 
   @@index([etapa])
@@ -659,6 +660,20 @@ model AnexoOrdem {
 
   @@unique([numero, url])
   // A lista do dialogo le por lote e em ordem de tempo.
+  @@index([numero, criadaEm])
+}
+
+// O passo do lote que se marca como feito: "conferir aviamento", "ligar para a
+// oficina". Sem autor nem historico: e lista de trabalho, e o que a casa le e
+// quanto falta. Morre com a ordem.
+model Subtarefa {
+  id       String        @id @default(uuid())
+  numero   String
+  ordem    OrdemProducao @relation(fields: [numero], references: [numero], onDelete: Cascade)
+  texto    String
+  feita    Boolean       @default(false)
+  criadaEm DateTime      @default(now())
+
   @@index([numero, criadaEm])
 }
 

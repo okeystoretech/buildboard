@@ -18,7 +18,8 @@ export async function salvarFicha(
   // tela manda de volta a cada Salvar, de regravar as abas que ela nao tem.
   const r = await gravarFicha(entrada, referenciaOriginal, pastaId, sessao.abas as AbaFicha[], sessao.usuario.id);
   if (r.ok) {
-    revalidatePath("/ficha-tecnica");
+    // layout: trocar a colecao tira a ficha de uma pasta e poe em outra.
+    revalidatePath("/ficha-tecnica", "layout");
     revalidatePath(`/ficha-tecnica/${r.referencia}`);
     // A ficha nova abre um lote no quadro: sem isto o card so aparece no
     // proximo recarregamento inteiro da pagina de ordens.

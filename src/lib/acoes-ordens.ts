@@ -6,6 +6,7 @@ import { salvarCroqui } from "@/lib/croqui-arquivo";
 import {
   anexosDaOrdem,
   apagarAnexo,
+  apagarSubtarefa,
   apagarEtapa as apagarColuna,
   apagarQuadro as apagarPainel,
   renomearQuadro as gravarNomeDoQuadro,
@@ -20,6 +21,9 @@ import {
   conteudoDaOrdem,
   gravarAnexo,
   gravarComentario,
+  gravarSubtarefa,
+  mudarSubtarefa as gravarMudancaDaSubtarefa,
+  subtarefasDaOrdem,
   quadroDaEtapa,
   quadroDaOrdem,
   historicoDaOrdem,
@@ -245,6 +249,35 @@ export async function tirarAnexo(id: unknown, senha: unknown) {
   const a = await autorizarExclusao("/ordens", senha);
   if (!a.ok) return a;
   const r = await apagarAnexo(id);
+  if (r.ok) quadroMudou(await quadroDaOrdem(r.numero));
+  return r;
+}
+
+/** As subtarefas do lote, lidas quando a aba abre: o card mostra so a conta. */
+export async function lerSubtarefas(numero: unknown) {
+  await exigirFerramenta("/ordens");
+  if (typeof numero !== "string" || numero === "") return [];
+  return subtarefasDaOrdem(numero);
+}
+
+export async function criarSubtarefa(numero: unknown, texto: unknown) {
+  await exigirEdicao("/ordens");
+  const r = await gravarSubtarefa(numero, texto);
+  if (r.ok) quadroMudou(typeof numero === "string" ? await quadroDaOrdem(numero) : null);
+  return r;
+}
+
+export async function mudarSubtarefa(id: unknown, muda: { feita?: unknown; texto?: unknown }) {
+  await exigirEdicao("/ordens");
+  const r = await gravarMudancaDaSubtarefa(id, muda);
+  if (r.ok) quadroMudou(await quadroDaOrdem(r.numero));
+  return r;
+}
+
+export async function tirarSubtarefa(id: unknown, senha: unknown) {
+  const a = await autorizarExclusao("/ordens", senha);
+  if (!a.ok) return a;
+  const r = await apagarSubtarefa(id);
   if (r.ok) quadroMudou(await quadroDaOrdem(r.numero));
   return r;
 }

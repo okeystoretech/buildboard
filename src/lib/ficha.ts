@@ -241,7 +241,7 @@ export const MedidaPecaSchema = z.object({
   // tolerancia zero, que exigiria o valor exato.
   toleranciaCm: z.number().finite().min(0).nullable(),
   valores: z.record(z.string(), z.number().finite().min(0)),
-  // A medida da mesma parte tirada no molde, da aba Medidas do Molde. Mora
+  // A medida da mesma parte tirada no molde, da aba Imagens e Medidas do Molde. Mora
   // aqui e nao numa lista propria porque e a mesma parte: a planilha repete as
   // onze linhas em duas folhas porque uma folha nao enxerga a outra.
   moldeCm: z.number().finite().min(0).nullable(),
@@ -1059,7 +1059,7 @@ export const medidaVazia = (): MedidaPeca => ({
 
 // Linha que ninguem tocou. `tipo` e `grupo` dizem em que tabela a linha mora,
 // nao o que se escreveu nela: a linha pronta ja nasce com eles.
-function emBranco(v: unknown): boolean {
+export function emBranco(v: unknown): boolean {
   if (v === null || v === undefined || v === 0 || v === false) return true;
   if (typeof v === "string") return v.trim() === "";
   if (Array.isArray(v)) return v.every(emBranco);
@@ -1376,9 +1376,9 @@ export const ABAS_FICHA = [
   { id: "tecnica", nome: "Ficha Técnica" },
   { id: "operacional", nome: "Ficha Operacional" },
   { id: "descritivo-molde", nome: "Descritivo do Molde" },
-  { id: "imagens", nome: "Imagens" },
+  // Uma aba so desde 29/12/2026: a tabela do molde se le ao lado da foto.
+  { id: "imagens", nome: "Imagens e Medidas do Molde" },
   { id: "medidas", nome: "Medidas" },
-  { id: "medidas-molde", nome: "Medidas do Molde" },
 ] as const;
 export type AbaFicha = (typeof ABAS_FICHA)[number]["id"];
 
@@ -1402,8 +1402,8 @@ export type Completude = "vazia" | "parcial" | "completa";
  * O dono de cada campo da ficha. Alguns tem mais de um: o croqui, Frente e
  * Costas, se troca na aba 1 e na Ficha Tecnica (e a mesma imagem, e duas
  * discordariam), e
- * `medidas` e lista unica das abas Medidas e Medidas do Molde — essa tem
- * regra propria logo abaixo.
+ * `medidas` e lista unica das abas Medidas e Imagens e Medidas do Molde — essa
+ * tem regra propria logo abaixo.
  *
  * O portao exige que todo campo do schema apareca aqui: campo novo sem aba
  * reprova, em vez de nascer gravavel por qualquer um em silencio.
@@ -1449,7 +1449,7 @@ export const CAMPOS_POR_ABA: Record<keyof FichaTecnica, readonly AbaFicha[]> = {
   partesMolde: ["descritivo-molde"],
   molde: ["descritivo-molde"],
   imagens: ["imagens"],
-  // So a aba Medidas mexe na lista. Quem tem Medidas do Molde mexe no
+  // So a aba Medidas mexe na lista. Quem tem Imagens e Medidas do Molde mexe no
   // `moldeCm` de cada linha, e em mais nada — ver `fundirMedidas`.
   medidas: ["medidas"],
 };
@@ -1459,7 +1459,7 @@ export const CAMPOS_POR_ABA: Record<keyof FichaTecnica, readonly AbaFicha[]> = {
  * mesma parte no molde (`moldeCm`). Duas listas deixariam o nome e o codigo
  * da mesma parte livres para discordar, entao a divisao e por campo.
  *
- * Quem tem Medidas do Molde e nao tem Medidas acerta o `moldeCm` das linhas
+ * Quem tem Imagens e Medidas do Molde e nao tem Medidas acerta o `moldeCm` das linhas
  * que existem, e nada mais: nao acrescenta linha, nao tira, nao renomeia e
  * nao mexe no que foi medido na peca.
  */
@@ -1469,7 +1469,7 @@ function fundirMedidas(
   abas: readonly AbaFicha[],
 ): readonly MedidaPeca[] {
   if (abas.includes("medidas")) return enviadas;
-  if (!abas.includes("medidas-molde")) return gravadas;
+  if (!abas.includes("imagens")) return gravadas;
   return gravadas.map((g, i) => {
     // Casa pela posicao, que e a chave da linha no banco (ficha, ordem). Lista
     // de outro tamanho e sinal de que a pessoa mexeu no que nao podia: ai vale
@@ -1620,18 +1620,6 @@ export function completudeDaAba(aba: AbaFicha, ficha: FichaTecnica): Completude 
         f.medidas.every((m) => f.grade.every((t) => (m.valores[t] ?? 0) > 0))
         ? "completa"
         : "parcial";
-    case "medidas-molde": {
-      // So a peca pronta tem molde: as outras tres tabelas sao medida de corte
-      // e de franzido, que nao existem como parte do molde.
-      const partes = f.medidas.filter((m) => m.grupo === "pronta");
-      if (partes.length === 0 || partes.every((m) => m.moldeCm === null))
-        return "vazia";
-      // Piloto e derivado da aba Medidas: sem ele a diferenca nao fecha, e e
-      // a diferenca que diz se o molde precisa de correcao.
-      return partes.every((m) => diferencaDoMolde(m, f.tamanhoPiloto) !== null)
-        ? "completa"
-        : "parcial";
-    }
     case "operacional":
       // Maquina e o que falta com mais frequencia: a operacao vem da cabeca de
       // quem modela e a maquina, do chao da fabrica. Sem ela a faccao nao sabe
@@ -1642,15 +1630,31 @@ export function completudeDaAba(aba: AbaFicha, ficha: FichaTecnica): Completude 
       return f.passos.every((p) => p.operacao !== "" && p.maquina !== "")
         ? "completa"
         : "parcial";
-    case "imagens":
-      // Basta o arquivo: a legenda saiu da tela em 28/12/2026 (pedido da
-      // casa), e exigi-la deixaria a aba amarela para sempre. Marcacao fica de
-      // fora — ha foto que se explica sozinha.
-      if (f.imagens.length === 0) return "vazia";
-      return f.imagens.every((i) => i.imagem !== null)
-        ? "completa"
-        : "parcial";
+    case "imagens": {
+      // Duas metades, a foto e a tabela: so as duas juntas fecham a aba.
+      const fotos = completudeDasImagens(f);
+      return fotos === completudeDoMolde(f) ? fotos : "parcial";
+    }
   }
+}
+
+function completudeDasImagens(f: FichaTecnica): Completude {
+  // Basta o arquivo: a legenda saiu da tela em 28/12/2026 (pedido da casa), e
+  // exigi-la deixaria a aba amarela para sempre. Marcacao fica de fora — ha
+  // foto que se explica sozinha.
+  if (f.imagens.length === 0) return "vazia";
+  return f.imagens.every((i) => i.imagem !== null) ? "completa" : "parcial";
+}
+
+/** Exportada porque a folha so imprime a tabela do molde se ha molde medido. */
+export function completudeDoMolde(f: FichaTecnica): Completude {
+  // So a peca pronta tem molde: as outras tres tabelas sao medida de corte e
+  // de franzido, que nao existem como parte do molde.
+  const partes = f.medidas.filter((m) => m.grupo === "pronta" && !emBranco(m));
+  if (partes.length === 0 || partes.every((m) => m.moldeCm === null)) return "vazia";
+  // Piloto e derivado da aba Medidas: sem ele a diferenca nao fecha, e e a
+  // diferenca que diz se o molde precisa de correcao.
+  return partes.every((m) => diferencaDoMolde(m, f.tamanhoPiloto) !== null) ? "completa" : "parcial";
 }
 
 /**

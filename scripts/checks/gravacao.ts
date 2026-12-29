@@ -16,7 +16,8 @@ const PASTA_2 = "__portao_grav_pasta_2__";
 const QUADRO = "__portao_grav_quadro__";
 const falhas: string[] = [];
 const ficha = (ref: string, extra: Partial<FichaTecnica> = {}): FichaTecnica =>
-  ({ ...FICHA_EXEMPLO, referencia: ref, ...extra });
+  // A colecao com o nome da pasta do portao: a ficha nova vai para a pasta da colecao.
+  ({ ...FICHA_EXEMPLO, referencia: ref, colecao: PASTA, ...extra });
 
 // Sobra de uma execucao que morreu no meio nao pode contaminar a proxima. A
 // ficha sai antes da pasta: a chave estrangeira e Restrict de proposito.
@@ -114,10 +115,38 @@ async function main() {
     falhas.push("o croqui foi gravado no banco: imagem nao pode virar blob em coluna");
   }
 
-  // 8. A edicao nao muda a pasta: salvar campos nao pode mover a ficha de
+  // 8. A edicao que nao toca na colecao nao muda a pasta: salvar campos nao pode mover a ficha de
   //    marca por efeito colateral.
   if ((await prisma.ficha.findUnique({ where: { referencia: B } }))?.pastaId !== pasta.id) {
     falhas.push("a edicao trocou a pasta da ficha");
+  }
+
+  // 8a. A colecao escolhe a pasta (29/12/2026): cria a que falta na marca, no ano
+  //     e na cor da origem, reaproveita a que existe por mais que a grafia varie,
+  //     e respeita quem moveu a mao enquanto a colecao nao muda.
+  {
+    const onde = async (ref: string) => (await prisma.ficha.findUnique({ where: { referencia: ref }, select: { pasta: true } }))?.pasta;
+    const C = "__portao_grav_c__";
+    const D = "__portao_grav_d__";
+    await prisma.pasta.update({ where: { id: pasta.id }, data: { cor: "azul" } });
+    await gravarFicha(ficha(C, { colecao: `${PASTA} 1º Março` }), null, pasta.id);
+    const nova = await onde(C);
+    if (nova?.nome !== `${PASTA} 1º Março` || nova.marca !== "OKEY" || nova.ano !== 2026 || nova.cor !== "azul") {
+      falhas.push(`a colecao nova nao abriu a pasta dela: ${JSON.stringify(nova)}`);
+    }
+    await gravarFicha(ficha(D, { colecao: ` ${PASTA}  1° MARCO ` }), null, pasta.id);
+    if ((await onde(D))?.id !== nova?.id) falhas.push("a mesma colecao escrita de outro jeito abriu uma segunda pasta");
+    const repetidaEmPastaNova = await gravarFicha(ficha(C, { colecao: `${PASTA} fantasma` }), null, pasta.id);
+    if (repetidaEmPastaNova.ok || (await prisma.pasta.findFirst({ where: { nome: `${PASTA} fantasma` } })) !== null) {
+      falhas.push("a ficha recusada deixou a pasta da colecao para tras");
+    }
+    await moverFicha(D, pasta.id);
+    await gravarFicha(ficha(D, { colecao: `${PASTA} 1º Março`, descricao: "So o nome" }), D, null);
+    if ((await onde(D))?.id !== pasta.id) falhas.push("salvar sem trocar a colecao desfez a mudanca de pasta feita a mao");
+    await gravarFicha(ficha(D, { colecao: `${PASTA} Abril` }), D, null);
+    if ((await onde(D))?.nome !== `${PASTA} Abril`) falhas.push("trocar a colecao nao levou a ficha para a pasta nova");
+    if ((await gravarFicha(ficha(`${D}2`), null, "nao-existe")).ok) falhas.push("gravarFicha aceitou pasta que nao existe");
+    await prisma.pasta.update({ where: { id: pasta.id }, data: { cor: "" } });
   }
 
   // 8-bis. A ficha sabe dizer de que pasta veio: e o que faz o "Voltar" cair
@@ -278,7 +307,7 @@ async function main() {
     for (const x of falhas) console.error(`  - ${x}`);
     process.exit(1);
   }
-  console.log("gravacao: recusa ficha sem pasta, incompleta e referencia repetida sem tocar na existente, cria, edita sem mudar de pasta, encolhe tecido, renomeia com cascade, move de pasta, exclui com cascade, edita a pasta mudando a marca das fichas sem renumerar, nao grava croqui, e a ficha nova abre o lote com 0 pecas na unica coluna marcada para receber (ligar uma desliga a outra, e sem nenhuma a ficha salva sozinha).");
+  console.log("gravacao: recusa ficha sem pasta, incompleta e referencia repetida sem tocar na existente, cria, edita sem mudar de pasta, leva a ficha para a pasta da colecao (criada na hora, uma so por mais que a grafia varie), encolhe tecido, renomeia com cascade, move de pasta, exclui com cascade, edita a pasta mudando a marca das fichas sem renumerar, nao grava croqui, e a ficha nova abre o lote com 0 pecas na unica coluna marcada para receber (ligar uma desliga a outra, e sem nenhuma a ficha salva sozinha).");
 }
 
 main()

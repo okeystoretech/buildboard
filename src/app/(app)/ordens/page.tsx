@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { QuadroOrdens } from "@/components/ordens/quadro-ordens";
-import { PageHeader } from "@/components/shell/page-header";
 import { Porta } from "@/components/shell/porta";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -80,10 +79,9 @@ export default function Pagina({ searchParams }: { searchParams: Busca }) {
     <Suspense fallback={null}>
       <Porta ferramenta="/ordens">
         <>
-          <PageHeader
-            titulo="Build.it"
-            descricao="O quadro por etapa, com a entrega mais próxima em cima de cada coluna."
-          />
+          {/* Sem cabecalho visivel desde 29/12/2026: a altura e das colunas, e o
+              nome da tela ja esta na barra superior. */}
+          <h1 className="sr-only">Build.it</h1>
 
           {/* O quadro vem do Postgres, que com cacheComponents e dinamico por
               padrao: a casca da pagina sai prerenderizada e isto entra depois. */}

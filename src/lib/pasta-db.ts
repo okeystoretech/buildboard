@@ -1,7 +1,8 @@
 // A pasta no banco. Fica fora de ficha-db.ts porque nada aqui converte ficha:
 // e a leitura da lista inicial, a criacao da pasta e a conta da proxima
 // referencia livre.
-import { PastaSchema, formatarReferencia, proximaSequencia } from "@/lib/pastas";
+import { randomUUID } from "node:crypto";
+import { PastaSchema, chaveDaColecao, formatarReferencia, proximaSequencia } from "@/lib/pastas";
 import { prisma } from "@/lib/db";
 import type { Resultado } from "@/lib/ficha-db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -14,9 +15,8 @@ export type ResumoPasta = {
   // A cor que a pasta escolheu; "" e a cor da marca.
   readonly cor: string;
   readonly fichas: number;
-  // A ficha mexida por ultimo diz se a colecao esta viva; pasta vazia fica com
-  // a data em que nasceu.
-  readonly alteradaEm: Date;
+  // Os croquis das fichas mexidas por ultimo, que saem pela boca da pasta.
+  readonly croquis: readonly string[];
 };
 
 // Ano desc e depois nome: a colecao em que se trabalha hoje fica em cima.
@@ -25,7 +25,9 @@ export async function listarPastas(): Promise<ResumoPasta[]> {
     orderBy: [{ ano: "desc" }, { nome: "asc" }],
     include: {
       _count: { select: { fichas: true } },
-      fichas: { select: { atualizadaEm: true }, orderBy: { atualizadaEm: "desc" }, take: 1 },
+      // shortcut: olha so as 12 ultimas; pasta com 12 rascunhos sem croqui no topo
+      // sai com folha em branco. Se acontecer, buscar os croquis em consulta propria.
+      fichas: { select: { croquiUrl: true }, orderBy: { atualizadaEm: "desc" }, take: 12 },
     },
   });
   return pastas.map((p) => ({
@@ -35,7 +37,7 @@ export async function listarPastas(): Promise<ResumoPasta[]> {
     ano: p.ano,
     cor: p.cor,
     fichas: p._count.fichas,
-    alteradaEm: p.fichas[0]?.atualizadaEm ?? p.criadaEm,
+    croquis: p.fichas.flatMap((f) => (f.croquiUrl === null ? [] : [f.croquiUrl])).slice(0, 3),
   }));
 }
 
@@ -46,6 +48,22 @@ export async function listarPastas(): Promise<ResumoPasta[]> {
  */
 function darCorAMarca(tx: Prisma.TransactionClient, marca: string, cor: string) {
   return tx.corDaMarca.upsert({ where: { marca }, create: { marca, cor }, update: { cor } });
+}
+
+/**
+ * A pasta da colecao, na marca e no ano da pasta de origem (29/12/2026): a que
+ * ja existe, ou uma nova com a cor da origem, para a folha impressa nao mudar.
+ * A criacao volta sem rodar, para entrar na transacao da ficha: recusada a
+ * ficha, nao sobra pasta vazia.
+ */
+export async function pastaDaColecao(origem: { marca: string; ano: number; cor: string }, colecao: string) {
+  const { marca, ano, cor } = origem;
+  const chave = chaveDaColecao(colecao);
+  const irmas = await prisma.pasta.findMany({ where: { marca, ano }, select: { id: true, nome: true }, orderBy: { criadaEm: "asc" } });
+  const achada = irmas.find((p) => chaveDaColecao(p.nome) === chave);
+  if (achada !== undefined) return { id: achada.id, abrir: [] };
+  const id = randomUUID();
+  return { id, abrir: [prisma.pasta.create({ data: { id, nome: colecao.trim(), marca, ano, cor } })] };
 }
 
 export function pastaPorId(id: string) {

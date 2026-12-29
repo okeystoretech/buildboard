@@ -24,7 +24,7 @@ export function BotaoEditarPasta({
       rotulo="Editar pasta"
       icone={Pencil}
       variant="secondary"
-      size="icon"
+      size="pagina"
       titulo="Editar pasta"
       descricao="Trocar a marca muda a marca de todas as fichas desta pasta, inclusive o que sai impresso. O ano vale para as próximas referências: as que já existem guardam o número com que foram criadas."
       confirmar="Salvar pasta"

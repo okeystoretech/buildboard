@@ -241,7 +241,7 @@ if (!/materiasPrimas: \[\]/.test(fichaDoQuadro)) {
   falhas.push("a ficha aberta do quadro manda as materias-primas do Pre-custo para o navegador");
 }
 
-// 7. A ficha desenha as oito abas, na ordem do papel — a quebra de pagina se
+// 7. A ficha desenha as sete abas, na ordem do papel — a quebra de pagina se
 // decide pela posicao nela. Ate 13/12 ela desenhava so as liberadas; desde
 // 14/12 a aba que a pessoa nao tem aparece e nasce bloqueada, porque quem
 // abre a ficha precisa ver a peca inteira. Que o bloqueio existe e funciona e
@@ -256,7 +256,7 @@ if (!/const abas = leitura \? ABAS_FICHA\.filter\(\(a\) => a\.id !== "pre-custo"
 if (!/bloqueada\(/.test(fichaTsx)) {
   falhas.push("a ficha nao usa mais as abas da sessao: ou voltou a esconder a aba, ou parou de bloquea-la");
 }
-if (ABAS_FICHA.length !== 8) falhas.push(`a ficha tem ${ABAS_FICHA.length} abas: a permissao por aba conta 8`);
+if (ABAS_FICHA.length !== 7) falhas.push(`a ficha tem ${ABAS_FICHA.length} abas: a permissao por aba conta 7`);
 
 // 12. A porta conta tentativa errada e fecha por um tempo.
 //

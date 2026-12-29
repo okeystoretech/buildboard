@@ -13,15 +13,14 @@ export function SearchInput({ rotulo, className, ...props }: Props) {
   return (
     <label
       className={cn(
-        // Caixa com fio, nao caixa tingida. O tingimento precisava de um tom
-        // por fundo — um para a barra, outro para a pagina — e a barra deixou
-        // de ser banda escura, entao os dois viraram o mesmo quase-branco
-        // sobre branco. O fio se le em qualquer um dos dois papeis.
+        // Fundo claro e so a linha de baixo, sem moldura (29/12/2026, da imagem que a
+        // casa mandou). Com o cursor em cima o fundo e a linha sobem um degrau; com
+        // o foco a linha vira primary. A espessura nao muda, para nada pular.
         // min-h-touch: a mesma altura do <Button>, para a busca e o botao ao
         // lado dela assentarem na mesma linha. Medido antes: a caixa dava 39px
         // contra os 44px do botao, e os dois sentavam desencontrados.
-        "flex cursor-text items-center gap-gutter-sm px-gutter-md py-2 min-h-touch rounded-md border border-outline bg-surface-container-lowest transition-colors duration-state-change ease-state-change",
-        "focus-within:border-primary focus-within:ring-1 focus-within:ring-primary",
+        "flex cursor-text items-center gap-gutter-sm px-gutter-md py-2 min-h-touch rounded-t-sm border-b-2 border-outline-variant bg-surface-container-low transition-colors duration-state-change ease-state-change",
+        "hover:border-outline hover:bg-surface-container focus-within:!border-primary focus-within:bg-surface-container",
         className,
       )}
     >

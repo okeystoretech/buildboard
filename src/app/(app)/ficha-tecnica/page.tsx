@@ -31,7 +31,7 @@ export default function Pagina() {
     <>
       <PageHeader
         titulo="Ficha Técnica"
-        descricao="As coleções em pastas, por marca e ano. Abra uma pasta para ver as referências e criar a próxima."
+        descricao="Uma pasta por coleção, em cada marca. Ao salvar, a ficha vai para a pasta com o nome do campo Coleção, criada na hora se ainda não existir."
         // O botao so aparece para quem pode editar, e saber isso e ler a
         // sessao: por isso ele tambem mora atras de uma fronteira.
         acoes={

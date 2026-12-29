@@ -1,4 +1,4 @@
-// A ficha virou oito folhas da mesma peca. Duas coisas quebram calado aqui.
+// A ficha virou varias folhas da mesma peca. Duas coisas quebram calado aqui.
 // Uma: a cor da aba e derivada, e uma aba que nunca sai de "parcial" (ou que
 // ja nasce verde) mente sobre o que falta — e ninguem repara, porque a tela
 // continua funcionando. Duas: a cor e o unico sinal se o estado nao for dito
@@ -128,19 +128,24 @@ esperar("medidas", { ...completo, grade: ["40", "38", "36"] }, "completa", "a gr
 esperar("medidas", { ...completo, grade: [], tamanhoPiloto: "" }, "parcial", "medidas com a grade vazia");
 
 const semMolde = completo.medidas.map((m) => ({ ...m, moldeCm: null }));
-esperar("medidas-molde", { ...completo, medidas: [] }, "vazia", "nenhuma parte medida");
-esperar("medidas-molde", { ...completo, medidas: semMolde }, "vazia", "partes sem nenhuma medida de molde");
+// A tabela do molde e metade da aba Imagens desde 29/12/2026: com a foto
+// pronta, e ela que decide se a aba fecha.
+const FOTO = { url: `/croqui/${"c".repeat(64)}.webp`, alt: "Aviamento" };
+const comFoto = { ...completo, imagens: [{ titulo: "", imagem: FOTO, marcacoes: [] }] };
+esperar("imagens", { ...comFoto, imagens: [], medidas: [] }, "vazia", "nenhuma foto e nenhuma parte medida");
+esperar("imagens", { ...comFoto, imagens: [], medidas: semMolde }, "vazia", "partes sem nenhuma medida de molde");
+esperar("imagens", { ...comFoto, medidas: semMolde }, "parcial", "foto pronta e nenhum molde medido");
 esperar(
-  "medidas-molde",
-  { ...completo, medidas: completo.medidas.map((m, i) => (i === 0 ? m : { ...m, moldeCm: null })) },
+  "imagens",
+  { ...comFoto, medidas: completo.medidas.map((m, i) => (i === 0 ? m : { ...m, moldeCm: null })) },
   "parcial",
   "uma parte so com medida de molde",
 );
-esperar("medidas-molde", completo, "completa", "as onze partes com molde e piloto");
+esperar("imagens", comFoto, "completa", "a foto e as onze partes com molde e piloto");
 // Piloto e derivado da aba Medidas: com o tamanho piloto fora da grade nao ha
 // de onde ler a coluna, entao a diferenca nao existe e a aba nao fecha. E a
 // prova de que o numero nao esta guardado numa segunda coluna.
-esperar("medidas-molde", { ...completo, tamanhoPiloto: "44" }, "parcial", "o tamanho piloto fora da grade");
+esperar("imagens", { ...comFoto, tamanhoPiloto: "44" }, "parcial", "o tamanho piloto fora da grade");
 
 // A Ficha Operacional fecha quando todo passo diz em que maquina e feito: e
 // isso que a faccao procura na folha. Informacao fica de fora de proposito —
@@ -158,8 +163,7 @@ esperar("operacional", completo, "completa", `os ${FICHA_EXEMPLO.passos.length} 
 // A folha de imagens fecha com o arquivo de cada imagem. A legenda saiu da
 // tela em 28/12/2026 e nao conta mais: exigida, a aba ficaria amarela para
 // sempre. Marcacao fica de fora — ha foto que se explica sozinha.
-const FOTO = { url: `/croqui/${"c".repeat(64)}.webp`, alt: "Aviamento" };
-esperar("imagens", { ...completo, imagens: [] }, "vazia", "nenhuma imagem");
+esperar("imagens", { ...completo, imagens: [] }, "parcial", "molde medido e nenhuma imagem");
 esperar("imagens", { ...completo, imagens: [{ titulo: "Aviamento", imagem: null, marcacoes: [] }] },
   "parcial", "imagem sem arquivo");
 esperar("imagens", { ...completo, imagens: [{ titulo: "", imagem: FOTO, marcacoes: [] }] },
@@ -269,6 +273,16 @@ if (/vazia:\s*"[^"]*\bbg-(?!transparent)/.test(abas)) falhas.push("o estado vazi
 // vermelho e so de atraso, e uma aba pela metade nao esta atrasada.
 if (!/parcial:\s*"bg-tertiary"/.test(abas)) falhas.push("o estado parcial saiu do token tertiary (dourado)");
 if (!/completa:\s*"bg-concluido"/.test(abas)) falhas.push("o estado completo saiu do token concluido");
+
+// 7b. A pilula veste a mesma situacao do ponto (29/12/2026), no par claro do
+// mesmo token; vazia segue sem cor, que e o caso acima.
+if (
+  !/parcial:\s*"bg-tertiary-container text-on-tertiary-container/.test(abas) ||
+  !/completa:\s*"bg-concluido-container text-on-concluido-container/.test(abas) ||
+  !abas.includes("PILULA[completude]")
+) {
+  falhas.push("a pilula da aba deixou de levar a cor da situacao");
+}
 
 // 8. O seletor e navegacao, nao conteudo: no papel sai a folha, nunca as abas.
 if (!/role="tablist"[\s\S]{0,400}nao-imprime/.test(abas) && !/nao-imprime[\s\S]{0,400}role="tablist"/.test(abas)) {

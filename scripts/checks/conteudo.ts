@@ -7,7 +7,7 @@
 // numa cor sao as tres portas, e as tres se fecham em limparConteudo.
 import {
   CONTEUDO_VAZIO,
-  conteudoComCroqui,
+  conteudoSemCroqui,
   conteudoComTitulo,
   CORES_REALCE,
   CORES_TEXTO,
@@ -197,32 +197,24 @@ for (const lixo of [null, undefined, 42, "texto", [], { type: "paragraph" }, { t
   mesmaCoisa(null, "nem documento e");
 }
 
-// 8c. O croqui que o lote ganha ao nascer.
-//
-// Quatro regras, e a quarta e a que importa: o documento que sai daqui tem de
-// atravessar limparConteudo inteiro. Se o no sair com a forma errada, a
-// semente funciona na tela e some no primeiro Salvar — defeito que so
-// aparece dias depois.
+// 8c. A copia do croqui que os lotes antigos trazem colada no texto. O card
+// aberto desenha o da ficha, e a copia apareceria em dobro. So ela sai: imagem
+// que a casa colou, ou outro arquivo, fica.
 {
-  const semeado = conteudoComCroqui(CONTEUDO_VAZIO, ARQUIVO, "O desenho");
-  const img = semeado.content[0];
-  if (img?.type !== "image" || img.attrs?.src !== ARQUIVO) {
-    falhas.push("conteudoComCroqui nao poe o croqui no documento vazio");
+  const imagem = (src: string) => ({ type: "image", attrs: { src, alt: "" } });
+  const OUTRO = `/croqui/${"b".repeat(64)}.webp`;
+  const frase = paragrafo(texto("Escrito pela casa"));
+  const sem = conteudoSemCroqui(limparConteudo(doc(imagem(ARQUIVO), frase)), ARQUIVO);
+  if (JSON.stringify(sem) !== JSON.stringify(limparConteudo(doc(frase)))) {
+    falhas.push("a copia do croqui continua no texto, ou levou junto o que estava escrito");
   }
-  if (JSON.stringify(limparConteudo(semeado)) !== JSON.stringify(semeado)) {
-    falhas.push("o croqui semeado nao sobrevive a limparConteudo: sumiria no primeiro Salvar");
-  }
-  // Descricao ja escrita nao se mexe: a semente e para o lote que nasce.
-  const escrito = limparConteudo(doc(paragrafo(texto("Escrito pela casa"))));
-  if (JSON.stringify(conteudoComCroqui(escrito, ARQUIVO, "")) !== JSON.stringify(escrito)) {
-    falhas.push("conteudoComCroqui mexeu numa descricao ja escrita");
-  }
-  // Ficha sem croqui, e endereco de fora do cofre, nao semeiam nada.
-  if (conteudoComCroqui(CONTEUDO_VAZIO, null, null).content.length !== 0) {
-    falhas.push("conteudoComCroqui inventou imagem para ficha sem croqui");
-  }
-  if (conteudoComCroqui(CONTEUDO_VAZIO, "https://exemplo.com/a.png", "").content.length !== 0) {
-    falhas.push("conteudoComCroqui aceitou endereco de fora do cofre");
+  for (const [porque, d, url] of [
+    ["imagem de outro arquivo", limparConteudo(doc(imagem(OUTRO), frase)), ARQUIVO],
+    ["croqui posto no meio do texto", limparConteudo(doc(frase, imagem(ARQUIVO))), ARQUIVO],
+    ["ficha sem croqui", limparConteudo(doc(imagem(OUTRO))), null],
+    ["descricao vazia", CONTEUDO_VAZIO, ARQUIVO],
+  ] as const) {
+    if (JSON.stringify(conteudoSemCroqui(d, url)) !== JSON.stringify(d)) falhas.push(`conteudoSemCroqui mexeu na descricao: ${porque}`);
   }
 }
 
@@ -244,15 +236,13 @@ for (const lixo of [null, undefined, 42, "texto", [], { type: "paragraph" }, { t
   }
 }
 
-// 8d. A semente so vale ligada. A funcao pode estar perfeita e nenhum lote
-// nascer com o croqui: as duas portas que criam lote tem de chamar.
-for (const [quem, caminho] of [
-  ["a ficha", "src/lib/ficha-db.ts"],
-  ["o + da coluna", "src/lib/ordens-db.ts"],
-] as const) {
-  if (!/conteudoComCroqui\(/.test(ler(caminho))) {
-    falhas.push(`${quem} abre lote sem passar por conteudoComCroqui: o card nasceria sem o croqui`);
-  }
+// 8d. A leitura e a comparacao do Salvar tem de tirar a mesma copia: so numa das
+// pontas, salvar a oficina registraria uma descricao que ninguem mudou.
+if ((ler("src/lib/ordens-db.ts").match(/conteudoSemCroqui\(limparConteudo\(/g) ?? []).length !== 2) {
+  falhas.push("a copia do croqui nao sai nas duas pontas: ao abrir o card e ao comparar no Salvar");
+}
+if (!/<CroquiDaPeca ordem=\{o\} \/>[\s\S]*<EditorConteudo/.test(ler("src/components/ordens/dialogo-ordem.tsx"))) {
+  falhas.push("a Descricao do card aberto perdeu o croqui da peca acima do texto");
 }
 
 // 9. Um documento cheio e legitimo atravessa inteiro. Limpeza que come o que
@@ -341,6 +331,6 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(
-  `conteudo: so os nos e marcas da lista entram, link so http(s), imagem so do cofre do sistema, cor so das paletas de ${CORES_TEXTO.length} e ${CORES_REALCE.length} tons, titulo e alinhamento presos a escala, tetos de ${MAXIMO_NOS} nos / ${MAXIMO_PROFUNDIDADE} niveis / ${MAXIMO_TEXTO} caracteres, documento legitimo atravessa inteiro, o texto puro sai derivado e o lote nasce com o croqui da ficha na descricao (so em documento vazio, so do cofre, e sobrevivendo a limpeza) e o lote avulso com o titulo digitado na primeira linha.`,
+  `conteudo: so os nos e marcas da lista entram, link so http(s), imagem so do cofre do sistema, cor so das paletas de ${CORES_TEXTO.length} e ${CORES_REALCE.length} tons, titulo e alinhamento presos a escala, tetos de ${MAXIMO_NOS} nos / ${MAXIMO_PROFUNDIDADE} niveis / ${MAXIMO_TEXTO} caracteres, documento legitimo atravessa inteiro, o texto puro sai derivado, a copia antiga do croqui sai da descricao (so ela), o croqui da ficha fica acima do texto e o lote avulso nasce com o titulo digitado na primeira linha.`,
 );
 process.exit(0);

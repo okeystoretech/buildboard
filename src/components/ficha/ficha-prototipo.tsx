@@ -10,7 +10,6 @@ import { GavetaCatalogo } from "@/components/ficha/gaveta-catalogo";
 import { FolhaDescritivo } from "@/components/ficha/folha-descritivo";
 import { FolhaMedidas } from "@/components/ficha/folha-medidas";
 import { FolhaImagens } from "@/components/ficha/folha-imagens";
-import { FolhaMedidasMolde } from "@/components/ficha/folha-medidas-molde";
 import { FolhaOperacional } from "@/components/ficha/folha-operacional";
 import { FolhaPreCusto } from "@/components/ficha/folha-pre-custo";
 import { FolhaPrototipo } from "@/components/ficha/folha-prototipo";
@@ -25,6 +24,7 @@ import {
   type Completude,
   type FichaTecnica,
 } from "@/lib/ficha";
+import { textoOuTraco } from "@/lib/format";
 import { marcaPorNome } from "@/lib/marcas";
 import { coresDaFaixa } from "@/lib/pastas";
 import { salvarFicha } from "@/lib/acoes-ficha";
@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
  * 14/12, no lugar de esconde-la: quem abre a ficha precisa ver a peca inteira.
  *
  * `<fieldset disabled>` desliga todo campo e botao de dentro de uma vez, sem
- * que nenhuma das oito folhas precise saber o que e permissao. `contents` o
+ * que nenhuma das folhas precise saber o que e permissao. `contents` o
  * mantem fora do layout — a folha continua desenhada como sempre foi. E
  * `pointer-events-none` alcanca o que nao e campo de formulario: as marcacoes
  * do croqui e das imagens, que se fazem clicando no desenho, e que o fieldset
@@ -76,8 +76,8 @@ function Bloqueavel({
   );
 }
 
-// pastaId so na ficha nova: e a pasta onde ela nasce. Na edicao vem undefined
-// e a pasta fica como esta — mudar de pasta e o menu do card.
+// pastaId so na ficha nova: e a pasta de onde ela foi aberta, que da a marca e o
+// ano. A pasta final sai da colecao, ao salvar.
 export function FichaPrototipo({
   chave,
   inicial,
@@ -103,14 +103,20 @@ export function FichaPrototipo({
   // A cor que a pasta escolheu para as faixas da ficha; "" e a cor da marca.
   corDaPasta?: string;
 }) {
-  const [rascunho, atualizar] = useRascunho(chave, inicial);
+  // No modo leitura o Pre Custo nem chega aqui: sincronizar com ele vazio
+  // mostraria os aviamentos como novidade.
+  const [rascunho, atualizar, sincronizar] = useRascunho(
+    chave,
+    inicial,
+    !leitura && (abasPermitidas.includes("pre-custo") || abasPermitidas.includes("tecnica")),
+  );
   // Todas as abas, na ordem de ABAS_FICHA, que e a que o papel segue. A que
   // esta pessoa nao alcanca aparece aqui e nasce bloqueada la embaixo: quem
   // abre a ficha precisa ver a peca inteira, e so nao pode mexer no que nao e
   // seu.
   const abas = leitura ? ABAS_FICHA.filter((a) => a.id !== "pre-custo") : ABAS_FICHA;
   // Nenhuma aba marcada ao abrir: quem imprime escolhe o que vai para o papel,
-  // em vez de desmarcar sete folhas para tirar uma. O botao Imprimir fica
+  // em vez de desmarcar as outras para tirar uma. O botao Imprimir fica
   // desabilitado ate a primeira marca, entao a lista vazia nao imprime nada.
   const [impressas, setImpressas] = useState<string[]>([]);
   const [aba, setAba] = useState<AbaFicha>(abas[0]?.id ?? "prototipo");
@@ -149,9 +155,10 @@ export function FichaPrototipo({
 
   const salvar = () =>
     iniciarGravacao(async () => {
-      const r = await salvarFicha(f, referenciaOriginal, pastaId ?? null);
+      const { ficha } = sincronizar();
+      const r = await salvarFicha(ficha, referenciaOriginal, pastaId ?? null);
       setErros(r.ok ? [] : r.erros);
-      setGravado(r.ok ? JSON.stringify(f) : null);
+      setGravado(r.ok ? JSON.stringify(ficha) : null);
       if (r.ok && referenciaOriginal === null) {
         // O rascunho da pasta sai antes de navegar, senao a proxima ficha
         // daquela pasta abriria com esta dentro.
@@ -200,48 +207,63 @@ export function FichaPrototipo({
 
   return (
     <article className="ficha flex flex-col gap-gutter-md print:gap-px">
-      <div className="nao-imprime flex items-center justify-between gap-gutter-sm">
+      <div className="nao-imprime flex flex-wrap items-center justify-between gap-x-gutter-md gap-y-gutter-sm">
         {/* A marca da peca no canto, como no alto da folha. O logotipo e preto
             em fundo transparente: no tema escuro ele inverte para branco.
             Marca sem logotipo (desconhecida) deixa o canto vazio. */}
-        {daMarca === null ? (
-          <span aria-hidden />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/marcas/${daMarca.slug}.png`} alt={daMarca.nome} className="h-8 w-auto dark:invert" />
-        )}
-        <span className="flex items-center gap-gutter-sm">
+        <div className="flex min-w-0 items-center gap-gutter-md">
+          {daMarca === null ? null : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/marcas/${daMarca.slug}.png`} alt={daMarca.nome} className="h-8 w-auto shrink-0 dark:invert" />
+          )}
+          {/* Que peca e esta, em qualquer aba: o cabecalho com a referencia so
+              aparece na primeira. <p> porque o h1 e de cada folha. */}
+          <p className={cn("flex min-w-0 flex-col", daMarca !== null && "border-l border-outline-variant pl-gutter-md")}>
+            <span className="font-headline text-title-md tabular-nums text-on-surface">{textoOuTraco(f.referencia)}</span>
+            <span className="break-words font-body text-body-sm text-on-surface-variant">{f.descricao.trim() || "Peça sem nome"}</span>
+          </p>
+        </div>
+        <span className="flex flex-wrap items-center gap-gutter-sm">
           {/* <button> dentro de <a> e HTML invalido: o link usa o estilo do botao. */}
-          <Link href={voltarPara} className={estiloBotao({ variant: "secondary", size: "sm" })}>
-            <ArrowLeft className="size-[18px]" aria-hidden />
-            Voltar
+          <Link href={voltarPara} className={estiloBotao({ variant: "secondary", size: "compacto" })}>
+            <ArrowLeft className="size-4" aria-hidden />
+            {/* So o icone no celular, para as quatro acoes caberem numa linha. */}
+            <span className="max-sm:sr-only">Voltar</span>
           </Link>
+          {/* O catalogo e acao da ficha, e nao aba: um botao que nao e aba nao
+              entra num role="tablist". */}
+          {leitura ? null : <GavetaCatalogo />}
           <BotaoImprimir
             abas={abas}
             selecionadas={impressas}
-            aoMudar={setImpressas}
+            aoMudar={(ids) => {
+              sincronizar();
+              setImpressas(ids);
+            }}
           />
-{leitura ? null : (
+          {leitura ? null : (
             <Button
-              size="sm"
+              size="compacto"
               onClick={salvar}
               disabled={salvando || faltando.length > 0}
               carregando={salvando}
             >
-              {salvando ? null : <Save className="size-[18px]" aria-hidden />}
+              {salvando ? null : <Save className="size-4" aria-hidden />}
               {salvando ? "Salvando…" : "Salvar"}
             </Button>
           )}
         </span>
       </div>
 
-      {/* O catalogo fica ao lado das abas, nao dentro delas: um botao que nao
-          e aba nao entra num role="tablist", e o que ele abre nao e uma folha
-          da ficha. */}
-      <div className="nao-imprime flex flex-wrap items-end justify-between gap-gutter-sm">
-        <AbasFicha ativa={aba} aoTrocar={setAba} completudes={completudes} abas={abas} />
-        {leitura ? null : <GavetaCatalogo />}
-      </div>
+      <AbasFicha
+        ativa={aba}
+        aoTrocar={(nova) => {
+          sincronizar();
+          setAba(nova);
+        }}
+        completudes={completudes}
+        abas={abas}
+      />
 
       {/* Gravacao e da ficha inteira, nao de uma aba: os avisos ficam acima
           das folhas para nao sumirem quando alguem troca de aba. */}
@@ -399,22 +421,6 @@ export function FichaPrototipo({
           >
             <Bloqueavel bloqueada={bloqueada("medidas")} aviso={avisoLeitura}>
               <FolhaMedidas rascunho={rascunho} atualizar={atualizar} />
-            </Bloqueavel>
-          </div>
-
-          <div
-            id="painel-medidas-molde"
-            role="tabpanel"
-            aria-labelledby="aba-medidas-molde"
-            style={coresDaMarca}
-            className={cn(
-              "folha flex-col gap-gutter-md papel:gap-px",
-              visibilidade("medidas-molde"),
-              quebra("medidas-molde"),
-            )}
-          >
-            <Bloqueavel bloqueada={bloqueada("medidas-molde")} aviso={avisoLeitura}>
-              <FolhaMedidasMolde rascunho={rascunho} atualizar={atualizar} />
             </Bloqueavel>
           </div>
         </div>

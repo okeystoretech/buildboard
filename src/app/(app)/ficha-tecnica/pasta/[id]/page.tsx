@@ -32,11 +32,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     <>
       <PageHeader
         titulo={pasta.nome}
-        descricao={`${pasta.marca} · ${pasta.ano} · ${fichas.length} referência(s).`}
+        descricao={`${pasta.marca} · ${pasta.ano} · ${fichas.length} ${fichas.length === 1 ? "referência" : "referências"}`}
         acoes={
           <>
-            <Link href="/ficha-tecnica" className={estiloBotao({ variant: "secondary", size: "sm" })}>
-              <ArrowLeft className="size-[18px]" aria-hidden />
+            <Link href="/ficha-tecnica" className={estiloBotao({ variant: "secondary", size: "compacto" })}>
+              <ArrowLeft className="size-4" aria-hidden />
               Pastas
             </Link>
             <BotaoEditarPasta

@@ -25,7 +25,7 @@
  * O numero da OP, a coluna e o evento "criou" continuam saindo da casa, pelo
  * mesmo `ordemParaFichaNova` que a gravacao da ficha usa.
  */
-import { CONTEUDO_VAZIO, conteudoComCroqui } from "@/lib/conteudo";
+import { CONTEUDO_VAZIO } from "@/lib/conteudo";
 import { prisma } from "@/lib/db";
 import { ordemParaFichaNova } from "@/lib/ordens-db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -59,7 +59,7 @@ async function abrir() {
     ).map((o) => o.referencia as string),
   );
   const fichas = await prisma.ficha.findMany({
-    select: { referencia: true, descricao: true, croquiUrl: true, croquiAlt: true },
+    select: { referencia: true, descricao: true },
     orderBy: { referencia: "asc" },
   });
   const semLote = fichas.filter((f) => !comLote.has(f.referencia));
@@ -99,11 +99,7 @@ async function abrir() {
           referencia: f.referencia,
           etapa: lote.etapa,
           pecas: 0,
-          conteudo: conteudoComCroqui(
-            CONTEUDO_VAZIO,
-            f.croquiUrl ?? null,
-            f.croquiAlt ?? null,
-          ) as unknown as Prisma.InputJsonObject,
+          conteudo: CONTEUDO_VAZIO as unknown as Prisma.InputJsonObject,
         },
       }),
       prisma.eventoOrdem.create({
